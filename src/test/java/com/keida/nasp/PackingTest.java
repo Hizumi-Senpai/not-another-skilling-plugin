@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
@@ -27,7 +28,7 @@ public class PackingTest
 
 	private Packing packing(Map<Integer, Integer> carried, Map<Integer, Integer> owned, boolean checked, boolean canBuy)
 	{
-		return new Packing(planting, carried, owned, checked, canBuy, Map.of(SAPLING, 1000L, SPINE, 10L));
+		return new Packing(planting, List.of(), carried, owned, checked, canBuy, Map.of(SAPLING, 1000L, SPINE, 10L));
 	}
 
 	@Test
@@ -53,6 +54,21 @@ public class PackingTest
 	}
 
 	@Test
+	public void toolsAreTakenAndBoughtLikeAnythingElse()
+	{
+		List<Supply> tools = List.of(new Supply(ItemID.SPADE, "Spade", 1), new Supply(ItemID.RAKE, "Rake", 1));
+		Map<Integer, Integer> plants = Map.of(SAPLING, 2, SPINE, 20);
+		Packing noRake = new Packing(planting, tools, plants, Map.of(SAPLING, 2, SPINE, 20, ItemID.SPADE, 2), true, true, Map.of());
+		assertEquals(Packing.Step.BUY, noRake.getStep());
+		assertEquals("Rake", noRake.getTodo().get(0).need.getName());
+		assertEquals(java.util.Set.of(SAPLING, SPINE, ItemID.SPADE, ItemID.RAKE), noRake.getItems());
+
+		Packing take = new Packing(planting, tools, plants, Map.of(SAPLING, 2, SPINE, 20, ItemID.SPADE, 2, ItemID.RAKE, 1), true, true, Map.of());
+		assertEquals(Packing.Step.TAKE, take.getStep());
+		assertEquals(2, take.getTodo().size());
+	}
+
+	@Test
 	public void carryingEverythingSkipsTheBank()
 	{
 		assertEquals(Packing.Step.READY, packing(Map.of(SAPLING, 2, SPINE, 25), Map.of(SAPLING, 2, SPINE, 25), false, true).getStep());
@@ -71,7 +87,7 @@ public class PackingTest
 	@Test
 	public void nothingToPlantNeedsNoPacking()
 	{
-		assertEquals(Packing.Step.READY, new Packing(List.of(), Map.of(), Map.of(), false, true, Map.of()).getStep());
+		assertEquals(Packing.Step.READY, new Packing(List.of(), List.of(new Supply(ItemID.SPADE, "Spade", 1)), Map.of(), Map.of(), false, true, Map.of()).getStep());
 	}
 
 	@Test

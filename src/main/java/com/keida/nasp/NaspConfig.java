@@ -47,6 +47,14 @@ public interface NaspConfig extends Config
 		return Notification.ON;
 	}
 
+	@ConfigItem(keyName = "openBankTab", name = "Open the run tab in the bank",
+		description = "Switch the bank to just your run items when it's time to take them out. The button in the bank's title bar always works.",
+		position = 9)
+	default boolean openBankTab()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = "highlightItems", name = "Outline run items",
 		description = "Outline the saplings and payments for your next run in your bank and inventory", position = 4)
 	default boolean highlightItems()

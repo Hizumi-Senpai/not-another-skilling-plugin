@@ -10,6 +10,7 @@ import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.SkillPack;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.SpendStyle;
+import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
@@ -41,7 +42,10 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
@@ -53,13 +57,16 @@ import net.runelite.client.events.PluginMessage;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
 
 /** Watches the account, plans on a background thread, and hands the result to the panel and overlays. */
+@PluginDependency(BankTagsPlugin.class)
 @PluginDescriptor(
 	name = "Not Another Skilling Plugin",
 	description = "What to do next, what to buy and what to unlock on the way to 99 Farming",
@@ -84,6 +91,10 @@ public class NaspPlugin extends Plugin
 	private static final int BANK_TICKS = 500;
 	/** Saplings don't stack, so leave room for payments and teleports. */
 	private static final int MAX_STOPS = 20;
+	/** What a gardener charges to cut a tree down. */
+	private static final int CUTTING_COST = 200;
+	/** The varbit value for weeds switched off, bought from the Tithe Farm. */
+	private static final int AUTOWEED_ON = 2;
 
 	@Inject
 	private Client client;
@@ -111,6 +122,8 @@ public class NaspPlugin extends Plugin
 	private NextStepBox nextStepBox;
 	@Inject
 	private GuideOverlay guideOverlay;
+	@Inject
+	private BankTab bankTab;
 
 	private final SkillPack pack = new FarmingPack();
 	private final PatchReader reader = new PatchReader(pack.options());
@@ -161,6 +174,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(itemOverlay);
 		overlayManager.add(nextStepBox);
 		overlayManager.add(guideOverlay);
+		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
 	}
 
@@ -173,6 +187,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(nextStepBox);
 		overlayManager.remove(guideOverlay);
 		clientThread.invokeLater(this::endGuide);
+		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
 		stock.clear();
 		quests.clear();
@@ -298,6 +313,54 @@ public class NaspPlugin extends Plugin
 			wayFinder.onTick();
 			followRun();
 		}
+		refreshBankTab();
+	}
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		if (event.getGroupId() == InterfaceID.BANKMAIN)
+		{
+			bankTab.offerAgain();
+		}
+	}
+
+	/** Shows the run's items in the bank: this run's while packing, otherwise what the next one would need. */
+	private void refreshBankTab()
+	{
+		View now = view;
+		RunView stop = run;
+		if (packing && stop != null && stop.packing != null)
+		{
+			bankTab.refresh(stop.packing.getItems(), config.openBankTab() && stop.packing.getStep() == Packing.Step.TAKE);
+		}
+		else if (!packing)
+		{
+			bankTab.refresh(now == null || now.due == 0 ? Set.of() : now.runItems, false);
+		}
+	}
+
+	/** The tools a run needs unless the tool leprechaun already has them, and coins to have trees cut down. */
+	private List<Supply> extras(Map<Integer, Integer> owned)
+	{
+		List<Supply> extras = new ArrayList<>();
+		if (client.getVarbitValue(VarbitID.FARMING_TOOLS_SPADE) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRASPADES) == 0)
+		{
+			extras.add(new Supply(ItemID.SPADE, "Spade", 1));
+		}
+		if (client.getVarbitValue(VarbitID.FARMING_TOOLS_RAKE) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRARAKES) == 0
+			&& client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS) != AUTOWEED_ON)
+		{
+			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
+		}
+		long now = Instant.now().getEpochSecond();
+		int trees = (int) guide.getLeft().stream().filter(s -> readPatch(s, now).getState() != PatchReading.State.EMPTY).count();
+		int coins = Math.min(trees * CUTTING_COST, owned.getOrDefault(ItemID.COINS, 0));
+		if (coins > 0)
+		{
+			extras.add(new Supply(ItemID.COINS, "Coins", coins));
+		}
+		return extras;
 	}
 
 	/** Checks the current stop and moves on once it's finished. */
@@ -342,15 +405,21 @@ public class NaspPlugin extends Plugin
 		// Once checked it stays checked, however long the shopping takes.
 		bankChecked |= ticks - bankSeenAt < BANK_TICKS;
 		List<Option> planting = guide.getLeft().stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
-		Packing todo = new Packing(planting, stock.total(BAG), stock.total(BAG, NOTES, BANK), bankChecked, !now.ironman, now.prices);
+		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
+		Packing todo = new Packing(planting, extras(atHand), stock.total(BAG), atHand, bankChecked, !now.ironman, now.prices);
 		if (todo.getStep() == Packing.Step.READY)
 		{
+			if (packingStep != null)
+			{
+				bankTab.close();
+			}
 			findNextStop();
 			return;
 		}
 		if (todo.getStep() != packingStep)
 		{
 			packingStep = todo.getStep();
+			bankTab.offerAgain();
 			way = null;
 			run = null;
 			boolean exchange = packingStep == Packing.Step.BUY || (packingStep == Packing.Step.CHECK && !now.ironman && todo.isShort());
@@ -520,6 +589,11 @@ public class NaspPlugin extends Plugin
 			}
 		}
 
+		for (int id : new int[]{ItemID.SPADE, ItemID.RAKE})
+		{
+			prices.put(id, (long) itemManager.getItemPrice(id));
+		}
+
 		long now = Instant.now().getEpochSecond();
 		Map<Slot, PatchReading> readings = new LinkedHashMap<>();
 		for (Slot slot : pack.slots())
@@ -672,7 +746,8 @@ public class NaspPlugin extends Plugin
 	private Set<Integer> itemIds()
 	{
 		return pack.options().stream()
-			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
+			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId(),
+				ItemID.SPADE, ItemID.RAKE, ItemID.COINS))
 			.collect(Collectors.toSet());
 	}
 }

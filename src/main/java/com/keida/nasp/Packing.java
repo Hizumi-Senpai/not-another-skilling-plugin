@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Getting ready for a run: look in the bank, buy what's missing, take it all out. */
@@ -54,12 +55,13 @@ final class Packing
 
 	/**
 	 * @param planting what goes in each patch on this run
+	 * @param extras tools and coins to bring
 	 * @param carried what's in the inventory, leaving out saplings that are noted because those can't be planted
 	 * @param owned inventory and bank together
 	 * @param checked whether the bank has been opened recently enough to trust
 	 * @param canBuy false for ironmen
 	 */
-	Packing(Collection<Option> planting, Map<Integer, Integer> carried, Map<Integer, Integer> owned, boolean checked, boolean canBuy,
+	Packing(Collection<Option> planting, Collection<Supply> extras, Map<Integer, Integer> carried, Map<Integer, Integer> owned, boolean checked, boolean canBuy,
 		Map<Integer, Long> prices)
 	{
 		Map<Integer, Supply> needs = new LinkedHashMap<>();
@@ -70,6 +72,11 @@ final class Packing
 			{
 				add(needs, option.getPayment());
 			}
+		}
+		// Nothing to plant means nothing worth a trip to the bank.
+		if (!needs.isEmpty())
+		{
+			extras.forEach(e -> add(needs, e));
 		}
 		for (Supply need : needs.values())
 		{
@@ -111,6 +118,12 @@ final class Packing
 	boolean isShort()
 	{
 		return lines.stream().anyMatch(l -> l.toBuy > 0);
+	}
+
+	/** Every item for this run, whether or not it still has to be taken out. */
+	Set<Integer> getItems()
+	{
+		return lines.stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
 	}
 
 	/** What to buy or take right now, depending on the step. */

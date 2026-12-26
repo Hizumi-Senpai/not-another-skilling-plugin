@@ -159,7 +159,7 @@ class NaspPanel extends PluginPanel
 					DIM, FontManager.getRunescapeSmallFont()));
 				break;
 			default:
-				card.add(text("Take the saplings out unnoted. Bring a spade too, and 200 gp for each tree you want cut down for you.",
+				card.add(text("Take the saplings out unnoted, or they can't be planted. The coins are for gardeners to cut trees down, 200 each.",
 					DIM, FontManager.getRunescapeSmallFont()));
 		}
 		for (Packing.Line line : packing.getTodo())

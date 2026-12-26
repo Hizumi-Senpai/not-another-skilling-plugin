@@ -8,12 +8,14 @@ Next step, tree patches and timers, buy list, unlock ranking, road to 99, skip a
 ## 0.2
 Guided runs: quickest next patch and teleports through Shortest Path, arrow, patch and gardener outlines, steps that tick themselves off.
 
-## 0.3 (this version)
+## 0.3
 Packing before a run: bank, Grand Exchange, then patches. Finish times and a ready notification.
 
+## 0.4 (this version)
+A bank tab with only the run's items, and tools and coins in the packing list.
+
 ## Next: during the run
-- Bank view with only this run's items
-- Tools, coins and teleport items in the packing list
+- Teleport items in the packing list
 - Farming Guild contracts
 - "You left without paying" reminder
 
