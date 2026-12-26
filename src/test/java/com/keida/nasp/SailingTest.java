@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.keida.nasp.core.Supply;
 import com.keida.nasp.sailing.Boat;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Courier;
@@ -19,6 +20,7 @@ import com.keida.nasp.sailing.Voyage;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
@@ -303,5 +305,16 @@ public class SailingTest
 		assertEquals(crate.getVarbit(), crate.closed().getVarbit());
 		assertEquals(3, Chart.toolItems().size());
 		assertEquals(Banks.ALL.size() + 1, Banks.SAILOR.size());
+	}
+
+	@Test
+	public void gearComesOutOfTheBank()
+	{
+		List<Supply> gear = List.of(new Supply(1, "spyglass", 1));
+		assertEquals(Packing.Step.CHECK, Packing.gear(gear, Map.of(), Map.of(), false).getStep());
+		assertEquals(Packing.Step.TAKE, Packing.gear(gear, Map.of(), Map.of(1, 1), true).getStep());
+		assertEquals("not in there, so nothing to do at the bank", Packing.Step.READY, Packing.gear(gear, Map.of(), Map.of(), true).getStep());
+		assertEquals(Packing.Step.READY, Packing.gear(gear, Map.of(1, 1), Map.of(1, 1), true).getStep());
+		assertEquals(Packing.Step.READY, Packing.gear(List.of(), Map.of(), Map.of(), true).getStep());
 	}
 }

@@ -50,6 +50,8 @@ final class RunGuide
 	private int total;
 	/** The most of the payment the player has held since it was time to pay. */
 	private int mostHeld;
+	/** Planted before the run was put aside, so there's still something to do there although it's growing. */
+	private Slot halfDone;
 
 	void start(Collection<Slot> due)
 	{
@@ -62,7 +64,25 @@ final class RunGuide
 	{
 		left.clear();
 		current = null;
+		halfDone = null;
 		total = 0;
+	}
+
+	/** Goes back to a patch where the planting was done and the rest wasn't. */
+	void finish(Slot slot)
+	{
+		if (!left.contains(slot))
+		{
+			left.add(0, slot);
+			total++;
+		}
+		halfDone = slot;
+	}
+
+	/** The current patch if something is planted there that isn't looked after yet, or null. */
+	Slot getHalfDone()
+	{
+		return step == Step.PAY || step == Step.COMPOST ? current : null;
 	}
 
 	boolean isActive()
@@ -107,7 +127,7 @@ final class RunGuide
 		}
 		current = slot;
 		step = Step.LOOK;
-		worked = false;
+		worked = slot.equals(halfDone);
 		arrived = false;
 		mostHeld = 0;
 	}

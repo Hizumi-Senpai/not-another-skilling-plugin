@@ -144,6 +144,21 @@ final class Packing
 		}
 	}
 
+	/** Gear for something other than farming. Whatever isn't in the bank has to come from elsewhere. */
+	static Packing gear(Collection<Supply> gear, Map<Integer, Integer> carried, Map<Integer, Integer> owned, boolean checked)
+	{
+		return new Packing(gear, carried, owned, checked);
+	}
+
+	private Packing(Collection<Supply> gear, Map<Integer, Integer> carried, Map<Integer, Integer> owned, boolean checked)
+	{
+		Map<Integer, Supply> needs = new LinkedHashMap<>();
+		gear.forEach(g -> add(needs, g));
+		needs.forEach((id, need) -> lines.add(new Line(need, carried.getOrDefault(id, 0), owned.getOrDefault(id, 0), 0, false, false)));
+		step = lines.stream().allMatch(l -> l.toTake == 0) ? Step.READY : !checked ? Step.CHECK
+			: lines.stream().anyMatch(l -> l.getTakeNow() > 0) ? Step.TAKE : Step.READY;
+	}
+
 	private static void add(Map<Integer, Supply> needs, Supply extra)
 	{
 		needs.merge(extra.getItemId(), extra,

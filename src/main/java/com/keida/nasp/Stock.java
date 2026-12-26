@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** How many of the items we care about the player has, by where they are. */
+/** How many of each item the player has, by where they are. */
 final class Stock
 {
 	private final Set<Integer> wanted;
@@ -15,12 +15,18 @@ final class Stock
 		this.wanted = wanted;
 	}
 
-	/** @return whether anything changed */
+	/** Keeps only the items we care about, for places that change all the time. @return whether any of those changed */
 	boolean set(String place, Map<Integer, Integer> items)
 	{
 		Map<Integer, Integer> kept = new HashMap<>(items);
 		kept.keySet().retainAll(wanted);
-		return !kept.equals(places.put(place, kept));
+		return setAll(place, kept);
+	}
+
+	/** Keeps everything, so a skill added later already knows what's in the bank. @return whether anything changed */
+	boolean setAll(String place, Map<Integer, Integer> items)
+	{
+		return !items.equals(places.put(place, new HashMap<>(items)));
 	}
 
 	boolean hasSeen(String place)
@@ -79,6 +85,6 @@ final class Stock
 				// Skip a damaged entry; the next bank visit replaces it.
 			}
 		}
-		set(place, items);
+		setAll(place, items);
 	}
 }

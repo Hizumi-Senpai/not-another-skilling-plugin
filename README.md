@@ -81,6 +81,8 @@ Pick Sailing from the menu, set the level you need, and press **Show me the way*
 
 If the next stop needs your boat, you're led to it first: to the dock it's at, or to a shipwright who can bring it over if it's lost or far away. If a charting spot takes a tool you don't have on you, such as a spyglass, you're led to a bank for it before that.
 
+The guide remembers where you were. It carries on after a restart, and opening the page of another skill you've started swaps the path over while the first one waits.
+
 Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates. Your own rate shows after about five minutes of training and is used for the hours to your goal. Farming runs don't start by themselves while you're being shown the way.
 
 ## Settings

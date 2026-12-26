@@ -100,6 +100,7 @@ public class NaspPlugin extends Plugin
 	private static final String SKIPPED = "skipped";
 	private static final String TILES = "tiles.";
 	private static final String AUTO = "startByItself";
+	private static final String RUN = "run";
 	private static final String FARMING_PAGE = "Farming";
 	private static final String SAILING_PAGE = "Sailing";
 
@@ -214,6 +215,14 @@ public class NaspPlugin extends Plugin
 	private final AutoRun autoRun = new AutoRun();
 	private volatile String prompt;
 	private int promptUntil;
+	/** Whether the message asks to start a run, as opposed to saying that one has started. */
+	private volatile boolean offering;
+	/** Whether to go on with what the player was doing when they last played. */
+	private boolean comeBack;
+	private boolean wasSailing;
+	/** The run as last saved, and when. */
+	private String savedRun = "";
+	private int savedAt;
 	/** Every patch the run was started for, all trips together. */
 	private Set<Slot> planned = Set.of();
 	/** Which account everything here is about, or null before the first login. */
@@ -239,7 +248,11 @@ public class NaspPlugin extends Plugin
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
 			level -> changeSailing("sailingGoal", level));
-		pages = new Pages(name -> configManager.setConfiguration(NaspConfig.GROUP, "page", name));
+		pages = new Pages(name ->
+		{
+			configManager.setConfiguration(NaspConfig.GROUP, "page", name);
+			clientThread.invokeLater(() -> swapTo(name));
+		});
 		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
 		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
 		pages.open(config.page());
@@ -279,7 +292,7 @@ public class NaspPlugin extends Plugin
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(() ->
 		{
-			sailing.stop();
+			sailing.pause();
 			sailingOverlay.refresh();
 		});
 		clientThread.invokeLater(bankTab::stop);
@@ -324,6 +337,7 @@ public class NaspPlugin extends Plugin
 					autoRun.newSession();
 				}
 				resume = guide.isActive();
+				sailing.askAgain();
 			}
 		}
 	}
@@ -352,6 +366,7 @@ public class NaspPlugin extends Plugin
 			{
 				// Asks for the way again, now that there's someone to answer.
 				resume |= event.isLoaded() && guide.isActive();
+				sailing.askAgain();
 				showPanel();
 			});
 		}
@@ -439,7 +454,7 @@ public class NaspPlugin extends Plugin
 			bankSeenAt = ticks;
 			sailing.sawBank();
 		}
-		boolean changed = stock.set(place, items);
+		boolean changed = onPlayer ? stock.set(place, items) : stock.setAll(place, items);
 		if (place.equals(BAG))
 		{
 			changed |= stock.set(NOTES, notes);
@@ -479,6 +494,14 @@ public class NaspPlugin extends Plugin
 			wayFinder.onTick();
 			followRun();
 		}
+		saveRun(false);
+		comeBack();
+		if (wasSailing && !sailing.isOn())
+		{
+			// Done sailing, so whatever was waiting can go ahead.
+			autoRun.newSession();
+		}
+		wasSailing = sailing.isOn();
 		startByItself();
 		refreshBankTab();
 		if (client.getGameState() == GameState.LOGGED_IN)
@@ -524,6 +547,15 @@ public class NaspPlugin extends Plugin
 	/** Shows what to take in the bank, for the run in progress or the one that would start now. */
 	private void refreshBankTab()
 	{
+		if (sailing.isGuiding())
+		{
+			boolean open = bankTab.isBankOpen();
+			packingList = open ? sailing.getPacking() : null;
+			itemOverlay.refresh();
+			bankTab.refresh(open ? packingList.getItems() : List.of(),
+				open && sailing.isFetching() && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
+			return;
+		}
 		View now = view;
 		if (now == null || !(packing || bankTab.isBankOpen()))
 		{
@@ -840,6 +872,12 @@ public class NaspPlugin extends Plugin
 				autoRun.runOver(now.patches, planned);
 			}
 			dirty = true;
+			forgetRun();
+			if (sailing.isOn())
+			{
+				sailing.start();
+				turnTo(SAILING_PAGE);
+			}
 		}
 		showPanel();
 	}
@@ -904,9 +942,8 @@ public class NaspPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
-			sailing.stop();
 			setAuto(true);
-			startAll();
+			farm();
 		});
 	}
 
@@ -914,12 +951,171 @@ public class NaspPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
-			if (guide.isActive())
-			{
-				endGuide();
-			}
+			pauseRun();
 			sailing.start();
 		});
+	}
+
+	/** Goes on with the skill whose page was opened, if the player had started it. The other one waits. */
+	private void swapTo(String page)
+	{
+		View now = view;
+		if (page.equals(SAILING_PAGE) && guide.isActive() && sailing.isOn())
+		{
+			pauseRun();
+			sailing.start();
+		}
+		else if (page.equals(FARMING_PAGE) && sailing.isGuiding() && now != null && !dueTrips(now).isEmpty()
+			&& (autoRun.isOn() && !autoRun.isSnoozed(now()) || configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN) != null))
+		{
+			farm();
+		}
+	}
+
+	/** Opens a skill's page, unless the player has the menu open. */
+	private void turnTo(String page)
+	{
+		if (!config.page().isEmpty() && !config.page().equals(page))
+		{
+			configManager.setConfiguration(NaspConfig.GROUP, "page", page);
+			SwingUtilities.invokeLater(() -> pages.open(page));
+		}
+	}
+
+	/** Goes on with the run that was put aside, or starts one. Sailing waits until it's over. */
+	private void farm()
+	{
+		if (guide.isActive())
+		{
+			return;
+		}
+		sailing.pause();
+		if (!continueRun())
+		{
+			startAll();
+		}
+		if (!guide.isActive() && sailing.isOn())
+		{
+			sailing.start();
+		}
+	}
+
+	/** Puts the run aside for something else. */
+	private void pauseRun()
+	{
+		if (!guide.isActive())
+		{
+			return;
+		}
+		saveRun(true);
+		if (view != null)
+		{
+			// Only something new is worth interrupting for.
+			autoRun.runOver(view.patches, view.patches.keySet());
+		}
+		endGuide();
+	}
+
+	/** Keeps note of the run in progress, now and then with the time even if nothing changed. */
+	private void saveRun(boolean paused)
+	{
+		if (!guide.isActive())
+		{
+			return;
+		}
+		String now = SavedRun.write(0, paused, !packing, guide.getLeft(), later, guide.getHalfDone());
+		if (!now.equals(savedRun) || ticks - savedAt >= REREAD_TICKS)
+		{
+			savedRun = now;
+			savedAt = ticks;
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, RUN, SavedRun.write(now(), paused, !packing, guide.getLeft(), later, guide.getHalfDone()));
+		}
+	}
+
+	private void forgetRun()
+	{
+		savedRun = "";
+		configManager.unsetRSProfileConfiguration(NaspConfig.GROUP, RUN);
+	}
+
+	/** @return whether there was a run to go on with, not too long ago and with something left to do */
+	private boolean continueRun()
+	{
+		SavedRun saved = SavedRun.read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN));
+		View now = view;
+		if (saved == null || now == null)
+		{
+			return false;
+		}
+		forgetRun();
+		List<Slot> left = stillDue(now, saved.left);
+		List<Slot> rest = stillDue(now, saved.later);
+		Slot working = now.patches.keySet().stream().filter(s -> s.getKey().equals(saved.working)).findFirst().orElse(null);
+		if (now() - saved.time > AWAY_SECONDS || (left.isEmpty() && rest.isEmpty() && working == null))
+		{
+			return false;
+		}
+		// Whatever has become ready since then goes on a later trip, since it isn't packed for.
+		dueTrips(now).stream().flatMap(List::stream).filter(s -> !left.contains(s) && !rest.contains(s) && !s.equals(working)).forEach(rest::add);
+		planned = new HashSet<>(left);
+		planned.addAll(rest);
+		trip = 0;
+		if (!saved.packed || (left.isEmpty() && working == null))
+		{
+			left.addAll(rest);
+			startTrip(left);
+			return guide.isActive();
+		}
+		guide.start(left);
+		if (working != null)
+		{
+			guide.finish(working);
+		}
+		later = rest;
+		trip = 1;
+		trips = rest.isEmpty() ? 1 : 2;
+		packing = false;
+		run = null;
+		resume();
+		showPanel();
+		return true;
+	}
+
+	private static List<Slot> stillDue(View now, List<String> keys)
+	{
+		return now.patches.entrySet().stream().filter(e -> e.getValue().isDue() && keys.contains(e.getKey().getKey())).map(Map.Entry::getKey)
+			.collect(Collectors.toList());
+	}
+
+	/** After logging in, goes on with whatever the player was being guided through. */
+	private void comeBack()
+	{
+		if (!comeBack || view == null || ticks - loggedInAt < SETTLE_TICKS)
+		{
+			return;
+		}
+		comeBack = false;
+		if (guide.isActive() || sailing.isGuiding())
+		{
+			return;
+		}
+		SavedRun saved = SavedRun.read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN));
+		boolean farming = saved != null && (!saved.paused || !sailing.isOn()) && continueRun();
+		if (!farming && sailing.isOn())
+		{
+			sailing.start();
+		}
+	}
+
+	/** What the Sailing page is guiding the player to, or null if it isn't. */
+	SailingView getSailing()
+	{
+		return sailing.isGuiding() ? sailing.getView() : null;
+	}
+
+	boolean isOffering()
+	{
+		return offering;
 	}
 
 	private void changeSailing(String setting, Object value)
@@ -970,16 +1166,30 @@ public class NaspPlugin extends Plugin
 		if (prompt != null && ticks >= promptUntil)
 		{
 			prompt = null;
+			offering = false;
 		}
 		View now = view;
-		// One thing at a time: a farming run waits until the player's done sailing.
-		if (now == null || guide.isActive() || sailing.isGuiding() || ticks - loggedInAt < SETTLE_TICKS
+		// At sea a run can wait until the player's ashore.
+		if (now == null || comeBack || guide.isActive() || (sailing.isGuiding() && sailing.isAboard()) || ticks - loggedInAt < SETTLE_TICKS
 			|| !autoRun.shouldStart(worthARun(now), now()) || !client.getWorldType().contains(WorldType.MEMBERS)
 			|| client.getTopLevelWorldView().isInstance())
 		{
 			return;
 		}
-		startAll();
+		if (sailing.isGuiding())
+		{
+			// One thing at a time, and it's up to the player which. Asks once for each lot of patches.
+			autoRun.runOver(now.patches, now.patches.keySet());
+			offering = true;
+			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + "Go now, or keep sailing?";
+			promptUntil = ticks + PROMPT_TICKS;
+			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
+			return;
+		}
+		if (!continueRun())
+		{
+			startAll();
+		}
 		if (guide.isActive())
 		{
 			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + (hasShortestPath() ? "I'll show you the way." : "Get Shortest Path to see the way.");
@@ -1019,6 +1229,18 @@ public class NaspPlugin extends Plugin
 	void closePrompt()
 	{
 		prompt = null;
+		if (offering)
+		{
+			offering = false;
+			clientThread.invokeLater(() ->
+			{
+				farm();
+				if (guide.isActive())
+				{
+					turnTo(FARMING_PAGE);
+				}
+			});
+		}
 	}
 
 	String getSnoozeLabel()
@@ -1038,7 +1260,7 @@ public class NaspPlugin extends Plugin
 		{
 			setAuto(true);
 			autoRun.snooze(now() + config.snoozeMinutes() * 60L);
-			endGuide();
+			putAway();
 		});
 	}
 
@@ -1047,8 +1269,20 @@ public class NaspPlugin extends Plugin
 		clientThread.invokeLater(() ->
 		{
 			setAuto(false);
-			endGuide();
+			putAway();
 		});
+	}
+
+	/** Ends the run for good. Goes back to sailing if that was waiting for it. */
+	private void putAway()
+	{
+		boolean farming = guide.isActive();
+		endGuide();
+		forgetRun();
+		if (farming && sailing.isOn())
+		{
+			sailing.start();
+		}
 	}
 
 	private void setAuto(boolean on)
@@ -1082,6 +1316,7 @@ public class NaspPlugin extends Plugin
 	{
 		guide.stop();
 		prompt = null;
+		offering = false;
 		later = List.of();
 		trip = 0;
 		packing = false;
@@ -1136,6 +1371,9 @@ public class NaspPlugin extends Plugin
 		quests.clear();
 		stock.clear();
 		sailing.reset();
+		savedRun = "";
+		comeBack = true;
+		wasSailing = sailing.isOn();
 		stock.load(BANK, configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK));
 		stock.load(VAULT, configManager.getRSProfileConfiguration(NaspConfig.GROUP, VAULT));
 		dirty = true;

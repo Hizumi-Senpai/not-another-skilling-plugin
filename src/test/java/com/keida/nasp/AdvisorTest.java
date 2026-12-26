@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.keida.nasp.core.Account;
@@ -142,5 +143,11 @@ public class AdvisorTest
 		assertEquals(Map.of(1, 5, 2, 7), copy.total());
 		copy.load("vault", "broken,1:x,2:1");
 		assertEquals(Integer.valueOf(8), copy.total().get(2));
+
+		// The bank is kept whole, so a skill added later knows what's in it.
+		assertTrue(stock.setAll("bank", Map.of(1, 5, 3, 9)));
+		assertFalse(stock.setAll("bank", Map.of(1, 5, 3, 9)));
+		copy.load("bank", stock.save("bank"));
+		assertEquals(Integer.valueOf(9), copy.total("bank").get(3));
 	}
 }

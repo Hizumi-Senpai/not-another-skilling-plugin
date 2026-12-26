@@ -211,4 +211,38 @@ public class RunGuideTest
 	{
 		pack.slots().forEach(s -> assertTrue(s.getPlace(), FarmingPack.gardener(s) > 0 && FarmingPack.varbit(s) > 0));
 	}
+
+	@Test
+	public void aRunCanBePutAsideAndPickedUp()
+	{
+		SavedRun saved = SavedRun.read(SavedRun.write(NOW, true, true, List.of(varrock), List.of(lumbridge), varrock));
+		assertEquals(NOW, saved.time);
+		assertTrue(saved.paused);
+		assertTrue(saved.packed);
+		assertEquals(List.of(varrock.getKey()), saved.left);
+		assertEquals(List.of(lumbridge.getKey()), saved.later);
+		assertEquals(varrock.getKey(), saved.working);
+		saved = SavedRun.read(SavedRun.write(NOW, false, false, List.of(), List.of(), null));
+		assertTrue(saved.left.isEmpty() && saved.later.isEmpty() && saved.working.isEmpty());
+		assertNull(SavedRun.read(null));
+		assertNull(SavedRun.read("nonsense"));
+		assertNull(SavedRun.read("x|true|true|||"));
+	}
+
+	@Test
+	public void aTreePlantedBeforeTheBreakStillGetsPaidFor()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(lumbridge));
+		guide.finish(varrock);
+		assertEquals(2, guide.getTotal());
+		guide.goTo(varrock);
+		guide.update(tree(48), false, true);
+		assertEquals(RunGuide.Step.PAY, guide.getStep());
+		assertEquals(varrock, guide.getHalfDone());
+		guide.next();
+		guide.goTo(lumbridge);
+		guide.update(tree(48), false, true);
+		assertEquals("this one was growing all along", RunGuide.Step.DONE, guide.getStep());
+	}
 }

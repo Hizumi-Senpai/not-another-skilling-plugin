@@ -15,7 +15,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** "Farming run ready", with buttons, at the top of the screen when a run has started by itself. */
+/** "Farming run ready", with buttons, at the top of the screen when a run has started by itself, or could while the player is doing something else. */
 class RunPrompt extends Overlay
 {
 	private static final Color BACKGROUND = new Color(30, 26, 20, 235);
@@ -95,7 +95,7 @@ class RunPrompt extends Overlay
 			return null;
 		}
 		int hovered = buttonAt(mouse);
-		draw(graphics, detail, new String[]{"Okay", plugin.getSnoozeLabel(), "Turn off"}, hovered);
+		draw(graphics, detail, new String[]{plugin.isOffering() ? "Go now" : "Okay", plugin.getSnoozeLabel(), "Turn off"}, hovered);
 		return new Dimension(WIDTH, HEIGHT);
 	}
 

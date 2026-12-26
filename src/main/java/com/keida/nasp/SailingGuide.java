@@ -23,7 +23,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,6 +56,9 @@ class SailingGuide
 	private static final String RATE = "sailingRate.";
 	/** Set once the bank has been opened with this version, so it's known whether the charting tools are in there. */
 	private static final String BANK_READ = "sailingBankRead";
+	/** Kept so that everything goes on after a restart. */
+	private static final String ON = "sailingOn";
+	private static final String SEA = "sailingSea";
 	/** How the boat's speed is saved: this many to a tile a tick. */
 	private static final double SPEED_UNIT = 128;
 	private static final double FIRST_BOAT_SPEED = 1.5;
@@ -114,6 +116,10 @@ class SailingGuide
 	private List<Chart> chartsLeft = List.of();
 
 	private boolean bankRead;
+	/** Whether the player wants to be shown the way, even while a farming run has taken over for a bit. */
+	private boolean on;
+	/** Tools to take out of the bank before going on. */
+	private List<Supply> tools = List.of();
 	private boolean guiding;
 	/** What the last question to Shortest Path was about, so it's only asked again when something changes. */
 	private String asked = "";
@@ -177,10 +183,13 @@ class SailingGuide
 		finder.onMessage(message);
 	}
 
-	/** Forgets everything about this account. */
+	/** Forgets everything and reads what was saved about this account. */
 	void reset()
 	{
-		stop();
+		pause();
+		on = Boolean.TRUE.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, ON, Boolean.class));
+		sea = configManager.getRSProfileConfiguration(NaspConfig.GROUP, SEA);
+		sea = sea == null ? "" : sea;
 		request++;
 		lastXp = -1;
 		road = null;
@@ -203,19 +212,71 @@ class SailingGuide
 		}
 	}
 
+	/** Whether the player started this and hasn't stopped it since, on this account. */
+	boolean isOn()
+	{
+		return on;
+	}
+
+	/** Asks for the way again. Call when Shortest Path may have forgotten it. */
+	void askAgain()
+	{
+		asked = "";
+	}
+
+	/** What to have in the bank tab: the tools to fetch, and materials for the next thing on the boat if it can go on now. */
+	Packing getPacking()
+	{
+		List<Supply> gear = new ArrayList<>(tools);
+		SailingView now = view;
+		if (now != null && now.refit != null && now.refit.getSailing() <= now.level && client.getRealSkillLevel(Skill.CONSTRUCTION) >= now.refit.getConstruction())
+		{
+			gear.addAll(now.refit.getMaterials());
+		}
+		return Packing.gear(gear, stock.total(NaspPlugin.BAG), stock.total(NaspPlugin.BAG, NaspPlugin.BANK), bankRead);
+	}
+
+	/** Whether there's something in the bank to fetch before going on. */
+	boolean isFetching()
+	{
+		return !tools.isEmpty();
+	}
+
+	/** Shows the way, going on with the sea the player was working on. */
 	void start()
 	{
 		guiding = true;
+		on = true;
+		configManager.setRSProfileConfiguration(NaspConfig.GROUP, ON, true);
 		asked = "";
-		sea = "";
 		long now = Instant.now().getEpochSecond();
 		meters.values().forEach(m -> m.start(now));
 		refresh();
 	}
 
+	/** Stops until the player starts it again. */
 	void stop()
 	{
+		on = false;
+		configManager.setRSProfileConfiguration(NaspConfig.GROUP, ON, false);
+		setSea("");
+		pause();
+	}
+
+	private void setSea(String name)
+	{
+		if (!name.equals(sea))
+		{
+			sea = name;
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, SEA, name);
+		}
+	}
+
+	/** Takes the way off the screen but remembers what the player was doing. */
+	void pause()
+	{
 		guiding = false;
+		tools = List.of();
 		asked = "";
 		stop = null;
 		way = null;
@@ -275,7 +336,7 @@ class SailingGuide
 		return client.getVarbitValue(VarbitID.SAILING_BT_IN_TRIAL) != 0;
 	}
 
-	private boolean isAboard()
+	boolean isAboard()
 	{
 		return client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT) != 0;
 	}
@@ -336,6 +397,7 @@ class SailingGuide
 		{
 			looked = null;
 		}
+		tools = List.of();
 		Method method = doing();
 		List<Stop> stops = method == null || isRacing() ? List.of() : stops(method, here);
 		if (!isAboard() && !stops.isEmpty())
@@ -521,15 +583,15 @@ class SailingGuide
 			Dock dock = isAboard() ? null : boats().stream().map(Boat::getDock).filter(d -> d != null)
 				.min(Comparator.comparingDouble(d -> distance(here, d.getX(), d.getY()))).orElse(null);
 			open = Chart.bestSea(chartsLeft, level, dock == null ? here.getX() : dock.getX(), dock == null ? here.getY() : dock.getY());
-			sea = open.isEmpty() ? "" : open.get(0).getSea();
+			setSea(open.isEmpty() ? "" : open.get(0).getSea());
 		}
 		// The cargo hold only gives out a tool that isn't in the bank, so the bank comes first.
-		Set<String> fetch = new LinkedHashSet<>();
-		open.stream().filter(c -> lacks(c) && (!bankRead || isBanked(c))).forEach(c -> fetch.add(c.getTool().getName()));
+		List<Supply> fetch = open.stream().filter(c -> lacks(c) && (!bankRead || isBanked(c))).map(Chart::getTool).distinct().collect(Collectors.toList());
 		if (!fetch.isEmpty() && !isAboard() && !boats().isEmpty())
 		{
-			String tools = String.join(" and ", fetch);
-			String todo = bankRead ? "Take out your " + tools + ". You need it for charting." : "Open your bank and take out your " + tools + ", if it's in there.";
+			tools = fetch;
+			String names = fetch.stream().map(Supply::getName).collect(Collectors.joining(" and "));
+			String todo = bankRead ? "Take out your " + names + ". You need it for charting." : "Open your bank and take out your " + names + ", if it's in there.";
 			return Banks.SAILOR.stream().map(b -> new Stop(b.getPlace(), List.of(todo), b.getX(), b.getY(), -1)).collect(Collectors.toList());
 		}
 		if (open.stream().anyMatch(c -> !lacks(c) || !isBanked(c)))

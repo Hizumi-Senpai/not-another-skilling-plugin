@@ -60,6 +60,12 @@ class RunItemOverlay extends WidgetItemOverlay
 			return;
 		}
 		lines = Map.of();
+		SailingView sailing = plugin.getSailing();
+		if (sailing != null)
+		{
+			items = sailing.arrived || sailing.travel.isEmpty() ? Set.of() : Teleport.itemsFor(List.of(sailing.travel.get(0).split(" or ")));
+			return;
+		}
 		if (run != null && run.packing == null)
 		{
 			if (!run.arrived)

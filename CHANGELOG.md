@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+- **Goes on where you left off.** Restart the client and the guide carries on by itself, in the middle of a farming run or out charting. No need to press the button again until you've pressed Stop or Turn off.
+- **Swap skills without losing your place.** Open the page of a skill you've started and the path switches to it. The other one waits, and Sailing comes back by itself when a farming run is over.
+- When a farming run is ready while you're sailing, you're asked whether to go now. It waits until you're ashore.
+- **Sailing gear in the bank tab.** Tools to fetch, and materials for the next part of your boat once your levels are high enough for it, show up in the same tab as farming supplies.
+- Your whole bank is remembered now, so a new skill doesn't need another look.
+
 ## 0.11.2
 
 - **Bring the right tool.** If the next charting spots need a spyglass, crowbar or current duck that isn't in your inventory, you're led to a bank for it first, or told to take one from your boat's cargo hold if it isn't in your bank.
