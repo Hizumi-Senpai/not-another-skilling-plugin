@@ -36,6 +36,10 @@ class NextStepBox extends OverlayPanel
 				run.travel.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
 			}
 			panelComponent.getChildren().add(LineComponent.builder().left(run.todo).build());
+			if (plugin.shouldDrink())
+			{
+				panelComponent.getChildren().add(LineComponent.builder().left("Low on energy: drink stamina").leftColor(Sign.GOLD).build());
+			}
 			if (run.packing != null)
 			{
 				run.packing.getTodo().forEach(l -> panelComponent.getChildren().add(LineComponent.builder()

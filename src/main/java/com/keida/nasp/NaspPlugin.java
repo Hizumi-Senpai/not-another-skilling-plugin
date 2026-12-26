@@ -14,6 +14,7 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -83,6 +85,7 @@ public class NaspPlugin extends Plugin
 	/** Saplings in the inventory as notes. Owned, but no use at a patch. */
 	private static final String NOTES = "notes";
 	private static final String SKIPPED = "skipped";
+	private static final String TILES = "tiles.";
 
 	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
 	private static final int REPLAN_TICKS = 5;
@@ -345,6 +348,14 @@ public class NaspPlugin extends Plugin
 		return packingList;
 	}
 
+	/** Whether the player is running low on the way somewhere with a stamina potion in their inventory. */
+	boolean shouldDrink()
+	{
+		RunView stop = run;
+		return stop != null && !stop.arrived && client.getEnergy() < Stamina.LOW && client.getVarbitValue(VarbitID.STAMINA_ACTIVE) == 0
+			&& stock.total(BAG).keySet().stream().anyMatch(Stamina.allItems()::contains);
+	}
+
 	boolean isBankOpen()
 	{
 		return bankTab.isBankOpen();
@@ -390,7 +401,33 @@ public class NaspPlugin extends Plugin
 			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand,
 				id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable()));
 		}
-		return new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices);
+		String note = null;
+		Stamina stamina = config.stamina();
+		if (stamina == Stamina.EXTENDED && now.ironman && !stamina.isOwned(atHand))
+		{
+			stamina = Stamina.REGULAR;
+		}
+		if (stamina != Stamina.NONE)
+		{
+			List<Integer> legs = Stamina.legs(patches, this::measuredTiles);
+			int doses = stamina.dosesFor(legs, client.getRealSkillLevel(Skill.AGILITY), client.getWeight());
+			int tiles = legs.stream().mapToInt(Integer::intValue).sum();
+			note = "About " + Format.number(tiles / 10 * 10) + " tiles on foot: " + (doses == 0 ? "no stamina needed."
+				: doses + (doses == 1 ? " dose" : " doses") + " of " + stamina.toString().toLowerCase(Locale.ENGLISH) + ".");
+			Supply potion = stamina.pack(doses, carried, atHand);
+			if (potion != null)
+			{
+				extras.add(potion);
+			}
+		}
+		return new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note);
+	}
+
+	/** Tiles on foot the last time Shortest Path worked out the way to this patch, or 0. */
+	private int measuredTiles(Slot slot)
+	{
+		Integer tiles = configManager.getRSProfileConfiguration(NaspConfig.GROUP, TILES + slot.getKey(), Integer.class);
+		return tiles == null ? 0 : tiles;
 	}
 
 	/** The tools a run needs unless the tool leprechaun already has them, and coins to have trees cut down. */
@@ -569,6 +606,10 @@ public class NaspPlugin extends Plugin
 		}
 		way = next;
 		run = null;
+		if (next.tiles > 0)
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, TILES + next.slot.getKey(), next.tiles);
+		}
 		guide.goTo(next.slot);
 		if (config.drawPath())
 		{
@@ -670,7 +711,7 @@ public class NaspPlugin extends Plugin
 			}
 		}
 
-		Stream.concat(Stream.of(ItemID.SPADE, ItemID.RAKE), Teleport.allItems().stream())
+		Stream.concat(Stream.of(ItemID.SPADE, ItemID.RAKE), Stream.concat(Teleport.allItems().stream(), Stamina.allItems().stream()))
 			.forEach(id -> prices.put(id, (long) itemManager.getItemPrice(id)));
 
 		long now = Instant.now().getEpochSecond();
@@ -829,6 +870,7 @@ public class NaspPlugin extends Plugin
 			.collect(Collectors.toSet());
 		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS));
 		ids.addAll(Teleport.allItems());
+		ids.addAll(Stamina.allItems());
 		return ids;
 	}
 }

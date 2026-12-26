@@ -166,6 +166,10 @@ class NaspPanel extends PluginPanel
 			default:
 				card.add(text("Uses " + packing.getSlots() + " of " + Packing.INVENTORY + " slots. Take payments as notes, but not the saplings.",
 					DIM, FontManager.getRunescapeSmallFont()));
+				if (packing.getNote() != null)
+				{
+					card.add(text(packing.getNote(), DIM, FontManager.getRunescapeSmallFont()));
+				}
 				if (run.slotsToClear > 0)
 				{
 					card.add(text("Put " + run.slotsToClear + (run.slotsToClear == 1 ? " thing" : " things") + " away first so it all fits.",

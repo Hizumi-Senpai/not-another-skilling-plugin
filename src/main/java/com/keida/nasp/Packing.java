@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.Stamina;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -56,8 +57,8 @@ final class Packing
 		{
 			this.need = need;
 			noted = payment && need.getQuantity() > 1;
-			// Tools come one at a time, and coins and tabs stack.
-			stacks = noted || extra;
+			// Tools come one at a time, and coins and tabs stack. Potions don't.
+			stacks = noted || (extra && !Stamina.allItems().contains(need.getItemId()));
 			carrying = carried > 0;
 			toTake = Math.max(0, need.getQuantity() - carried);
 			toBuy = Math.max(0, need.getQuantity() - owned);
@@ -84,6 +85,8 @@ final class Packing
 
 	private final List<Line> lines = new ArrayList<>();
 	private final Step step;
+	/** Something to add under the list, or null. */
+	private String note;
 
 	/**
 	 * @param planting what goes in each patch on this run
@@ -144,6 +147,17 @@ final class Packing
 	{
 		needs.merge(extra.getItemId(), extra,
 			(a, b) -> new Supply(a.getItemId(), a.getName(), a.getQuantity() + b.getQuantity()));
+	}
+
+	Packing withNote(String text)
+	{
+		note = text;
+		return this;
+	}
+
+	String getNote()
+	{
+		return note;
 	}
 
 	Step getStep()

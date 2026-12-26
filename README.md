@@ -37,6 +37,8 @@ If you already carry everything, it goes straight to the patches. **Go anyway** 
 
 Teleport tabs and jewellery that land near your patches are packed too: what you own first, then the closest one you can buy. During a run, Shortest Path is told to use what you carry and skip minigame teleports, since its own default leaves out anything that gets used up. Your saved Shortest Path settings aren't changed, and both parts can be turned off.
 
+Stamina potions are on the list as well. The number of doses comes from the distance on foot, your Agility and your weight. Distances are estimates until a run has been measured. The settings choose between extended, regular or none.
+
 Without Shortest Path, you still get the arrow, outlines and steps, in list order.
 
 Spades and rakes stored with the tool leprechaun count as packed, and so does a rake if you have weeds turned off.

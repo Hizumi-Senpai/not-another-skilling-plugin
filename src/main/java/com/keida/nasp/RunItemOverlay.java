@@ -1,10 +1,12 @@
 package com.keida.nasp;
 
+import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,8 +42,13 @@ class RunItemOverlay extends WidgetItemOverlay
 	{
 		View view = plugin.getView();
 		RunView run = plugin.getRun();
-		// On the way somewhere, point out the tab or jewellery to use.
+		// On the way somewhere, point out the tab or jewellery to use, and stamina when it's needed.
 		Set<Integer> teleports = run == null || run.arrived || plugin.isBankOpen() ? Set.of() : Teleport.itemsFor(run.travel);
+		if (plugin.shouldDrink())
+		{
+			teleports = new HashSet<>(teleports);
+			teleports.addAll(Stamina.allItems());
+		}
 		Packing packing = plugin.getPackingList();
 		if (packing != null)
 		{

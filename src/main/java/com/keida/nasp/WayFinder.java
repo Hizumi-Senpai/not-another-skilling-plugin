@@ -33,9 +33,17 @@ final class WayFinder
 		final List<String> travel;
 		/** Whether Shortest Path worked it out. */
 		final boolean found;
+		/** Tiles on foot, or 0 if unknown. */
+		final int tiles;
 
 		Way(Slot slot, List<String> travel, boolean found)
 		{
+			this(slot, travel, found, 0);
+		}
+
+		Way(Slot slot, List<String> travel, boolean found, int tiles)
+		{
+			this.tiles = tiles;
 			this.slot = slot;
 			this.travel = travel;
 			this.found = found;
@@ -114,7 +122,8 @@ final class WayFinder
 			giveUp();
 			return;
 		}
-		answer.accept(new Way(slot, travel(message.getData().get("transports")), true));
+		answer.accept(new Way(slot, travel(message.getData().get("transports")), true,
+			tilesOnFoot(message.getData().get("path"))));
 	}
 
 	void onTick()
@@ -149,6 +158,26 @@ final class WayFinder
 	private void giveUp()
 	{
 		answer.accept(new Way(asked.values().iterator().next(), List.of(), false));
+	}
+
+	/** Counts the steps between neighbouring tiles, so teleports and boats don't count. */
+	static int tilesOnFoot(Object path)
+	{
+		int tiles = 0;
+		WorldPoint before = null;
+		for (Object point : path instanceof List ? (List<?>) path : List.of())
+		{
+			if (!(point instanceof WorldPoint))
+			{
+				return 0;
+			}
+			if (before != null && before.distanceTo((WorldPoint) point) == 1)
+			{
+				tiles++;
+			}
+			before = (WorldPoint) point;
+		}
+		return tiles;
 	}
 
 	private static List<String> travel(Object transports)

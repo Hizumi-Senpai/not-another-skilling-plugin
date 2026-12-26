@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.SpendStyle;
+import com.keida.nasp.farming.Stamina;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
@@ -74,6 +75,13 @@ public interface NaspConfig extends Config
 	default boolean packTeleports()
 	{
 		return true;
+	}
+
+	@ConfigItem(keyName = "stamina", name = "Stamina",
+		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight.", position = 12)
+	default Stamina stamina()
+	{
+		return Stamina.EXTENDED;
 	}
 
 	@ConfigItem(keyName = "minigameTeleports", name = "Allow minigame teleports",

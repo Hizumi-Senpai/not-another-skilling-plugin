@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+Stamina is planned. The packing list says roughly how far the run is on foot and how many doses that takes at your Agility and weight, and packs the potion. While you're running low on the way somewhere, the potion is outlined with a reminder. Distances start as estimates and are replaced by measured ones as you do runs.
+
 ## 0.6.0
 
 Teleports are planned. Tabs and jewellery that land near your patches are part of the packing and shopping lists, using what you own first. During a guided run, Shortest Path uses the items you carry and leaves out minigame teleports, and the one to use is outlined in your inventory. Your own Shortest Path settings come back when the run ends.

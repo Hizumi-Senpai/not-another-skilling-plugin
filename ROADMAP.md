@@ -17,8 +17,11 @@ A bank tab with only the run's items, and tools and coins in the packing list.
 ## 0.5
 Signs over patches and gardeners with the item to use.
 
-## 0.6 (this version)
+## 0.6
 Teleport tabs and jewellery in the packing and shopping lists, and used on the way.
+
+## 0.7 (this version)
+Stamina doses worked out from distance, Agility and weight.
 
 ## Next: during the run
 - Farming Guild contracts
