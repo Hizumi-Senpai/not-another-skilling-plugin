@@ -5,6 +5,7 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /** What the panel, box and highlights show about the run in progress. */
 final class RunView
@@ -23,12 +24,16 @@ final class RunView
 	final int slotsToClear;
 	/** "Trip 1 of 2", or null when it all fits in one. */
 	final String trip;
+	/** What's left of the way there, in words. */
 	final List<String> travel;
+	/** The jump to make next, or null when the rest is on foot. */
+	final Hop next;
 	final boolean arrived;
 	/** Whether Shortest Path answered. */
 	final boolean pathFound;
 
-	RunView(RunGuide guide, Option plant, Option growing, List<String> travel, boolean pathFound)
+	/** @param travel the jumps still to make */
+	RunView(RunGuide guide, Option plant, Option growing, List<Hop> travel, boolean pathFound)
 	{
 		stop = guide.getCurrent();
 		number = guide.getStopNumber();
@@ -40,12 +45,13 @@ final class RunView
 		trip = null;
 		arrived = guide.hasArrived();
 		todo = todo(step, plant, growing);
-		this.travel = travel;
+		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
+		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
 	}
 
 	/** Getting ready, at or on the way to a bank. */
-	RunView(Slot bank, Packing packing, int slotsToClear, String trip, boolean arrived, List<String> travel, boolean pathFound)
+	RunView(Slot bank, Packing packing, int slotsToClear, String trip, boolean arrived, List<Hop> travel, boolean pathFound)
 	{
 		stop = bank;
 		number = 0;
@@ -57,7 +63,8 @@ final class RunView
 		this.trip = trip;
 		this.arrived = arrived;
 		todo = packing.getStep().getLabel();
-		this.travel = travel;
+		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
+		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
 	}
 

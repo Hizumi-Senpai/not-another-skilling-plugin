@@ -1,5 +1,6 @@
 package com.keida.nasp;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -18,6 +19,21 @@ final class Sign
 
 	private Sign()
 	{
+	}
+
+	/** A one-line sign whose top edge sits at this spot. */
+	static void drawAt(Graphics2D graphics, String text, int x, int top)
+	{
+		FontMetrics bold = graphics.getFontMetrics(FontManager.getRunescapeBoldFont());
+		int width = bold.stringWidth(text) + PADDING * 2;
+		int height = bold.getHeight() + PADDING * 2;
+		graphics.setColor(BACKGROUND);
+		graphics.fillRoundRect(x - width / 2, top, width, height, 8, 8);
+		graphics.setColor(GOLD);
+		graphics.setStroke(new BasicStroke(1));
+		graphics.drawRoundRect(x - width / 2, top, width - 1, height - 1, 8, 8);
+		graphics.setFont(FontManager.getRunescapeBoldFont());
+		graphics.drawString(text, x - width / 2 + PADDING, top + PADDING + bold.getAscent());
 	}
 
 	/**

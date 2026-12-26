@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.image.BufferedImage;
+import java.util.function.Predicate;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
@@ -28,6 +29,8 @@ class GuideOverlay extends Overlay
 {
 	/** How far from the map icon's tile the patch itself can be. Fossil Island's three patches share one icon. */
 	private static final int SEARCH_TILES = 20;
+	private static final int GUIDE_TILES = 15;
+	private static final int DOOR_TILES = 5;
 
 	private final Client client;
 	private final ItemManager itemManager;
@@ -35,6 +38,9 @@ class GuideOverlay extends Overlay
 	private final NaspConfig config;
 	private GameObject patch;
 	private NPC gardener;
+	/** Who or what to use for the next jump on the way, if they're in sight. */
+	private NPC guide;
+	private GameObject door;
 	/** What our arrow points at: a tile or a gardener. */
 	private WorldPoint arrow;
 	private NPC arrowNpc;
@@ -58,27 +64,35 @@ class GuideOverlay extends Overlay
 		{
 			patch = null;
 			gardener = null;
+			guide = null;
+			door = null;
 			clearArrow();
 			return;
 		}
+		// On the way, whoever or whatever to use next comes before the patch.
+		Hop next = run.arrived ? null : run.next;
+		boolean clickable = next != null && next.id > 0 && next.from != null;
+		guide = clickable ? findNpc(next.id, next.from) : null;
+		door = clickable && guide == null ? findObject(next.from, DOOR_TILES, o -> isObject(o, next.id)) : null;
 		patch = run.packing == null ? findPatch(run.stop) : null;
-		gardener = run.packing == null && run.step == RunGuide.Step.PAY ? findGardener(run.stop) : null;
+		gardener = run.packing == null && run.step == RunGuide.Step.PAY ? findNpc(FarmingPack.gardener(run.stop), null) : null;
 		if (run.packing != null && run.arrived)
 		{
 			clearArrow();
 			return;
 		}
-		if (gardener != null)
+		NPC person = guide != null ? guide : gardener;
+		if (person != null)
 		{
-			if (gardener != arrowNpc)
+			if (person != arrowNpc)
 			{
 				clearArrow();
-				client.setHintArrow(gardener);
-				arrowNpc = gardener;
+				client.setHintArrow(person);
+				arrowNpc = person;
 			}
 			return;
 		}
-		WorldPoint target = patch == null ? WayFinder.tile(run.stop) : patch.getWorldLocation();
+		WorldPoint target = door != null ? door.getWorldLocation() : patch == null ? WayFinder.tile(run.stop) : patch.getWorldLocation();
 		if (!target.equals(arrow))
 		{
 			clearArrow();
@@ -99,12 +113,12 @@ class GuideOverlay extends Overlay
 		arrowNpc = null;
 	}
 
-	private NPC findGardener(Slot slot)
+	/** @param near only count one around here, or null for anywhere in sight */
+	private NPC findNpc(int id, WorldPoint near)
 	{
-		int id = FarmingPack.gardener(slot);
 		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{
-			if (npc == null)
+			if (npc == null || (near != null && npc.getWorldLocation().distanceTo(near) > GUIDE_TILES))
 			{
 				continue;
 			}
@@ -117,21 +131,42 @@ class GuideOverlay extends Overlay
 		return null;
 	}
 
+	private boolean isObject(GameObject object, int id)
+	{
+		if (object.getId() == id)
+		{
+			return true;
+		}
+		ObjectComposition shape = client.getObjectDefinition(object.getId());
+		ObjectComposition now = shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
+		return now != null && now.getId() == id;
+	}
+
 	/** Patches all change shape with a varbit, so the right one is the closest object that uses this patch's varbit. */
 	private GameObject findPatch(Slot slot)
 	{
-		LocalPoint middle = LocalPoint.fromWorld(client, WayFinder.tile(slot));
+		int varbit = FarmingPack.varbit(slot);
+		return findObject(WayFinder.tile(slot), SEARCH_TILES, object ->
+		{
+			ObjectComposition shape = client.getObjectDefinition(object.getId());
+			return shape != null && shape.getVarbitId() == varbit;
+		});
+	}
+
+	/** The closest matching object around a tile, or null if there's none in sight. */
+	private GameObject findObject(WorldPoint around, int range, Predicate<GameObject> matches)
+	{
+		LocalPoint middle = LocalPoint.fromWorld(client, around);
 		if (middle == null)
 		{
 			return null;
 		}
-		int varbit = FarmingPack.varbit(slot);
-		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[0];
+		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
 		GameObject best = null;
 		int bestDistance = Integer.MAX_VALUE;
-		for (int x = Math.max(0, middle.getSceneX() - SEARCH_TILES); x <= Math.min(tiles.length - 1, middle.getSceneX() + SEARCH_TILES); x++)
+		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
 		{
-			for (int y = Math.max(0, middle.getSceneY() - SEARCH_TILES); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + SEARCH_TILES); y++)
+			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
 			{
 				if (tiles[x][y] == null)
 				{
@@ -140,12 +175,7 @@ class GuideOverlay extends Overlay
 				int distance = Math.max(Math.abs(x - middle.getSceneX()), Math.abs(y - middle.getSceneY()));
 				for (GameObject object : tiles[x][y].getGameObjects())
 				{
-					if (object == null || distance >= bestDistance)
-					{
-						continue;
-					}
-					ObjectComposition shape = client.getObjectDefinition(object.getId());
-					if (shape != null && shape.getVarbitId() == varbit)
+					if (object != null && distance < bestDistance && matches.test(object))
 					{
 						best = object;
 						bestDistance = distance;
@@ -160,7 +190,31 @@ class GuideOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		RunView run = plugin.getRun();
-		if (run == null || run.packing != null || !config.highlightPatch())
+		if (run == null || !config.highlightPatch())
+		{
+			return null;
+		}
+		if (guide != null && run.next != null)
+		{
+			outline(graphics, guide.getConvexHull());
+			Point spot = Perspective.localToCanvas(client, guide.getLocalLocation(), 0, guide.getLogicalHeight());
+			if (spot != null)
+			{
+				Sign.draw(graphics, null, null, run.next.label, spot.getX(), spot.getY());
+			}
+			return null;
+		}
+		if (door != null && run.next != null)
+		{
+			outline(graphics, door.getClickbox());
+			Point spot = Perspective.localToCanvas(client, door.getLocalLocation(), 0);
+			if (spot != null)
+			{
+				Sign.draw(graphics, null, null, run.next.label, spot.getX(), spot.getY());
+			}
+			return null;
+		}
+		if (run.packing != null)
 		{
 			return null;
 		}

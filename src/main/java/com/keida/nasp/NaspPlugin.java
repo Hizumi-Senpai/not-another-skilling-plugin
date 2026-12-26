@@ -41,6 +41,7 @@ import net.runelite.api.Player;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -92,6 +93,8 @@ public class NaspPlugin extends Plugin
 	private static final int REREAD_TICKS = 100;
 	/** Close enough to a patch to be working on it. */
 	private static final int NEAR_TILES = 15;
+	/** Teleports can land a few tiles from where they're listed. */
+	private static final int LANDING_TILES = 8;
 	/** How long a look in the bank stays good for: five minutes. */
 	private static final int BANK_TICKS = 500;
 	/** Slots for a spade, a rake and coins. */
@@ -128,6 +131,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private GuideOverlay guideOverlay;
 	@Inject
+	private QuetzalOverlay quetzalOverlay;
+	@Inject
 	private BankTab bankTab;
 
 	private final SkillPack pack = new FarmingPack();
@@ -148,6 +153,8 @@ public class NaspPlugin extends Plugin
 	private final RunGuide guide = new RunGuide();
 	private WayFinder wayFinder;
 	private WayFinder.Way way;
+	/** How many of the jumps on the way have been made. */
+	private int hopsDone;
 	private volatile RunView run;
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
 	private boolean packing;
@@ -186,6 +193,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(itemOverlay);
 		overlayManager.add(nextStepBox);
 		overlayManager.add(guideOverlay);
+		overlayManager.add(quetzalOverlay);
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
 	}
@@ -198,6 +206,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(itemOverlay);
 		overlayManager.remove(nextStepBox);
 		overlayManager.remove(guideOverlay);
+		overlayManager.remove(quetzalOverlay);
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
@@ -468,7 +477,7 @@ public class NaspPlugin extends Plugin
 		}
 		PatchReading reading = readPatch(stop, Instant.now().getEpochSecond());
 		boolean paid = Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
-		boolean changed = guide.update(reading, paid, isNear(stop));
+		boolean changed = guide.update(reading, paid, isNear(stop)) | countHops();
 		if (guide.getStep() == RunGuide.Step.DONE)
 		{
 			guide.next();
@@ -478,7 +487,8 @@ public class NaspPlugin extends Plugin
 		if (changed || run == null)
 		{
 			View now = view;
-			run = new RunView(guide, now == null ? null : now.planting.get(stop.getKey()), reading.getCrop(), way.travel, way.found);
+			run = new RunView(guide, now == null ? null : now.planting.get(stop.getKey()), reading.getCrop(),
+				way.travel.subList(hopsDone, way.travel.size()), way.found);
 			showPanel();
 		}
 		guideOverlay.refresh();
@@ -518,12 +528,14 @@ public class NaspPlugin extends Plugin
 		{
 			boolean near = isNear(way.slot);
 			int clear = todo.getSlotsToClear(emptySlots);
-			String shown = way.slot.getKey() + near + clear + todo.getStep() + way.travel + todo.getTodo().stream().map(l -> l.need.getName() + todo.amount(l))
+			countHops();
+			List<Hop> travel = way.travel.subList(hopsDone, way.travel.size());
+			String shown = way.slot.getKey() + near + clear + todo.getStep() + hopsDone + todo.getTodo().stream().map(l -> l.need.getName() + todo.amount(l))
 				.collect(Collectors.toList());
 			if (run == null || !shown.equals(packingShown))
 			{
 				packingShown = shown;
-				run = new RunView(way.slot, todo, clear, trips > 1 ? "Trip " + trip + " of " + trips : null, near, way.travel, way.found);
+				run = new RunView(way.slot, todo, clear, trips > 1 ? "Trip " + trip + " of " + trips : null, near, travel, way.found);
 				itemOverlay.refresh();
 				showPanel();
 			}
@@ -533,8 +545,27 @@ public class NaspPlugin extends Plugin
 
 	private boolean isNear(Slot slot)
 	{
+		return isNear(WayFinder.tile(slot), NEAR_TILES);
+	}
+
+	private boolean isNear(WorldPoint tile, int tiles)
+	{
 		Player player = client.getLocalPlayer();
-		return player != null && player.getWorldLocation().distanceTo(WayFinder.tile(slot)) <= NEAR_TILES;
+		return player != null && tile != null && player.getWorldLocation().distanceTo(tile) <= tiles;
+	}
+
+	/** Ticks off the jumps the player has made, by where they've landed. @return whether that changed */
+	private boolean countHops()
+	{
+		int before = hopsDone;
+		for (int i = hopsDone; way != null && i < way.travel.size(); i++)
+		{
+			if (isNear(way.travel.get(i).to, LANDING_TILES))
+			{
+				hopsDone = i + 1;
+			}
+		}
+		return hopsDone != before;
 	}
 
 	private void findNextStop()
@@ -590,6 +621,7 @@ public class NaspPlugin extends Plugin
 	/** Heads for a patch. Called when Shortest Path answers, or when it doesn't. */
 	private void go(WayFinder.Way next)
 	{
+		hopsDone = 0;
 		if (packing)
 		{
 			way = next;
@@ -831,6 +863,7 @@ public class NaspPlugin extends Plugin
 				packing = false;
 				guide.goTo(slot);
 				way = new WayFinder.Way(slot, List.of(), true);
+				hopsDone = 0;
 				run = null;
 				wayFinder.ask(List.of(slot));
 			}

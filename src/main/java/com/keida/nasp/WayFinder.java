@@ -5,10 +5,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.events.PluginMessage;
@@ -29,19 +27,19 @@ final class WayFinder
 	static final class Way
 	{
 		final Slot slot;
-		/** Teleports and transport in order, such as "Falador Teleport". Empty means on foot. */
-		final List<String> travel;
+		/** Teleports and transport in order. Empty means on foot. */
+		final List<Hop> travel;
 		/** Whether Shortest Path worked it out. */
 		final boolean found;
 		/** Tiles on foot, or 0 if unknown. */
 		final int tiles;
 
-		Way(Slot slot, List<String> travel, boolean found)
+		Way(Slot slot, List<Hop> travel, boolean found)
 		{
 			this(slot, travel, found, 0);
 		}
 
-		Way(Slot slot, List<String> travel, boolean found, int tiles)
+		Way(Slot slot, List<Hop> travel, boolean found, int tiles)
 		{
 			this.tiles = tiles;
 			this.slot = slot;
@@ -122,7 +120,7 @@ final class WayFinder
 			giveUp();
 			return;
 		}
-		answer.accept(new Way(slot, travel(message.getData().get("transports")), true,
+		answer.accept(new Way(slot, Hop.read(message.getData().get("transports")), true,
 			tilesOnFoot(message.getData().get("path"))));
 	}
 
@@ -178,22 +176,5 @@ final class WayFinder
 			before = (WorldPoint) point;
 		}
 		return tiles;
-	}
-
-	private static List<String> travel(Object transports)
-	{
-		Set<String> names = new LinkedHashSet<>();
-		if (transports instanceof List)
-		{
-			for (Object transport : (List<?>) transports)
-			{
-				Object name = transport instanceof Map ? ((Map<?, ?>) transport).get("displayInfo") : null;
-				if (name instanceof String && !((String) name).isEmpty())
-				{
-					names.add((String) name);
-				}
-			}
-		}
-		return new ArrayList<>(names);
 	}
 }

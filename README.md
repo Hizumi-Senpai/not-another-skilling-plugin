@@ -39,6 +39,8 @@ Teleport tabs and jewellery that land near your patches are packed too: what you
 
 Stamina potions are on the list as well. The number of doses comes from the distance on foot, your Agility and your weight. Distances are estimates until a run has been measured. The settings choose between extended, regular or none.
 
+When someone or something else takes you there, such as the Mountain Guide in Quetzacalli Gorge or a quetzal, they're outlined with a sign saying what to do. On the quetzal map, the landing site to pick is circled. If the plugin can't tell which icon it is, it only shows the name.
+
 Without Shortest Path, you still get the arrow, outlines and steps, in list order.
 
 Spades and rakes stored with the tool leprechaun count as packed, and so does a rake if you have weeds turned off.

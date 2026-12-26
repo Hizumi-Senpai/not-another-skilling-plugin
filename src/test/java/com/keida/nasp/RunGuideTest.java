@@ -127,7 +127,8 @@ public class RunGuideTest
 		assertEquals(2, ((Collection<?>) sent.get(0).getData().get("target")).size());
 		answer(true, lumbridge, "Lumbridge Teleport", "Lumbridge Teleport", "");
 		assertEquals(lumbridge, ways.get(0).slot);
-		assertEquals(List.of("Lumbridge Teleport"), ways.get(0).travel);
+		assertEquals(1, ways.get(0).travel.size());
+		assertEquals("Lumbridge Teleport", ways.get(0).travel.get(0).label);
 		assertTrue(ways.get(0).found);
 	}
 

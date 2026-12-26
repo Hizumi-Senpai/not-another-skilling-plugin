@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+The way to a patch no longer goes quiet halfway. People and objects that take you further, like the Mountain Guide in Quetzacalli Gorge, are named, outlined and pointed at, and each part of the trip is ticked off as you make it. When the quetzal map opens during a run, it says where to fly and circles that landing site.
+
 ## 0.7.1
 
 The goal level can be changed in the panel: type over the number in "Road to 99" or use the buttons beside it.

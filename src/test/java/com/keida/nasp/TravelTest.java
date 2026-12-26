@@ -1,0 +1,103 @@
+package com.keida.nasp;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.runelite.api.coords.WorldPoint;
+import org.junit.Test;
+
+public class TravelTest
+{
+	private static Map<String, Object> transport(int x, int y, int toX, int toY, String click, String display)
+	{
+		Map<String, Object> transport = new HashMap<>();
+		transport.put("origin", new WorldPoint(x, y, 0));
+		transport.put("destination", new WorldPoint(toX, toY, 0));
+		transport.put("objectInfo", click);
+		transport.put("displayInfo", display);
+		return transport;
+	}
+
+	@Test
+	public void theMountainGuideIsSpelledOut()
+	{
+		// Shortest Path gives this one no display name, so its line just seems to stop.
+		List<Hop> hops = Hop.read(List.of(
+			transport(1697, 3140, 1510, 3222, "Travel Renu 13350", "Quetzacalli Gorge"),
+			transport(1486, 3232, 1361, 3309, "Follow Mountain Guide 14529", null)));
+		assertEquals(2, hops.size());
+		assertEquals("Travel Renu: Quetzacalli Gorge", hops.get(0).label);
+		assertEquals("Quetzacalli Gorge", hops.get(0).getQuetzalStop());
+		assertEquals("Follow Mountain Guide", hops.get(1).label);
+		assertEquals(14529, hops.get(1).id);
+		assertNull(hops.get(1).getQuetzalStop());
+	}
+
+	@Test
+	public void doorsAndLaddersAreLeftOut()
+	{
+		assertTrue(Hop.read(List.of(transport(10, 10, 11, 10, "Open Door 1535", null), transport(10, 10, 10, 10, null, ""))).isEmpty());
+		assertTrue(Hop.read(null).isEmpty());
+	}
+
+	@Test
+	public void twoTeleportsToOnePlaceAreAChoice()
+	{
+		List<Hop> hops = Hop.read(List.of(transport(3000, 3000, 3213, 3424, null, "Varrock tablet"),
+			transport(3000, 3000, 3213, 3424, null, "Varrock Teleport")));
+		assertEquals(1, hops.size());
+		assertEquals("Varrock tablet or Varrock Teleport", hops.get(0).label);
+		assertEquals(-1, hops.get(0).id);
+	}
+
+	@Test
+	public void whistlesPickAStopToo()
+	{
+		assertEquals("Auburnvale", Hop.read(List.of(transport(1, 1, 1411, 3361, null, "Quetzal whistle: Auburnvale"))).get(0).getQuetzalStop());
+		assertNull(Hop.read(List.of(transport(1, 1, 3213, 3424, null, "Varrock tablet"))).get(0).getQuetzalStop());
+	}
+
+	/** Icons at 0.6 pixels a tile with north up, a few pixels off like a hand-drawn map, seven with known models. */
+	private static List<QuetzalMap.Icon> map()
+	{
+		int[][] spots = {{1697, 3140, 51208}, {1437, 3171, 51205}, {1548, 2995, 51187}, {1585, 3053, 51185}, {1389, 2901, 54547},
+			{1510, 3222, 54539}, {1226, 3091, 56665}, {1411, 3361, 1}, {1344, 3022, 2}, {1779, 3111, 3}, {1700, 3037, 4}, {1613, 3300, 5}};
+		List<QuetzalMap.Icon> icons = new ArrayList<>();
+		for (int i = 0; i < spots.length; i++)
+		{
+			icons.add(new QuetzalMap.Icon(spots[i][2], "", (int) ((spots[i][0] - 1200) * 0.6) + i % 3 * 3, (int) ((3400 - spots[i][1]) * 0.6) - i % 2 * 4));
+		}
+		return icons;
+	}
+
+	@Test
+	public void unknownStopsAreFoundByWhereTheyAre()
+	{
+		assertEquals(5, QuetzalMap.find(map(), "Quetzacalli Gorge"));
+		assertEquals(7, QuetzalMap.find(map(), "Auburnvale"));
+		assertEquals(8, QuetzalMap.find(map(), "Kastori"));
+		assertEquals(11, QuetzalMap.find(map(), "Salvager Overlook"));
+	}
+
+	@Test
+	public void aNameOnTheIconIsEnough()
+	{
+		assertEquals(1, QuetzalMap.find(List.of(new QuetzalMap.Icon(9, null, 0, 0), new QuetzalMap.Icon(8, "<col=ff9040>Auburnvale", 5, 5)), "Auburnvale"));
+	}
+
+	@Test
+	public void whenUnsureNothingIsPointedOut()
+	{
+		assertEquals("no such place", -1, QuetzalMap.find(map(), "Varrock"));
+		assertEquals("not on this map", -1, QuetzalMap.find(map().subList(0, 7), "Auburnvale"));
+		assertEquals("nothing to line it up with", -1, QuetzalMap.find(map().subList(6, 12), "Auburnvale"));
+		List<QuetzalMap.Icon> scrambled = new ArrayList<>(map());
+		scrambled.set(0, new QuetzalMap.Icon(51208, "", 0, 400));
+		assertEquals("map isn't to scale", -1, QuetzalMap.find(scrambled, "Auburnvale"));
+	}
+}

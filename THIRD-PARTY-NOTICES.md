@@ -34,7 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Shortest Path
 
-Guided runs talk to the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin through its public plugin messages. The bank tiles in `Banks.java` and the teleport names in `Teleport.java` are from its data, used under this license:
+Guided runs talk to the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin through its public plugin messages. The quetzal landing sites in `QuetzalMap.java`, the bank tiles in `Banks.java` and the teleport names in `Teleport.java` are from its data, used under this license:
 
 ```
 BSD 2-Clause License
@@ -69,3 +69,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Levels, XP, growth times, payments and requirements were checked against the [Old School RuneScape Wiki](https://oldschool.runescape.wiki/), which is published under CC BY-NC-SA 3.0.
 
 Old School RuneScape is a trademark of Jagex Ltd. This plugin is not made or endorsed by Jagex.
+
+## Quest Helper
+
+The icon model numbers in `QuetzalMap.java` come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper), BSD 2-Clause License, Copyright (c) 2020, Zoinkwiz. All rights reserved.
