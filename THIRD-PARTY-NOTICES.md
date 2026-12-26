@@ -111,3 +111,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Boat Upgrades
 
 How `Refit.java` numbers boat parts comes from the [Boat Upgrades](https://github.com/IEarnSolo/boat-upgrades) plugin, BSD 2-Clause License, Copyright (c) 2025, IEarnSolo. The starts of the trials in `Method.java` are from [Barracuda Trials Pathfinder](https://github.com/NathanVegetable/barracuda-trial).
+
+## Sailing
+
+How to tell from the game that the sails can be trimmed was learned from the [Sailing](https://github.com/LlemonDuck/sailing) plugin (BSD 2-Clause). None of its code is included.

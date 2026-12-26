@@ -54,6 +54,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
@@ -160,6 +161,8 @@ public class NaspPlugin extends Plugin
 	private RunPrompt runPrompt;
 	@Inject
 	private SailingGuide sailing;
+	@Inject
+	private Deck deck;
 	@Inject
 	private SailingOverlay sailingOverlay;
 	@Inject
@@ -507,8 +510,15 @@ public class NaspPlugin extends Plugin
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
 			sailing.onTick();
+			deck.refresh();
 		}
 		sailingOverlay.refresh();
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		deck.onClick(event);
 	}
 
 	@Subscribe
@@ -1371,6 +1381,7 @@ public class NaspPlugin extends Plugin
 		quests.clear();
 		stock.clear();
 		sailing.reset();
+		deck.reset();
 		savedRun = "";
 		comeBack = true;
 		wasSailing = sailing.isOn();

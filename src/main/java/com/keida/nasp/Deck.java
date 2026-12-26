@@ -1,0 +1,309 @@
+package com.keida.nasp;
+
+import com.keida.nasp.SailingView.Stop;
+import com.keida.nasp.sailing.Dock;
+import com.keida.nasp.sailing.Reach;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import net.runelite.api.Client;
+import net.runelite.api.GameObject;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.gameval.ObjectID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
+
+/**
+ * What to do on the boat right now: take the helm, set or trim the sails, keep going, or stop because it's close enough.
+ * Everything here is worked out once a tick on the client thread.
+ */
+@Singleton
+class Deck
+{
+	enum Step
+	{
+		HELM("Click the helm to steer"),
+		SAILS("Set your sails"),
+		STEER("Follow the line"),
+		CHART("Close enough! Click it to chart"),
+		DOCK("Close enough! Click the gangplank");
+
+		final String label;
+
+		Step(String label)
+		{
+			this.label = label;
+		}
+	}
+
+	private static final String REACH = "sailingReach.";
+	/** What the game sets while the player is steering. */
+	private static final int STEERING = 2;
+	/** How far around a dock or charting spot its things can be. */
+	private static final int DOCK_THINGS = 25;
+	private static final int GANGPLANK = 8;
+	private static final int CHART_THINGS = 4;
+	/** Without buoys in sight: about as close as the smallest docking area. */
+	private static final int DOCK_REACH = 6;
+	private static final int LEAST_BUOYS = 3;
+	/** Ticks for a click to turn into something charted. Looking through the spyglass takes a while. */
+	private static final int PATIENCE = 12;
+
+	/** The game swaps between these at the dock the player's boat is at. */
+	private static final Set<Integer> GANGPLANKS = Set.of(ObjectID.SAILING_GANGPLANK_PROXY, ObjectID.SAILING_GANGPLANK_PROXY_WIDE,
+		ObjectID.SAILING_GANGPLANK_PROXY_WIDE_VIKING, ObjectID.SAILING_GANGPLANK_DISEMBARK, ObjectID.SAILING_GANGPLANK_EMBARK,
+		ObjectID.SAILING_MOORING_DISEMBARK, ObjectID.SAILING_MOORING_EMBARK);
+
+	private final Client client;
+	private final SailingGuide guide;
+	private final ConfigManager configManager;
+	private final Map<String, Reach> reaches = new HashMap<>();
+
+	private volatile Step step;
+	private volatile boolean trimming;
+	private volatile int tilesLeft;
+	private volatile Zone zone;
+	/** The thing to click at the stop, the helm and the sails, or null if they aren't in sight. */
+	private volatile GameObject target;
+	private volatile GameObject helm;
+	private volatile GameObject sails;
+
+	private int ticks;
+	private Stop watched;
+	private int distance;
+	/** Clicks on the spot that nothing has come of yet: the tick, and how far off the boat was. */
+	private final List<int[]> clicks = new ArrayList<>();
+
+	@Inject
+	Deck(Client client, SailingGuide guide, ConfigManager configManager)
+	{
+		this.client = client;
+		this.guide = guide;
+		this.configManager = configManager;
+	}
+
+	/** Forgets what was learned about reach, for another account to read its own. */
+	void reset()
+	{
+		reaches.clear();
+		watched = null;
+		clicks.clear();
+	}
+
+	/** What to do now, or null when not aboard or with nowhere to go. */
+	Step getStep()
+	{
+		return step;
+	}
+
+	/** Whether there's wind to catch. */
+	boolean isTrimming()
+	{
+		return trimming;
+	}
+
+	/** Whether the boat is where it has to be. */
+	boolean isClose()
+	{
+		return step == Step.CHART || step == Step.DOCK;
+	}
+
+	Zone getZone()
+	{
+		return zone;
+	}
+
+	GameObject getTarget()
+	{
+		return target;
+	}
+
+	GameObject getHelm()
+	{
+		return helm;
+	}
+
+	GameObject getSails()
+	{
+		return sails;
+	}
+
+	/** The step in words. */
+	String getTodo()
+	{
+		Step now = step;
+		return now == null ? null : now == Step.STEER ? now.label + ", " + tilesLeft + (tilesLeft == 1 ? " tile" : " tiles") + " to go" : now.label;
+	}
+
+	static Step next(boolean steering, boolean sailsSet, boolean close, boolean docking)
+	{
+		return close ? docking ? Step.DOCK : Step.CHART : !steering ? Step.HELM : !sailsSet ? Step.SAILS : Step.STEER;
+	}
+
+	void refresh()
+	{
+		ticks++;
+		learn();
+		SailingView view = guide.getView();
+		Stop stop = view == null || !guide.isGuiding() ? null : view.stop;
+		boolean aboard = guide.isAboard();
+		WorldPoint here = guide.where();
+		if (stop != watched)
+		{
+			boolean same = stop != null && watched != null && stop.chart != null && stop.chart == watched.chart;
+			watched = stop;
+			if (!same)
+			{
+				clicks.clear();
+			}
+		}
+		target = stop == null || here == null ? null : find(stop, aboard);
+		WorldView boat = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldView();
+		if (!aboard || here == null || boat == null || boat.isTopLevel() || !guide.isGuiding())
+		{
+			step = null;
+			zone = null;
+			helm = null;
+			sails = null;
+			trimming = false;
+			return;
+		}
+		List<GameObject> parts = Scenery.all(boat, o -> isHelm(o.getId()) || isSail(o.getId()) || isMast(o.getId()));
+		helm = first(parts, Deck::isHelm);
+		GameObject cloth = first(parts, Deck::isSail);
+		// The game only lets the sails be clicked while there's a gust to catch.
+		trimming = cloth != null && cloth.isOpShown(0);
+		sails = cloth == null ? first(parts, Deck::isMast) : cloth;
+		if (stop == null)
+		{
+			step = null;
+			zone = null;
+			return;
+		}
+		Dock dock = stop.dock;
+		if (dock == null && stop.chart == null)
+		{
+			zone = null;
+			distance = Math.max(Math.abs(here.getX() - stop.x), Math.abs(here.getY() - stop.y));
+		}
+		else if (dock == null)
+		{
+			WorldPoint spot = new WorldPoint(stop.spotX, stop.spotY, 0);
+			int size = target == null ? 0 : target.sizeX() / 2;
+			distance = Math.max(0, here.distanceTo(spot) - size);
+			zone = Zone.around(spot, reach(stop.chart.getType()).getTiles() + size);
+		}
+		else
+		{
+			WorldPoint land = new WorldPoint(dock.getX(), dock.getY(), 0);
+			distance = here.distanceTo(land);
+			zone = around(dock, land);
+		}
+		boolean close = zone != null && zone.contains(here);
+		int inside = zone == null ? 0 : dock == null ? reach(stop.chart.getType()).getTiles() : DOCK_REACH;
+		tilesLeft = Math.max(1, distance - inside);
+		step = next(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_HELM_STATUS) == STEERING,
+			client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_MOVE_MODE) != 0, close, dock != null);
+	}
+
+	/** What the buoys around a dock mark off, or a careful square while they aren't in sight. */
+	private Zone around(Dock dock, WorldPoint land)
+	{
+		List<WorldPoint> marks = Scenery.around(client, land, DOCK_THINGS, o -> o.getId() == dock.getBuoy()).stream()
+			.map(GameObject::getWorldLocation).distinct().collect(Collectors.toList());
+		if (marks.size() < LEAST_BUOYS)
+		{
+			return Zone.around(land, DOCK_REACH);
+		}
+		// The side by the dock has no buoys.
+		marks.add(land);
+		return Zone.marked(land, marks);
+	}
+
+	private GameObject find(Stop stop, boolean aboard)
+	{
+		if (stop.dock != null && (aboard || stop.boarding))
+		{
+			return Scenery.find(client, new WorldPoint(stop.dock.getX(), stop.dock.getY(), 0), GANGPLANK,
+				o -> o.getId() == stop.dock.getGangplank() || GANGPLANKS.contains(o.getId()));
+		}
+		WorldPoint spot = new WorldPoint(stop.spotX, stop.spotY, 0);
+		if (stop.chart != null)
+		{
+			return Scenery.find(client, spot, CHART_THINGS,
+				o -> o.getId() >= ObjectID.SAILING_CHARTING_HINT_MARKER_SPYGLASS && o.getId() <= ObjectID.SAILING_CHARTING_GENERIC_CRAB_HOLE);
+		}
+		return stop.object < 0 ? null : Scenery.find(client, spot, DOCK_THINGS, o -> o.getId() == stop.object);
+	}
+
+	/** Notes how far off the boat is when the player clicks the spot. */
+	void onClick(MenuOptionClicked event)
+	{
+		GameObject spot = target;
+		if (step != null && spot != null && watched != null && watched.chart != null && watched.dock == null && event.getId() == spot.getId()
+			&& !"Examine".equals(event.getMenuOption()) && !guide.lacks(watched.chart))
+		{
+			clicks.add(new int[]{ticks, distance});
+		}
+	}
+
+	/** Learns from clicks on a spot how close is close enough. */
+	private void learn()
+	{
+		if (watched == null || watched.chart == null || watched.dock != null || clicks.isEmpty())
+		{
+			return;
+		}
+		String type = watched.chart.getType();
+		Reach reach = reach(type);
+		String before = reach.save();
+		if (client.getVarbitValue(watched.chart.getVarbit()) != 0)
+		{
+			// While clicking on the way in, it's hard to say which one worked, so go by the closest.
+			reach.worked(clicks.stream().mapToInt(c -> c[1]).min().getAsInt());
+			clicks.clear();
+		}
+		else
+		{
+			clicks.stream().filter(c -> ticks - c[0] > PATIENCE).forEach(c -> reach.failed(c[1]));
+			clicks.removeIf(c -> ticks - c[0] > PATIENCE);
+		}
+		if (!reach.save().equals(before))
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, REACH + type, reach.save());
+		}
+	}
+
+	private Reach reach(String type)
+	{
+		return reaches.computeIfAbsent(type, t -> Reach.of(t, configManager.getRSProfileConfiguration(NaspConfig.GROUP, REACH + t)));
+	}
+
+	private static GameObject first(List<GameObject> parts, Predicate<Integer> kind)
+	{
+		return parts.stream().filter(p -> kind.test(p.getId())).findFirst().orElse(null);
+	}
+
+	private static boolean isHelm(int id)
+	{
+		return id >= ObjectID.SAILING_BOAT_STEERING_KANDARIN_1X3_WOOD && id <= ObjectID.SAILING_BOAT_STEERING_KANDARIN_3X8_ROSEWOOD_IDLE;
+	}
+
+	private static boolean isSail(int id)
+	{
+		return id >= ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_LINEN && id <= ObjectID.SAILING_BOAT_SAIL_KANDARIN_3X8_RED;
+	}
+
+	private static boolean isMast(int id)
+	{
+		return id >= ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_WOOD && id <= ObjectID.SAILING_BOAT_SAIL_KANDARIN_3X8_ROSEWOOD;
+	}
+}

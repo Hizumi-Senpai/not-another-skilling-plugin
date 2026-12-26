@@ -1,9 +1,10 @@
 # Sea charting spots by sea: type, level, where it is, where to stop for it, varbit set when done, and what to do. The
-# letters are the special water it is in (- for none) and whether it takes a boat (B) or just walking (W). Spots are from
-# Quest Helper, and the stopping tiles were worked out from the sea map in Shortest Path. Both BSD 2-Clause.
+# letters are the special water it is in (- for none) and how to get there: B on a boat, W on foot, or L on foot from a dock
+# on the same stretch of land, which is numbered as in docks.txt. Spots are from Quest Helper, and the stopping tiles were
+# worked out from the sea map in Shortest Path. Both BSD 2-Clause.
 = Kharidian Sea
-SPYGLASS 1 3045 2995 3045 2995 18588 -B Use your spyglass to get a good view of the Pandemonium from the cave entrance on the island.
-SPYGLASS 1 3051 9388 3051 9388 18931 -W Use your spyglass to admire Chartin' Charles McAtless in the cave on the Pandemonium.
+SPYGLASS 1 3045 2995 3045 2995 18588 -L1 Use your spyglass to get a good view of the Pandemonium from the cave entrance on the island.
+SPYGLASS 1 3051 9388 3051 9388 18931 -W1 Use your spyglass to admire Chartin' Charles McAtless in the cave on the Pandemonium.
 GENERIC 1 2987 3010 2987 3009 18581 -B Find a crashed glider south of the Karamja Shipyard.
 GENERIC 1 2973 2994 2973 2997 18589 -B Find the wreck of the Pandemonium II west of the Pandemonium.
 GENERIC 1 3143 2979 3142 2979 18590 -B Find the wreck of the Pandemonium III west of the Kharidian Bandit Camp.
@@ -17,8 +18,8 @@ SPYGLASS 1 3145 3134 3145 3133 18593 -B Use your spyglass to get a good view of 
 GENERIC 1 3126 3202 3123 3200 18579 -B Find the wreck of the Grandyozenaym north east of the Wizards' Tower.
 SPYGLASS 1 3104 3181 3104 3181 18576 -B Use your spyglass to get a good view of the Wizards' Tower from the north.
 GENERIC 1 3079 3231 3079 3230 18578 -B Find a treacherous rock formation near Draynor Village.
-GENERIC 1 3030 3198 3031 3198 18574 -W Look at the port task board in Port Sarim.
-GENERIC 1 3029 3207 3028 3207 18575 -W Interact with the salvaging station in Port Sarim.
+GENERIC 1 3030 3198 3031 3198 18574 -W0 Look at the port task board in Port Sarim.
+GENERIC 1 3029 3207 3028 3207 18575 -W0 Interact with the salvaging station in Port Sarim.
 CURRENT 22 3082 3201 3081 3199 18577 -B Test the currents south of the small island in the Bay of Sarim.
 = Mudskipper Sound
 CRATE 12 2994 3134 2994 3134 18612 -B Find a Sealed crate near Mudskipper Point and sample the contents.
@@ -100,7 +101,7 @@ CRATE 12 1934 3742 1934 3742 18757 -B Find a Sealed crate in the middle of the G
 SPYGLASS 1 1846 3769 1846 3769 18753 -B Use your spyglass to get a good view of Port Piscarilius from north of the Foodhall.
 GENERIC 1 1847 3796 1850 3795 18763 -B Find something in desperate need of repair north east of Port Piscarilius.
 = Pilgrims' Passage
-GENERIC 1 1887 3424 1886 3424 18913 -B Find evidence of an experiment on Chinchompa Island.
+GENERIC 1 1887 3424 1886 3424 18913 -L8 Find evidence of an experiment on Chinchompa Island.
 CRATE 12 1926 3394 1926 3394 18906 -B Find a Sealed crate in the middle of Pilgrims' Passage and sample the contents.
 CURRENT 22 1871 3430 1870 3430 18748 -B Test the currents west of Chinchompa Island.
 = Vagabonds Rest
@@ -131,7 +132,7 @@ DIVING 38 1821 3166 1821 3165 18898 -B With help from a mermaid guide, document 
 GENERIC 1 1871 3177 1870 3177 18914 -B Find a strange corpse north east of Civitas illa Fortis.
 = Crystal Sea
 SPYGLASS 1 1886 3266 1886 3265 18893 -B Use your spyglass to get a good view of Port Roberts from the south.
-GENERIC 1 1890 3271 1890 3270 18915 -B Find the visitors book for the Port Roberts jail.
+GENERIC 1 1890 3271 1890 3270 18915 -L18 Find the visitors book for the Port Roberts jail.
 CURRENT 22 1920 3296 1920 3296 18903 -B Test the currents east of Port Roberts.
 CRATE 12 2008 3261 2008 3261 18737 -B Find a Sealed crate in the middle of the Crystal Sea and sample the contents.
 GENERIC 1 1980 3232 1980 3232 18732 -B Find an elven shipwreck in the middle of the Crystal Sea.
@@ -143,7 +144,7 @@ CRATE 12 1993 2972 1993 2972 18736 -B Find a Sealed crate in the middle of the W
 GENERIC 1 1996 2947 1996 2947 18716 -B Find some interesting sea life in the middle of the Western Gate.
 GENERIC 1 1947 2985 1947 2985 18731 -B Find evidence of the Sharhai east of Vatrachos Island.
 = Fortis Bay
-GENERIC 1 1896 2994 1896 2993 18871 -B Find a nest on Vatrachos Island.
+GENERIC 1 1896 2994 1896 2993 18871 -L13 Find a nest on Vatrachos Island.
 DIVING 38 1898 3048 1898 3048 18881 -B With help from a mermaid guide, document the water depth north of Vatrachos Island. The answer is 'Stripy feather'.
 SPYGLASS 1 1823 3046 1823 3046 18859 -B Use your spyglass to get a good view of the Fortis Colosseum from the south.
 CURRENT 22 1779 2988 1779 2988 18877 -B Test the currents north east of Stonecutter Outpost.
@@ -158,7 +159,7 @@ DIVING 38 1711 2818 1711 2818 18883 -B With help from a mermaid guide, document 
 SPYGLASS 1 1634 2883 1634 2883 18861 -B Use your spyglass to get a good view of the Colossal Wyrm Remains from the south.
 CRATE 12 1570 2808 1570 2808 18866 -B Find a Sealed crate near the Shimmering Atoll and sample the contents.
 CURRENT 22 1543 2785 1543 2785 18878 -B Test the currents within the Shimmering Atoll.
-GENERIC 1 1593 2755 1592 2755 18873 -B Find an interesting book on the Shimmering Atoll.
+GENERIC 1 1593 2755 1592 2755 18873 -L16 Find an interesting book on the Shimmering Atoll.
 = Sapphire Sea
 SPYGLASS 1 1796 2664 1796 2664 18863 -B Use your spyglass to get a good view of the Crown Jewel from the east.
 CURRENT 22 1745 2662 1744 2662 18880 -B Test the currents west of the Crown Jewel.
@@ -195,7 +196,7 @@ CRATE 12 3239 2598 3239 2598 18853 -B Find a Sealed crate south of Menaphos and 
 SPYGLASS 1 3154 2548 3154 2548 18656 -B Use your spyglass to get a good view of the Abalone Cliffs from the north east.
 = Turtle Belt
 GENERIC 1 3075 2601 3074 2601 18668 -B Find a treasure chest south east of Dognose Island.
-SPYGLASS 40 3050 2656 3050 2656 18653 -B Use your spyglass to get a good view of the surrounding sea from Dognose Island.
+SPYGLASS 40 3050 2656 3050 2656 18653 -L7 Use your spyglass to get a good view of the surrounding sea from Dognose Island.
 CRATE 12 3046 2665 3045 2667 18638 -B Find a Sealed crate near Dognose Island and sample the contents.
 CURRENT 22 2947 2584 2947 2584 18840 -B Test the currents south west of the remote island in the Turtle Belt.
 DIVING 38 3014 2556 3014 2558 18624 -B With help from a mermaid guide, document the water depth in the middle of the Turtle Belt. The answer is 'Papaya fruit'.
@@ -214,7 +215,7 @@ GENERIC 1 2719 2296 2718 2296 18677 -B Find an odd light south west of Last Ligh
 = The Lonely Sea
 DIVING 38 2528 2149 2528 2149 18848 -B With help from a mermaid guide, document the water depth in the far south of the Lonely Sea. The answer is 'Swamp weed'.
 CRATE 12 2522 2248 2522 2248 18855 -B Find a Sealed crate near some shipwrecks in the Lonely Sea and sample the contents.
-GENERIC 1 2634 2392 2634 2393 18676 -B Find some dragon scales on Charred Island.
+GENERIC 1 2634 2392 2634 2393 18676 -L25 Find some dragon scales on Charred Island.
 CURRENT 22 2624 2415 2624 2415 18649 -B Test the currents west of Charred Island.
 = The Skullhorde
 GENERIC 1 2587 2593 2586 2593 18661 -B Find the wreck of the Balanced Ballast south west of the Void Knights' Outpost.
@@ -223,7 +224,7 @@ CRATE 12 2387 2477 2386 2476 18867 -B Find a Sealed crate in the middle of the S
 CURRENT 22 2488 2530 2488 2530 18879 -B Test the currents west of the Isle of Bones.
 = Mythic Sea
 CRATE 12 2556 2664 2556 2664 18692 -B Find a Sealed crate west of the Void Knights' Outpost and sample the contents.
-GENERIC 51 2476 2707 2475 2707 18712 -B Find an abandoned camp on Anglers' Retreat. Watch out for Fetid waters!
+GENERIC 51 2476 2707 2475 2707 18712 -L19 Find an abandoned camp on Anglers' Retreat. Watch out for Fetid waters!
 CURRENT 40 2495 2708 2495 2708 18705 FB Test the currents east of Anglers' Retreat. Watch out for Fetid waters!
 DIVING 40 2446 2784 2446 2784 18701 FB With help from a mermaid guide, document the water depth south of the Myths' Guild. Watch out for Fetid waters! The answer is 'Cabbage', 'Onion', 'Tomato'.
 = Oo'glog Channel
@@ -238,8 +239,8 @@ SPYGLASS 40 2429 2852 2429 2852 18684 FB Use your spyglass to get a good view of
 GENERIC 40 2460 2881 2458 2882 18714 FB Find a chest of equipment north of the Myths' Guild. Watch out for Fetid waters!
 CURRENT 40 2340 2896 2340 2896 18706 FB Test the currents off the eastern coast of the Isle of Souls. Watch out for Fetid waters!
 = Backwater
-CRATE 40 2318 2966 2316 2964 18694 FB Find a Sealed crate off the north eastern coast of the Isle of Souls and sample the contents. Watch out for Fetid waters!
-CRATE 40 2476 2969 2478 2970 18695 FW Find a Sealed crate off the western coast of the Feldip Hills and sample the contents. It will poison and disease you.
+CRATE 40 2318 2966 2316 2964 18694 FL22 Find a Sealed crate off the north eastern coast of the Isle of Souls and sample the contents. Watch out for Fetid waters!
+CRATE 40 2476 2969 2478 2970 18695 FW0 Find a Sealed crate off the western coast of the Feldip Hills and sample the contents. It will poison and disease you.
 DIVING 40 2469 3006 2469 3006 18702 FB With help from a mermaid guide, document the water depth south of Jiggig. Watch out for Fetid waters! The answer is 'Grimy kwuarm'.
 SPYGLASS 40 2399 3027 2399 3027 18686 FB Use your spyglass to get a good view of Chompy Marsh from the south. Watch out for Fetid waters!
 CURRENT 40 2318 3057 2318 3057 18708 FB Test the currents at the mouth of the River Dougne west of Chompy Marsh. Watch out for Fetid waters!
@@ -254,8 +255,8 @@ GENERIC 1 3284 2514 3283 2514 18672 -B Find a notable small shell north east of 
 SPYGLASS 1 3261 2506 3261 2506 18844 -B Use your spyglass to get a good view of the coast of the Great Conch from the north east.
 CURRENT 22 3279 2463 3279 2463 18842 -B Test the currents to the east of the eastern pier on the Great Conch.
 DIVING 38 3282 2445 3282 2445 18625 -B With help from a mermaid guide, document the water depth east of the Great Conch. The answer is 'Ashes'.
-GENERIC 45 3216 2466 3217 2465 18673 -B Find a strange apple tree somewhere on the Great Conch.
-WEATHER 57 3321 2327 3321 2327 18632 -B Help the meteorologist document the local weather at the south east tip of Cape Conch.
+GENERIC 45 3216 2466 3217 2465 18673 -L10 Find a strange apple tree somewhere on the Great Conch.
+WEATHER 57 3321 2327 3321 2327 18632 -L10 Help the meteorologist document the local weather at the south east tip of Cape Conch.
 = Pearl Bank
 CURRENT 22 3337 2179 3337 2179 18843 -B Test the currents to the south west of the Little Pearl.
 GENERIC 1 3375 2135 3375 2135 18851 -B Find a ship in a bottle south of the Little Pearl.
@@ -263,9 +264,9 @@ CRATE 12 3301 2146 3301 2146 18854 -B Find a Sealed crate south west of the Litt
 DIVING 38 3276 2130 3276 2130 18847 -B With help from a mermaid guide, document the water depth in the south of the Pearl Bank. The answer is 2 woad leaf, 2 onion.
 = Sea of Shells
 CURRENT 22 3204 2367 3204 2367 18647 -B Test the currents near the Summer Shore docks on the Great Conch.
-SPYGLASS 45 3187 2430 3187 2430 18655 -B Use your spyglass to get a good view of the Summer Shore from the cliffs above it on the Great Conch.
+SPYGLASS 45 3187 2430 3187 2430 18655 -L10 Use your spyglass to get a good view of the Summer Shore from the cliffs above it on the Great Conch.
 CRATE 12 3098 2458 3098 2458 18639 -B Find a Sealed crate off the western coast of the Great Conch and sample the contents. This will teleport you to your POH portal when drank, so hold off drinking until you're ready!
-GENERIC 47 2963 2264 2964 2264 18849 -B Find the nest of a fearless bird on the Onyx Crest.
+GENERIC 47 2963 2264 2964 2264 18849 -L14 Find the nest of a fearless bird on the Onyx Crest.
 DIVING 38 2963 2203 2963 2203 18845 -B With help from a mermaid guide, document the water depth south of the Onyx Crest. The answer is 'Nose peg'.
 = Barracuda Belt
 GENERIC 1 2281 2447 2281 2446 18663 -B Find the wreck of a Barracuda ship north east of Sunbleak Island.
@@ -273,19 +274,19 @@ CRATE 12 2282 2506 2282 2506 18635 -B Find a Sealed crate near the bank boat in 
 DIVING 38 2276 2598 2276 2598 18622 -B With help from a mermaid guide, document the water depth north of the bank boat in the Barracuda Belt. The answer is 'Vial', 'Avantoe', 'Snape grass', 'Caviar'.
 GENERIC 1 2149 2615 2150 2615 18662 -B Find a spool of Barracuda grade rope east of Wintumber Island.
 WEATHER 57 2082 2590 2084 2590 18629 -B Help the meteorologist document the local weather on a small island south east of Wintumber Island.
-GENERIC 1 2066 2608 2068 2608 18669 -B Find an odd statue on Wintumber Island.
+GENERIC 1 2066 2608 2068 2608 18669 -L28 Find an odd statue on Wintumber Island.
 = The Everdeep
 GENERIC 1 1976 2680 1976 2680 18874 -B Find an odd shadow south of Deepfin Point.
 DIVING 38 1942 2650 1943 2651 18886 -B With help from a mermaid guide, document the water depth in the far south east of the Everdeep. The answer is 'Plank'.
 SPYGLASS 1 1943 2737 1943 2737 18862 -B Use your spyglass to get a good view of Deepfin Point from the south.
 CRATE 12 1854 2771 1853 2771 18868 -B Find a Sealed crate west of Deepfin Point and sample the contents.
-WEATHER 57 1928 2791 1928 2791 18857 -B Help the meteorologist document the local weather on the western coast of Deepfin Point.
+WEATHER 57 1928 2791 1928 2791 18857 -L33 Help the meteorologist document the local weather on the western coast of Deepfin Point.
 = Soul Bay
 DIVING 38 2012 2874 2012 2874 18703 -B With help from a mermaid guide, document the water depth west of the Isle of Souls. The answer is 'Dwellberries'.
 CRATE 12 2086 2882 2085 2882 18696 -B Find a Sealed crate off the western coast of the Isle of Souls and sample the contents.
 CURRENT 22 2080 2859 2080 2859 18707 -B Test the currents off the western coast of the Isle of Souls.
 GENERIC 1 2089 2797 2089 2797 18717 -B Find some interesting sea life in the middle of Soul Bay.
-WEATHER 57 2140 2806 2140 2806 18680 -B Help the meteorologist document the local weather on the south western coast of the Isle of Souls.
+WEATHER 57 2140 2806 2140 2806 18680 -L22 Help the meteorologist document the local weather on the south western coast of the Isle of Souls.
 = Fremennik Strait
 CRATE 12 2273 3745 2274 3746 18830 -B Find a Sealed crate north west of the Piscatoris Fishing Colony and sample the contents.
 CURRENT 22 2305 3795 2305 3795 18786 -B Test the currents west of Neitiznot.
@@ -296,7 +297,7 @@ GENERIC 1 2383 3769 2383 3769 18773 -B Find a discarded book south of Jatizso.
 CURRENT 22 2369 3507 2369 3507 18784 -B Test the currents in the River Crannmor.
 CRATE 12 2453 3597 2453 3597 18828 -B Find a Sealed crate in the middle of Grandroot Bay and sample the contents.
 GENERIC 1 2479 3546 2478 3546 18771 -B Find the roots of the Grand Tree in Grandroot Bay.
-WEATHER 57 2498 3546 2498 3546 18795 -W Help the meteorologist document the local weather west of the Barbarian Outpost.
+WEATHER 57 2498 3546 2498 3546 18795 -W0 Help the meteorologist document the local weather west of the Barbarian Outpost.
 DIVING 38 2513 3571 2511 3571 18816 -B With help from a mermaid guide, document the water depth west of the Barbarian Outpost. The answer is 'Raw cod'.
 SPYGLASS 1 2504 3612 2504 3611 18803 -B Use your spyglass to get a good view of the lighthouse on Rower's Arm from the south.
 = Fremensund
@@ -307,7 +308,7 @@ GENERIC 1 2587 3657 2585 3659 18770 -B Find some suspicious eyes west of Rellekk
 SPYGLASS 1 2636 3707 2636 3707 18802 -B Use your spyglass to get a good view of the market in Rellekka from the north.
 CRATE 12 2689 3732 2689 3732 18827 -B Find a Sealed crate north of Rellekka and sample the contents.
 = Sea of Souls
-SPYGLASS 61 2342 2768 2342 2768 18685 -B Use your spyglass to get a good view of the surrounding sea from the Tear of the Soul. Watch out for Fetid waters!
+SPYGLASS 61 2342 2768 2342 2768 18685 -L26 Use your spyglass to get a good view of the surrounding sea from the Tear of the Soul. Watch out for Fetid waters!
 GENERIC 1 2289 2712 2290 2711 18713 -B Find the wreck of the Soul Searcher south west of the Tear of the Soul.
 CRATE 12 2221 2765 2221 2763 18697 -B Find a Sealed crate off the southern coast of the Isle of Souls and sample the contents.
 DIVING 38 2118 2716 2118 2716 18885 -B With help from a mermaid guide, document the water depth east of the shipyard in the Sea of Souls. The answer is 'Common tench'.
@@ -341,7 +342,7 @@ CRATE 12 2248 3744 2248 3742 18908 -B Find a Sealed crate north west of the Pisc
 CRATE 72 2205 2303 2205 2303 18640 KB Find a Sealed crate near Sunbleak Island and sample the contents. Watch out for Tangled kelp!
 DIVING 72 2250 2315 2250 2315 18626 KB With help from a mermaid guide, document the water depth in the middle of Rainbow Reef. Watch out for Tangled kelp! The answer is 'Bucket of sap', 'Raw slimy eel'.
 CURRENT 72 2335 2286 2335 2286 18648 KB Test the currents north of Rainbow's End. Watch out for Tangled kelp!
-GENERIC 72 2336 2267 2335 2267 18674 -B Find a lost friend on Rainbow's End. Watch out for Tangled kelp!
+GENERIC 72 2336 2267 2335 2267 18674 -L36 Find a lost friend on Rainbow's End. Watch out for Tangled kelp!
 GENERIC 72 2334 2118 2333 2118 18675 KB Find a rowboat to the far south of Rainbow's End. Watch out for Tangled kelp!
 = Southern Expanse
 DIVING 72 2053 2315 2053 2315 18887 KB With help from a mermaid guide, document the water depth west of Sunbleak Island. Watch out for Tangled kelp! The answer is 'Ghrazi rapier'.
@@ -405,7 +406,7 @@ CRATE 78 1898 4069 1898 4069 18758 NB Find a Sealed crate near Brittle Isle and 
 WEATHER 78 1817 3965 1817 3968 18743 NB Help the meteorologist document the local weather on a small island north of the River of Souls. Watch out for Icy seas!
 CURRENT 78 1866 3911 1866 3913 18750 -B Test the currents north east of the River of Souls. Watch out for Icy seas!
 = Everwinter Sea
-WEATHER 78 1959 4065 1959 4065 18798 -B Help the meteorologist document the local weather on Brittle Isle. Watch out for Icy seas!
+WEATHER 78 1959 4065 1959 4065 18798 -L46 Help the meteorologist document the local weather on Brittle Isle. Watch out for Icy seas!
 DIVING 78 1823 4018 1823 4018 18822 NB With help from a mermaid guide, document the water depth north of the River of Souls. Watch out for Icy seas! The answer is 'Shield left half'.
 SPYGLASS 78 1793 3978 1793 3978 18754 NB Use your spyglass to get a good view of the area north of the River of Souls from the east. Watch out for Icy seas!
 GENERIC 78 1762 4005 1762 4005 18764 NB Find some odd eggs north east of the Fishing Hamlet. Watch out for Icy seas! You will be sent to the desert when you drink it.
@@ -422,10 +423,10 @@ DIVING 38 2757 3138 2757 3138 18620 -B With help from a mermaid guide, document 
 WEATHER 57 2979 2905 2981 2904 18631 TB Help the meteorologist document the local weather on a small island east of the Kharazi Jungle. Watch out for Stormy seas!
 WEATHER 57 2912 3213 2909 3213 18616 -B Help the meteorologist document the local weather on a small island west of Rimmington.
 WEATHER 57 2656 3195 2659 3198 18617 -B Help the meteorologist document the local weather on a small island north of Port Khazard.
-WEATHER 57 2638 3009 2638 3009 18678 -W Help the meteorologist document the local weather north east of Rantz's cave.
-WEATHER 57 2542 2541 2542 2541 18628 -B Help the meteorologist document the local weather on the Isle of Bones.
-WEATHER 57 2335 2921 2335 2921 18679 -B Help the meteorologist document the local weather on the eastern coast of the Isle of Souls. Watch out for Fetid waters!
-WEATHER 57 1779 2940 1779 2940 18856 -B Help the meteorologist document the local weather south east of Stonecutter Outpost.
+WEATHER 57 2638 3009 2638 3009 18678 -W0 Help the meteorologist document the local weather north east of Rantz's cave.
+WEATHER 57 2542 2541 2542 2541 18628 -L23 Help the meteorologist document the local weather on the Isle of Bones.
+WEATHER 57 2335 2921 2335 2921 18679 -L22 Help the meteorologist document the local weather on the eastern coast of the Isle of Souls. Watch out for Fetid waters!
+WEATHER 57 1779 2940 1779 2940 18856 -L5 Help the meteorologist document the local weather south east of Stonecutter Outpost.
 WEATHER 57 1188 2822 1187 2825 18919 -B Help the meteorologist document the local weather on a small island north of Laguna Aurorae.
 WEATHER 57 1714 3193 1714 3196 18889 -B Help the meteorologist document the local weather on a small island north of Civitas illa Fortis.
 WEATHER 57 1651 3461 1654 3457 18888 -B Help the meteorologist document the local weather on a small island south of the Woodcutting Guild.

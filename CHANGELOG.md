@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+- **What to do on the boat.** The helm is outlined whenever you should be steering, also after charting has taken you off it, and the sails when they need setting. The box says how far there is to go.
+- **Trim the sails!** They light up green while there's a gust of wind to catch.
+- **Close enough to chart.** The area around a charting spot is outlined and turns green once you're in it. How close that is gets more exact as you chart.
+- **Close enough to get off.** The area inside a dock's buoys is outlined the same way, with the gangplank to click.
+- An island you're on is explored on foot, where you used to be sent back to your boat.
+- Charting spots on islands you can't dock at yet are left out.
+
 ## 0.12.0
 
 - **Goes on where you left off.** Restart the client and the guide carries on by itself, in the middle of a farming run or out charting. No need to press the button again until you've pressed Stop or Turn off.

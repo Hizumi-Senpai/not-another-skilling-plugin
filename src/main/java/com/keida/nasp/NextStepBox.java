@@ -1,5 +1,6 @@
 package com.keida.nasp;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import javax.inject.Inject;
@@ -13,18 +14,21 @@ import net.runelite.client.ui.overlay.components.TitleComponent;
 class NextStepBox extends OverlayPanel
 {
 	private static final int MARGIN = 8;
+	private static final Color CLOSE = new Color(120, 220, 90);
 
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
 	private final SailingGuide sailing;
+	private final Deck deck;
 
 	@Inject
-	NextStepBox(NaspPlugin plugin, NaspConfig config, SailingGuide sailing)
+	NextStepBox(NaspPlugin plugin, NaspConfig config, SailingGuide sailing, Deck deck)
 	{
 		super(plugin);
 		this.plugin = plugin;
 		this.config = config;
 		this.sailing = sailing;
+		this.deck = deck;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
@@ -98,6 +102,14 @@ class NextStepBox extends OverlayPanel
 			if (!plugin.hasShortestPath())
 			{
 				panelComponent.getChildren().add(LineComponent.builder().left("Get Shortest Path to see the way").leftColor(Sign.GOLD).build());
+			}
+			if (deck.isTrimming())
+			{
+				panelComponent.getChildren().add(LineComponent.builder().left("Trim the sails!").leftColor(CLOSE).build());
+			}
+			if (deck.getTodo() != null)
+			{
+				panelComponent.getChildren().add(LineComponent.builder().left(deck.getTodo()).leftColor(deck.isClose() ? CLOSE : Sign.GOLD).build());
 			}
 			view.stop.todo.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
 		}

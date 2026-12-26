@@ -32,6 +32,7 @@ public final class Chart
 		"SPYGLASS", new Supply(ItemID.SAILING_CHARTING_SPYGLASS, "spyglass", 1),
 		"CRATE", new Supply(ItemID.SAILING_CHARTING_CROWBAR, "crowbar", 1),
 		"CURRENT", new Supply(ItemID.SAILING_CHARTING_CURRENT_DUCK, "current duck", 1));
+	private static final int UNDERGROUND = 6400;
 	private static final List<Chart> ALL = read();
 
 	private final String sea;
@@ -45,11 +46,13 @@ public final class Chart
 	private final int varbit;
 	/** Whether it's out of reach whatever the level, as in water that takes special boat parts. */
 	private final boolean special;
-	/** Whether it can be reached without a boat. */
+	/** Whether it can be reached without a boat from the mainland. */
 	private final boolean ashore;
+	/** Which stretch of land it's on, as docks are numbered, or -1 out at sea. */
+	private final int land;
 	private final String todo;
 
-	Chart(String sea, String kind, int level, int x, int y, int stopX, int stopY, int varbit, boolean special, boolean ashore, String todo)
+	Chart(String sea, String kind, int level, int x, int y, int stopX, int stopY, int varbit, boolean special, boolean ashore, int land, String todo)
 	{
 		this.sea = sea;
 		this.kind = kind;
@@ -61,6 +64,7 @@ public final class Chart
 		this.stopY = stopY;
 		this.special = special;
 		this.ashore = ashore;
+		this.land = land;
 		this.todo = todo;
 	}
 
@@ -84,8 +88,12 @@ public final class Chart
 					int varbit = Integer.parseInt(parts[6]);
 					if (seen.add(varbit))
 					{
-						charts.add(new Chart(sea, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
-							Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', parts[7].charAt(1) == 'W', parts[8]));
+						int land = parts[7].length() > 2 ? Integer.parseInt(parts[7].substring(2)) : -1;
+						boolean ashore = parts[7].charAt(1) == 'W';
+						// On an island, docking takes a level of its own.
+						int level = Math.max(Integer.parseInt(parts[1]), land < 0 || ashore ? 1 : Dock.levelFor(land));
+						charts.add(new Chart(sea, parts[0], level, Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
+							Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', ashore, land, parts[8]));
 					}
 				}
 			}
@@ -160,7 +168,13 @@ public final class Chart
 	/** Caves are drawn 6400 tiles north of what's above them. */
 	private int surfaceY()
 	{
-		return y > 6400 ? y - 6400 : y;
+		return surface(y);
+	}
+
+	/** What's above a tile that may be in a cave. */
+	public static int surface(int y)
+	{
+		return y > UNDERGROUND ? y - UNDERGROUND : y;
 	}
 
 	public boolean isOpen(int sailing)
@@ -171,7 +185,7 @@ public final class Chart
 	/** The same spot, for someone who hasn't done the quest it takes. */
 	public Chart closed()
 	{
-		return new Chart(sea, kind, level, x, y, stopX, stopY, varbit, true, ashore, todo);
+		return new Chart(sea, kind, level, x, y, stopX, stopY, varbit, true, ashore, land, todo);
 	}
 
 	/** The quest that teaches how to chart this kind of spot, or null. */
@@ -239,6 +253,18 @@ public final class Chart
 	public int getStopY()
 	{
 		return stopY;
+	}
+
+	/** Which stretch of land it's on, or -1 if it's done from the boat. */
+	public int getLand()
+	{
+		return land;
+	}
+
+	/** What kind of spot it is as saved in the data, such as GENERIC or SPYGLASS. */
+	public String getType()
+	{
+		return kind;
 	}
 
 	public boolean isAshore()

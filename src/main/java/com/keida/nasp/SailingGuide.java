@@ -342,7 +342,7 @@ class SailingGuide
 	}
 
 	/** Where the player is on the map. Aboard, the player is in the boat's own little world and only the boat is on the map. */
-	private WorldPoint where()
+	WorldPoint where()
 	{
 		Player player = client.getLocalPlayer();
 		if (player == null)
@@ -400,6 +400,8 @@ class SailingGuide
 		tools = List.of();
 		Method method = doing();
 		List<Stop> stops = method == null || isRacing() ? List.of() : stops(method, here);
+		int level = level();
+		stops.stream().filter(s -> method == Method.COURIERS && s.dock == null).forEach(s -> s.dock = Dock.closest(s.x, s.y, -1, level));
 		if (!isAboard() && !stops.isEmpty())
 		{
 			// Whatever can be done on foot first, and then to the boat.
@@ -560,7 +562,10 @@ class SailingGuide
 			{
 				todo.add("Or cast Summon Boat at any dock you're closer to.");
 			}
-			stops.add(new Stop("Your " + boat.getKind() + ", " + way.getDock().getName(), todo, way.getDock().getX(), way.getDock().getY(), way.getDock().getGangplank()));
+			Stop stop = new Stop("Your " + boat.getKind() + ", " + way.getDock().getName(), todo, way.getDock().getX(), way.getDock().getY(), -1);
+			stop.dock = way.getDock();
+			stop.boarding = true;
+			stops.add(stop);
 		}
 		return stops;
 	}
@@ -611,10 +616,18 @@ class SailingGuide
 			Stop spot = new Stop(c.getKind() + ", " + c.getSea(), todo, c.getStopX(), c.getStopY(), -1);
 			spot.spotX = c.getX();
 			spot.spotY = c.getY();
-			// Without the tool, the boat comes first even for something on land.
-			spot.sail = !c.isAshore() || lacks(c);
+			spot.chart = c;
+			spot.dock = c.getLand() < 0 ? null : Dock.closest(c.getStopX(), Chart.surface(c.getStopY()), c.getLand(), level);
+			// An island can be walked once the player is on it. Without the tool, the boat comes first even for something on land.
+			spot.sail = !(c.isAshore() || (c.getLand() >= 0 && c.getLand() == landHere(here))) || lacks(c);
 			return spot;
 		}).collect(Collectors.toList());
+	}
+
+	/** The stretch of land the player is on, going by the closest dock. */
+	private static int landHere(WorldPoint here)
+	{
+		return Dock.closest(here.getX(), Chart.surface(here.getY()), -1, Experience.MAX_REAL_LEVEL).getLand();
 	}
 
 	private void readCharts()
@@ -625,7 +638,7 @@ class SailingGuide
 	}
 
 	/** Whether a spot takes something that isn't in the inventory. */
-	private boolean lacks(Chart chart)
+	boolean lacks(Chart chart)
 	{
 		return chart.getTool() != null && stock.hasSeen(NaspPlugin.BAG) && !stock.total(NaspPlugin.BAG).containsKey(chart.getTool().getItemId());
 	}

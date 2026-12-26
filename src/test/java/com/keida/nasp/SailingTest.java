@@ -15,6 +15,7 @@ import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
 import com.keida.nasp.sailing.Port;
 import com.keida.nasp.sailing.RateMeter;
+import com.keida.nasp.sailing.Reach;
 import com.keida.nasp.sailing.Refit;
 import com.keida.nasp.sailing.Voyage;
 import java.util.EnumSet;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
+import net.runelite.api.coords.WorldPoint;
 import org.junit.Test;
 
 public class SailingTest
@@ -316,5 +318,62 @@ public class SailingTest
 		assertEquals("not in there, so nothing to do at the bank", Packing.Step.READY, Packing.gear(gear, Map.of(), Map.of(), true).getStep());
 		assertEquals(Packing.Step.READY, Packing.gear(gear, Map.of(1, 1), Map.of(1, 1), true).getStep());
 		assertEquals(Packing.Step.READY, Packing.gear(List.of(), Map.of(), Map.of(), true).getStep());
+	}
+
+	@Test
+	public void islandsAreOnlyForThoseWhoCanDockThere()
+	{
+		Chart nest = Chart.all().stream().filter(c -> c.getTodo().contains("Find a nest on Vatrachos Island")).findFirst().get();
+		assertFalse("docking there takes 46", nest.isOpen(45));
+		assertTrue(nest.isOpen(46));
+		Chart cave = Chart.all().stream().filter(c -> c.getTodo().contains("from the cave entrance on the island")).findFirst().get();
+		assertTrue(cave.isOpen(1));
+		assertEquals("a walk from the dock", Dock.of(1).getLand(), cave.getLand());
+		assertFalse(cave.isAshore());
+		Dock dock = Dock.closest(cave.getStopX(), cave.getStopY(), cave.getLand(), 1);
+		assertEquals("The Pandemonium", dock.getName());
+		assertTrue(dock.getBuoy() > 0 && dock.getGangplank() > 0);
+		assertNull(Dock.closest(0, 0, Dock.of(41).getLand(), 45));
+	}
+
+	@Test
+	public void theBoatStepsComeInOrder()
+	{
+		assertEquals(Deck.Step.HELM, Deck.next(false, false, false, false));
+		assertEquals(Deck.Step.SAILS, Deck.next(true, false, false, false));
+		assertEquals(Deck.Step.STEER, Deck.next(true, true, false, true));
+		assertEquals(Deck.Step.CHART, Deck.next(true, true, true, false));
+		assertEquals("no need to go back to the helm first", Deck.Step.DOCK, Deck.next(false, false, true, true));
+	}
+
+	@Test
+	public void howCloseIsLearnedFromClicks()
+	{
+		Reach reach = Reach.of("GENERIC", null);
+		assertEquals(5, reach.getTiles());
+		reach.failed(9);
+		assertEquals("that was further than we thought anyway", 5, reach.getTiles());
+		reach.failed(5);
+		assertEquals(4, reach.getTiles());
+		reach.worked(7);
+		assertEquals("so that click failed for some other reason", 7, reach.getTiles());
+		assertEquals(7, Reach.of("GENERIC", reach.save()).getTiles());
+		assertEquals(2, Reach.of("SPYGLASS", "broken").getTiles());
+	}
+
+	@Test
+	public void theDockingAreaIsInsideTheBuoys()
+	{
+		WorldPoint dock = new WorldPoint(100, 100, 0);
+		Zone zone = Zone.marked(dock, List.of(dock, new WorldPoint(104, 92, 0), new WorldPoint(112, 94, 0), new WorldPoint(112, 106, 0),
+			new WorldPoint(104, 108, 0), new WorldPoint(108, 100, 0)));
+		assertTrue(zone.contains(new WorldPoint(106, 100, 0)));
+		assertTrue(zone.contains(new WorldPoint(111, 104, 0)));
+		assertFalse(zone.contains(new WorldPoint(114, 100, 0)));
+		assertFalse(zone.contains(new WorldPoint(101, 107, 0)));
+
+		Zone square = Zone.around(dock, 5);
+		assertTrue(square.contains(new WorldPoint(105, 95, 0)));
+		assertFalse(square.contains(new WorldPoint(106, 100, 0)));
 	}
 }

@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /** A place where boats are moored. */
@@ -21,6 +22,8 @@ public final class Dock
 	private final int level;
 	private final int gangplank;
 	private final boolean shipwright;
+	private final int buoy;
+	private final int land;
 	private final String name;
 
 	private Dock(String[] parts)
@@ -31,7 +34,9 @@ public final class Dock
 		level = Integer.parseInt(parts[3]);
 		gangplank = parts[4].equals("-") ? -1 : Integer.parseInt(parts[4]);
 		shipwright = parts[5].equals("Y");
-		name = parts[6];
+		buoy = parts[6].equals("-") ? -1 : Integer.parseInt(parts[6]);
+		land = Integer.parseInt(parts[7]);
+		name = parts[8];
 	}
 
 	private static List<Dock> read()
@@ -44,7 +49,7 @@ public final class Dock
 			{
 				if (!line.startsWith("#") && !line.isEmpty())
 				{
-					docks.add(new Dock(line.split(" ", 7)));
+					docks.add(new Dock(line.split(" ", 9)));
 				}
 			}
 		}
@@ -64,6 +69,31 @@ public final class Dock
 	public static Dock of(int id)
 	{
 		return ALL.stream().filter(d -> d.id == id).findFirst().orElse(null);
+	}
+
+	/** The dock closest to a tile, on any land or only on this one. @param land or -1 for any @return null if there's none */
+	public static Dock closest(int x, int y, int land, int sailing)
+	{
+		return ALL.stream().filter(d -> d.level <= sailing && (land < 0 || d.land == land))
+			.min(Comparator.comparingDouble(d -> Math.hypot(d.x - x, d.y - y))).orElse(null);
+	}
+
+	/** The Sailing level it takes to dock anywhere on this stretch of land. */
+	static int levelFor(int land)
+	{
+		return ALL.stream().filter(d -> d.land == land).mapToInt(d -> d.level).min().orElse(1);
+	}
+
+	/** The buoys that mark how close a boat has to be, or -1 if they aren't known. */
+	public int getBuoy()
+	{
+		return buoy;
+	}
+
+	/** Which stretch of land it's on. Anywhere on the same one can be walked to. */
+	public int getLand()
+	{
+		return land;
 	}
 
 	public int getX()

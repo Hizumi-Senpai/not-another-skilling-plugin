@@ -1,8 +1,10 @@
 package com.keida.nasp;
 
 import com.keida.nasp.SailingView.Stop;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.Shape;
 import javax.inject.Inject;
 import net.runelite.api.Client;
@@ -19,19 +21,22 @@ import net.runelite.client.ui.overlay.OverlayUtil;
 /** Points at the notice board, ledger table or charting spot to go to for Sailing. */
 class SailingOverlay extends Overlay
 {
-	private static final int SEARCH_TILES = 45;
+	private static final Color CLOSE = new Color(120, 220, 90);
+	private static final int SIGN_HEIGHT = 34;
 
 	private final Client client;
 	private final SailingGuide guide;
+	private final Deck deck;
 	private final NaspConfig config;
 	private GameObject object;
 	private WorldPoint arrow;
 
 	@Inject
-	SailingOverlay(Client client, SailingGuide guide, NaspConfig config)
+	SailingOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config)
 	{
 		this.client = client;
 		this.guide = guide;
+		this.deck = deck;
 		this.config = config;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
@@ -46,9 +51,10 @@ class SailingOverlay extends Overlay
 		object = null;
 		if (stop != null)
 		{
-			target = new WorldPoint(stop.spotX, stop.spotY, 0);
-			object = stop.object < 0 ? null : Scenery.find(client, target, SEARCH_TILES, o -> o.getId() == stop.object);
-			target = object == null ? target : object.getWorldLocation();
+			object = deck.getTarget();
+			// On the way to something on land, the dock is what to look out for.
+			target = object != null ? object.getWorldLocation() : guide.isAboard() && stop.dock != null
+				? new WorldPoint(stop.dock.getX(), stop.dock.getY(), 0) : new WorldPoint(stop.spotX, stop.spotY, 0);
 		}
 		if (target == null ? arrow == null : target.equals(arrow))
 		{
@@ -69,6 +75,10 @@ class SailingOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		SailingView view = guide.getView();
+		if (guide.isGuiding() && config.highlightPatch())
+		{
+			boat(graphics);
+		}
 		if (view == null || view.stop == null || arrow == null || !guide.isGuiding())
 		{
 			return null;
@@ -81,13 +91,47 @@ class SailingOverlay extends Overlay
 		Shape shape = object == null ? Perspective.getCanvasTileAreaPoly(client, middle, 1) : object.getClickbox();
 		if (shape != null)
 		{
-			OverlayUtil.renderPolygon(graphics, shape, Sign.GOLD);
+			OverlayUtil.renderPolygon(graphics, shape, deck.isClose() ? CLOSE : Sign.GOLD);
 		}
 		Point spot = Perspective.localToCanvas(client, middle, 0);
 		if (spot != null)
 		{
-			Sign.draw(graphics, null, null, view.stop.title, spot.getX(), spot.getY());
+			Sign.draw(graphics, null, null, deck.isClose() ? deck.getStep().label : view.stop.title, spot.getX(), spot.getY());
 		}
 		return null;
+	}
+
+	/** The area to get the boat into, and the part of the boat to click. */
+	private void boat(Graphics2D graphics)
+	{
+		Zone zone = deck.getZone();
+		if (zone != null)
+		{
+			zone.draw(client, graphics, deck.isClose() ? CLOSE : Sign.GOLD);
+		}
+		if (deck.isTrimming())
+		{
+			point(graphics, deck.getSails(), "Trim the sails!", CLOSE);
+		}
+		else if (deck.getStep() == Deck.Step.SAILS)
+		{
+			point(graphics, deck.getSails(), "Set the sails", Sign.GOLD);
+		}
+		if (deck.getStep() == Deck.Step.HELM)
+		{
+			point(graphics, deck.getHelm(), "Take the helm", Sign.GOLD);
+		}
+	}
+
+	private static void point(Graphics2D graphics, GameObject part, String text, Color color)
+	{
+		Shape shape = part == null ? null : part.getClickbox();
+		if (shape == null)
+		{
+			return;
+		}
+		OverlayUtil.renderPolygon(graphics, shape, color);
+		Rectangle bounds = shape.getBounds();
+		Sign.drawAt(graphics, text, (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
 	}
 }

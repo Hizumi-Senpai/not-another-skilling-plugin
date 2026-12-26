@@ -1,63 +1,64 @@
-# Docks: the game's number, tile to board from, level, gangplank object or -, Y if a shipwright works there, and name.
-# From Shortest Path and Port Tasks, both BSD 2-Clause.
-0 3050 3193 1 59835 Y Port Sarim
-1 3069 2987 1 59836 Y The Pandemonium
-2 1506 3403 5 59837 Y Land's End
-4 1726 3453 5 59839 N Hosidius
-3 2960 3146 10 59838 Y Musa Point
-7 1845 3688 15 59842 Y Port Piscarilius
-5 2907 3225 18 59840 N Rimmington
-6 2796 3413 20 59841 Y Catherby
-8 2760 3230 25 59843 Y Brimhaven
-9 2671 3266 28 59844 N Ardougne
-10 2685 3162 30 59845 Y Port Khazard
-11 2746 3305 34 59846 N Witchaven
-12 2878 3336 36 59847 N Entrana
-13 1776 3142 38 59848 Y Civitas illa Fortis
-14 2579 2844 40 59849 Y Corsair Cove
-35 3060 2639 40 - N Dognose Island
-15 2751 2952 42 59850 N Cairn Isle
-52 1893 3428 42 - N Chinchompa Island
-16 1513 2974 44 59851 N Sunset Coast
-36 2971 2603 45 - N Remote Island
-17 3174 2368 45 59852 N The Summer Shore
-37 3355 2215 45 - N The Little Pearl
-18 1452 2969 46 59853 Y Aldarin
-41 1874 2983 46 - N Vatrachos Island
-38 2998 2287 47 - N The Onyx Crest
-19 3145 2825 48 59854 N Ruins of Unkah
-50 1558 2773 49 - N Shimmering Atoll
-20 2651 2677 50 59855 N Void Knights' Outpost
-21 1862 3307 50 59856 Y Port Roberts
-42 2469 2719 51 - N Anglers' Retreat
-22 2808 2509 52 59857 Y Red Rock
-43 1960 3114 54 - N Minotaurs' Rest
-32 2282 2823 55 - N Isle of Souls
-44 2532 2531 56 - N Isle of Bones
-51 1201 2733 58 - N Laguna Aurorae
-40 2659 2394 60 - N Charred Island
-45 2321 2774 61 - N Tear of the Soul
-23 2630 3704 62 59858 Y Rellekka
-59 2569 2295 62 62397 N Wyrmscraig
-46 2060 2606 63 - N Wintumber Island
-47 1764 2659 64 - N The Crown Jewel
-24 2613 3841 65 59859 N Etceteria
-25 2144 3121 66 59860 N Port Tyras
-53 2096 3187 66 - N Lledrith Island
-26 1923 2759 67 59861 Y Deepfin Point
-27 2412 3781 68 59862 N Jatizso
-28 2310 3782 68 59863 N Neitiznot
-48 2343 2269 69 - N Rainbow's End
-29 2158 3325 70 59864 Y Prifddinas
-49 2190 2325 72 - N Sunbleak Island
-54 2223 3467 73 - N Ynysdail
-33 2544 3764 74 - N Waterbirth Island
-30 2305 3689 75 59865 N Piscatoris
-31 2151 3881 76 59866 N Lunar Isle
-55 2081 3689 76 - N Buccaneers' Haven
-56 2151 3532 79 - N Drumstick Isle
-34 2862 3970 80 - N Weiss
-57 1955 4058 81 - N Brittle Isle
-58 2927 4056 87 - N Grimstone
-39 2851 2326 52 - N Last Light
-60 2583 8605 62 - N Wyrmscraig Cavern
+# Where boats dock: the game's number for it, the tile on land, Sailing level, gangplank or mooring object, whether there
+# is a shipwright, buoy object that marks how close to be, which stretch of land it is on, and name. Docks are from Shortest
+# Path and Port Tasks (both BSD 2-Clause), and the stretches of land were worked out from the collision map in Shortest Path.
+0 3050 3193 1 59835 Y 59769 0 Port Sarim
+1 3069 2987 1 59836 Y 59770 1 The Pandemonium
+2 1506 3403 5 59837 Y 59771 2 Land's End
+4 1726 3453 5 59839 N 59773 2 Hosidius
+3 2960 3146 10 59838 Y 59772 3 Musa Point
+7 1845 3688 15 59842 Y 59776 2 Port Piscarilius
+5 2907 3225 18 59840 N 59774 0 Rimmington
+6 2796 3413 20 59841 Y 59775 0 Catherby
+8 2760 3230 25 59843 Y 59777 3 Brimhaven
+9 2671 3266 28 59844 N 59778 0 Ardougne
+10 2685 3162 30 59845 Y 59779 0 Port Khazard
+11 2746 3305 34 59846 N 59780 0 Witchaven
+12 2878 3336 36 59847 N 59781 4 Entrana
+13 1776 3142 38 59848 Y 59782 5 Civitas illa Fortis
+14 2579 2844 40 59849 Y 59783 6 Corsair Cove
+35 3060 2639 40 59870 N 59804 7 Dognose Island
+15 2751 2952 42 59850 N 59784 3 Cairn Isle
+52 1893 3428 42 59887 N 59821 8 Chinchompa Island
+16 1513 2974 44 59851 N 59785 5 Sunset Coast
+36 2971 2603 45 59871 N 59805 9 Remote Island
+17 3174 2368 45 59852 N 59786 10 The Summer Shore
+37 3355 2215 45 59872 N 59806 11 The Little Pearl
+18 1452 2969 46 59853 Y 59787 12 Aldarin
+41 1874 2983 46 59876 N 59810 13 Vatrachos Island
+38 2998 2287 47 59873 N 59807 14 The Onyx Crest
+19 3145 2825 48 59854 N 59788 15 Ruins of Unkah
+50 1558 2773 49 59885 N 59819 16 Shimmering Atoll
+20 2651 2677 50 59855 N 59789 17 Void Knights' Outpost
+21 1862 3307 50 59856 Y 59790 18 Port Roberts
+42 2469 2719 51 59877 N 59811 19 Anglers' Retreat
+22 2808 2509 52 59857 Y 59791 20 Red Rock
+43 1960 3114 54 59878 N 59812 21 Minotaurs' Rest
+32 2282 2823 55 59867 N 59801 22 Isle of Souls
+44 2532 2531 56 59879 N 59813 23 Isle of Bones
+51 1201 2733 58 59886 N 59820 24 Laguna Aurorae
+40 2659 2394 60 59875 N 59809 25 Charred Island
+45 2321 2774 61 59880 N 59814 26 Tear of the Soul
+23 2630 3704 62 59858 Y 59792 0 Rellekka
+59 2569 2295 62 62397 N 62395 27 Wyrmscraig
+46 2060 2606 63 59881 N 59815 28 Wintumber Island
+47 1764 2659 64 59882 N 59816 29 The Crown Jewel
+24 2613 3841 65 59859 N 59793 30 Etceteria
+25 2144 3121 66 59860 N 59794 31 Port Tyras
+53 2096 3187 66 59888 N 59822 32 Lledrith Island
+26 1923 2759 67 59861 Y 59795 33 Deepfin Point
+27 2412 3781 68 59862 N 59796 34 Jatizso
+28 2310 3782 68 59863 N 59797 35 Neitiznot
+48 2343 2269 69 59883 N 59817 36 Rainbow's End
+29 2158 3325 70 59864 Y 59798 37 Prifddinas
+49 2190 2325 72 59884 N 59818 38 Sunbleak Island
+54 2223 3467 73 59889 N 59823 39 Ynysdail
+33 2544 3764 74 59868 N 59802 40 Waterbirth Island
+30 2305 3689 75 59865 N 59799 41 Piscatoris
+31 2151 3881 76 59866 N 59800 42 Lunar Isle
+55 2081 3689 76 59890 N 59824 43 Buccaneers' Haven
+56 2151 3532 79 59891 N 59825 44 Drumstick Isle
+34 2862 3970 80 59869 N 59803 45 Weiss
+57 1955 4058 81 59892 N 59826 46 Brittle Isle
+58 2927 4056 87 59893 N 59827 47 Grimstone
+39 2851 2326 52 59874 N 59808 48 Last Light
+60 2583 8605 62 62398 N 62396 49 Wyrmscraig Cavern

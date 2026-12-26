@@ -1,6 +1,8 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.sailing.Chart;
+import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
 import com.keida.nasp.sailing.Refit;
 import com.keida.nasp.sailing.Voyage;
@@ -62,6 +64,12 @@ final class SailingView
 		int spotY;
 		/** Whether it takes a boat to get there. */
 		boolean sail;
+		/** What's charted here, or null if this isn't a charting spot. */
+		Chart chart;
+		/** Where to get off the boat for it, or on, or null if it's done at sea. */
+		Dock dock;
+		/** Whether this is about getting on the boat. */
+		boolean boarding;
 
 		Stop(String title, List<String> todo, int x, int y, int object)
 		{
