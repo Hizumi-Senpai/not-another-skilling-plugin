@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1
+
+- **Tools from the cargo hold.** If you need a spyglass, crowbar or current duck and it isn't in your bank either, you're sent to your boat for a free one. The cargo hold is outlined, and so are the tools inside it.
+- At a charting spot on land, the box says what to click.
+
 ## 0.13.0
 
 - **What to do on the boat.** The helm is outlined whenever you should be steering, also after charting has taken you off it, and the sails when they need setting. The box says how far there is to go.

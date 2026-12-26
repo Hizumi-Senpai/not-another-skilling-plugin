@@ -17,7 +17,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** On a port's notice board: what every courier task gives, with the best ones to take outlined. */
+/** On a port's notice board: what every courier task gives, with the best ones to take outlined. In the cargo hold: the tools. */
 class BoardOverlay extends Overlay
 {
 	private static final Color SHADE = new Color(0, 0, 0, 170);
@@ -37,6 +37,14 @@ class BoardOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		Widget tools = guide.isGuiding() && guide.getHoldTools() != null ? client.getWidget(InterfaceID.SailingBoatCargohold.TOOLS) : null;
+		if (tools != null && !tools.isHidden())
+		{
+			Rectangle spot = tools.getBounds();
+			graphics.setColor(Sign.GOLD);
+			graphics.setStroke(new BasicStroke(3));
+			graphics.drawRect(spot.x, spot.y, spot.width - 1, spot.height - 1);
+		}
 		Map<Integer, Courier> offers = guide.getOffers();
 		Widget board = offers.isEmpty() ? null : client.getWidget(InterfaceID.PortTaskBoard.CONTAINER);
 		Widget details = client.getWidget(InterfaceID.PortTaskInfo.WINDOW);

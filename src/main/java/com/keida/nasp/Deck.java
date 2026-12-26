@@ -30,6 +30,7 @@ class Deck
 {
 	enum Step
 	{
+		TOOL("Open the cargo hold"),
 		HELM("Click the helm to steer"),
 		SAILS("Set your sails"),
 		STEER("Follow the line"),
@@ -54,6 +55,8 @@ class Deck
 	/** Without buoys in sight: about as close as the smallest docking area. */
 	private static final int DOCK_REACH = 6;
 	private static final int LEAST_BUOYS = 3;
+	/** Close enough to see what to click when walking. */
+	private static final int ON_FOOT = 8;
 	/** Ticks for a click to turn into something charted. Looking through the spyglass takes a while. */
 	private static final int PATIENCE = 12;
 
@@ -75,6 +78,7 @@ class Deck
 	private volatile GameObject target;
 	private volatile GameObject helm;
 	private volatile GameObject sails;
+	private volatile GameObject hold;
 
 	private int ticks;
 	private Stop watched;
@@ -131,6 +135,12 @@ class Deck
 		return helm;
 	}
 
+	/** The cargo hold, or null if there isn't one. */
+	GameObject getHold()
+	{
+		return hold;
+	}
+
 	GameObject getSails()
 	{
 		return sails;
@@ -140,7 +150,24 @@ class Deck
 	String getTodo()
 	{
 		Step now = step;
+		if (now == Step.TOOL)
+		{
+			return now.label + " and take a " + guide.getHoldTools();
+		}
+		if (now == Step.CHART)
+		{
+			return getClose();
+		}
 		return now == null ? null : now == Step.STEER ? now.label + ", " + tilesLeft + (tilesLeft == 1 ? " tile" : " tiles") + " to go" : now.label;
+	}
+
+	/** What to click now that it's close enough. */
+	String getClose()
+	{
+		Stop stop = watched;
+		boolean glowing = stop != null && stop.chart != null && (stop.dock == null || !guide.isAboard())
+			&& (stop.chart.getType().equals("SPYGLASS") || stop.chart.getType().equals("CURRENT"));
+		return step == Step.CHART && glowing ? "Click the glowing spot" : step == null ? "" : step.label;
 	}
 
 	static Step next(boolean steering, boolean sailsSet, boolean close, boolean docking)
@@ -169,14 +196,18 @@ class Deck
 		WorldView boat = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldView();
 		if (!aboard || here == null || boat == null || boat.isTopLevel() || !guide.isGuiding())
 		{
-			step = null;
+			// On foot there's only the spot itself to click.
+			boolean there = !aboard && here != null && stop != null && stop.chart != null && !stop.sail && here.distanceTo(new WorldPoint(stop.spotX, stop.spotY, here.getPlane())) <= ON_FOOT;
+			step = there ? Step.CHART : null;
+			hold = null;
 			zone = null;
 			helm = null;
 			sails = null;
 			trimming = false;
 			return;
 		}
-		List<GameObject> parts = Scenery.all(boat, o -> isHelm(o.getId()) || isSail(o.getId()) || isMast(o.getId()));
+		List<GameObject> parts = Scenery.all(boat, o -> isHelm(o.getId()) || isSail(o.getId()) || isMast(o.getId()) || isHold(o.getId()));
+		hold = first(parts, Deck::isHold);
 		helm = first(parts, Deck::isHelm);
 		GameObject cloth = first(parts, Deck::isSail);
 		// The game only lets the sails be clicked while there's a gust to catch.
@@ -210,6 +241,11 @@ class Deck
 		boolean close = zone != null && zone.contains(here);
 		int inside = zone == null ? 0 : dock == null ? reach(stop.chart.getType()).getTiles() : DOCK_REACH;
 		tilesLeft = Math.max(1, distance - inside);
+		if (hold != null && guide.getHoldTools() != null)
+		{
+			step = Step.TOOL;
+			return;
+		}
 		step = next(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_HELM_STATUS) == STEERING,
 			client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_MOVE_MODE) != 0, close, dock != null);
 	}
@@ -248,7 +284,7 @@ class Deck
 	void onClick(MenuOptionClicked event)
 	{
 		GameObject spot = target;
-		if (step != null && spot != null && watched != null && watched.chart != null && watched.dock == null && event.getId() == spot.getId()
+		if (guide.isAboard() && step != null && spot != null && watched != null && watched.chart != null && watched.dock == null && event.getId() == spot.getId()
 			&& !"Examine".equals(event.getMenuOption()) && !guide.lacks(watched.chart))
 		{
 			clicks.add(new int[]{ticks, distance});
@@ -300,6 +336,12 @@ class Deck
 	private static boolean isSail(int id)
 	{
 		return id >= ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_LINEN && id <= ObjectID.SAILING_BOAT_SAIL_KANDARIN_3X8_RED;
+	}
+
+	private static boolean isHold(int id)
+	{
+		return (id >= ObjectID.SAILING_BOAT_CARGO_HOLD_REGULAR_RAFT && id <= ObjectID.SAILING_BOAT_CARGO_HOLD_ROSEWOOD_LARGE)
+			|| (id >= ObjectID.SAILING_BOAT_CARGO_HOLD_REGULAR_RAFT_NO_CARGO && id <= ObjectID.SAILING_BOAT_CARGO_HOLD_ROSEWOOD_LARGE_CARGO);
 	}
 
 	private static boolean isMast(int id)

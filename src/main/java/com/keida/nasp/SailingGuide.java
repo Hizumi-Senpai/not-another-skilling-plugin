@@ -120,6 +120,8 @@ class SailingGuide
 	private boolean on;
 	/** Tools to take out of the bank before going on. */
 	private List<Supply> tools = List.of();
+	/** Tools that have to come out of the boat's cargo hold. */
+	private volatile List<Supply> holdTools = List.of();
 	private boolean guiding;
 	/** What the last question to Shortest Path was about, so it's only asked again when something changes. */
 	private String asked = "";
@@ -236,6 +238,13 @@ class SailingGuide
 		return Packing.gear(gear, stock.total(NaspPlugin.BAG), stock.total(NaspPlugin.BAG, NaspPlugin.BANK), bankRead);
 	}
 
+	/** "spyglass", or whatever else has to come out of the cargo hold first, or null if nothing does. */
+	String getHoldTools()
+	{
+		List<Supply> now = holdTools;
+		return now.isEmpty() ? null : now.stream().map(Supply::getName).collect(Collectors.joining(" and "));
+	}
+
 	/** Whether there's something in the bank to fetch before going on. */
 	boolean isFetching()
 	{
@@ -277,6 +286,7 @@ class SailingGuide
 	{
 		guiding = false;
 		tools = List.of();
+		holdTools = List.of();
 		asked = "";
 		stop = null;
 		way = null;
@@ -398,6 +408,7 @@ class SailingGuide
 			looked = null;
 		}
 		tools = List.of();
+		holdTools = List.of();
 		Method method = doing();
 		List<Stop> stops = method == null || isRacing() ? List.of() : stops(method, here);
 		int level = level();
@@ -557,7 +568,7 @@ class SailingGuide
 			{
 				todo.add("Ask the shipwright to bring your " + boat.getKind() + " here. It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.");
 			}
-			todo.add("Board it and take the helm.");
+			todo.add(getHoldTools() == null ? "Board it and take the helm." : "Board it and take a " + getHoldTools() + " from the cargo hold. It's free.");
 			if (summon && boat.isSummonable() && boat.getDock() != null)
 			{
 				todo.add("Or cast Summon Boat at any dock you're closer to.");
@@ -604,6 +615,7 @@ class SailingGuide
 			// Already at sea: leave what needs something from the bank for later.
 			open.removeIf(c -> lacks(c) && isBanked(c));
 		}
+		holdTools = open.stream().filter(c -> lacks(c) && !isBanked(c)).map(Chart::getTool).distinct().collect(Collectors.toList());
 		return open.stream().map(c ->
 		{
 			List<String> todo = new ArrayList<>();

@@ -96,7 +96,7 @@ class SailingOverlay extends Overlay
 		Point spot = Perspective.localToCanvas(client, middle, 0);
 		if (spot != null)
 		{
-			Sign.draw(graphics, null, null, deck.isClose() ? deck.getStep().label : view.stop.title, spot.getX(), spot.getY());
+			Sign.draw(graphics, null, null, deck.isClose() ? deck.getClose() : view.stop.title, spot.getX(), spot.getY());
 		}
 		return null;
 	}
@@ -116,6 +116,10 @@ class SailingOverlay extends Overlay
 		else if (deck.getStep() == Deck.Step.SAILS)
 		{
 			point(graphics, deck.getSails(), "Set the sails", Sign.GOLD);
+		}
+		if (deck.getStep() == Deck.Step.TOOL)
+		{
+			point(graphics, deck.getHold(), "Take a " + guide.getHoldTools(), Sign.GOLD);
 		}
 		if (deck.getStep() == Deck.Step.HELM)
 		{
