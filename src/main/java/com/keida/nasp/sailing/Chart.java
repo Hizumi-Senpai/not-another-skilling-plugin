@@ -1,5 +1,6 @@
 package com.keida.nasp.sailing;
 
+import com.keida.nasp.core.Supply;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.runelite.api.Quest;
+import net.runelite.api.gameval.ItemID;
 
 /** One thing to put on the sea chart. */
 public final class Chart
@@ -25,6 +28,10 @@ public final class Chart
 	/** Spots that count, but not towards finishing any one sea. */
 	private static final String OPEN_SEA = "Open sea";
 
+	private static final Map<String, Supply> TOOLS = Map.of(
+		"SPYGLASS", new Supply(ItemID.SAILING_CHARTING_SPYGLASS, "spyglass", 1),
+		"CRATE", new Supply(ItemID.SAILING_CHARTING_CROWBAR, "crowbar", 1),
+		"CURRENT", new Supply(ItemID.SAILING_CHARTING_CURRENT_DUCK, "current duck", 1));
 	private static final List<Chart> ALL = read();
 
 	private final String sea;
@@ -36,7 +43,7 @@ public final class Chart
 	private final int stopX;
 	private final int stopY;
 	private final int varbit;
-	/** Whether it's in water that takes special boat parts, such as fetid or icy water. */
+	/** Whether it's out of reach whatever the level, as in water that takes special boat parts. */
 	private final boolean special;
 	/** Whether it can be reached without a boat. */
 	private final boolean ashore;
@@ -159,6 +166,29 @@ public final class Chart
 	public boolean isOpen(int sailing)
 	{
 		return level <= sailing && !special;
+	}
+
+	/** The same spot, for someone who hasn't done the quest it takes. */
+	public Chart closed()
+	{
+		return new Chart(sea, kind, level, x, y, stopX, stopY, varbit, true, ashore, todo);
+	}
+
+	/** The quest that teaches how to chart this kind of spot, or null. */
+	public Quest getQuest()
+	{
+		return kind.equals("CRATE") ? Quest.PRYING_TIMES : kind.equals("CURRENT") ? Quest.CURRENT_AFFAIRS : null;
+	}
+
+	/** What to have in the inventory for it, or null. The cargo hold gives out a new one if it's lost. */
+	public Supply getTool()
+	{
+		return TOOLS.get(kind);
+	}
+
+	public static Set<Integer> toolItems()
+	{
+		return TOOLS.values().stream().map(Supply::getItemId).collect(Collectors.toSet());
 	}
 
 	public String getSea()

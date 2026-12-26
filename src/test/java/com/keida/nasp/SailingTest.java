@@ -289,4 +289,19 @@ public class SailingTest
 		assertEquals("a sloop costs too much to move", 1, Boat.ways(List.of(new Boat(1, 2, lands, false)), 5, false, 3165, 3487).size());
 		assertTrue(Boat.ways(List.of(), 5, false, 0, 0).isEmpty());
 	}
+
+	@Test
+	public void spotsSayWhatTheyTake()
+	{
+		Chart charles = Chart.all().stream().filter(c -> c.getTodo().contains("Chartin' Charles")).findFirst().get();
+		assertEquals("spyglass", charles.getTool().getName());
+		assertNull(charles.getQuest());
+		Chart crate = Chart.all().stream().filter(c -> c.getKind().equals("Sealed crate") && c.isOpen(12)).findFirst().get();
+		assertEquals("crowbar", crate.getTool().getName());
+		assertTrue("a quest teaches it", crate.getQuest() != null);
+		assertFalse("not without the quest", crate.closed().isOpen(99));
+		assertEquals(crate.getVarbit(), crate.closed().getVarbit());
+		assertEquals(3, Chart.toolItems().size());
+		assertEquals(Banks.ALL.size() + 1, Banks.SAILOR.size());
+	}
 }

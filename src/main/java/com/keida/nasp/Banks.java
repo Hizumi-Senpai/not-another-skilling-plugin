@@ -4,6 +4,8 @@ import com.keida.nasp.core.Slot;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Places to stop before a run. Tiles are from Shortest Path's bank list (BSD 2-Clause). */
 final class Banks
@@ -29,6 +31,9 @@ final class Banks
 		bank("Castle Wars bank", 2443, 3083),
 		bank("Ferox Enclave bank", 3130, 3631),
 		bank("Hosidius bank", 1748, 3599)));
+
+	/** Those and one that only sailors get to. */
+	static final List<Slot> SAILOR = Collections.unmodifiableList(Stream.concat(ALL.stream(), Stream.of(bank("The Pandemonium bank", 3038, 3000))).collect(Collectors.toList()));
 
 	private Banks()
 	{

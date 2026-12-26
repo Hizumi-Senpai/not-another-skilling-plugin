@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.2
+
+- **Bring the right tool.** If the next charting spots need a spyglass, crowbar or current duck that isn't in your inventory, you're led to a bank for it first, or told to take one from your boat's cargo hold if it isn't in your bank.
+- Sealed crates and currents are left out until you've done the quest that teaches them.
+
 ## 0.11.1
 
 - **Get to your boat first.** When the next stop needs your boat, you're led to the dock it's at and the gangplank is outlined. If it's lost, capsized or bottled, you're sent to a shipwright to have it brought over, and a cheap boat that's far away can be fetched that way too.

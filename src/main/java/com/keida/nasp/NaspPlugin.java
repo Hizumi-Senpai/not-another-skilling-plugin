@@ -18,6 +18,7 @@ import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
+import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Refit;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -90,10 +91,10 @@ import net.runelite.client.util.ImageUtil;
 public class NaspPlugin extends Plugin
 {
 	private static final String TIME_TRACKING = "timetracking";
-	private static final String BANK = "bank";
+	static final String BANK = "bank";
 	private static final String VAULT = "vault";
 	private static final String WORN = "worn";
-	private static final String BAG = "bag";
+	static final String BAG = "bag";
 	/** Saplings in the inventory as notes. Owned, but no use at a patch. */
 	private static final String NOTES = "notes";
 	private static final String SKIPPED = "skipped";
@@ -436,6 +437,7 @@ public class NaspPlugin extends Plugin
 		if (place.equals(BANK))
 		{
 			bankSeenAt = ticks;
+			sailing.sawBank();
 		}
 		boolean changed = stock.set(place, items);
 		if (place.equals(BAG))
@@ -1399,6 +1401,7 @@ public class NaspPlugin extends Plugin
 		ids.addAll(CropPack.items());
 		ids.addAll(BirdHouses.items());
 		ids.addAll(Refit.items());
+		ids.addAll(Chart.toolItems());
 		ids.addAll(Teleport.allItems());
 		ids.addAll(Stamina.allItems());
 		return ids;

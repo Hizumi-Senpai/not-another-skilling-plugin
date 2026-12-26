@@ -23,17 +23,20 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.ToDoubleBiFunction;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.Player;
+import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldEntity;
@@ -52,6 +55,8 @@ import net.runelite.client.game.ItemManager;
 class SailingGuide
 {
 	private static final String RATE = "sailingRate.";
+	/** Set once the bank has been opened with this version, so it's known whether the charting tools are in there. */
+	private static final String BANK_READ = "sailingBankRead";
 	/** How the boat's speed is saved: this many to a tile a tick. */
 	private static final double SPEED_UNIT = 128;
 	private static final double FIRST_BOAT_SPEED = 1.5;
@@ -108,6 +113,7 @@ class SailingGuide
 	private Voyage road;
 	private List<Chart> chartsLeft = List.of();
 
+	private boolean bankRead;
 	private boolean guiding;
 	/** What the last question to Shortest Path was about, so it's only asked again when something changes. */
 	private String asked = "";
@@ -179,10 +185,21 @@ class SailingGuide
 		lastXp = -1;
 		road = null;
 		view = null;
+		bankRead = configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK_READ) != null;
 		meters.clear();
 		for (Method method : Method.values())
 		{
 			meters.put(method, RateMeter.load(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RATE + method.name())));
+		}
+	}
+
+	/** Call when the bank's contents are in. */
+	void sawBank()
+	{
+		if (!bankRead)
+		{
+			bankRead = true;
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, BANK_READ, true);
 		}
 	}
 
@@ -506,19 +523,54 @@ class SailingGuide
 			open = Chart.bestSea(chartsLeft, level, dock == null ? here.getX() : dock.getX(), dock == null ? here.getY() : dock.getY());
 			sea = open.isEmpty() ? "" : open.get(0).getSea();
 		}
+		// The cargo hold only gives out a tool that isn't in the bank, so the bank comes first.
+		Set<String> fetch = new LinkedHashSet<>();
+		open.stream().filter(c -> lacks(c) && (!bankRead || isBanked(c))).forEach(c -> fetch.add(c.getTool().getName()));
+		if (!fetch.isEmpty() && !isAboard() && !boats().isEmpty())
+		{
+			String tools = String.join(" and ", fetch);
+			String todo = bankRead ? "Take out your " + tools + ". You need it for charting." : "Open your bank and take out your " + tools + ", if it's in there.";
+			return Banks.SAILOR.stream().map(b -> new Stop(b.getPlace(), List.of(todo), b.getX(), b.getY(), -1)).collect(Collectors.toList());
+		}
+		if (open.stream().anyMatch(c -> !lacks(c) || !isBanked(c)))
+		{
+			// Already at sea: leave what needs something from the bank for later.
+			open.removeIf(c -> lacks(c) && isBanked(c));
+		}
 		return open.stream().map(c ->
 		{
-			Stop spot = new Stop(c.getKind() + ", " + c.getSea(), List.of(c.getTodo()), c.getStopX(), c.getStopY(), -1);
+			List<String> todo = new ArrayList<>();
+			if (lacks(c))
+			{
+				todo.add(isBanked(c) ? "Your " + c.getTool().getName() + " is in your bank, and you need it here."
+					: "Take a " + c.getTool().getName() + " from your boat's cargo hold.");
+			}
+			todo.add(c.getTodo());
+			Stop spot = new Stop(c.getKind() + ", " + c.getSea(), todo, c.getStopX(), c.getStopY(), -1);
 			spot.spotX = c.getX();
 			spot.spotY = c.getY();
-			spot.sail = !c.isAshore();
+			// Without the tool, the boat comes first even for something on land.
+			spot.sail = !c.isAshore() || lacks(c);
 			return spot;
 		}).collect(Collectors.toList());
 	}
 
 	private void readCharts()
 	{
-		chartsLeft = Chart.all().stream().filter(c -> client.getVarbitValue(c.getVarbit()) == 0).collect(Collectors.toList());
+		Set<Quest> done = Stream.of(Quest.PRYING_TIMES, Quest.CURRENT_AFFAIRS).filter(q -> q.getState(client) == QuestState.FINISHED).collect(Collectors.toSet());
+		chartsLeft = Chart.all().stream().filter(c -> client.getVarbitValue(c.getVarbit()) == 0)
+			.map(c -> c.getQuest() == null || done.contains(c.getQuest()) ? c : c.closed()).collect(Collectors.toList());
+	}
+
+	/** Whether a spot takes something that isn't in the inventory. */
+	private boolean lacks(Chart chart)
+	{
+		return chart.getTool() != null && stock.hasSeen(NaspPlugin.BAG) && !stock.total(NaspPlugin.BAG).containsKey(chart.getTool().getItemId());
+	}
+
+	private boolean isBanked(Chart chart)
+	{
+		return chart.getTool() != null && stock.total(NaspPlugin.BANK).containsKey(chart.getTool().getItemId());
 	}
 
 	private List<Stop> deliveries(WorldPoint here)
