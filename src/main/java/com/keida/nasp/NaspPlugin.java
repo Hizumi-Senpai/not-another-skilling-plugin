@@ -59,6 +59,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
@@ -66,6 +67,7 @@ import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
@@ -144,6 +146,8 @@ public class NaspPlugin extends Plugin
 	private DestinationOverlay destinationOverlay;
 	@Inject
 	private RunPrompt runPrompt;
+	@Inject
+	private PluginManager pluginManager;
 	@Inject
 	private MouseManager mouseManager;
 	@Inject
@@ -296,6 +300,39 @@ public class NaspPlugin extends Plugin
 				startOver();
 			}
 		});
+	}
+
+	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		String name = event.getPlugin().getName();
+		if (name.equals(Helpers.SHORTEST_PATH) || name.equals(Helpers.TIME_TRACKING))
+		{
+			clientThread.invokeLater(() ->
+			{
+				// Asks for the way again, now that there's someone to answer.
+				resume |= event.isLoaded() && guide.isActive();
+				showPanel();
+			});
+		}
+	}
+
+	private Helpers.State stateOf(String name)
+	{
+		for (Plugin plugin : pluginManager.getPlugins())
+		{
+			if (name.equals(plugin.getName()))
+			{
+				return pluginManager.isPluginActive(plugin) ? Helpers.State.ON : Helpers.State.OFF;
+			}
+		}
+		return Helpers.State.MISSING;
+	}
+
+	/** Whether there's anyone to work out and draw the way. */
+	boolean hasShortestPath()
+	{
+		return stateOf(Helpers.SHORTEST_PATH) == Helpers.State.ON;
 	}
 
 	@Subscribe
@@ -752,7 +789,7 @@ public class NaspPlugin extends Plugin
 		startAll();
 		if (guide.isActive())
 		{
-			prompt = now.due + (now.due == 1 ? " patch" : " patches") + " to visit. I'll show you the way.";
+			prompt = now.due + (now.due == 1 ? " patch" : " patches") + " to visit. " + (hasShortestPath() ? "I'll show you the way." : "Get Shortest Path to see the way.");
 			promptUntil = ticks + PROMPT_TICKS;
 			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " patch." : " patches."));
 		}
@@ -870,9 +907,11 @@ public class NaspPlugin extends Plugin
 		String snooze = getSnoozeLabel();
 		boolean on = autoRun.isOn();
 		String note = autoNote();
+		List<String> advice = Helpers.advice(this::stateOf);
 		SwingUtilities.invokeLater(() ->
 		{
 			panel.setAuto(on, note, snooze);
+			panel.setAdvice(advice);
 			panel.show(now, stop, running);
 		});
 	}

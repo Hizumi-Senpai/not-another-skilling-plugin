@@ -58,6 +58,8 @@ class NaspPanel extends PluginPanel
 	private boolean auto;
 	private String autoNote = "";
 	private String snoozeLabel = "Snooze";
+	/** Plugins to install or turn on, in words. */
+	private List<String> advice = List.of();
 	private final GoalPicker goal;
 	/** Redraws with the newest information that came in while the player was typing. */
 	private Runnable waiting;
@@ -90,6 +92,12 @@ class NaspPanel extends PluginPanel
 		show(null, null, false);
 	}
 
+	/** Like {@link #setAuto}. */
+	void setAdvice(List<String> lines)
+	{
+		advice = lines;
+	}
+
 	/** Must be called on the Swing thread. Shows on the next {@link #show}. */
 	void setAuto(boolean on, String note, String snooze)
 	{
@@ -113,6 +121,13 @@ class NaspPanel extends PluginPanel
 		}
 		waiting = null;
 		removeAll();
+		for (String line : advice)
+		{
+			JPanel card = card();
+			card.add(text("Plugin needed", RED, FontManager.getRunescapeBoldFont()));
+			card.add(text(line, Color.WHITE, FontManager.getRunescapeSmallFont()));
+			add(card);
+		}
 		if (view == null)
 		{
 			JPanel card = card();
@@ -234,7 +249,7 @@ class NaspPanel extends PluginPanel
 		card.add(quietButtons());
 	}
 
-	private static void travel(JPanel card, RunView run)
+	private void travel(JPanel card, RunView run)
 	{
 		if (run.arrived)
 		{
@@ -244,9 +259,9 @@ class NaspPanel extends PluginPanel
 		{
 			card.add(text("> " + leg, Color.WHITE, FontManager.getRunescapeSmallFont()));
 		}
-		if (!run.pathFound)
+		if (!run.pathFound && advice.isEmpty())
 		{
-			card.add(text("Install or turn on the Shortest Path plugin and I'll pick the quickest stop and draw the way.",
+			card.add(text("Shortest Path didn't find a way there, so follow the arrow or your map.",
 				DIM, FontManager.getRunescapeSmallFont()));
 		}
 	}

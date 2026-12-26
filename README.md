@@ -20,6 +20,13 @@ Farming is the first skill. The planner itself knows nothing about Farming, so o
 
 Each growing tree shows how long it has left and what time it will be ready, and you get one notification when a batch finishes. The plugin also outlines your run items in the bank and inventory and shows a small box on screen when patches are ready.
 
+## What it needs
+
+- **Time Tracking**, which comes with RuneLite and is on unless you turned it off. It remembers your patches.
+- **[Shortest Path](https://runelite.net/plugin-hub/show/shortest-path)** from the Plugin Hub, for guided runs. It draws the way and picks the quickest stop.
+
+The side panel tells you if either one is missing or turned off.
+
 ## Guided runs
 
 Press **Guide me round** when patches are ready. You only need to do that once: from then on, a message tells you when a farming run is ready, also right after you log in, and the plugin starts showing the way. The message and the side panel have two ways out:

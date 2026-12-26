@@ -35,6 +35,10 @@ class NextStepBox extends OverlayPanel
 			{
 				run.travel.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
 			}
+			if (!run.arrived && !plugin.hasShortestPath())
+			{
+				panelComponent.getChildren().add(LineComponent.builder().left("Get Shortest Path to see the way").leftColor(Sign.GOLD).build());
+			}
 			panelComponent.getChildren().add(LineComponent.builder().left(run.todo).build());
 			if (plugin.shouldDrink())
 			{

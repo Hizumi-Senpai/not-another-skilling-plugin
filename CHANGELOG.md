@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+The side panel says so right away when Shortest Path or Time Tracking is missing or turned off, and how to get it. During a run, the on-screen box does too for Shortest Path. Turning it on mid-run picks up the way.
+
 ## 0.9.0
 
 - Runs start by themselves. Click "Guide me round" once, and from then on a message says when a farming run is ready and the way to it is shown, also right after logging in. It has buttons to snooze it or turn it off until you start a run again.
