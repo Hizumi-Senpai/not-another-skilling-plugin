@@ -51,6 +51,8 @@ Goal level, runs per day, how many days to shop for, and spending:
 
 `./gradlew build` compiles and runs the tests. `./gradlew run` starts RuneLite with the plugin loaded.
 
+Gradle here needs Java 17 to 23. If your default is newer, `scripts/play-test.sh` finds a suitable one in the usual places and starts a test RuneLite with an existing test profile.
+
 ## Adding a skill
 
 Write a `SkillPack` (see `farming/FarmingPack.java`): the spots, what goes in them, and what unlocks more spots. The planner, buy list and unlock ranking work from that.
