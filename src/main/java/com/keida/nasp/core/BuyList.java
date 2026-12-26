@@ -44,8 +44,11 @@ public final class BuyList
 
 	private final List<Line> lines = new ArrayList<>();
 
-	/** @param days how many days of plantings to cover; 0 is just the run you'd do now */
-	public BuyList(Plan plan, double days, Map<Integer, Integer> stock, Map<Integer, Long> prices)
+	/**
+	 * @param days how many days of plantings to cover; 0 is just the run you'd do now
+	 * @param countSeeds whether owning a seed is as good as owning the sapling. Not for a run you're about to do.
+	 */
+	public BuyList(Plan plan, double days, Map<Integer, Integer> stock, Map<Integer, Long> prices, boolean countSeeds)
 	{
 		Map<Integer, Supply> needs = new LinkedHashMap<>();
 		Map<Integer, Integer> seeds = new LinkedHashMap<>();
@@ -67,7 +70,7 @@ public final class BuyList
 		{
 			int have = stock.getOrDefault(need.getItemId(), 0);
 			Integer seed = seeds.get(need.getItemId());
-			if (seed != null)
+			if (seed != null && countSeeds)
 			{
 				have += stock.getOrDefault(seed, 0);
 			}

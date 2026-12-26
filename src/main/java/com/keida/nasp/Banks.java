@@ -1,0 +1,41 @@
+package com.keida.nasp;
+
+import com.keida.nasp.core.Slot;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/** Places to stop before a run. Tiles are from Shortest Path's bank list (BSD 2-Clause). */
+final class Banks
+{
+	private static final String KIND = "BANK";
+
+	/** Has both the Exchange and a bank, so it's the place to go when supplies are short. */
+	static final Slot EXCHANGE = bank("Grand Exchange", 3167, 3489);
+
+	/** Common ground-floor banks that need no quest. Shortest Path picks the quickest one. */
+	static final List<Slot> ALL = Collections.unmodifiableList(Arrays.asList(
+		EXCHANGE,
+		bank("Varrock west bank", 3185, 3436),
+		bank("Varrock east bank", 3253, 3420),
+		bank("Falador east bank", 3013, 3355),
+		bank("Falador west bank", 2946, 3368),
+		bank("Edgeville bank", 3094, 3491),
+		bank("Draynor bank", 3092, 3243),
+		bank("Al Kharid bank", 3269, 3167),
+		bank("Seers' Village bank", 2724, 3493),
+		bank("Catherby bank", 2809, 3441),
+		bank("Ardougne south bank", 2655, 3283),
+		bank("Castle Wars bank", 2443, 3083),
+		bank("Ferox Enclave bank", 3130, 3631),
+		bank("Hosidius bank", 1748, 3599)));
+
+	private Banks()
+	{
+	}
+
+	private static Slot bank(String name, int x, int y)
+	{
+		return new Slot("bank." + name, name, KIND, 1, x, y);
+	}
+}

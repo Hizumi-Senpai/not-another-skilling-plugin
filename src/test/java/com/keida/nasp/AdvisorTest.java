@@ -33,7 +33,7 @@ public class AdvisorTest
 			readings.put(slot, reader.read(slot.getKind(), saved, NOW, null, null));
 		}
 		return NaspPlugin.build(pack, new Account(Map.of(Skill.FARMING, level), Map.of(), ironman), Experience.getXpForLevel(level),
-			Map.of(), readings, owned, true, Set.of(), SpendStyle.FASTEST, 1, 99, 3);
+			Map.of(), readings, owned, owned, true, Set.of(), SpendStyle.FASTEST, 1, 99, 3);
 	}
 
 	@Test

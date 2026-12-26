@@ -14,6 +14,7 @@ import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
@@ -117,23 +118,17 @@ class NaspPanel extends PluginPanel
 		JPanel card = card();
 		if (run == null)
 		{
-			card.add(text("Finding the quickest patch...", GOLD, FontManager.getRunescapeBoldFont()));
+			card.add(text("Finding the quickest way...", GOLD, FontManager.getRunescapeBoldFont()));
 			card.add(button("End run", endRun));
 			return card;
 		}
-		card.add(text("Stop " + run.number + " of " + run.total + ": " + run.stop.getPlace(), GOLD, FontManager.getRunescapeBoldFont()));
-		if (!run.arrived)
+		if (run.packing != null)
 		{
-			for (String leg : run.travel)
-			{
-				card.add(text("> " + leg, Color.WHITE, FontManager.getRunescapeSmallFont()));
-			}
-			if (!run.pathFound)
-			{
-				card.add(text("Install or turn on the Shortest Path plugin and I'll pick the quickest patch and draw the way.",
-					DIM, FontManager.getRunescapeSmallFont()));
-			}
+			packing(card, run);
+			return card;
 		}
+		card.add(text("Stop " + run.number + " of " + run.total + ": " + run.stop.getPlace(), GOLD, FontManager.getRunescapeBoldFont()));
+		travel(card, run);
 		card.add(text(run.todo, Color.WHITE, FontManager.getRunescapeSmallFont()));
 		JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
 		buttons.setOpaque(false);
@@ -141,6 +136,65 @@ class NaspPanel extends PluginPanel
 		buttons.add(button("End run", endRun));
 		card.add(buttons);
 		return card;
+	}
+
+	/** The bank and Grand Exchange stops before the first patch. */
+	private void packing(JPanel card, RunView run)
+	{
+		Packing packing = run.packing;
+		card.add(text(run.todo, GOLD, FontManager.getRunescapeBoldFont()));
+		if (!run.arrived)
+		{
+			card.add(text("Go to: " + run.stop.getPlace(), Color.WHITE, FontManager.getRunescapeSmallFont()));
+		}
+		travel(card, run);
+		switch (packing.getStep())
+		{
+			case CHECK:
+				card.add(text("Open it so I can see what you already have." + (run.stop == Banks.EXCHANGE
+					? " You looked short last time, so use the one at the Exchange." : ""), DIM, FontManager.getRunescapeSmallFont()));
+				break;
+			case BUY:
+				card.add(text("About " + Format.gp(packing.getCost()) + ". Collect to your inventory, or open the bank after, so I see it arrive.",
+					DIM, FontManager.getRunescapeSmallFont()));
+				break;
+			default:
+				card.add(text("Take the saplings out unnoted. Bring a spade too, and 200 gp for each tree you want cut down for you.",
+					DIM, FontManager.getRunescapeSmallFont()));
+		}
+		for (Packing.Line line : packing.getTodo())
+		{
+			int amount = packing.amount(line);
+			JPanel row = row(Format.number(amount) + " x " + line.need.getName(), null,
+				packing.getStep() == Packing.Step.BUY ? Format.gp(amount * line.price) : "", DIM);
+			JLabel icon = new JLabel();
+			icon.setPreferredSize(new Dimension(36, 32));
+			icons.accept(icon, line.need.getItemId());
+			row.add(icon, BorderLayout.WEST);
+			card.add(row);
+		}
+		JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
+		buttons.setOpaque(false);
+		buttons.add(button("Go anyway", nextStop));
+		buttons.add(button("End run", endRun));
+		card.add(buttons);
+	}
+
+	private static void travel(JPanel card, RunView run)
+	{
+		if (run.arrived)
+		{
+			return;
+		}
+		for (String leg : run.travel)
+		{
+			card.add(text("> " + leg, Color.WHITE, FontManager.getRunescapeSmallFont()));
+		}
+		if (!run.pathFound)
+		{
+			card.add(text("Install or turn on the Shortest Path plugin and I'll pick the quickest stop and draw the way.",
+				DIM, FontManager.getRunescapeSmallFont()));
+		}
 	}
 
 	private static JButton button(String text, Runnable action)
@@ -189,6 +243,10 @@ class NaspPanel extends PluginPanel
 		boolean growing = !reading.isDue();
 		boolean bad = reading.getState() == PatchReading.State.DEAD || reading.getState() == PatchReading.State.DISEASED;
 		String crop = reading.getCrop() == null ? kind(slot) : reading.getCrop().getName();
+		if (growing)
+		{
+			crop += ", " + Format.clock(LocalDateTime.now(), reading.getMinutesLeft());
+		}
 		JPanel row = row(slot.getPlace(), crop, next ? "next stop" : growing ? Format.time(reading.getMinutesLeft()) : reading.getState().getLabel(),
 			next ? GOLD : growing ? DIM : bad ? RED : GREEN);
 		row.setToolTipText("Click to go here next. Right-click to skip.");

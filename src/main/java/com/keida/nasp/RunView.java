@@ -14,6 +14,8 @@ final class RunView
 	final RunGuide.Step step;
 	/** The step in words, with what to plant or pay. */
 	final String todo;
+	/** Set while getting ready, before the first patch. */
+	final Packing packing;
 	final List<String> travel;
 	final boolean arrived;
 	/** Whether Shortest Path answered. */
@@ -25,8 +27,23 @@ final class RunView
 		number = guide.getStopNumber();
 		total = guide.getTotal();
 		step = guide.getStep();
+		packing = null;
 		arrived = guide.hasArrived();
 		todo = todo(step, plant, growing);
+		this.travel = travel;
+		this.pathFound = pathFound;
+	}
+
+	/** Getting ready, at or on the way to a bank. */
+	RunView(Slot bank, Packing packing, boolean arrived, List<String> travel, boolean pathFound)
+	{
+		stop = bank;
+		number = 0;
+		total = 0;
+		step = RunGuide.Step.LOOK;
+		this.packing = packing;
+		this.arrived = arrived;
+		todo = packing.getStep().getLabel();
 		this.travel = travel;
 		this.pathFound = pathFound;
 	}

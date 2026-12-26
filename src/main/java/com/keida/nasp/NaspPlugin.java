@@ -43,6 +43,7 @@ import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
@@ -70,6 +71,8 @@ public class NaspPlugin extends Plugin
 	private static final String BANK = "bank";
 	private static final String VAULT = "vault";
 	private static final String BAG = "bag";
+	/** Saplings in the inventory as notes. Owned, but no use at a patch. */
+	private static final String NOTES = "notes";
 	private static final String SKIPPED = "skipped";
 
 	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
@@ -77,6 +80,10 @@ public class NaspPlugin extends Plugin
 	private static final int REREAD_TICKS = 100;
 	/** Close enough to a patch to be working on it. */
 	private static final int NEAR_TILES = 15;
+	/** How long a look in the bank stays good for: five minutes. */
+	private static final int BANK_TICKS = 500;
+	/** Saplings don't stack, so leave room for payments and teleports. */
+	private static final int MAX_STOPS = 20;
 
 	@Inject
 	private Client client;
@@ -88,6 +95,8 @@ public class NaspPlugin extends Plugin
 	private EventBus eventBus;
 	@Inject
 	private ItemManager itemManager;
+	@Inject
+	private Notifier notifier;
 	@Inject
 	private ClientToolbar clientToolbar;
 	@Inject
@@ -106,6 +115,7 @@ public class NaspPlugin extends Plugin
 	private final SkillPack pack = new FarmingPack();
 	private final PatchReader reader = new PatchReader(pack.options());
 	private final Stock stock = new Stock(itemIds());
+	private final Set<Integer> saplings = pack.options().stream().map(o -> o.getPlant().getItemId()).collect(Collectors.toSet());
 	private final Map<Quest, QuestState> quests = new EnumMap<>(Quest.class);
 
 	private NaspPanel panel;
@@ -121,6 +131,13 @@ public class NaspPlugin extends Plugin
 	private WayFinder wayFinder;
 	private WayFinder.Way way;
 	private volatile RunView run;
+	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
+	private boolean packing;
+	private Packing.Step packingStep;
+	private boolean bankChecked;
+	private String packingShown;
+	private int bankSeenAt = -BANK_TICKS;
+	private final ReadyWatch readyWatch = new ReadyWatch();
 
 	@Provides
 	NaspConfig provideConfig(ConfigManager manager)
@@ -227,14 +244,31 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		Map<Integer, Integer> items = new HashMap<>();
+		Map<Integer, Integer> notes = new HashMap<>();
 		for (Item item : event.getItemContainer().getItems())
 		{
 			if (item.getId() > 0 && item.getQuantity() > 0)
 			{
-				items.merge(itemManager.canonicalize(item.getId()), item.getQuantity(), Integer::sum);
+				int real = itemManager.canonicalize(item.getId());
+				boolean uselessNote = place.equals(BAG) && real != item.getId() && saplings.contains(real);
+				(uselessNote ? notes : items).merge(real, item.getQuantity(), Integer::sum);
 			}
 		}
-		if (stock.set(place, items))
+		if (items.isEmpty() && !place.equals(BAG))
+		{
+			// Closing the bank can report it as empty for a moment.
+			return;
+		}
+		if (place.equals(BANK))
+		{
+			bankSeenAt = ticks;
+		}
+		boolean changed = stock.set(place, items);
+		if (place.equals(BAG))
+		{
+			changed |= stock.set(NOTES, notes);
+		}
+		if (changed)
 		{
 			dirty = true;
 			if (!place.equals(BAG))
@@ -269,6 +303,11 @@ public class NaspPlugin extends Plugin
 	/** Checks the current stop and moves on once it's finished. */
 	private void followRun()
 	{
+		if (packing)
+		{
+			followPacking();
+			return;
+		}
 		Slot stop = guide.getCurrent();
 		if (stop == null)
 		{
@@ -292,6 +331,48 @@ public class NaspPlugin extends Plugin
 		guideOverlay.refresh();
 	}
 
+	/** Checks what's still needed before the first patch, and which bank to be at. */
+	private void followPacking()
+	{
+		View now = view;
+		if (now == null)
+		{
+			return;
+		}
+		// Once checked it stays checked, however long the shopping takes.
+		bankChecked |= ticks - bankSeenAt < BANK_TICKS;
+		List<Option> planting = guide.getLeft().stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
+		Packing todo = new Packing(planting, stock.total(BAG), stock.total(BAG, NOTES, BANK), bankChecked, !now.ironman, now.prices);
+		if (todo.getStep() == Packing.Step.READY)
+		{
+			findNextStop();
+			return;
+		}
+		if (todo.getStep() != packingStep)
+		{
+			packingStep = todo.getStep();
+			way = null;
+			run = null;
+			boolean exchange = packingStep == Packing.Step.BUY || (packingStep == Packing.Step.CHECK && !now.ironman && todo.isShort());
+			wayFinder.ask(exchange ? List.of(Banks.EXCHANGE) : Banks.ALL);
+			showPanel();
+		}
+		if (way != null)
+		{
+			boolean near = isNear(way.slot);
+			String shown = way.slot.getKey() + near + way.travel + todo.getTodo().stream().map(l -> l.need.getName() + todo.amount(l))
+				.collect(Collectors.toList());
+			if (run == null || !shown.equals(packingShown))
+			{
+				packingShown = shown;
+				run = new RunView(way.slot, todo, near, way.travel, way.found);
+				itemOverlay.refresh();
+				showPanel();
+			}
+		}
+		guideOverlay.refresh();
+	}
+
 	private boolean isNear(Slot slot)
 	{
 		Player player = client.getLocalPlayer();
@@ -300,7 +381,9 @@ public class NaspPlugin extends Plugin
 
 	private void findNextStop()
 	{
+		packing = false;
 		run = null;
+		itemOverlay.refresh();
 		guideOverlay.refresh();
 		if (guide.isActive())
 		{
@@ -317,6 +400,16 @@ public class NaspPlugin extends Plugin
 	/** Heads for a patch. Called when Shortest Path answers, or when it doesn't. */
 	private void go(WayFinder.Way next)
 	{
+		if (packing)
+		{
+			way = next;
+			if (config.drawPath() && !isNear(next.slot))
+			{
+				wayFinder.draw(next.slot);
+			}
+			followPacking();
+			return;
+		}
 		if (!guide.isActive() || (guide.getCurrent() != null && guide.hasArrived()))
 		{
 			return;
@@ -338,8 +431,13 @@ public class NaspPlugin extends Plugin
 			View now = view;
 			if (now != null)
 			{
-				guide.start(now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey).collect(Collectors.toList()));
-				findNextStop();
+				guide.start(now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey)
+					.limit(MAX_STOPS).collect(Collectors.toList()));
+				packing = guide.isActive();
+				packingStep = null;
+				bankChecked = false;
+				run = null;
+				followRun();
 			}
 		});
 	}
@@ -348,7 +446,11 @@ public class NaspPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
-			if (guide.getCurrent() != null)
+			if (packing)
+			{
+				findNextStop();
+			}
+			else if (guide.getCurrent() != null)
 			{
 				guide.next();
 				findNextStop();
@@ -364,6 +466,8 @@ public class NaspPlugin extends Plugin
 	private void endGuide()
 	{
 		guide.stop();
+		packing = false;
+		itemOverlay.refresh();
 		run = null;
 		wayFinder.clear();
 		guideOverlay.refresh();
@@ -381,6 +485,8 @@ public class NaspPlugin extends Plugin
 	private void startOver()
 	{
 		endGuide();
+		readyWatch.reset();
+		bankSeenAt = ticks - BANK_TICKS;
 		quests.clear();
 		stock.clear();
 		stock.load(BANK, configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK));
@@ -422,6 +528,7 @@ public class NaspPlugin extends Plugin
 		}
 
 		Map<Integer, Integer> owned = stock.total();
+		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
 		boolean bankSeen = stock.hasSeen(BANK);
 		Set<String> skipped = skipped();
 		SpendStyle style = config.spendStyle();
@@ -432,17 +539,27 @@ public class NaspPlugin extends Plugin
 		int mine = ++request;
 		executor.submit(() ->
 		{
-			View next = build(pack, account, xp, prices, readings, owned, bankSeen, skipped, style, runs, goal, buyDays);
+			View next = build(pack, account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays);
 			clientThread.invokeLater(() ->
 			{
 				if (mine == request)
 				{
 					view = next;
+					tellWhenReady(next);
 					itemOverlay.refresh();
 					showPanel();
 				}
 			});
 		});
+	}
+
+	private void tellWhenReady(View next)
+	{
+		List<Slot> done = readyWatch.update(next.patches);
+		if (!done.isEmpty() && !guide.isActive())
+		{
+			notifier.notify(config.notifyReady(), ReadyWatch.message(done, next.due));
+		}
 	}
 
 	private PatchReading readPatch(Slot slot, long now)
@@ -452,8 +569,9 @@ public class NaspPlugin extends Plugin
 			configManager.getRSProfileConfiguration(TIME_TRACKING, "farmTickOffsetPrecision", Integer.class));
 	}
 
+	/** @param atHand what's in the bank and inventory, so without the seed vault */
 	static View build(SkillPack pack, Account account, int xp, Map<Integer, Long> prices, Map<Slot, PatchReading> readings,
-		Map<Integer, Integer> owned, boolean bankSeen, Set<String> skipped, SpendStyle style, int runs, int goal, int buyDays)
+		Map<Integer, Integer> owned, Map<Integer, Integer> atHand, boolean bankSeen, Set<String> skipped, SpendStyle style, int runs, int goal, int buyDays)
 	{
 		View view = new View();
 		view.level = account.level(pack.skill());
@@ -487,10 +605,11 @@ public class NaspPlugin extends Plugin
 		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
 
 		view.plan = planner.plan(account, xp, growing, skipped);
+		view.prices = prices;
 		view.planting = new HashMap<>();
 		view.plan.getSteps().stream().filter(s -> s.getDay() == 0).forEach(s -> view.planting.put(s.getSlot().getKey(), s.getOption()));
-		view.now = new BuyList(view.plan, 0, owned, prices);
-		view.buy = new BuyList(view.plan, buyDays, owned, prices);
+		view.now = new BuyList(view.plan, 0, atHand, prices, false);
+		view.buy = new BuyList(view.plan, buyDays, owned, prices, true);
 		view.unlocks = RankedUnlock.rank(pack, planner, view.plan, account, xp, growing, skipped);
 		view.runItems = view.now.getLines().stream().map(l -> l.getNeed().getItemId()).collect(Collectors.toSet());
 		Advisor.advise(view, xp, planner.startingXp());
@@ -504,6 +623,7 @@ public class NaspPlugin extends Plugin
 		{
 			if (guide.isActive() && readPatch(slot, Instant.now().getEpochSecond()).isDue())
 			{
+				packing = false;
 				guide.goTo(slot);
 				way = new WayFinder.Way(slot, List.of(), true);
 				run = null;

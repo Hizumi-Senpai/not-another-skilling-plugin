@@ -1,0 +1,115 @@
+package com.keida.nasp;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Slot;
+import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.PatchReader;
+import com.keida.nasp.farming.PatchReading;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.runelite.api.gameval.ItemID;
+import org.junit.Test;
+
+public class PackingTest
+{
+	private static final int SAPLING = ItemID.PLANTPOT_YEW_SAPLING;
+	private static final int SPINE = ItemID.CACTUS_SPINE;
+	private final FarmingPack pack = new FarmingPack();
+	private final Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+	/** Two yews: 2 saplings and 20 cactus spines. */
+	private final List<Option> planting = List.of(yew, yew);
+
+	private Packing packing(Map<Integer, Integer> carried, Map<Integer, Integer> owned, boolean checked, boolean canBuy)
+	{
+		return new Packing(planting, carried, owned, checked, canBuy, Map.of(SAPLING, 1000L, SPINE, 10L));
+	}
+
+	@Test
+	public void bankThenBuyThenTakeThenGo()
+	{
+		Packing first = packing(Map.of(), Map.of(SAPLING, 1), false, true);
+		assertEquals(Packing.Step.CHECK, first.getStep());
+		assertTrue("so the Exchange's bank is the one to use", first.isShort());
+
+		Packing buy = packing(Map.of(), Map.of(SAPLING, 1), true, true);
+		assertEquals(Packing.Step.BUY, buy.getStep());
+		assertEquals(1000 + 200, buy.getCost());
+		assertEquals(2, buy.getTodo().size());
+		assertEquals(1, buy.amount(buy.getTodo().get(0)));
+		assertEquals(20, buy.amount(buy.getTodo().get(1)));
+
+		Packing take = packing(Map.of(SAPLING, 1, SPINE, 20), Map.of(SAPLING, 2, SPINE, 20), true, true);
+		assertEquals(Packing.Step.TAKE, take.getStep());
+		assertEquals(1, take.getTodo().size());
+		assertEquals(1, take.amount(take.getTodo().get(0)));
+
+		assertEquals(Packing.Step.READY, packing(Map.of(SAPLING, 2, SPINE, 20), Map.of(SAPLING, 2, SPINE, 20), true, true).getStep());
+	}
+
+	@Test
+	public void carryingEverythingSkipsTheBank()
+	{
+		assertEquals(Packing.Step.READY, packing(Map.of(SAPLING, 2, SPINE, 25), Map.of(SAPLING, 2, SPINE, 25), false, true).getStep());
+	}
+
+	@Test
+	public void ironmenTakeWhatThereIs()
+	{
+		Packing take = packing(Map.of(), Map.of(SAPLING, 1, SPINE, 50), true, false);
+		assertEquals(Packing.Step.TAKE, take.getStep());
+		assertEquals(1, take.amount(take.getTodo().get(0)));
+		assertEquals(Packing.Step.READY, packing(Map.of(SAPLING, 1, SPINE, 20), Map.of(SAPLING, 1, SPINE, 50), true, false).getStep());
+		assertEquals(Packing.Step.READY, packing(Map.of(), Map.of(), true, false).getStep());
+	}
+
+	@Test
+	public void nothingToPlantNeedsNoPacking()
+	{
+		assertEquals(Packing.Step.READY, new Packing(List.of(), Map.of(), Map.of(), false, true, Map.of()).getStep());
+	}
+
+	@Test
+	public void readyTreesAreToldOnce()
+	{
+		PatchReader reader = new PatchReader(pack.options());
+		long now = 1_800_000_000L;
+		Slot varrock = pack.slots().get(1);
+		Slot lumbridge = pack.slots().get(2);
+		Map<Slot, PatchReading> growing = new LinkedHashMap<>();
+		Map<Slot, PatchReading> done = new LinkedHashMap<>();
+		for (Slot slot : List.of(varrock, lumbridge))
+		{
+			growing.put(slot, reader.read(FarmingPack.TREE, "48:" + now, now, null, null));
+			done.put(slot, reader.read(FarmingPack.TREE, "48:" + now, now + 500 * 60, null, null));
+		}
+		ReadyWatch watch = new ReadyWatch();
+		assertTrue("logging in to ready trees isn't news", watch.update(done).isEmpty());
+		assertTrue(watch.update(growing).isEmpty());
+		List<Slot> told = watch.update(done);
+		assertEquals(2, told.size());
+		assertEquals("2 trees are ready. 5 patches to visit in all.", ReadyWatch.message(told, 5));
+		assertEquals("The tree at Varrock is ready.", ReadyWatch.message(List.of(varrock), 1));
+		assertTrue(watch.update(done).isEmpty());
+	}
+
+	@Test
+	public void finishTimesAreReadable()
+	{
+		LocalDateTime noon = LocalDateTime.of(2026, 12, 26, 12, 0);
+		assertEquals("5:20 pm", Format.clock(noon, 320));
+		assertEquals("Sun 9:30 am", Format.clock(noon, 21 * 60 + 30));
+	}
+
+	@Test
+	public void banksHaveTheirOwnTiles()
+	{
+		assertEquals(Banks.ALL.size(), Banks.ALL.stream().map(WayFinder::tile).distinct().count());
+		assertFalse(Banks.ALL.stream().anyMatch(b -> pack.slots().contains(b)));
+	}
+}

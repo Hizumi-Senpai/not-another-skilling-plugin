@@ -29,12 +29,18 @@ class NextStepBox extends OverlayPanel
 		RunView run = plugin.getRun();
 		if (run != null && config.showBox())
 		{
-			panelComponent.getChildren().add(TitleComponent.builder().text(run.number + "/" + run.total + "  " + run.stop.getPlace()).build());
+			panelComponent.getChildren().add(TitleComponent.builder()
+				.text((run.packing == null ? run.number + "/" + run.total + "  " : "") + run.stop.getPlace()).build());
 			if (!run.arrived)
 			{
 				run.travel.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
 			}
 			panelComponent.getChildren().add(LineComponent.builder().left(run.todo).build());
+			if (run.packing != null)
+			{
+				run.packing.getTodo().forEach(l -> panelComponent.getChildren().add(LineComponent.builder()
+					.left(l.need.getName()).right(Format.number(run.packing.amount(l))).build()));
+			}
 			return super.render(graphics);
 		}
 		View view = plugin.getView();

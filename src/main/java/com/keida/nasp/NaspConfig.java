@@ -4,6 +4,7 @@ import com.keida.nasp.core.SpendStyle;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.Notification;
 import net.runelite.client.config.Range;
 
 @ConfigGroup(NaspConfig.GROUP)
@@ -37,6 +38,13 @@ public interface NaspConfig extends Config
 	default int buyDays()
 	{
 		return 3;
+	}
+
+	@ConfigItem(keyName = "notifyReady", name = "Tell me when trees are ready",
+		description = "Notify once when trees finish growing, not once per patch", position = 8)
+	default Notification notifyReady()
+	{
+		return Notification.ON;
 	}
 
 	@ConfigItem(keyName = "highlightItems", name = "Outline run items",

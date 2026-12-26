@@ -1,5 +1,7 @@
 package com.keida.nasp;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /** Short, readable numbers. */
@@ -42,6 +44,14 @@ final class Format
 			return minutes / 60 + "h " + minutes % 60 + "m";
 		}
 		return minutes + "m";
+	}
+
+	/** The time of day something finishes, with the weekday if that isn't today. */
+	static String clock(LocalDateTime now, long minutes)
+	{
+		LocalDateTime then = now.plusMinutes(minutes);
+		return then.format(DateTimeFormatter.ofPattern(then.toLocalDate().equals(now.toLocalDate()) ? "h:mm a" : "EEE h:mm a", Locale.ENGLISH))
+			.replace("AM", "am").replace("PM", "pm");
 	}
 
 	static String days(double days)

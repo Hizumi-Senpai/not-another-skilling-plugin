@@ -18,11 +18,17 @@ Farming is the first skill. The planner itself knows nothing about Farming, so o
 | Worth unlocking | Quests and levels, by days saved |
 | Road to 99 | Finish date, cost, and when you switch to each tree |
 
-It also outlines your run items in the bank and inventory, and shows a small box on screen when patches are ready.
+Each growing tree shows how long it has left and what time it will be ready, and you get one notification when a batch finishes. The plugin also outlines your run items in the bank and inventory and shows a small box on screen when patches are ready.
 
 ## Guided runs
 
-Press **Guide me round** when patches are ready. For each stop, the plugin:
+Press **Guide me round** when patches are ready. First it gets you packed:
+
+1. **Check your bank.** It takes you to the quickest bank, or straight to the one at the Grand Exchange if you looked short last time.
+2. **Buy what's missing** at the Grand Exchange, with a list that shrinks as items arrive. Ironmen skip this.
+3. **Take it out.** The items are outlined in your bank. Noted saplings don't count, since they can't be planted.
+
+If you already carry everything, it goes straight to the patches. **Go anyway** skips the packing. Then, for each patch, the plugin:
 
 1. Asks the [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) plugin which patch is quickest to reach, names the teleports to use, and has it draw the way.
 2. Points the game's arrow at the patch and outlines it, with what to do written above: check health, clear, plant.

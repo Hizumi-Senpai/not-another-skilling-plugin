@@ -28,6 +28,8 @@ final class View
 	Map<Slot, PatchReading> patches;
 	List<Slot> skipped;
 	int due;
+	/** Grand Exchange prices the plan used, by item. */
+	Map<Integer, Long> prices;
 	/** What the plan would put in each patch right now, by slot key. */
 	Map<String, Option> planting;
 

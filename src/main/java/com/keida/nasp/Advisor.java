@@ -4,6 +4,7 @@ import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Unlock;
 import com.keida.nasp.farming.PatchReading;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -84,7 +85,7 @@ final class Advisor
 				next = e.getKey();
 			}
 		}
-		String when = next == null ? "" : "Next up: " + next.getPlace() + " in " + Format.time(soonest) + ".";
+		String when = next == null ? "" : "Next up: " + next.getPlace() + " in " + Format.time(soonest) + ", at " + Format.clock(LocalDateTime.now(), soonest) + ".";
 		for (RankedUnlock ranked : view.unlocks)
 		{
 			if (ranked.canDoNow() && ranked.getDaysSaved() >= 1)

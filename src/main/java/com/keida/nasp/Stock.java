@@ -35,8 +35,17 @@ final class Stock
 
 	Map<Integer, Integer> total()
 	{
+		return total(places.keySet().toArray(new String[0]));
+	}
+
+	/** What's in just these places. */
+	Map<Integer, Integer> total(String... from)
+	{
 		Map<Integer, Integer> total = new HashMap<>();
-		places.values().forEach(m -> m.forEach((id, n) -> total.merge(id, n, Integer::sum)));
+		for (String place : from)
+		{
+			places.getOrDefault(place, Map.of()).forEach((id, n) -> total.merge(id, n, Integer::sum));
+		}
 		return total;
 	}
 

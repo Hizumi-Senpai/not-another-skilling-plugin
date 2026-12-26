@@ -55,7 +55,12 @@ class GuideOverlay extends Overlay
 			clearArrow();
 			return;
 		}
-		patch = findPatch(run.stop);
+		patch = run.packing == null ? findPatch(run.stop) : null;
+		if (run.packing != null && run.arrived)
+		{
+			clearArrow();
+			return;
+		}
 		WorldPoint target = patch == null ? WayFinder.tile(run.stop) : patch.getWorldLocation();
 		if (!target.equals(arrow))
 		{
@@ -131,7 +136,7 @@ class GuideOverlay extends Overlay
 			return null;
 		}
 		LocalPoint tile = LocalPoint.fromWorld(client, WayFinder.tile(run.stop));
-		if (tile != null)
+		if (tile != null && run.packing == null)
 		{
 			draw(graphics, Perspective.getCanvasTilePoly(client, tile), null, run.todo);
 		}

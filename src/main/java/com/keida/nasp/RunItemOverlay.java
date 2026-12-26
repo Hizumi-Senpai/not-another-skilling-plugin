@@ -5,6 +5,7 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Set;
+import java.util.stream.Collectors;
 import javax.inject.Inject;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.game.ItemManager;
@@ -33,6 +34,12 @@ class RunItemOverlay extends WidgetItemOverlay
 	void refresh()
 	{
 		View view = plugin.getView();
+		RunView run = plugin.getRun();
+		if (run != null && run.packing != null)
+		{
+			items = run.packing.getTodo().stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
+			return;
+		}
 		items = view == null || view.due == 0 ? Set.of() : view.runItems;
 	}
 
