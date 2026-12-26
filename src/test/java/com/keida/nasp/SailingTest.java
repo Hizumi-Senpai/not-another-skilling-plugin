@@ -362,7 +362,7 @@ public class SailingTest
 		reach.worked(7);
 		assertEquals("so that click failed for some other reason", 7, reach.getTiles());
 		assertEquals(7, Reach.of("GENERIC", reach.save()).getTiles());
-		assertEquals(2, Reach.of("SPYGLASS", "broken").getTiles());
+		assertEquals("right on top of it", 1, Reach.of("SPYGLASS", "broken").getTiles());
 	}
 
 	@Test
@@ -387,5 +387,14 @@ public class SailingTest
 		Zone square = Zone.around(new WorldPoint(100, 100, 0), 5);
 		assertTrue(square.contains(new WorldPoint(105, 95, 0)));
 		assertFalse(square.contains(new WorldPoint(106, 100, 0)));
+	}
+
+	@Test
+	public void theAlertFadesOnce()
+	{
+		assertTrue(SpotAlert.strength(0) > SpotAlert.strength(400));
+		assertTrue(SpotAlert.strength(400) > 0);
+		assertEquals(0, SpotAlert.strength(1000));
+		assertEquals(0, SpotAlert.strength(60_000));
 	}
 }

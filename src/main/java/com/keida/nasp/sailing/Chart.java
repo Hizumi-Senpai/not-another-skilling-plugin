@@ -204,6 +204,12 @@ public final class Chart
 		return kind.equals("DIVING");
 	}
 
+	/** Whether it's done by using the tool from the inventory, right on top of the spot, and not by clicking the spot. */
+	public boolean isUsingTool()
+	{
+		return kind.equals("SPYGLASS") || kind.equals("CURRENT");
+	}
+
 	/** What to have for it. The cargo hold gives out new ones if they're lost. */
 	public List<Supply> getTools()
 	{

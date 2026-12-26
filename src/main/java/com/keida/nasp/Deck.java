@@ -1,6 +1,8 @@
 package com.keida.nasp;
 
 import com.keida.nasp.SailingView.Stop;
+import com.keida.nasp.core.Supply;
+import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Reach;
 import java.util.ArrayList;
@@ -33,6 +35,7 @@ class Deck
 		HELM("Click the helm to steer"),
 		SAILS("Set your sails"),
 		STEER("Follow the line"),
+		STAND("Stand on the glowing spot"),
 		CHART("Close enough! Click it to chart"),
 		DOCK("Close enough! Click the gangplank");
 
@@ -169,10 +172,23 @@ class Deck
 	/** What to click now that it's close enough. */
 	String getClose()
 	{
+		Supply tool = getTool();
+		Step now = step;
+		return tool != null ? "Click your " + tool.getName() : now == null ? "" : now.label;
+	}
+
+	/** The tool to click in the inventory right now, or null if it isn't time for one. */
+	Supply getTool()
+	{
 		Stop stop = watched;
-		boolean glowing = stop != null && stop.chart != null && (stop.dock == null || !guide.isAboard())
-			&& (stop.chart.getType().equals("SPYGLASS") || stop.chart.getType().equals("CURRENT"));
-		return step == Step.CHART && glowing ? "Click the glowing spot" : step == null ? "" : step.label;
+		return step == Step.CHART && stop != null && stop.chart != null && stop.chart.isUsingTool() ? stop.chart.getTools().get(0) : null;
+	}
+
+	/** The spot the boat or the player is at, ready to be charted, or null. */
+	Chart getReady()
+	{
+		Stop stop = watched;
+		return step == Step.CHART && stop != null ? stop.chart : null;
 	}
 
 	static Step next(boolean steering, boolean sailsSet, boolean close, boolean docking)
@@ -206,8 +222,10 @@ class Deck
 		if (!aboard || here == null || boat == null || boat.isTopLevel() || !guide.isGuiding())
 		{
 			// On foot there's only the spot itself to click.
-			boolean there = !aboard && here != null && stop != null && stop.chart != null && !stop.sail && here.distanceTo(new WorldPoint(stop.spotX, stop.spotY, here.getPlane())) <= ON_FOOT;
-			step = there ? Step.CHART : null;
+			int away = aboard || here == null || stop == null || stop.chart == null || stop.sail ? Integer.MAX_VALUE
+				: here.distanceTo(new WorldPoint(stop.spotX, stop.spotY, here.getPlane()));
+			distance = away;
+			step = away > ON_FOOT ? null : stop.chart.isUsingTool() && away > reach(stop.chart.getType()).getTiles() ? Step.STAND : Step.CHART;
 			hold = null;
 			zone = null;
 			helm = null;
@@ -326,8 +344,9 @@ class Deck
 	void onClick(MenuOptionClicked event)
 	{
 		GameObject spot = target;
-		if (guide.isAboard() && step != null && spot != null && watched != null && watched.chart != null && watched.dock == null && event.getId() == spot.getId()
-			&& !"Examine".equals(event.getMenuOption()) && !guide.lacks(watched.chart))
+		boolean clicked = watched != null && watched.chart != null && (watched.chart.isUsingTool()
+			? event.getItemId() == watched.chart.getTools().get(0).getItemId() : spot != null && event.getId() == spot.getId());
+		if (clicked && guide.isAboard() && step != null && watched.dock == null && !"Examine".equals(event.getMenuOption()) && !guide.lacks(watched.chart))
 		{
 			clicks.add(new int[]{ticks, distance});
 		}

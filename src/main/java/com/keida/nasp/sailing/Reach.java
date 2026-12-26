@@ -23,7 +23,7 @@ public final class Reach
 	/** @param saved from {@link #save}, or null */
 	public static Reach of(String kind, String saved)
 	{
-		Reach reach = new Reach(kind.equals("GENERIC") ? 5 : 2);
+		Reach reach = new Reach(kind.equals("GENERIC") ? 5 : kind.equals("SPYGLASS") || kind.equals("CURRENT") ? 1 : 2);
 		String[] parts = saved == null ? new String[0] : saved.split(":");
 		if (parts.length == 2)
 		{

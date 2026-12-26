@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- **You're at the spot!** When you reach something to chart, the screen lights up once and a sign says what to do. It can be switched off in the settings.
+- The spyglass or current duck is outlined in your inventory when it's time to click it, and the steps now say to do that and not to click the spot.
+
 ## 0.13.3
 
 - **The right docking area.** The outline around a dock is now the area measured for that port, which is a good deal bigger than the guess it was before. Docks nobody has measured start with an estimate. If you get off from further out, the outline grows to match.

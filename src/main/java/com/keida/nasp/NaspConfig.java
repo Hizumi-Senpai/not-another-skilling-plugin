@@ -108,6 +108,12 @@ public interface NaspConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(keyName = "sailAlert", name = "Charting alert", description = "Light up the screen and show a sign when you reach something to chart", position = 106, section = SAILING)
+	default boolean sailAlert()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = "page", name = "", description = "", hidden = true)
 	default String page()
 	{

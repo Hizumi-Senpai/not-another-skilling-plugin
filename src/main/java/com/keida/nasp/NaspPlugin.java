@@ -168,6 +168,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private BoardOverlay boardOverlay;
 	@Inject
+	private SpotAlert spotAlert;
+	@Inject
 	private SkillIconManager skillIcons;
 	@Inject
 	private PluginManager pluginManager;
@@ -274,6 +276,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(runPrompt);
 		overlayManager.add(sailingOverlay);
 		overlayManager.add(boardOverlay);
+		overlayManager.add(spotAlert);
 		mouseManager.registerMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
@@ -291,6 +294,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(runPrompt);
 		overlayManager.remove(sailingOverlay);
 		overlayManager.remove(boardOverlay);
+		overlayManager.remove(spotAlert);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(() ->
@@ -506,12 +510,12 @@ public class NaspPlugin extends Plugin
 		}
 		wasSailing = sailing.isOn();
 		startByItself();
-		refreshBankTab();
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
 			sailing.onTick();
 			deck.refresh();
 		}
+		refreshBankTab();
 		sailingOverlay.refresh();
 	}
 
@@ -1121,6 +1125,12 @@ public class NaspPlugin extends Plugin
 	SailingView getSailing()
 	{
 		return sailing.isGuiding() ? sailing.getView() : null;
+	}
+
+	/** What to click in the inventory at a charting spot, or null. */
+	Supply getChartingTool()
+	{
+		return deck.getTool();
 	}
 
 	boolean isOffering()
