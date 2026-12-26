@@ -8,11 +8,11 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
 import net.runelite.api.NPC;
-import net.runelite.api.NPCComposition;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Perspective;
 import net.runelite.api.Point;
@@ -29,7 +29,6 @@ class GuideOverlay extends Overlay
 {
 	/** How far from the map icon's tile the patch itself can be. Fossil Island's three patches share one icon. */
 	private static final int SEARCH_TILES = 20;
-	private static final int GUIDE_TILES = 15;
 	private static final int DOOR_TILES = 5;
 
 	private final Client client;
@@ -41,6 +40,8 @@ class GuideOverlay extends Overlay
 	/** Who or what to use for the next jump on the way, if they're in sight. */
 	private NPC guide;
 	private GameObject door;
+	/** Doors, stairs and the like in between. */
+	private final NextClick between;
 	/** What our arrow points at: a tile or a gardener. */
 	private WorldPoint arrow;
 	private NPC arrowNpc;
@@ -52,6 +53,7 @@ class GuideOverlay extends Overlay
 		this.itemManager = itemManager;
 		this.plugin = plugin;
 		this.config = config;
+		between = new NextClick(client);
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
 	}
@@ -60,6 +62,7 @@ class GuideOverlay extends Overlay
 	void refresh()
 	{
 		RunView run = plugin.getRun();
+		between.refresh(run == null || run.arrived || !config.highlightPatch() ? List.of() : plugin.getShortClicks());
 		if (run == null || !config.highlightPatch())
 		{
 			patch = null;
@@ -72,8 +75,8 @@ class GuideOverlay extends Overlay
 		// On the way, whoever or whatever to use next comes before the patch.
 		Hop next = run.arrived ? null : run.next;
 		boolean clickable = next != null && next.id > 0 && next.from != null;
-		guide = clickable ? findNpc(next.id, next.from) : null;
-		door = clickable && guide == null ? Scenery.find(client, next.from, DOOR_TILES, o -> isObject(o, next.id)) : null;
+		guide = clickable ? Scenery.findNpc(client, next.id, next.from) : null;
+		door = clickable && guide == null ? Scenery.find(client, next.from, DOOR_TILES, o -> Scenery.isObject(client, o, next.id)) : null;
 		patch = run.packing == null ? findPatch(run.stop) : null;
 		gardener = run.packing == null ? findPerson(run) : null;
 		if (run.packing != null && run.arrived)
@@ -118,42 +121,13 @@ class GuideOverlay extends Overlay
 	{
 		if (run.step == RunGuide.Step.PAY)
 		{
-			return findNpc(FarmingPack.gardener(run.stop), null);
+			return Scenery.findNpc(client, FarmingPack.gardener(run.stop), null);
 		}
 		if (run.step == RunGuide.Step.TALK)
 		{
-			return CropPack.JANE_IDS.stream().map(id -> findNpc(id, null)).filter(n -> n != null).findFirst().orElse(null);
+			return CropPack.JANE_IDS.stream().map(id -> Scenery.findNpc(client, id, null)).filter(n -> n != null).findFirst().orElse(null);
 		}
 		return null;
-	}
-
-	/** @param near only count one around here, or null for anywhere in sight */
-	private NPC findNpc(int id, WorldPoint near)
-	{
-		for (NPC npc : client.getTopLevelWorldView().npcs())
-		{
-			if (npc == null || (near != null && npc.getWorldLocation().distanceTo(near) > GUIDE_TILES))
-			{
-				continue;
-			}
-			NPCComposition now = npc.getTransformedComposition();
-			if (npc.getId() == id || (now != null && now.getId() == id))
-			{
-				return npc;
-			}
-		}
-		return null;
-	}
-
-	private boolean isObject(GameObject object, int id)
-	{
-		if (object.getId() == id)
-		{
-			return true;
-		}
-		ObjectComposition shape = client.getObjectDefinition(object.getId());
-		ObjectComposition now = shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
-		return now != null && now.getId() == id;
 	}
 
 	/**
@@ -183,6 +157,7 @@ class GuideOverlay extends Overlay
 		{
 			return null;
 		}
+		between.draw(graphics);
 		if (guide != null && run.next != null)
 		{
 			outline(graphics, guide.getConvexHull());

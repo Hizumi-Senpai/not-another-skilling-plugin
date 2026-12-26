@@ -1133,6 +1133,20 @@ public class NaspPlugin extends Plugin
 		return deck.getTool();
 	}
 
+	/** Doors, stairs and the like on the way to the next patch. The bigger jumps are pointed out by themselves. */
+	List<Hop> getShortClicks()
+	{
+		return way == null ? List.of() : way.clicks.stream().filter(Hop::isShort).collect(Collectors.toList());
+	}
+
+	/** The next jump to make, for whichever skill is being guided, or null. */
+	Hop getNextHop()
+	{
+		RunView now = run;
+		SailingView sail = getSailing();
+		return now != null ? now.arrived ? null : now.next : sail == null || sail.arrived ? null : sail.next;
+	}
+
 	boolean isOffering()
 	{
 		return offering;

@@ -42,6 +42,8 @@ final class SailingView
 	Stop stop;
 	boolean arrived;
 	List<String> travel = List.of();
+	/** The next jump to make, or null when the rest is on foot or at sea. */
+	Hop next;
 	boolean pathFound = true;
 
 	/** The next thing for the boat, or null. */

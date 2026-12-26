@@ -44,13 +44,13 @@ class DestinationOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		RunView run = plugin.getRun();
-		if (run == null || run.arrived || run.next == null)
+		Hop next = plugin.getNextHop();
+		if (next == null)
 		{
 			return null;
 		}
-		outlineChoice(graphics, run.next.getChoices());
-		String stop = run.next.getQuetzalStop();
+		outlineChoice(graphics, next.getChoices());
+		String stop = next.getQuetzalStop();
 		if (stop == null)
 		{
 			return null;

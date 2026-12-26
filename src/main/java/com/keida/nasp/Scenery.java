@@ -1,11 +1,16 @@
 package com.keida.nasp;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
+import net.runelite.api.NPC;
+import net.runelite.api.NPCComposition;
+import net.runelite.api.ObjectComposition;
 import net.runelite.api.Tile;
+import net.runelite.api.TileObject;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
@@ -13,6 +18,9 @@ import net.runelite.api.coords.WorldPoint;
 /** Finds things in the part of the world that's loaded. */
 final class Scenery
 {
+	/** How far people wander. */
+	private static final int PERSON_TILES = 15;
+
 	private Scenery()
 	{
 	}
@@ -38,6 +46,74 @@ final class Scenery
 			}
 		}
 		return found;
+	}
+
+	/** Whether an object is this one, or has turned into it. */
+	static boolean isObject(Client client, TileObject object, int id)
+	{
+		if (object == null || object.getId() == id)
+		{
+			return object != null;
+		}
+		ObjectComposition shape = client.getObjectDefinition(object.getId());
+		ObjectComposition now = shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
+		return now != null && now.getId() == id;
+	}
+
+	/** Something to click by its ID, also doors and other things on walls and floors, or null if it isn't in sight. */
+	static TileObject findAny(Client client, WorldPoint around, int range, int id)
+	{
+		LocalPoint middle = LocalPoint.fromWorld(client, around);
+		if (middle == null)
+		{
+			return null;
+		}
+		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
+		TileObject best = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
+		{
+			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
+			{
+				int distance = Math.max(Math.abs(x - middle.getSceneX()), Math.abs(y - middle.getSceneY()));
+				Tile tile = tiles[x][y];
+				if (tile == null || distance >= bestDistance)
+				{
+					continue;
+				}
+				List<TileObject> here = new ArrayList<>(Arrays.asList(tile.getGameObjects()));
+				here.add(tile.getWallObject());
+				here.add(tile.getDecorativeObject());
+				here.add(tile.getGroundObject());
+				for (TileObject object : here)
+				{
+					if (isObject(client, object, id))
+					{
+						best = object;
+						bestDistance = distance;
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	/** @param near only count one around here, or null for anywhere in sight */
+	static NPC findNpc(Client client, int id, WorldPoint near)
+	{
+		for (NPC npc : client.getTopLevelWorldView().npcs())
+		{
+			if (npc == null || (near != null && npc.getWorldLocation().distanceTo(near) > PERSON_TILES))
+			{
+				continue;
+			}
+			NPCComposition now = npc.getTransformedComposition();
+			if (npc.getId() == id || (now != null && now.getId() == id))
+			{
+				return npc;
+			}
+		}
+		return null;
 	}
 
 	/** The closest matching object around a tile, or null if there's none in sight. */

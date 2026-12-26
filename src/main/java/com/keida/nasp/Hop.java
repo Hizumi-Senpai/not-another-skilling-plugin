@@ -73,34 +73,59 @@ final class Hop
 			{
 				continue;
 			}
-			Map<?, ?> transport = (Map<?, ?>) entry;
-			String place = text(transport.get("displayInfo"));
-			String click = text(transport.get("objectInfo"));
-			WorldPoint from = transport.get("origin") instanceof WorldPoint ? (WorldPoint) transport.get("origin") : null;
-			WorldPoint to = transport.get("destination") instanceof WorldPoint ? (WorldPoint) transport.get("destination") : null;
-
-			int id = -1;
-			if (click != null)
-			{
-				int space = click.lastIndexOf(' ');
-				String last = click.substring(space + 1);
-				if (space > 0 && last.matches("\\d{1,9}"))
-				{
-					id = Integer.parseInt(last);
-					click = click.substring(0, space);
-				}
-			}
-			boolean far = from != null && to != null && from.distanceTo(to) > WORTH_SAYING;
-			if (place == null && (click == null || !far))
+			Hop hop = one((Map<?, ?>) entry);
+			if (hop == null || hop.isShort())
 			{
 				continue;
 			}
-			String label = click == null ? place : place == null ? click : click + ": " + place;
-			Hop hop = new Hop(label, place, id, from, to);
-			hops.merge(from == null || to == null ? List.of(label) : List.of(from, to), hop,
+			WorldPoint from = hop.from;
+			WorldPoint to = hop.to;
+			hops.merge(from == null || to == null ? List.of(hop.label) : List.of(from, to), hop,
 				(a, b) -> a.label.equals(b.label) ? a : new Hop(a.label + " or " + b.label, a.place, a.id, a.from, a.to));
 		}
 		return new ArrayList<>(hops.values());
+	}
+
+	/** Everything to click on the way, doors and stairs too: whatever has an object or person to it. */
+	static List<Hop> clicks(Object transports)
+	{
+		List<Hop> clicks = new ArrayList<>();
+		for (Object entry : transports instanceof List ? (List<?>) transports : List.of())
+		{
+			Hop hop = entry instanceof Map ? one((Map<?, ?>) entry) : null;
+			if (hop != null && hop.id > 0 && hop.from != null && hop.to != null)
+			{
+				clicks.add(hop);
+			}
+		}
+		return clicks;
+	}
+
+	/** Whether it's only a door, stairs or the like. */
+	boolean isShort()
+	{
+		return place == null && (from == null || to == null || from.distanceTo(to) <= WORTH_SAYING);
+	}
+
+	/** Reads one transport, or returns null if there's nothing to say about it. */
+	private static Hop one(Map<?, ?> transport)
+	{
+		String place = text(transport.get("displayInfo"));
+		String click = text(transport.get("objectInfo"));
+		WorldPoint from = transport.get("origin") instanceof WorldPoint ? (WorldPoint) transport.get("origin") : null;
+		WorldPoint to = transport.get("destination") instanceof WorldPoint ? (WorldPoint) transport.get("destination") : null;
+		int id = -1;
+		if (click != null)
+		{
+			int space = click.lastIndexOf(' ');
+			String last = click.substring(space + 1);
+			if (space > 0 && last.matches("\\d{1,9}"))
+			{
+				id = Integer.parseInt(last);
+				click = click.substring(0, space);
+			}
+		}
+		return place == null && click == null ? null : new Hop(click == null ? place : place == null ? click : click + ": " + place, place, id, from, to);
 	}
 
 	private static String text(Object value)

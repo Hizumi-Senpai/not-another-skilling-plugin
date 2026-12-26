@@ -110,4 +110,27 @@ public class TravelTest
 		scrambled.set(0, new QuetzalMap.Icon(51208, "", 0, 400));
 		assertEquals("map isn't to scale", -1, QuetzalMap.find(scrambled, "Auburnvale"));
 	}
+
+	@Test
+	public void everythingToClickIsPointedOutInOrder()
+	{
+		List<Map<String, Object>> route = List.of(
+			transport(10, 10, 11, 10, "Open Door 9398", null),
+			transport(20, 10, 20, 14, "Climb-over Stile 7527", null),
+			transport(3046, 2996, 3042, 9399, "Enter Cave entrance 58092", null),
+			transport(1, 1, 2, 2, null, "Falador tablet"));
+		List<Hop> clicks = Hop.clicks(route);
+		assertEquals("a tablet isn't clicked in the world", 3, clicks.size());
+		assertEquals("Enter Cave entrance", clicks.get(2).label);
+		assertEquals(58092, clicks.get(2).id);
+		assertTrue(clicks.get(0).isShort());
+		assertTrue("worth a line of its own", !clicks.get(2).isShort());
+
+		assertEquals(0, NextClick.passed(clicks, 0, new WorldPoint(8, 10, 0)));
+		assertEquals("in front of the door", 0, NextClick.passed(clicks, 0, new WorldPoint(10, 10, 0)));
+		assertEquals("through it", 1, NextClick.passed(clicks, 0, new WorldPoint(12, 10, 0)));
+		assertEquals(2, NextClick.passed(clicks, 1, new WorldPoint(20, 15, 0)));
+		assertEquals("at the cave", 2, NextClick.passed(clicks, 2, new WorldPoint(3046, 2996, 0)));
+		assertEquals("inside, however it was done", 3, NextClick.passed(clicks, 0, new WorldPoint(3043, 9398, 0)));
+	}
 }

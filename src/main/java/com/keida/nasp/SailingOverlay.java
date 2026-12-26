@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Shape;
+import java.util.List;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
@@ -29,6 +30,8 @@ class SailingOverlay extends Overlay
 	private final Deck deck;
 	private final NaspConfig config;
 	private GameObject object;
+	/** Caves, stairs and people on the way. */
+	private final NextClick between;
 	private WorldPoint arrow;
 
 	@Inject
@@ -38,6 +41,7 @@ class SailingOverlay extends Overlay
 		this.guide = guide;
 		this.deck = deck;
 		this.config = config;
+		between = new NextClick(client);
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
 	}
@@ -49,7 +53,13 @@ class SailingOverlay extends Overlay
 		Stop stop = view == null || !guide.isGuiding() || !config.highlightPatch() ? null : view.stop;
 		WorldPoint target = null;
 		object = null;
-		if (stop != null)
+		// Once at the spot, whatever comes after it can wait.
+		between.refresh(stop == null || deck.getStep() != null ? List.of() : guide.getClicks());
+		if (between.getPlace() != null)
+		{
+			target = between.getPlace();
+		}
+		else if (stop != null)
 		{
 			object = deck.getTarget();
 			// On the way to something on land, the dock is what to look out for.
@@ -78,6 +88,11 @@ class SailingOverlay extends Overlay
 		if (guide.isGuiding() && config.highlightPatch())
 		{
 			boat(graphics);
+			if (between.getPlace() != null)
+			{
+				between.draw(graphics);
+				return null;
+			}
 		}
 		if (view == null || view.stop == null || arrow == null || !guide.isGuiding())
 		{

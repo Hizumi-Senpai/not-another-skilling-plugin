@@ -35,6 +35,8 @@ final class WayFinder
 		final int tiles;
 		/** Whether Shortest Path just hasn't answered yet. The real answer may still come. */
 		boolean late;
+		/** Everything to click on the way, in order. */
+		List<Hop> clicks = List.of();
 
 		Way(Slot slot, List<Hop> travel, boolean found)
 		{
@@ -139,8 +141,10 @@ final class WayFinder
 			giveUp(false);
 			return;
 		}
-		answer.accept(new Way(slot, Hop.read(message.getData().get("transports")), true,
-			tilesOnFoot(message.getData().get("path"))));
+		Object transports = message.getData().get("transports");
+		Way way = new Way(slot, Hop.read(transports), true, tilesOnFoot(message.getData().get("path")));
+		way.clicks = Hop.clicks(transports);
+		answer.accept(way);
 	}
 
 	void onTick()

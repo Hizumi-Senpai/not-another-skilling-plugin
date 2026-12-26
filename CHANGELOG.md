@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+
+- **What to click on the way.** Caves, ladders, stairs, closed doors and people such as boat captains are outlined when you get to them, with a sign saying what to do, such as "Enter Cave entrance". This works for farming runs and Sailing alike.
+- Sailing trips now point out which destination to pick in teleport menus, as farming runs already did.
+
 ## 0.14.0
 
 - **You're at the spot!** When you reach something to chart, the screen lights up once and a sign says what to do. It can be switched off in the settings.

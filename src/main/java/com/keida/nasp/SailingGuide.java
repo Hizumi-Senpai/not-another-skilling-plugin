@@ -162,6 +162,12 @@ class SailingGuide
 		this.changed = changed;
 	}
 
+	/** What to click on the way there on foot. */
+	List<Hop> getClicks()
+	{
+		return !guiding || way == null || isAboard() ? List.of() : way.clicks;
+	}
+
 	SailingView getView()
 	{
 		return view;
@@ -935,6 +941,7 @@ class SailingGuide
 		if (way != null)
 		{
 			next.travel = way.travel.subList(Math.min(hopsDone, way.travel.size()), way.travel.size()).stream().map(h -> h.label).collect(Collectors.toList());
+			next.next = hopsDone < way.travel.size() ? way.travel.get(hopsDone) : null;
 			next.pathFound = way.found;
 		}
 		next.refit = Refit.next(skiff(), goal);
