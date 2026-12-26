@@ -7,6 +7,7 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -14,6 +15,8 @@ import java.util.List;
 /** A place where boats are moored. */
 public final class Dock
 {
+	/** About how far off a boat can be at a dock nobody has measured. */
+	private static final int REACH = 8;
 	private static final List<Dock> ALL = read();
 
 	private final int id;
@@ -22,7 +25,8 @@ public final class Dock
 	private final int level;
 	private final int gangplank;
 	private final boolean shipwright;
-	private final int buoy;
+	/** West, south, east and north, or null. */
+	private final int[] area;
 	private final int land;
 	private final String name;
 
@@ -34,7 +38,7 @@ public final class Dock
 		level = Integer.parseInt(parts[3]);
 		gangplank = parts[4].equals("-") ? -1 : Integer.parseInt(parts[4]);
 		shipwright = parts[5].equals("Y");
-		buoy = parts[6].equals("-") ? -1 : Integer.parseInt(parts[6]);
+		area = parts[6].equals("-") ? null : Arrays.stream(parts[6].split(",")).mapToInt(Integer::parseInt).toArray();
 		land = Integer.parseInt(parts[7]);
 		name = parts[8];
 	}
@@ -84,10 +88,10 @@ public final class Dock
 		return ALL.stream().filter(d -> d.land == land).mapToInt(d -> d.level).min().orElse(1);
 	}
 
-	/** The buoys that mark how close a boat has to be, or -1 if they aren't known. */
-	public int getBuoy()
+	/** Where a boat can dock from: the furthest tiles west, south, east and north. */
+	public int[] getArea()
 	{
-		return buoy;
+		return area == null ? new int[]{x - REACH, y - REACH, x + REACH, y + REACH} : area.clone();
 	}
 
 	/** Which stretch of land it's on. Anywhere on the same one can be walked to. */
@@ -104,6 +108,12 @@ public final class Dock
 	public int getY()
 	{
 		return y;
+	}
+
+	/** How the game numbers it. */
+	public int getId()
+	{
+		return id;
 	}
 
 	public int getLevel()

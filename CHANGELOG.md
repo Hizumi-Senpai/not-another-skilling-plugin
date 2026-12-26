@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.3
+
+- **The right docking area.** The outline around a dock is now the area measured for that port, which is a good deal bigger than the guess it was before. Docks nobody has measured start with an estimate. If you get off from further out, the outline grows to match.
+
 ## 0.13.2
 
 - **Coins for the shipwright.** If your boat has to be brought over, or you need a skiff, you're led to a bank for the coins first.
@@ -15,7 +19,7 @@
 - **What to do on the boat.** The helm is outlined whenever you should be steering, also after charting has taken you off it, and the sails when they need setting. The box says how far there is to go.
 - **Trim the sails!** They light up green while there's a gust of wind to catch.
 - **Close enough to chart.** The area around a charting spot is outlined and turns green once you're in it. How close that is gets more exact as you chart.
-- **Close enough to get off.** The area inside a dock's buoys is outlined the same way, with the gangplank to click.
+- **Close enough to get off.** The area a boat can dock from is outlined the same way, with the gangplank to click.
 - An island you're on is explored on foot, where you used to be sent back to your boat.
 - Charting spots on islands you can't dock at yet are left out.
 

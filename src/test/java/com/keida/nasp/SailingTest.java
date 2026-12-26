@@ -18,6 +18,7 @@ import com.keida.nasp.sailing.RateMeter;
 import com.keida.nasp.sailing.Reach;
 import com.keida.nasp.sailing.Refit;
 import com.keida.nasp.sailing.Voyage;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -335,7 +336,7 @@ public class SailingTest
 		assertFalse(cave.isAshore());
 		Dock dock = Dock.closest(cave.getStopX(), cave.getStopY(), cave.getLand(), 1);
 		assertEquals("The Pandemonium", dock.getName());
-		assertTrue(dock.getBuoy() > 0 && dock.getGangplank() > 0);
+		assertTrue(dock.getGangplank() > 0);
 		assertNull(Dock.closest(0, 0, Dock.of(41).getLand(), 45));
 	}
 
@@ -365,17 +366,25 @@ public class SailingTest
 	}
 
 	@Test
-	public void theDockingAreaIsInsideTheBuoys()
+	public void howCloseToDock()
 	{
-		WorldPoint dock = new WorldPoint(100, 100, 0);
-		Zone zone = Zone.marked(dock, List.of(dock, new WorldPoint(104, 92, 0), new WorldPoint(112, 94, 0), new WorldPoint(112, 106, 0),
-			new WorldPoint(104, 108, 0), new WorldPoint(108, 100, 0)));
-		assertTrue(zone.contains(new WorldPoint(106, 100, 0)));
-		assertTrue(zone.contains(new WorldPoint(111, 104, 0)));
-		assertFalse(zone.contains(new WorldPoint(114, 100, 0)));
-		assertFalse(zone.contains(new WorldPoint(101, 107, 0)));
+		int[] area = Dock.of(1).getArea();
+		Zone zone = new Zone(area[0], area[1], area[2], area[3]);
+		assertTrue("well off the pier, where the game lets go of the boat", zone.contains(new WorldPoint(3079, 2985, 0)));
+		assertFalse(zone.contains(new WorldPoint(3090, 2985, 0)));
+		assertEquals(6, zone.tilesTo(new WorldPoint(3090, 2985, 0)));
+		for (Dock dock : Dock.all())
+		{
+			int[] a = dock.getArea();
+			assertTrue(dock.getName(), a[0] < a[2] && a[1] < a[3] && a[2] - a[0] <= 45 && a[3] - a[1] <= 45);
+			assertTrue(dock.getName(), new Zone(a[0], a[1], a[2], a[3]).tilesTo(new WorldPoint(dock.getX(), dock.getY(), 0)) <= 3);
+		}
 
-		Zone square = Zone.around(dock, 5);
+		// Having docked from further out makes it bigger, never smaller.
+		assertEquals("[0, 0, 12, 10]", Arrays.toString(Deck.widen(new int[]{0, 0, 10, 10}, "12,5,12,5")));
+		assertEquals("[0, 0, 10, 10]", Arrays.toString(Deck.widen(new int[]{0, 0, 10, 10}, "a,b,c,d")));
+
+		Zone square = Zone.around(new WorldPoint(100, 100, 0), 5);
 		assertTrue(square.contains(new WorldPoint(105, 95, 0)));
 		assertFalse(square.contains(new WorldPoint(106, 100, 0)));
 	}

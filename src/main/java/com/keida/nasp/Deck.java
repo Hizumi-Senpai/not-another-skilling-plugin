@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -46,15 +45,14 @@ class Deck
 	}
 
 	private static final String REACH = "sailingReach.";
+	private static final String DOCKED = "sailingDocked.";
 	/** What the game sets while the player is steering. */
 	private static final int STEERING = 2;
 	/** How far around a dock or charting spot its things can be. */
 	private static final int DOCK_THINGS = 25;
 	private static final int GANGPLANK = 8;
 	private static final int CHART_THINGS = 4;
-	/** Without buoys in sight: about as close as the smallest docking area. */
-	private static final int DOCK_REACH = 6;
-	private static final int LEAST_BUOYS = 3;
+	private static final int FURTHEST_DOCKING = 25;
 	/** Close enough to see what to click when walking. */
 	private static final int ON_FOOT = 8;
 	/** Ticks for a click to turn into something charted. Looking through the spyglass takes a while. */
@@ -80,6 +78,11 @@ class Deck
 	private volatile GameObject sails;
 	private volatile GameObject hold;
 
+	/** Where the boat can dock from by dock, as far as we know. */
+	private final Map<Integer, int[]> docks = new HashMap<>();
+	/** The dock the boat was heading for and where it was, until the player gets off. */
+	private Dock lastDock;
+	private WorldPoint lastBoat;
 	private int ticks;
 	private Stop watched;
 	private int distance;
@@ -98,6 +101,8 @@ class Deck
 	void reset()
 	{
 		reaches.clear();
+		docks.clear();
+		lastDock = null;
 		watched = null;
 		clicks.clear();
 	}
@@ -192,6 +197,10 @@ class Deck
 				clicks.clear();
 			}
 		}
+		if (here != null)
+		{
+			learnDock(aboard, here);
+		}
 		target = stop == null || here == null ? null : find(stop, aboard);
 		WorldView boat = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldView();
 		if (!aboard || here == null || boat == null || boat.isTopLevel() || !guide.isGuiding())
@@ -234,13 +243,13 @@ class Deck
 		}
 		else
 		{
-			WorldPoint land = new WorldPoint(dock.getX(), dock.getY(), 0);
-			distance = here.distanceTo(land);
-			zone = around(dock, land);
+			distance = here.distanceTo(new WorldPoint(dock.getX(), dock.getY(), 0));
+			zone = around(dock);
+			lastDock = dock;
+			lastBoat = here;
 		}
 		boolean close = zone != null && zone.contains(here);
-		int inside = zone == null ? 0 : dock == null ? reach(stop.chart.getType()).getTiles() : DOCK_REACH;
-		tilesLeft = Math.max(1, distance - inside);
+		tilesLeft = Math.max(1, zone == null ? distance : zone.tilesTo(here));
 		if (hold != null && guide.getHoldTools() != null)
 		{
 			step = Step.TOOL;
@@ -250,18 +259,51 @@ class Deck
 			client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_MOVE_MODE) != 0, close, dock != null);
 	}
 
-	/** What the buoys around a dock mark off, or a careful square while they aren't in sight. */
-	private Zone around(Dock dock, WorldPoint land)
+	/** Where the boat can dock from, with any place further out that it has docked from before. */
+	private Zone around(Dock dock)
 	{
-		List<WorldPoint> marks = Scenery.around(client, land, DOCK_THINGS, o -> o.getId() == dock.getBuoy()).stream()
-			.map(GameObject::getWorldLocation).distinct().collect(Collectors.toList());
-		if (marks.size() < LEAST_BUOYS)
+		int[] area = docks.computeIfAbsent(dock.getId(), id -> widen(dock.getArea(), configManager.getRSProfileConfiguration(NaspConfig.GROUP, DOCKED + id)));
+		return new Zone(area[0], area[1], area[2], area[3]);
+	}
+
+	/** @param saved an area as saved, or null */
+	static int[] widen(int[] area, String saved)
+	{
+		String[] parts = saved == null ? new String[0] : saved.split(",");
+		try
 		{
-			return Zone.around(land, DOCK_REACH);
+			for (int i = 0; parts.length == area.length && i < area.length; i++)
+			{
+				int edge = Integer.parseInt(parts[i]);
+				area[i] = i < 2 ? Math.min(area[i], edge) : Math.max(area[i], edge);
+			}
 		}
-		// The side by the dock has no buoys.
-		marks.add(land);
-		return Zone.marked(land, marks);
+		catch (NumberFormatException e)
+		{
+			// Damaged, so it's learned again.
+		}
+		return area;
+	}
+
+	/** Getting off from outside the area we know of means that it's bigger than that. */
+	private void learnDock(boolean aboard, WorldPoint here)
+	{
+		Dock dock = lastDock;
+		WorldPoint from = lastBoat;
+		if (aboard || dock == null || from == null)
+		{
+			return;
+		}
+		lastDock = null;
+		WorldPoint land = new WorldPoint(dock.getX(), dock.getY(), 0);
+		// Capsizing or teleporting off isn't docking.
+		if (here.distanceTo(land) > GANGPLANK || from.distanceTo(land) > FURTHEST_DOCKING || around(dock).contains(from))
+		{
+			return;
+		}
+		String spot = from.getX() + "," + from.getY() + "," + from.getX() + "," + from.getY();
+		int[] area = widen(docks.get(dock.getId()), spot);
+		configManager.setRSProfileConfiguration(NaspConfig.GROUP, DOCKED + dock.getId(), area[0] + "," + area[1] + "," + area[2] + "," + area[3]);
 	}
 
 	private GameObject find(Stop stop, boolean aboard)
