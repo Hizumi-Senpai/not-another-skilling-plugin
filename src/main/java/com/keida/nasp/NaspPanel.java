@@ -1,5 +1,16 @@
 package com.keida.nasp;
 
+import static com.keida.nasp.Ui.DIM;
+import static com.keida.nasp.Ui.GOLD;
+import static com.keida.nasp.Ui.GREEN;
+import static com.keida.nasp.Ui.RED;
+import static com.keida.nasp.Ui.button;
+import static com.keida.nasp.Ui.card;
+import static com.keida.nasp.Ui.heading;
+import static com.keida.nasp.Ui.label;
+import static com.keida.nasp.Ui.row;
+import static com.keida.nasp.Ui.text;
+
 import com.keida.nasp.core.BuyList;
 import com.keida.nasp.core.Plan;
 import com.keida.nasp.core.RankedUnlock;
@@ -37,16 +48,10 @@ import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.PluginPanel;
 
-/** The side panel: next step, patches, buy list, unlocks, then the road to the goal. */
-class NaspPanel extends PluginPanel
+/** The Farming page: next step, patches, buy list, unlocks, then the road to the goal. */
+class NaspPanel extends Page
 {
-	private static final Color GOLD = new Color(240, 200, 90);
-	private static final Color GREEN = new Color(120, 220, 90);
-	private static final Color RED = new Color(235, 110, 90);
-	private static final Color DIM = ColorScheme.LIGHT_GRAY_COLOR;
-	private static final int TEXT_WIDTH = 190;
 	private static final int SWITCH_TEXT_WIDTH = 160;
 	private static final int UNLOCKS_SHOWN = 6;
 
@@ -144,7 +149,7 @@ class NaspPanel extends PluginPanel
 		}
 		else
 		{
-			add(progress(view));
+			add(Ui.progress("Farming " + view.level + " / " + view.goalLevel, view.progress));
 			add(running ? runCard(run) : nextStep(view));
 			extras(view);
 			patches(view, run);
@@ -154,20 +159,6 @@ class NaspPanel extends PluginPanel
 		}
 		revalidate();
 		repaint();
-	}
-
-	private static JComponent progress(View view)
-	{
-		JProgressBar bar = new JProgressBar(0, 1000);
-		bar.setValue((int) (view.progress * 1000));
-		bar.setStringPainted(true);
-		bar.setString("Farming " + view.level + " / " + view.goalLevel);
-		bar.setFont(FontManager.getRunescapeSmallFont());
-		bar.setForeground(new Color(70, 120, 50));
-		bar.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		bar.setBorderPainted(false);
-		bar.setPreferredSize(new Dimension(0, 18));
-		return bar;
 	}
 
 	private JComponent runCard(RunView run)
@@ -271,15 +262,6 @@ class NaspPanel extends PluginPanel
 			card.add(text("Shortest Path didn't find a way there, so follow the arrow or your map.",
 				DIM, FontManager.getRunescapeSmallFont()));
 		}
-	}
-
-	private static JButton button(String text, Runnable action)
-	{
-		JButton button = new JButton(text);
-		button.setFont(FontManager.getRunescapeSmallFont());
-		button.setFocusable(false);
-		button.addActionListener(e -> action.run());
-		return button;
 	}
 
 	private JComponent nextStep(View view)
@@ -442,8 +424,8 @@ class NaspPanel extends PluginPanel
 			row.setToolTipText("Only the Farming level is checked here. Quest Helper lists everything else it needs.");
 			JPanel left = new JPanel(new DynamicGridLayout(0, 1, 0, 0));
 			left.setOpaque(false);
-			left.add(text(ranked.getUnlock().getNeed().getLabel(), Color.WHITE, FontManager.getRunescapeSmallFont(), TEXT_WIDTH - 30));
-			left.add(text(why, DIM, FontManager.getRunescapeSmallFont(), TEXT_WIDTH - 30));
+			left.add(text(ranked.getUnlock().getNeed().getLabel(), Color.WHITE, FontManager.getRunescapeSmallFont(), Ui.TEXT_WIDTH - 30));
+			left.add(text(why, DIM, FontManager.getRunescapeSmallFont(), Ui.TEXT_WIDTH - 30));
 			long days = Math.round(ranked.getDaysSaved());
 			JLabel right = label(days == 0 ? "<1" : Long.toString(days), days == 0 ? DIM : GREEN);
 			right.setVerticalAlignment(JLabel.TOP);
@@ -490,67 +472,6 @@ class NaspPanel extends PluginPanel
 				milestone.getDay() < 1 ? "now" : "day " + Math.round(milestone.getDay()), DIM));
 		}
 		add(card);
-	}
-
-	private static JPanel card()
-	{
-		JPanel card = new JPanel(new DynamicGridLayout(0, 1, 0, 4));
-		card.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		card.setBorder(new EmptyBorder(6, 6, 6, 6));
-		return card;
-	}
-
-	private static JComponent heading(String left, String right)
-	{
-		JPanel row = new JPanel(new BorderLayout());
-		row.setOpaque(false);
-		row.setBorder(new EmptyBorder(8, 2, 0, 2));
-		JLabel title = new JLabel(left);
-		title.setFont(FontManager.getRunescapeBoldFont());
-		title.setForeground(Color.WHITE);
-		row.add(title, BorderLayout.WEST);
-		row.add(label(right, DIM), BorderLayout.EAST);
-		return row;
-	}
-
-	/** A line with a name, an optional second line under it, and a value on the right. */
-	private static JPanel row(String name, String under, String value, Color valueColor)
-	{
-		JPanel row = new JPanel(new BorderLayout(4, 0));
-		row.setOpaque(false);
-		JPanel left = new JPanel(new DynamicGridLayout(0, 1, 0, 0));
-		left.setOpaque(false);
-		left.add(label(name, Color.WHITE));
-		if (under != null)
-		{
-			left.add(label(under, DIM));
-		}
-		row.add(left, BorderLayout.CENTER);
-		row.add(label(value, valueColor), BorderLayout.EAST);
-		return row;
-	}
-
-	private static JLabel label(String text, Color color)
-	{
-		JLabel label = new JLabel(text);
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(color);
-		return label;
-	}
-
-	private static JLabel text(String text, Color color, Font font)
-	{
-		return text(text, color, font, TEXT_WIDTH);
-	}
-
-	/** Text that wraps. Everything shown comes from this plugin, but escape it anyway since it goes in as HTML. */
-	private static JLabel text(String text, Color color, Font font, int width)
-	{
-		String safe = text.replace("&", "&amp;").replace("<", "&lt;");
-		JLabel label = new JLabel("<html><div style='width:" + width * 3 / 4 + "px'>" + safe + "</div></html>");
-		label.setFont(font);
-		label.setForeground(color);
-		return label;
 	}
 
 	private static String kind(Slot slot)

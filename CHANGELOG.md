@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- **A menu of skills.** The side panel opens on the skill you used last, with a way back to the others.
+- **Sailing.** Set the level you need and it picks the fastest activity for you: sea charting, courier tasks, the Barracuda Trials or, if you want it, salvaging. It never sends you off to do quests.
+- **The way there**, by land and in your own boat, through Shortest Path.
+- **Notice boards** show what every courier task gives, with the best ones to take together outlined.
+- **Suggested and real XP an hour** side by side, and hours to your goal.
+- **What your boat needs next** for the trials, with materials and cost.
+
 ## 0.10.0
 
 Switches in the side panel add more to your runs. All of them start off, since trees are where the XP is.

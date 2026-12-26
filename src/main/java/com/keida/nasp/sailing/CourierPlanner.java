@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /** Works out which courier tasks pay best together, and which notice board to go to for them. */
@@ -24,10 +26,17 @@ public final class CourierPlanner
 	private static final double SESSION = 20 * 60;
 
 	private final double tilesPerSecond;
+	private final Collection<Courier> tasks;
+	/** What each board is worth, by board, how many of its tasks are open and how many fit. Working it out takes a while. */
+	private final Map<String, Double> worth = new ConcurrentHashMap<>();
 
-	/** @param tilesPerTick the boat's speed: 1.5 for the first hulls, 2 from teak */
-	public CourierPlanner(double tilesPerTick)
+	/**
+	 * @param tilesPerTick the boat's speed: 1.5 for the first hulls, 2 from teak
+	 * @param tasks every courier task there is
+	 */
+	public CourierPlanner(double tilesPerTick, Collection<Courier> tasks)
 	{
+		this.tasks = tasks;
 		tilesPerSecond = tilesPerTick / TICK;
 	}
 
@@ -127,17 +136,21 @@ public final class CourierPlanner
 	}
 
 	/** What a board is likely to be worth in XP an hour. */
-	private double rate(Port board, Collection<Courier> tasks, int level)
+	private double rate(Port board, int level)
 	{
 		List<Courier> offered = tasks.stream().filter(t -> t.getBoard() == board && canDo(t, level)).collect(Collectors.toList());
-		List<Courier> best = pick(offered, List.of(), Math.min(3, slots(level)), board);
-		return best.isEmpty() ? 0 : LUCK * rate(best.stream().map(c -> new Delivery(c, 0, 0)).collect(Collectors.toList()), board);
+		int free = Math.min(3, slots(level));
+		return worth.computeIfAbsent(board + " " + offered.size() + " " + free, k ->
+		{
+			List<Courier> best = pick(offered, List.of(), free, board);
+			return best.isEmpty() ? 0 : LUCK * rate(best.stream().map(c -> new Delivery(c, 0, 0)).collect(Collectors.toList()), board);
+		});
 	}
 
 	/** The best XP an hour couriers offer at this level, or 0 if there are none. */
-	public double bestRate(Collection<Courier> tasks, int level)
+	public double bestRate(int level)
 	{
-		return boards(tasks, level).stream().mapToDouble(b -> rate(b, tasks, level)).max().orElse(0);
+		return boards(level).stream().mapToDouble(b -> rate(b, level)).max().orElse(0);
 	}
 
 	/**
@@ -146,13 +159,13 @@ public final class CourierPlanner
 	 * @param x and y where the player is
 	 * @return null if there's nothing to take anywhere
 	 */
-	public Port bestBoard(Collection<Courier> tasks, int level, int x, int y)
+	public Port bestBoard(int level, int x, int y)
 	{
-		return boards(tasks, level).stream().max(Comparator.comparingDouble(b ->
-			rate(b, tasks, level) * SESSION / (SESSION + Math.hypot(b.getX() - x, b.getY() - y) / tilesPerSecond))).orElse(null);
+		return boards(level).stream().max(Comparator.comparingDouble(b ->
+			rate(b, level) * SESSION / (SESSION + Math.hypot(b.getX() - x, b.getY() - y) / tilesPerSecond))).orElse(null);
 	}
 
-	private static List<Port> boards(Collection<Courier> tasks, int level)
+	private List<Port> boards(int level)
 	{
 		return tasks.stream().filter(t -> canDo(t, level)).map(Courier::getBoard).filter(b -> b.hasBoard() && b.getLevel() <= level)
 			.distinct().collect(Collectors.toList());

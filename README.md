@@ -70,6 +70,17 @@ Trees are the fastest XP, so they're always in. The switches in the side panel a
 
 What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which is worked out from trees alone.
 
+## Sailing
+
+Pick Sailing from the menu, set the level you need, and press **Show me the way**. It only suggests activities, never quests.
+
+- **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing.
+- **Courier tasks** sends you to the best notice board, outlines the tasks to take together, then lists what to fetch and hand in at each port.
+- **Barracuda Trials** takes over from level 30. The [Barracuda Trials Pathfinder](https://runelite.net/plugin-hub/show/barracuda-trials-pathfinder) plugin draws the racing line during a run.
+- **Shipwreck salvaging** is slower but easy going, so it starts switched off.
+
+Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates. Your own rate shows after about five minutes of training and is used for the hours to your goal. Farming runs don't start by themselves while you're being shown the way.
+
 ## Settings
 
 Goal level, runs per day, how many days to shop for, and spending:

@@ -33,6 +33,8 @@ final class WayFinder
 		final boolean found;
 		/** Tiles on foot, or 0 if unknown. */
 		final int tiles;
+		/** Whether Shortest Path just hasn't answered yet. The real answer may still come. */
+		boolean late;
 
 		Way(Slot slot, List<Hop> travel, boolean found)
 		{
@@ -48,6 +50,8 @@ final class WayFinder
 		}
 	}
 
+	/** Keeps the answers to different skills' questions apart. */
+	private final String name;
 	private final Consumer<Object> post;
 	private final Consumer<Way> answer;
 	private Map<WorldPoint, Slot> asked = Map.of();
@@ -58,11 +62,13 @@ final class WayFinder
 	private boolean adjusted;
 
 	/**
+	 * @param name who's asking
 	 * @param post puts a message on RuneLite's event bus
 	 * @param answer called once per question, and again if Shortest Path answers after we gave up on it
 	 */
-	WayFinder(Consumer<Object> post, Consumer<Way> answer)
+	WayFinder(String name, Consumer<Object> post, Consumer<Way> answer)
 	{
+		this.name = name;
 		this.post = post;
 		this.answer = answer;
 	}
@@ -89,6 +95,12 @@ final class WayFinder
 		{
 			settings.put("useTeleportationMinigames", false);
 		}
+		adjust(settings);
+	}
+
+	/** Changes Shortest Path's settings until {@link #clear}, in place of any earlier changes. */
+	void adjust(Map<String, Object> settings)
+	{
 		adjusted = true;
 		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("config", settings)));
 	}
@@ -102,7 +114,7 @@ final class WayFinder
 		}
 		asked = new LinkedHashMap<>();
 		slots.forEach(s -> asked.putIfAbsent(tile(s), s));
-		id = "notanotherskillingplugin-" + ++questions;
+		id = "notanotherskillingplugin-" + name + "-" + ++questions;
 		waited = 0;
 		post.accept(new PluginMessage(SHORTEST_PATH, "query", Map.of("id", id, "target", new ArrayList<>(asked.keySet()))));
 	}
@@ -118,7 +130,7 @@ final class WayFinder
 		Slot slot = Boolean.TRUE.equals(message.getData().get("reached")) ? asked.get(message.getData().get("target")) : null;
 		if (slot == null)
 		{
-			giveUp();
+			giveUp(false);
 			return;
 		}
 		answer.accept(new Way(slot, Hop.read(message.getData().get("transports")), true,
@@ -130,7 +142,7 @@ final class WayFinder
 		if (waited >= 0 && ++waited > PATIENCE)
 		{
 			waited = -1;
-			giveUp();
+			giveUp(true);
 		}
 	}
 
@@ -154,9 +166,11 @@ final class WayFinder
 		}
 	}
 
-	private void giveUp()
+	private void giveUp(boolean late)
 	{
-		answer.accept(new Way(asked.values().iterator().next(), List.of(), false));
+		Way way = new Way(asked.values().iterator().next(), List.of(), false);
+		way.late = late;
+		answer.accept(way);
 	}
 
 	/** Counts the steps between neighbouring tiles, so teleports and boats don't count. */

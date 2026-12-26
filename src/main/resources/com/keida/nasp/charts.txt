@@ -49,11 +49,6 @@ GENERIC 1 1529 3405 - - 18910 - Find an interesting sign south east of Land's En
 SPYGLASS 1 1413 3394 - - 18890 - Use your spyglass to get a good view of Auburnvale from the north.
 CRATE 12 1437 3430 - - 18905 - Find a Sealed crate west of Land's End and sample the contents.
 CURRENT 22 1384 3465 - - 18901 - Test the currents south of Lacerta Falls.
-= Bonus Drinks
-CRATE 12 3277 3135 - - 18613 - Find a Sealed crate in the Lum Lagoon and sample the contents. You'll need a raft to reach it.
-CRATE 12 2994 3134 - - 18612 - Find a Sealed crate near Mudskipper Point and sample the contents.
-CRATE 12 3013 2998 - - 18585 - Find a Sealed crate near the Pandemonium and sample the contents.
-CRATE 12 1437 3430 - - 18905 - Find a Sealed crate west of Land's End and sample the contents.
 = Brimhaven Passage
 GENERIC 1 2769 3267 - - 18604 - Find a set of someone else's charts south of the Fishing Platform and copy them.
 SPYGLASS 1 2779 3265 - - 18605 - Use your spyglass to get a good view of the Fishing Platform from the south.
@@ -107,15 +102,6 @@ GENERIC 1 1847 3796 - - 18763 - Find something in desperate need of repair north
 GENERIC 1 1887 3424 - - 18913 - Find evidence of an experiment on Chinchompa Island.
 CRATE 12 1926 3394 - - 18906 - Find a Sealed crate in the middle of Pilgrims' Passage and sample the contents.
 CURRENT 22 1871 3430 1791 3414 18748 - Test the currents west of Chinchompa Island.
-= Bonus Currents
-CURRENT 22 3209 3134 3158 3020 18594 - Test the currents west of the Lum Lagoon.
-CURRENT 22 3145 2963 3049 2962 18587 - Test the currents south west of the Kharidian Bandit Camp.
-CURRENT 22 3082 3201 3033 3152 18577 - Test the currents south of the small island in the Bay of Sarim.
-CURRENT 22 2890 3121 2967 3065 18583 - Test the currents at the mouth of the River Amja south of Musa Point.
-CURRENT 22 2902 3317 2872 3273 18598 - Test the currents south west of the Makeover Mage's home.
-CURRENT 22 1384 3465 1492 3448 18901 - Test the currents south of Lacerta Falls.
-CURRENT 22 3145 2963 3049 2962 18587 - Test the currents south west of the Kharidian Bandit Camp.
-CURRENT 22 2835 3417 2802 3322 18602 - Test the currents south west of the Obelisk of Water.
 = Vagabonds Rest
 DIVING 38 1851 3668 - - 18746 - With help from a mermaid guide, document the water depth north of the Dibber. The answer is 2 'Malicious ash'.
 DIVING 38 1969 3597 - - 18896 - With help from a mermaid guide, document the water depth in the east of the Hosidian Sea. The answer is 'Potato', 'Potato cactus'.
@@ -262,15 +248,6 @@ CRATE 40 2279 3036 - - 18698 F Find a Sealed crate south of the poison waste and
 SPYGLASS 40 2199 3036 - - 18688 F Use your spyglass to get a good view of Zul-Andra from the south. Watch out for Fetid waters!
 GENERIC 40 2165 3030 - - 18718 F Find a toxic hazard in the middle of Zul-Egil. Watch out for Fetid waters!
 SPYGLASS 1 2128 2983 - - 18687 - Use your spyglass to get a good view of the ruined tower on the Isle of Souls from the south.
-= Bonus Dives
-DIVING 38 1969 3597 - - 18896 - With help from a mermaid guide, document the water depth in the east of the Hosidian Sea. The answer is 'Potato', 'Potato cactus'.
-DIVING 38 1681 3380 - - 18895 - With help from a mermaid guide, document the water depth in the south of Crabclaw Bay. The answer is 1 silver ore, 1 chisel, 1 uncut jade, 1 ring mould, 1 cosmic rune, 3 air runes.
-DIVING 38 1880 3372 - - 18897 - With help from a mermaid guide, document the water depth north of Port Roberts. The answer is 'Sandstone (2kg)', 'Sandstone (1kg)', 'Sandstone (10kg)'.
-DIVING 38 1851 3668 - - 18746 - With help from a mermaid guide, document the water depth north of the Dibber. The answer is 2 'Malicious ash'.
-DIVING 38 2988 2949 - - 18586 - With help from a mermaid guide, document the water depth south west of the Pandemonium. The answer is 'Willow stock'.
-DIVING 38 2979 3085 - - 18618 - With help from a mermaid guide, document the water depth south of Mudskipper Point. The answer is 'Pie dish', 'Pot of flour', 'Cooking apple'.
-DIVING 38 2873 3397 - - 18619 - With help from a mermaid guide, document the water depth west of the entrance to Taverley Dungeon. The answer is 'Iron med helm', 'Bronze chainbody'.
-DIVING 38 2757 3138 - - 18620 - With help from a mermaid guide, document the water depth south west of Brimhaven. The answer is 5 'Cabbage seeds'.
 = Tortugan Sea
 GENERIC 1 3284 2514 - - 18672 - Find a notable small shell north east of the Great Conch.
 SPYGLASS 1 3261 2506 - - 18844 - Use your spyglass to get a good view of the coast of the Great Conch from the north east.
@@ -328,21 +305,6 @@ WEATHER 57 2594 3644 2513 3738 18794 - Help the meteorologist document the local
 GENERIC 1 2587 3657 - - 18770 - Find some suspicious eyes west of Rellekka.
 SPYGLASS 1 2636 3707 - - 18802 - Use your spyglass to get a good view of the market in Rellekka from the north.
 CRATE 12 2689 3732 - - 18827 - Find a Sealed crate north of Rellekka and sample the contents.
-= Bonus Weather
-WEATHER 57 3321 2327 3177 2456 18632 - Help the meteorologist document the local weather at the south east tip of Cape Conch.
-WEATHER 57 2864 2311 2789 2193 18633 - Help the meteorologist document the local weather on a small island south of Last Light.
-WEATHER 57 2903 2698 2869 2805 18630 - Help the meteorologist document the local weather on a small island south of Crash Island.
-WEATHER 57 2979 2905 3062 2862 18631 - Help the meteorologist document the local weather on a small island east of the Kharazi Jungle. Watch out for Stormy seas!
-WEATHER 57 2912 3213 2840 3315 18616 - Help the meteorologist document the local weather on a small island west of Rimmington.
-WEATHER 57 2656 3195 2742 3100 18617 - Help the meteorologist document the local weather on a small island north of Port Khazard.
-WEATHER 57 2638 3009 2618 2879 18678 - Help the meteorologist document the local weather north east of Rantz's cave.
-WEATHER 57 2542 2541 2732 2641 18628 - Help the meteorologist document the local weather on the Isle of Bones.
-WEATHER 57 2335 2921 2473 2725 18679 - Help the meteorologist document the local weather on the eastern coast of the Isle of Souls. Watch out for Fetid waters!
-WEATHER 57 1779 2940 1802 2808 18856 - Help the meteorologist document the local weather south east of Stonecutter Outpost.
-WEATHER 57 1188 2822 1184 3000 18919 - Help the meteorologist document the local weather on a small island north of Laguna Aurorae.
-WEATHER 57 1714 3193 1895 3178 18889 - Help the meteorologist document the local weather on a small island north of Civitas illa Fortis.
-WEATHER 57 1651 3461 1579 3365 18888 - Help the meteorologist document the local weather on a small island south of the Woodcutting Guild.
-WEATHER 57 1867 3458 1852 3532 18742 - Help the meteorologist document the local weather on a small island south east of the Tithe Farm.
 = Sea of Souls
 SPYGLASS 61 2342 2768 - - 18685 - Use your spyglass to get a good view of the surrounding sea from the Tear of the Soul. Watch out for Fetid waters!
 GENERIC 1 2289 2712 - - 18713 - Find the wreck of the Soul Searcher south west of the Tear of the Soul.
@@ -448,3 +410,22 @@ SPYGLASS 78 1793 3978 - - 18754 - Use your spyglass to get a good view of the ar
 GENERIC 78 1762 4005 - - 18764 - Find some odd eggs north east of the Fishing Hamlet. Watch out for Icy seas! You will be sent to the desert when you drink it.
 CRATE 78 1757 4150 - - 18834 - Find a Sealed crate in the far north of the Everwinter Sea and sample the contents. Watch out for Icy seas!
 CURRENT 78 1792 4137 1783 4086 18789 - Test the currents near the shipwrecks in the Everwinter Sea. Watch out for Icy seas!
+= Open sea
+CRATE 12 3013 2998 - - 18585 - Find a Sealed crate near the Pandemonium and sample the contents.
+CURRENT 22 3209 3134 3158 3020 18594 - Test the currents west of the Lum Lagoon.
+CURRENT 22 2835 3417 2802 3322 18602 - Test the currents south west of the Obelisk of Water.
+DIVING 38 2988 2949 - - 18586 - With help from a mermaid guide, document the water depth south west of the Pandemonium. The answer is 'Willow stock'.
+DIVING 38 2979 3085 - - 18618 - With help from a mermaid guide, document the water depth south of Mudskipper Point. The answer is 'Pie dish', 'Pot of flour', 'Cooking apple'.
+DIVING 38 2873 3397 - - 18619 - With help from a mermaid guide, document the water depth west of the entrance to Taverley Dungeon. The answer is 'Iron med helm', 'Bronze chainbody'.
+DIVING 38 2757 3138 - - 18620 - With help from a mermaid guide, document the water depth south west of Brimhaven. The answer is 5 'Cabbage seeds'.
+WEATHER 57 2979 2905 3062 2862 18631 - Help the meteorologist document the local weather on a small island east of the Kharazi Jungle. Watch out for Stormy seas!
+WEATHER 57 2912 3213 2840 3315 18616 - Help the meteorologist document the local weather on a small island west of Rimmington.
+WEATHER 57 2656 3195 2742 3100 18617 - Help the meteorologist document the local weather on a small island north of Port Khazard.
+WEATHER 57 2638 3009 2618 2879 18678 - Help the meteorologist document the local weather north east of Rantz's cave.
+WEATHER 57 2542 2541 2732 2641 18628 - Help the meteorologist document the local weather on the Isle of Bones.
+WEATHER 57 2335 2921 2473 2725 18679 - Help the meteorologist document the local weather on the eastern coast of the Isle of Souls. Watch out for Fetid waters!
+WEATHER 57 1779 2940 1802 2808 18856 - Help the meteorologist document the local weather south east of Stonecutter Outpost.
+WEATHER 57 1188 2822 1184 3000 18919 - Help the meteorologist document the local weather on a small island north of Laguna Aurorae.
+WEATHER 57 1714 3193 1895 3178 18889 - Help the meteorologist document the local weather on a small island north of Civitas illa Fortis.
+WEATHER 57 1651 3461 1579 3365 18888 - Help the meteorologist document the local weather on a small island south of the Woodcutting Guild.
+WEATHER 57 1867 3458 1852 3532 18742 - Help the meteorologist document the local weather on a small island south east of the Tithe Farm.

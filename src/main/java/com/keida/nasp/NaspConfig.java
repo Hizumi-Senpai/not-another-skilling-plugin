@@ -5,6 +5,7 @@ import com.keida.nasp.farming.Stamina;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Notification;
 import net.runelite.client.config.Range;
 
@@ -71,6 +72,46 @@ public interface NaspConfig extends Config
 	default boolean shortRuns()
 	{
 		return true;
+	}
+
+	@ConfigSection(name = "Sailing", description = "What to train Sailing with", position = 100)
+	String SAILING = "sailing";
+
+	@Range(min = 2, max = 99)
+	@ConfigItem(keyName = "sailingGoal", name = "Goal level", description = "The Sailing level to plan for", position = 101, section = SAILING)
+	default int sailingGoal()
+	{
+		return 30;
+	}
+
+	@ConfigItem(keyName = "sailCharting", name = "Sea charting", description = "Suggest sea charting", position = 102, section = SAILING)
+	default boolean sailCharting()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "sailCouriers", name = "Courier tasks", description = "Suggest courier tasks", position = 103, section = SAILING)
+	default boolean sailCouriers()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "sailTrials", name = "Barracuda Trials", description = "Suggest the Barracuda Trials", position = 104, section = SAILING)
+	default boolean sailTrials()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "sailSalvaging", name = "Shipwreck salvaging", description = "Suggest shipwreck salvaging, which is slower but easy going", position = 105, section = SAILING)
+	default boolean sailSalvaging()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "page", name = "", description = "", hidden = true)
+	default String page()
+	{
+		return "";
 	}
 
 	@Range(min = 5, max = 1440)

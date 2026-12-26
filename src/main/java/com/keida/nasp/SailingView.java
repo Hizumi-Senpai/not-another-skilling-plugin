@@ -1,0 +1,68 @@
+package com.keida.nasp;
+
+import com.keida.nasp.core.Supply;
+import com.keida.nasp.sailing.Method;
+import com.keida.nasp.sailing.Refit;
+import com.keida.nasp.sailing.Voyage;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Everything the Sailing page and overlays show, put together once and handed over whole. */
+final class SailingView
+{
+	int level;
+	int goal;
+	/** 0 to 1. */
+	double progress;
+	int xpLeft;
+
+	/** What to do now, or null if everything's switched off or the goal is reached. */
+	Method method;
+	/** XP an hour to expect from it, and what the player really gets, or 0 if that isn't known yet. */
+	double suggested;
+	double actual;
+	Voyage road;
+
+	/** What the player is happy to do, a line about each, and what isn't open to them yet. */
+	final Set<Method> on = EnumSet.noneOf(Method.class);
+	final Map<Method, String> notes = new EnumMap<>(Method.class);
+	final Set<Method> locked = EnumSet.noneOf(Method.class);
+
+	/** Whether the player asked to be shown the way. */
+	boolean guiding;
+	boolean racing;
+	/** Where to go and what to do there, or null while that's being worked out or if there's nowhere to go. */
+	Stop stop;
+	boolean arrived;
+	List<String> travel = List.of();
+	boolean pathFound = true;
+
+	/** The next thing for the boat, or null. */
+	Refit refit;
+	/** Its materials with how many the player has, and what the rest costs. */
+	Map<Supply, Integer> have = Map.of();
+	long cost;
+
+	/** One place to go on a voyage. */
+	static final class Stop
+	{
+		final String title;
+		final List<String> todo;
+		final int x;
+		final int y;
+		/** The object to use there, or -1. */
+		final int object;
+
+		Stop(String title, List<String> todo, int x, int y, int object)
+		{
+			this.title = title;
+			this.todo = todo;
+			this.x = x;
+			this.y = y;
+			this.object = object;
+		}
+	}
+}

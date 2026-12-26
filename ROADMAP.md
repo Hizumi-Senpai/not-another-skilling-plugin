@@ -29,10 +29,14 @@ Guides and quetzals named and pointed out on the way.
 ## 0.9
 Runs that start by themselves, with snooze and off.
 
-## 0.10 (this version)
+## 0.10
 Herbs, bird houses and farming contracts, each with a switch.
 
+## 0.11 (this version)
+A menu of skills, and Sailing: charting, couriers and trials.
+
 ## Next
+- Sailing: boat materials in the bank tab, and more of the boat's upgrades
 - Pick what each patch grows
 - Run history: XP, time and profit
 - Hespori, crystal tree, giant seaweed

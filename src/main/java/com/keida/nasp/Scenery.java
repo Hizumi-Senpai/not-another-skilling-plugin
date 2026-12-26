@@ -1,0 +1,49 @@
+package com.keida.nasp;
+
+import java.util.function.Predicate;
+import net.runelite.api.Client;
+import net.runelite.api.GameObject;
+import net.runelite.api.Tile;
+import net.runelite.api.coords.LocalPoint;
+import net.runelite.api.coords.WorldPoint;
+
+/** Finds things in the part of the world that's loaded. */
+final class Scenery
+{
+	private Scenery()
+	{
+	}
+
+	/** The closest matching object around a tile, or null if there's none in sight. */
+	static GameObject find(Client client, WorldPoint around, int range, Predicate<GameObject> matches)
+	{
+		LocalPoint middle = LocalPoint.fromWorld(client, around);
+		if (middle == null)
+		{
+			return null;
+		}
+		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
+		GameObject best = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
+		{
+			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
+			{
+				if (tiles[x][y] == null)
+				{
+					continue;
+				}
+				int distance = Math.max(Math.abs(x - middle.getSceneX()), Math.abs(y - middle.getSceneY()));
+				for (GameObject object : tiles[x][y].getGameObjects())
+				{
+					if (object != null && distance < bestDistance && matches.test(object))
+					{
+						best = object;
+						bestDistance = distance;
+					}
+				}
+			}
+		}
+		return best;
+	}
+}

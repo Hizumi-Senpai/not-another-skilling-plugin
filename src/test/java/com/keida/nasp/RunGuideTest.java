@@ -28,7 +28,7 @@ public class RunGuideTest
 
 	private final List<PluginMessage> sent = new ArrayList<>();
 	private final List<WayFinder.Way> ways = new ArrayList<>();
-	private final WayFinder finder = new WayFinder(m -> sent.add((PluginMessage) m), ways::add);
+	private final WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), ways::add);
 
 	private PatchReading tree(int value)
 	{

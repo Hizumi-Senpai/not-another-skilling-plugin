@@ -53,10 +53,12 @@ public final class Voyage
 
 	/**
 	 * @param methods what the player is happy to do
-	 * @param rate XP an hour for a method at a level, or 0 if it can't be done
+	 * @param usual XP an hour most people get from a method at a level, or 0 if it can't be done. Decides what to do.
+	 * @param rate what this player gets. Decides how long it takes.
 	 * @param charts what's left to chart, since there's only so much of it
 	 */
-	public Voyage(double xp, int goal, Collection<Method> methods, ToDoubleBiFunction<Method, Integer> rate, Collection<Chart> charts)
+	public Voyage(double xp, int goal, Collection<Method> methods, ToDoubleBiFunction<Method, Integer> usual,
+		ToDoubleBiFunction<Method, Integer> rate, Collection<Chart> charts)
 	{
 		double charted = 0;
 		for (int level = Experience.getLevelForXp((int) xp); level < goal; level++)
@@ -66,7 +68,7 @@ public final class Voyage
 			while (left > 0)
 			{
 				double chartsLeft = charts.stream().filter(c -> c.isOpen(now)).count() * (double) CHART_XP - charted;
-				Method best = best(methods, rate, level, chartsLeft >= 1);
+				Method best = best(methods, usual, level, chartsLeft >= 1);
 				if (best == null)
 				{
 					reached = false;
@@ -90,7 +92,7 @@ public final class Voyage
 	}
 
 	/** The fastest thing to do at a level, or null if there's nothing. */
-	public static Method best(Collection<Method> methods, ToDoubleBiFunction<Method, Integer> rate, int level, boolean chartsLeft)
+	private static Method best(Collection<Method> methods, ToDoubleBiFunction<Method, Integer> rate, int level, boolean chartsLeft)
 	{
 		Method best = null;
 		double most = 0;

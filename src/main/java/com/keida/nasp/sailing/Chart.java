@@ -22,6 +22,9 @@ public final class Chart
 	/** Finishing off a whole sea is where much of the XP is, so it's worth this many spots. */
 	private static final int FINISH_BONUS = 6;
 
+	/** Spots that count, but not towards finishing any one sea. */
+	private static final String OPEN_SEA = "Open sea";
+
 	private static final List<Chart> ALL = read();
 
 	private final String sea;
@@ -103,7 +106,7 @@ public final class Chart
 			{
 				continue;
 			}
-			double cost = tour(open, x, y) / (open.size() + (open.size() == sea.size() ? FINISH_BONUS : 0));
+			double cost = tour(open, x, y) / (open.size() + (open.size() == sea.size() && !open.get(0).sea.equals(OPEN_SEA) ? FINISH_BONUS : 0));
 			if (cost < bestCost)
 			{
 				best = open;

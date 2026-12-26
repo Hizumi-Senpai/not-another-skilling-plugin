@@ -1,0 +1,705 @@
+package com.keida.nasp;
+
+import com.keida.nasp.SailingView.Stop;
+import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.Supply;
+import com.keida.nasp.sailing.Chart;
+import com.keida.nasp.sailing.Courier;
+import com.keida.nasp.sailing.CourierPlanner;
+import com.keida.nasp.sailing.Delivery;
+import com.keida.nasp.sailing.Method;
+import com.keida.nasp.sailing.Port;
+import com.keida.nasp.sailing.RateMeter;
+import com.keida.nasp.sailing.Refit;
+import com.keida.nasp.sailing.Voyage;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.ToDoubleBiFunction;
+import java.util.stream.Collectors;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import net.runelite.api.Client;
+import net.runelite.api.Experience;
+import net.runelite.api.Player;
+import net.runelite.api.QuestState;
+import net.runelite.api.Skill;
+import net.runelite.api.WorldEntity;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.PluginMessage;
+import net.runelite.client.game.ItemManager;
+
+/** Picks what to do for Sailing and leads the way there. Only activities: quests are the player's own business. */
+@Singleton
+class SailingGuide
+{
+	private static final String RATE = "sailingRate.";
+	/** How the boat's speed is saved: this many to a tile a tick. */
+	private static final double SPEED_UNIT = 128;
+	private static final double FIRST_BOAT_SPEED = 1.5;
+	private static final int SKIFF = 1;
+	private static final int BOATS = 5;
+	/** From one boat's variables to the next one's. */
+	private static final int NEXT_BOAT = VarbitID.SAILING_BOAT_2_OWNED - VarbitID.SAILING_BOAT_1_OWNED;
+
+	/** Close enough to be at a stop, to be in a port, and to have left it again. */
+	private static final int AT_STOP = 15;
+	private static final int IN_PORT = 40;
+	private static final int LEFT_PORT = 70;
+	private static final int NEAR_TRIAL = 60;
+	private static final int REFRESH_TICKS = 5;
+	/** XP in one go that's too much to be training, as part of an hour's worth. */
+	private static final double LUMP = 0.3;
+	private static final int SMALL_LUMP = 1500;
+
+	/** Everything Shortest Path can use besides walking and the player's own boat. The boat has to come along. */
+	private static final List<String> OTHER_WAYS = List.of("useBoats", "useCanoes", "useCharterShips", "useShips", "useFairyRings", "useGnomeGliders",
+		"useHotAirBalloons", "useMagicCarpets", "useMagicMushtrees", "useMinecarts", "useQuetzals", "useSpiritTrees", "teleportationItemsEnabled",
+		"useTeleportationTablets", "useTeleportationLevers", "useTeleportationPortals", "useTeleportationSpells", "useTeleportationSpellsHome",
+		"useTeleportationMinigames", "useWildernessObelisks", "usePoh");
+
+	/** For each task slot: which task, crates fetched, and crates handed in. */
+	private static final int[][] SLOTS = {
+		{VarbitID.PORT_TASK_SLOT_0_ID, VarbitID.PORT_TASK_SLOT_0_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_0_CARGO_DELIVERED},
+		{VarbitID.PORT_TASK_SLOT_1_ID, VarbitID.PORT_TASK_SLOT_1_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_1_CARGO_DELIVERED},
+		{VarbitID.PORT_TASK_SLOT_2_ID, VarbitID.PORT_TASK_SLOT_2_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_2_CARGO_DELIVERED},
+		{VarbitID.PORT_TASK_SLOT_3_ID, VarbitID.PORT_TASK_SLOT_3_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_3_CARGO_DELIVERED},
+		{VarbitID.PORT_TASK_SLOT_4_ID, VarbitID.PORT_TASK_SLOT_4_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_4_CARGO_DELIVERED}
+	};
+
+	private final Client client;
+	private final ClientThread clientThread;
+	private final ConfigManager configManager;
+	private final ItemManager itemManager;
+	private final ScheduledExecutorService executor;
+	private final NaspConfig config;
+	private final WayFinder finder;
+	private final Map<Method, RateMeter> meters = new EnumMap<>(Method.class);
+
+	/** Called on the client thread whenever there's something new to show. */
+	private Runnable changed = () -> { };
+	private Stock stock;
+
+	private List<Courier> couriers = List.of();
+	private CourierPlanner planner = new CourierPlanner(FIRST_BOAT_SPEED, List.of());
+	private double speed = FIRST_BOAT_SPEED;
+	private boolean loaded;
+	private int ticks;
+	private int request;
+	private int lastXp = -1;
+	private Voyage road;
+	private List<Chart> chartsLeft = List.of();
+
+	private boolean guiding;
+	/** What the last question to Shortest Path was about, so it's only asked again when something changes. */
+	private String asked = "";
+	private boolean byBoat;
+	private Map<Slot, Stop> options = Map.of();
+	private Stop stop;
+	private WayFinder.Way way;
+	private int hopsDone;
+	private String sea = "";
+	/** The port whose notice board has been looked at on this visit. */
+	private Port looked;
+	/** What was on the board and how many tasks were held when the picks were worked out. */
+	private String boardRead = "";
+
+	private volatile SailingView view;
+	/** What to take from the notice board that's open, by table row, and what everything on it gives. */
+	private volatile Map<Integer, Courier> offers = Map.of();
+	private volatile Set<Integer> picks = Set.of();
+
+	@Inject
+	SailingGuide(Client client, ClientThread clientThread, ConfigManager configManager, ItemManager itemManager, EventBus eventBus,
+		ScheduledExecutorService executor, NaspConfig config)
+	{
+		this.client = client;
+		this.clientThread = clientThread;
+		this.configManager = configManager;
+		this.itemManager = itemManager;
+		this.executor = executor;
+		this.config = config;
+		finder = new WayFinder("sailing", eventBus::post, this::go);
+	}
+
+	void begin(Stock stock, Runnable changed)
+	{
+		this.stock = stock;
+		this.changed = changed;
+	}
+
+	SailingView getView()
+	{
+		return view;
+	}
+
+	boolean isGuiding()
+	{
+		return guiding;
+	}
+
+	Map<Integer, Courier> getOffers()
+	{
+		return offers;
+	}
+
+	Set<Integer> getPicks()
+	{
+		return picks;
+	}
+
+	void onMessage(PluginMessage message)
+	{
+		finder.onMessage(message);
+	}
+
+	/** Forgets everything about this account. */
+	void reset()
+	{
+		stop();
+		request++;
+		lastXp = -1;
+		road = null;
+		view = null;
+		meters.clear();
+		for (Method method : Method.values())
+		{
+			meters.put(method, RateMeter.load(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RATE + method.name())));
+		}
+	}
+
+	void start()
+	{
+		guiding = true;
+		asked = "";
+		long now = Instant.now().getEpochSecond();
+		meters.values().forEach(m -> m.start(now));
+		refresh();
+	}
+
+	void stop()
+	{
+		guiding = false;
+		asked = "";
+		stop = null;
+		way = null;
+		looked = null;
+		finder.clear();
+		if (view != null)
+		{
+			refresh();
+		}
+	}
+
+	/** @param xp the new total */
+	void onXp(int xp)
+	{
+		int gained = lastXp < 0 ? 0 : xp - lastXp;
+		lastXp = xp;
+		Method method = isRacing() ? nearestTrial() : guiding ? doing() : null;
+		RateMeter meter = method == null ? null : meters.get(method);
+		// A big lump is a quest reward or a lamp, and not training.
+		boolean lump = view != null && gained > Math.max(SMALL_LUMP, view.suggested * LUMP);
+		if (gained > 0 && meter != null && !lump)
+		{
+			meter.gain(gained, Instant.now().getEpochSecond());
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, RATE + method.name(), meter.save());
+		}
+	}
+
+	/** Call once a tick while logged in. */
+	void onTick()
+	{
+		ticks++;
+		if (!loaded)
+		{
+			loaded = true;
+			couriers = CourierReader.read(client);
+			planner = new CourierPlanner(speed, couriers);
+		}
+		finder.onTick();
+		readBoard();
+		if (guiding)
+		{
+			follow();
+		}
+		if (ticks % REFRESH_TICKS == 0)
+		{
+			refresh();
+		}
+	}
+
+	private int level()
+	{
+		return client.getRealSkillLevel(Skill.SAILING);
+	}
+
+	private boolean isRacing()
+	{
+		return client.getVarbitValue(VarbitID.SAILING_BT_IN_TRIAL) != 0;
+	}
+
+	private boolean isAboard()
+	{
+		return client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT) != 0;
+	}
+
+	/** Where the player is on the map. Aboard, the player is in the boat's own little world and only the boat is on the map. */
+	private WorldPoint where()
+	{
+		Player player = client.getLocalPlayer();
+		if (player == null)
+		{
+			return null;
+		}
+		WorldEntity boat = player.getWorldView().isTopLevel() ? null : client.getTopLevelWorldView().worldEntities().byIndex(player.getWorldView().getId());
+		return boat == null ? player.getWorldLocation() : WorldPoint.fromLocal(client, boat.getLocalLocation());
+	}
+
+	private static double distance(WorldPoint from, int x, int y)
+	{
+		return from == null ? Double.MAX_VALUE : Math.max(Math.abs(from.getX() - x), Math.abs(from.getY() - y));
+	}
+
+	private static Port closestPort(WorldPoint here)
+	{
+		return Arrays.stream(Port.values()).min(Comparator.comparingDouble(p -> distance(here, p.getX(), p.getY()))).get();
+	}
+
+	private Port portHere(WorldPoint here)
+	{
+		Port port = closestPort(here);
+		return distance(here, port.getX(), port.getY()) <= IN_PORT ? port : null;
+	}
+
+	private Method nearestTrial()
+	{
+		WorldPoint here = where();
+		return Arrays.stream(Method.values()).filter(Method::isTrial).min(Comparator.comparingDouble(m -> distance(here, m.getX(), m.getY()))).get();
+	}
+
+	/** What the player should be doing, or null. */
+	private Method doing()
+	{
+		return road == null || road.getLegs().isEmpty() ? null : road.getLegs().get(0).getMethod();
+	}
+
+	private void follow()
+	{
+		WorldPoint here = where();
+		if (here == null || road == null)
+		{
+			return;
+		}
+		if (level() >= config.sailingGoal())
+		{
+			stop();
+			return;
+		}
+		if (looked != null && distance(here, looked.getX(), looked.getY()) > LEFT_PORT)
+		{
+			looked = null;
+		}
+		Method method = doing();
+		List<Stop> stops = method == null || isRacing() ? List.of() : stops(method, here);
+		String question = method + "|" + isAboard() + stops.stream().map(s -> s.title + s.x + s.y).collect(Collectors.joining("|"));
+		if (!question.equals(asked))
+		{
+			asked = question;
+			stop = null;
+			way = null;
+			if (stops.isEmpty())
+			{
+				finder.clear();
+				refresh();
+				return;
+			}
+			options = new LinkedHashMap<>();
+			stops.forEach(s -> options.put(new Slot("sail." + s.title + "." + s.x, s.title, "SAILING", 1, s.x, s.y), s));
+			// Near the boat, only sailing counts, so it comes along. Anywhere else, getting back to it comes first.
+			ask(isAboard() || portHere(here) != null);
+		}
+		else if (stop != null && !stops.isEmpty())
+		{
+			// Same place, but what's left to do there may have changed.
+			Stop now = stops.stream().filter(s -> s.title.equals(stop.title) && s.x == stop.x).findFirst().orElse(stop);
+			if (!now.todo.equals(stop.todo) || countHops(here))
+			{
+				stop = now;
+				refresh();
+			}
+		}
+	}
+
+	private void ask(boolean boatOnly)
+	{
+		byBoat = boatOnly;
+		Map<String, Object> settings = new HashMap<>();
+		settings.put("useSailingMoves", true);
+		if (boatOnly)
+		{
+			OTHER_WAYS.forEach(w -> settings.put(w, false));
+		}
+		finder.adjust(settings);
+		finder.ask(options.keySet());
+	}
+
+	/** Called when Shortest Path answers, or when it doesn't. */
+	private void go(WayFinder.Way next)
+	{
+		if (!guiding || !options.containsKey(next.slot))
+		{
+			return;
+		}
+		if (!next.found && !next.late && byBoat)
+		{
+			// The boat must be somewhere else.
+			ask(false);
+			return;
+		}
+		Slot target = next.slot;
+		WorldPoint here = where();
+		if (!next.found)
+		{
+			target = options.keySet().stream().min(Comparator.comparingDouble(s -> distance(here, s.getX(), s.getY()))).get();
+		}
+		way = next;
+		hopsDone = 0;
+		stop = options.get(target);
+		if (config.drawPath())
+		{
+			finder.draw(target);
+		}
+		refresh();
+	}
+
+	private boolean countHops(WorldPoint here)
+	{
+		int before = hopsDone;
+		for (int i = hopsDone; way != null && i < way.travel.size(); i++)
+		{
+			WorldPoint landing = way.travel.get(i).to;
+			if (landing != null && distance(here, landing.getX(), landing.getY()) <= AT_STOP)
+			{
+				hopsDone = i + 1;
+			}
+		}
+		return hopsDone != before;
+	}
+
+	private List<Stop> stops(Method method, WorldPoint here)
+	{
+		switch (method)
+		{
+			case CHARTING:
+				return charts(here);
+			case COURIERS:
+				return deliveries(here);
+			case SALVAGING:
+				return List.of();
+			default:
+				return distance(here, method.getX(), method.getY()) <= NEAR_TRIAL ? List.of()
+					: List.of(new Stop(method.getLabel(), List.of("Talk to " + master(method) + " to start. Dismiss your crew first."), method.getX(), method.getY(), -1));
+		}
+	}
+
+	static String master(Method trial)
+	{
+		return trial == Method.TEMPOR ? "Rum-dashed Ralph" : trial == Method.JUBBLY ? "Gurtob" : "Gwyna";
+	}
+
+	/** Keeps to one sea until it's done, so the player isn't sent back and forth. */
+	private List<Stop> charts(WorldPoint here)
+	{
+		int level = level();
+		List<Chart> open = chartsLeft.stream().filter(c -> c.getSea().equals(sea) && c.isOpen(level) && client.getVarbitValue(c.getVarbit()) == 0)
+			.collect(Collectors.toList());
+		if (open.isEmpty())
+		{
+			readCharts();
+			open = Chart.bestSea(chartsLeft, level, here.getX(), here.getY());
+			sea = open.isEmpty() ? "" : open.get(0).getSea();
+		}
+		return open.stream().map(c -> new Stop(c.getKind() + ", " + c.getSea(), List.of(c.getTodo()), c.getX(), c.getY(), -1)).collect(Collectors.toList());
+	}
+
+	private void readCharts()
+	{
+		chartsLeft = Chart.all().stream().filter(c -> client.getVarbitValue(c.getVarbit()) == 0).collect(Collectors.toList());
+	}
+
+	private List<Stop> deliveries(WorldPoint here)
+	{
+		List<Delivery> held = held();
+		Port port = portHere(here);
+		boolean room = CourierPlanner.slots(level()) > usedSlots();
+		// Only once ashore, so passing a port on the way somewhere doesn't mean stopping there.
+		if (room && !isAboard() && port != null && port.hasBoard() && port != looked)
+		{
+			return List.of(board(port));
+		}
+		if (held.isEmpty())
+		{
+			Port best = planner.bestBoard(level(), here.getX(), here.getY());
+			return best == null ? List.of() : List.of(board(best));
+		}
+		Map<Port, List<String>> ports = new LinkedHashMap<>();
+		for (Delivery delivery : held)
+		{
+			String crates = delivery.getLeft() + (delivery.getLeft() == 1 ? " crate: " : " crates: ") + delivery.getTask().getName();
+			ports.computeIfAbsent(delivery.getNextPort(), p -> new ArrayList<>())
+				.add(delivery.isFetched() ? "Hand in " + crates : "Fetch " + crates + ". Then put it in your cargo hold.");
+		}
+		return ports.entrySet().stream().map(e -> new Stop(e.getKey().getLabel(), e.getValue(), e.getKey().getX(), e.getKey().getY(), e.getKey().getLedger()))
+			.collect(Collectors.toList());
+	}
+
+	private static Stop board(Port port)
+	{
+		return new Stop(port.getLabel() + " notice board", List.of("Open the board. The best tasks to take are outlined."), port.getX(), port.getY(), port.getBoard());
+	}
+
+	private List<Delivery> held()
+	{
+		List<Delivery> held = new ArrayList<>();
+		for (int[] slot : SLOTS)
+		{
+			int id = client.getVarbitValue(slot[0]);
+			couriers.stream().filter(c -> id != 0 && c.getId() == id).findFirst()
+				.map(c -> new Delivery(c, client.getVarbitValue(slot[1]), client.getVarbitValue(slot[2]))).filter(d -> d.getLeft() > 0).ifPresent(held::add);
+		}
+		return held;
+	}
+
+	/** Bounties take up a slot too. */
+	private int usedSlots()
+	{
+		return (int) Arrays.stream(SLOTS).filter(s -> client.getVarbitValue(s[0]) != 0).count();
+	}
+
+	/** Works out what to take from the notice board that's open. */
+	private void readBoard()
+	{
+		Widget board = client.getWidget(InterfaceID.PortTaskBoard.CONTAINER);
+		Widget[] notes = board == null || board.isHidden() ? null : board.getDynamicChildren();
+		if (notes == null)
+		{
+			offers = Map.of();
+			picks = Set.of();
+			boardRead = "";
+			return;
+		}
+		Map<Integer, Courier> found = new HashMap<>();
+		for (Widget note : notes)
+		{
+			int row = rowOf(note);
+			couriers.stream().filter(c -> c.getRow() == row).findFirst().ifPresent(c -> found.put(row, c));
+		}
+		WorldPoint here = where();
+		if (found.isEmpty() || here == null)
+		{
+			return;
+		}
+		Port port = closestPort(here);
+		looked = port;
+		String now = found.keySet() + "|" + usedSlots();
+		if (now.equals(boardRead))
+		{
+			return;
+		}
+		boardRead = now;
+		int level = level();
+		List<Delivery> held = held();
+		Set<Integer> heldRows = held.stream().map(d -> d.getTask().getRow()).collect(Collectors.toSet());
+		List<Courier> open = found.values().stream().filter(c -> c.getLevel() <= level && !heldRows.contains(c.getRow())).collect(Collectors.toList());
+		picks = planner.pick(open, held, CourierPlanner.slots(level) - usedSlots(), port).stream().map(Courier::getRow).collect(Collectors.toSet());
+		offers = found;
+	}
+
+	/** The table row a note on the board is for, or -1. */
+	static int rowOf(Widget note)
+	{
+		Object[] action = note == null ? null : note.getOnOpListener();
+		return action != null && action.length > 3 && action[3] instanceof Integer ? (Integer) action[3] : -1;
+	}
+
+	private Set<Method> switchedOn()
+	{
+		Set<Method> on = EnumSet.noneOf(Method.class);
+		if (config.sailCharting())
+		{
+			on.add(Method.CHARTING);
+		}
+		if (config.sailCouriers())
+		{
+			on.add(Method.COURIERS);
+		}
+		if (config.sailTrials())
+		{
+			on.addAll(EnumSet.of(Method.TEMPOR, Method.JUBBLY, Method.GWENITH));
+		}
+		if (config.sailSalvaging())
+		{
+			on.add(Method.SALVAGING);
+		}
+		return on;
+	}
+
+	private int rank(Method trial)
+	{
+		int first = trial == Method.TEMPOR ? VarbitID.SAILING_BT_TEMPOR_TANTRUM_SWORDFISH_FIRST : trial == Method.JUBBLY ? VarbitID.SAILING_BT_JUBBLY_JIVE_SWORDFISH_FIRST
+			: VarbitID.SAILING_BT_GWENITH_GLIDE_SWORDFISH_FIRST;
+		int rank = 0;
+		while (rank < 3 && client.getVarbitValue(first + rank) != 0)
+		{
+			rank++;
+		}
+		return rank;
+	}
+
+	/** What the best skiff has, in part order, or null without a skiff. */
+	private int[] skiff()
+	{
+		int[] best = null;
+		for (int i = 0; i < BOATS; i++)
+		{
+			int offset = i * NEXT_BOAT;
+			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0 && client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset) == SKIFF)
+			{
+				int[] parts = {0, client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_SAIL + offset),
+					client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL + offset), 0};
+				best = best == null || Arrays.stream(parts).sum() > Arrays.stream(best).sum() ? parts : best;
+			}
+		}
+		return best;
+	}
+
+	/** Reads everything on the client thread, then works out the road off it. */
+	void refresh()
+	{
+		int level = level();
+		int xp = client.getSkillExperience(Skill.SAILING);
+		if (xp <= 0 && level <= 0)
+		{
+			return;
+		}
+		lastXp = lastXp < 0 ? xp : lastXp;
+		readCharts();
+		int goal = config.sailingGoal();
+		int raw = client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
+		double now = raw > 0 && raw <= SPEED_UNIT * 8 ? raw / SPEED_UNIT : speed;
+		if (now != speed)
+		{
+			speed = now;
+			planner = new CourierPlanner(speed, couriers);
+		}
+
+		Set<Method> on = switchedOn();
+		Map<Method, Integer> ranks = new EnumMap<>(Method.class);
+		Map<Method, Double> actual = new EnumMap<>(Method.class);
+		Set<Method> closed = EnumSet.noneOf(Method.class);
+		for (Method method : Method.values())
+		{
+			ranks.put(method, method.isTrial() ? rank(method) : 0);
+			actual.put(method, meters.containsKey(method) ? meters.get(method).getRate() : 0);
+			if (method.getQuest() != null && level >= method.getLevel() && method.getQuest().getState(client) != QuestState.FINISHED)
+			{
+				closed.add(method);
+			}
+		}
+
+		SailingView next = new SailingView();
+		next.level = level;
+		next.goal = goal;
+		next.progress = Math.min(1, xp / (double) Experience.getXpForLevel(goal));
+		next.xpLeft = Math.max(0, Experience.getXpForLevel(goal) - xp);
+		next.on.addAll(on);
+		next.guiding = guiding;
+		next.racing = isRacing();
+		next.stop = stop;
+		WorldPoint here = where();
+		next.arrived = stop != null && distance(here, stop.x, stop.y) <= AT_STOP;
+		if (way != null)
+		{
+			next.travel = way.travel.subList(Math.min(hopsDone, way.travel.size()), way.travel.size()).stream().map(h -> h.label).collect(Collectors.toList());
+			next.pathFound = way.found;
+		}
+		next.refit = Refit.next(skiff(), goal);
+		if (next.refit != null)
+		{
+			Map<Integer, Integer> owned = stock.total();
+			next.have = new LinkedHashMap<>();
+			for (Supply material : next.refit.getMaterials())
+			{
+				int have = Math.min(material.getQuantity(), owned.getOrDefault(material.getItemId(), 0));
+				next.have.put(material, have);
+				next.cost += (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
+			}
+		}
+
+		List<Chart> charts = chartsLeft;
+		CourierPlanner mine = planner;
+		int number = ++request;
+		executor.submit(() ->
+		{
+			ToDoubleBiFunction<Method, Integer> expected = (m, l) -> closed.contains(m) ? 0 : m == Method.COURIERS ? mine.bestRate(l) : m.rate(l, ranks.get(m));
+			// Someone faster or slower than expected stays that way as the level goes up.
+			ToDoubleBiFunction<Method, Integer> rate = (m, l) ->
+			{
+				double usual = expected.applyAsDouble(m, level);
+				return expected.applyAsDouble(m, l) * (actual.get(m) > 0 && usual > 0 ? actual.get(m) / usual : 1);
+			};
+			// What's fastest goes by the usual rates, so one bad hour doesn't change the plan. How long it takes goes by the real ones.
+			next.road = new Voyage(xp, goal, on, expected, rate, charts);
+			next.method = next.road.getLegs().isEmpty() ? null : next.road.getLegs().get(0).getMethod();
+			next.suggested = next.method == null ? 0 : expected.applyAsDouble(next.method, level);
+			next.actual = next.method == null ? 0 : actual.get(next.method);
+			describe(next, expected, charts);
+			clientThread.invokeLater(() ->
+			{
+				if (number == request)
+				{
+					road = next.road;
+					view = next;
+					changed.run();
+				}
+			});
+		});
+	}
+
+	private static void describe(SailingView view, ToDoubleBiFunction<Method, Integer> expected, List<Chart> charts)
+	{
+		for (Method method : Method.values())
+		{
+			if (view.level < method.getLevel())
+			{
+				view.locked.add(method);
+				view.notes.put(method, "Opens at level " + method.getLevel());
+				continue;
+			}
+			String rate = "About " + Format.xp(expected.applyAsDouble(method, view.level)) + " xp/h";
+			if (method == Method.CHARTING)
+			{
+				long open = charts.stream().filter(c -> c.isOpen(view.level)).count();
+				rate = open == 0 ? "All done for your level" : rate + ", " + open + " left";
+			}
+			view.notes.put(method, rate);
+		}
+	}
+}

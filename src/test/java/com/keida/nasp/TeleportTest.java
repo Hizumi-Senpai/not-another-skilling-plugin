@@ -100,7 +100,7 @@ public class TeleportTest
 	public void shortestPathIsAdjustedAndPutBack()
 	{
 		List<PluginMessage> sent = new ArrayList<>();
-		WayFinder finder = new WayFinder(m -> sent.add((PluginMessage) m), w ->
+		WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), w ->
 		{
 		});
 		finder.preferItems(false);

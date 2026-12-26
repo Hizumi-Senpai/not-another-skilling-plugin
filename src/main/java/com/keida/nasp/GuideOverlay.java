@@ -8,7 +8,6 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.image.BufferedImage;
-import java.util.function.Predicate;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
@@ -17,7 +16,6 @@ import net.runelite.api.NPCComposition;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Perspective;
 import net.runelite.api.Point;
-import net.runelite.api.Tile;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.game.ItemManager;
@@ -75,7 +73,7 @@ class GuideOverlay extends Overlay
 		Hop next = run.arrived ? null : run.next;
 		boolean clickable = next != null && next.id > 0 && next.from != null;
 		guide = clickable ? findNpc(next.id, next.from) : null;
-		door = clickable && guide == null ? findObject(next.from, DOOR_TILES, o -> isObject(o, next.id)) : null;
+		door = clickable && guide == null ? Scenery.find(client, next.from, DOOR_TILES, o -> isObject(o, next.id)) : null;
 		patch = run.packing == null ? findPatch(run.stop) : null;
 		gardener = run.packing == null ? findPerson(run) : null;
 		if (run.packing != null && run.arrived)
@@ -170,44 +168,11 @@ class GuideOverlay extends Overlay
 		}
 		boolean house = slot.getKind().equals(BirdHouses.KIND);
 		int varbit = FarmingPack.varbit(slot);
-		return findObject(WayFinder.tile(slot), SEARCH_TILES, object ->
+		return Scenery.find(client, WayFinder.tile(slot), SEARCH_TILES, object ->
 		{
 			ObjectComposition shape = client.getObjectDefinition(object.getId());
 			return shape != null && (house ? shape.getVarPlayerId() : shape.getVarbitId()) == varbit;
 		});
-	}
-
-	/** The closest matching object around a tile, or null if there's none in sight. */
-	private GameObject findObject(WorldPoint around, int range, Predicate<GameObject> matches)
-	{
-		LocalPoint middle = LocalPoint.fromWorld(client, around);
-		if (middle == null)
-		{
-			return null;
-		}
-		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
-		GameObject best = null;
-		int bestDistance = Integer.MAX_VALUE;
-		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
-		{
-			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
-			{
-				if (tiles[x][y] == null)
-				{
-					continue;
-				}
-				int distance = Math.max(Math.abs(x - middle.getSceneX()), Math.abs(y - middle.getSceneY()));
-				for (GameObject object : tiles[x][y].getGameObjects())
-				{
-					if (object != null && distance < bestDistance && matches.test(object))
-					{
-						best = object;
-						bestDistance = distance;
-					}
-				}
-			}
-		}
-		return best;
 	}
 
 	@Override

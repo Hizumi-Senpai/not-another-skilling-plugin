@@ -33,7 +33,7 @@ public class SailingTest
 	private final Courier there = new Courier(8665, 3, "Spice", 1, SARIM, PANDEMONIUM, SARIM, 1, 155);
 	private final Courier farther = new Courier(8671, 4, "Fish", 10, SARIM, SARIM, MUSA, 1, 99);
 	private final Courier back = new Courier(8684, 5, "Steel", 1, PANDEMONIUM, SARIM, PANDEMONIUM, 1, 155);
-	private final CourierPlanner planner = new CourierPlanner(1.5);
+	private final CourierPlanner planner = new CourierPlanner(1.5, List.of(out, there, back, farther));
 
 	private static List<Delivery> fresh(Courier... tasks)
 	{
@@ -102,11 +102,10 @@ public class SailingTest
 	@Test
 	public void theBoardHasToBeWithinReach()
 	{
-		List<Courier> tasks = List.of(out, there, back, farther);
-		assertEquals(SARIM, planner.bestBoard(tasks, 1, SARIM.getX(), SARIM.getY()));
-		assertTrue(planner.bestRate(tasks, 1) > 1000);
-		assertEquals(0, planner.bestRate(List.of(farther), 5), 0);
-		assertNull(planner.bestBoard(List.of(farther), 5, 0, 0));
+		assertEquals(SARIM, planner.bestBoard(1, SARIM.getX(), SARIM.getY()));
+		assertTrue(planner.bestRate(1) > 1000);
+		assertEquals(0, new CourierPlanner(1.5, List.of(farther)).bestRate(5), 0);
+		assertNull(new CourierPlanner(1.5, List.of(farther)).bestBoard(5, 0, 0));
 	}
 
 	@Test
@@ -129,7 +128,7 @@ public class SailingTest
 	public void chartsAreAllThere()
 	{
 		List<Chart> all = Chart.all();
-		assertTrue(all.size() + " charts", all.size() >= 358 && all.size() <= 374);
+		assertTrue(all.size() + " charts", all.size() == 358);
 		assertTrue(all.stream().allMatch(c -> c.getX() > 0 && c.getY() > 0 && c.getVarbit() > 0 && !c.getTodo().isEmpty() && !c.getSea().isEmpty()));
 		assertTrue("plenty to do before any quest", all.stream().filter(c -> c.isOpen(1)).count() > 100);
 	}
@@ -161,7 +160,7 @@ public class SailingTest
 	@Test
 	public void theRoadUsesActivitiesAndNeverQuests()
 	{
-		Voyage voyage = new Voyage(0, 40, EnumSet.of(Method.CHARTING, Method.COURIERS, Method.TEMPOR), SailingTest::rate, Chart.all());
+		Voyage voyage = new Voyage(0, 40, EnumSet.of(Method.CHARTING, Method.COURIERS, Method.TEMPOR), SailingTest::rate, SailingTest::rate, Chart.all());
 		assertTrue(voyage.isReached());
 		assertEquals(Method.CHARTING, voyage.getLegs().get(0).getMethod());
 		Voyage.Leg last = voyage.getLegs().get(voyage.getLegs().size() - 1);
@@ -173,19 +172,29 @@ public class SailingTest
 	}
 
 	@Test
+	public void aSlowerPlayerGetsTheSamePlanWithAnHonestTime()
+	{
+		Set<Method> on = EnumSet.of(Method.COURIERS, Method.TEMPOR);
+		Voyage usual = new Voyage(Experience.getXpForLevel(30), 40, on, SailingTest::rate, SailingTest::rate, List.of());
+		Voyage slow = new Voyage(Experience.getXpForLevel(30), 40, on, SailingTest::rate, (m, l) -> rate(m, l) / (m == Method.TEMPOR ? 10 : 1), List.of());
+		assertEquals(Method.TEMPOR, slow.getLegs().get(0).getMethod());
+		assertEquals(usual.getHours() * 10, slow.getHours(), 0.01);
+	}
+
+	@Test
 	public void switchedOffMeansOff()
 	{
-		Voyage couriers = new Voyage(0, 40, EnumSet.of(Method.COURIERS), SailingTest::rate, Chart.all());
+		Voyage couriers = new Voyage(0, 40, EnumSet.of(Method.COURIERS), SailingTest::rate, SailingTest::rate, Chart.all());
 		assertEquals(1, couriers.getLegs().size());
-		assertFalse("nothing left to do", new Voyage(0, 40, EnumSet.noneOf(Method.class), SailingTest::rate, Chart.all()).isReached());
-		assertFalse("trials don't open until 30", new Voyage(0, 40, EnumSet.of(Method.TEMPOR), SailingTest::rate, Chart.all()).isReached());
-		assertTrue("already there", new Voyage(Experience.getXpForLevel(40), 40, EnumSet.of(Method.TEMPOR), SailingTest::rate, Chart.all()).getLegs().isEmpty());
+		assertFalse("nothing left to do", new Voyage(0, 40, EnumSet.noneOf(Method.class), SailingTest::rate, SailingTest::rate, Chart.all()).isReached());
+		assertFalse("trials don't open until 30", new Voyage(0, 40, EnumSet.of(Method.TEMPOR), SailingTest::rate, SailingTest::rate, Chart.all()).isReached());
+		assertTrue("already there", new Voyage(Experience.getXpForLevel(40), 40, EnumSet.of(Method.TEMPOR), SailingTest::rate, SailingTest::rate, Chart.all()).getLegs().isEmpty());
 	}
 
 	@Test
 	public void chartsRunOut()
 	{
-		Voyage voyage = new Voyage(0, 60, EnumSet.of(Method.CHARTING, Method.COURIERS), SailingTest::rate, List.of());
+		Voyage voyage = new Voyage(0, 60, EnumSet.of(Method.CHARTING, Method.COURIERS), SailingTest::rate, SailingTest::rate, List.of());
 		assertEquals(Method.COURIERS, voyage.getLegs().get(0).getMethod());
 		assertEquals(1, voyage.getLegs().size());
 	}
@@ -224,13 +233,13 @@ public class SailingTest
 	public void theBoatGetsWhatTheNextTrialNeeds()
 	{
 		assertNull("a raft is fine for now", Refit.next(null, 12));
-		assertEquals("Skiff", Refit.next(null, 30).getName());
+		assertNull("a raft will do until the trials", Refit.next(null, 30));
+		assertEquals("Skiff", Refit.next(null, 31).getName());
 		int[] skiff = new int[Refit.Part.values().length];
-		assertEquals("Iron helm", Refit.next(skiff, 30).getName());
+		assertEquals("Iron helm", Refit.next(skiff, 31).getName());
 		skiff[Refit.Part.HELM.ordinal()] = 2;
-		assertEquals("Oak mast and linen sails", Refit.next(skiff, 30).getName());
+		assertEquals("Oak mast and linen sails", Refit.next(skiff, 31).getName());
 		skiff[Refit.Part.SAILS.ordinal()] = 1;
-		assertNull(Refit.next(skiff, 30));
 		assertEquals("Teak hull", Refit.next(skiff, 40).getName());
 	}
 }

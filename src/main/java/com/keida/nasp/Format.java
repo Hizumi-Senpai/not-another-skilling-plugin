@@ -33,6 +33,18 @@ final class Format
 		return number(n) + " gp";
 	}
 
+	/** An XP rate, such as "19.3k". */
+	static String xp(double n)
+	{
+		return n >= 10_000 ? String.format(Locale.ENGLISH, "%.1fk", n / 1000) : number(Math.round(n / 100) * 100);
+	}
+
+	static String hours(double hours)
+	{
+		long minutes = Math.round(hours * 60);
+		return minutes < 60 ? minutes + "m" : hours < 10 ? minutes / 60 + "h " + minutes % 60 + "m" : Math.round(hours) + "h";
+	}
+
 	static String time(long minutes)
 	{
 		if (minutes >= 1440)

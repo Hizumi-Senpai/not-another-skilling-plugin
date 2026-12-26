@@ -18,6 +18,7 @@ import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
+import com.keida.nasp.sailing.Refit;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -67,6 +68,7 @@ import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDependency;
@@ -82,8 +84,8 @@ import net.runelite.client.util.ImageUtil;
 @PluginDependency(BankTagsPlugin.class)
 @PluginDescriptor(
 	name = "Not Another Skilling Plugin",
-	description = "What to do next, what to buy and what to unlock on the way to 99 Farming",
-	tags = {"farming", "tree", "run", "99", "planner", "goal", "shopping", "quest", "guide", "skilling", "herb", "birdhouse", "contract"}
+	description = "What to do next, where to go, what to buy and how long it takes, for Farming and Sailing",
+	tags = {"farming", "tree", "run", "99", "planner", "goal", "shopping", "quest", "guide", "skilling", "herb", "birdhouse", "contract", "sailing", "courier", "charting"}
 )
 public class NaspPlugin extends Plugin
 {
@@ -97,6 +99,8 @@ public class NaspPlugin extends Plugin
 	private static final String SKIPPED = "skipped";
 	private static final String TILES = "tiles.";
 	private static final String AUTO = "startByItself";
+	private static final String FARMING_PAGE = "Farming";
+	private static final String SAILING_PAGE = "Sailing";
 
 	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
 	private static final int REPLAN_TICKS = 5;
@@ -153,6 +157,14 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private RunPrompt runPrompt;
 	@Inject
+	private SailingGuide sailing;
+	@Inject
+	private SailingOverlay sailingOverlay;
+	@Inject
+	private BoardOverlay boardOverlay;
+	@Inject
+	private SkillIconManager skillIcons;
+	@Inject
 	private PluginManager pluginManager;
 	@Inject
 	private MouseManager mouseManager;
@@ -168,6 +180,8 @@ public class NaspPlugin extends Plugin
 	private final Map<Quest, QuestState> quests = new EnumMap<>(Quest.class);
 
 	private NaspPanel panel;
+	private SailingPanel sailingPanel;
+	private Pages pages;
 	private NavigationButton button;
 	private boolean dirty;
 	private int ticks;
@@ -220,12 +234,20 @@ public class NaspPlugin extends Plugin
 	{
 		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label), 
 			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal);
-		wayFinder = new WayFinder(eventBus::post, this::go);
+		wayFinder = new WayFinder("farming", eventBus::post, this::go);
+		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
+			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
+			level -> changeSailing("sailingGoal", level));
+		pages = new Pages(name -> configManager.setConfiguration(NaspConfig.GROUP, "page", name));
+		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
+		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
+		pages.open(config.page());
+		sailing.begin(stock, this::showSailing);
 		button = NavigationButton.builder()
 			.tooltip("Not Another Skilling Plugin")
 			.icon(ImageUtil.loadImageResource(getClass(), "icon.png"))
 			.priority(7)
-			.panel(panel)
+			.panel(pages)
 			.build();
 		clientToolbar.addNavigation(button);
 		overlayManager.add(itemOverlay);
@@ -233,6 +255,8 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(guideOverlay);
 		overlayManager.add(destinationOverlay);
 		overlayManager.add(runPrompt);
+		overlayManager.add(sailingOverlay);
+		overlayManager.add(boardOverlay);
 		mouseManager.registerMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
@@ -248,8 +272,15 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(guideOverlay);
 		overlayManager.remove(destinationOverlay);
 		overlayManager.remove(runPrompt);
+		overlayManager.remove(sailingOverlay);
+		overlayManager.remove(boardOverlay);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
+		clientThread.invokeLater(() ->
+		{
+			sailing.stop();
+			sailingOverlay.refresh();
+		});
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
 		stock.clear();
@@ -347,11 +378,16 @@ public class NaspPlugin extends Plugin
 	public void onPluginMessage(PluginMessage message)
 	{
 		wayFinder.onMessage(message);
+		sailing.onMessage(message);
 	}
 
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
+		if (event.getSkill() == Skill.SAILING)
+		{
+			sailing.onXp(client.getSkillExperience(Skill.SAILING));
+		}
 		if (event.getSkill() == pack.skill() || event.getSkill() == Skill.SAILING || event.getSkill() == Skill.HUNTER)
 		{
 			dirty = true;
@@ -361,7 +397,8 @@ public class NaspPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (event.getGroup().equals(NaspConfig.GROUP) || event.getGroup().equals(TIME_TRACKING))
+		boolean ours = event.getGroup().equals(NaspConfig.GROUP) && !event.getKey().startsWith("sail");
+		if (ours || event.getGroup().equals(TIME_TRACKING))
 		{
 			clientThread.invokeLater(() -> dirty = true);
 		}
@@ -442,6 +479,11 @@ public class NaspPlugin extends Plugin
 		}
 		startByItself();
 		refreshBankTab();
+		if (client.getGameState() == GameState.LOGGED_IN)
+		{
+			sailing.onTick();
+		}
+		sailingOverlay.refresh();
 	}
 
 	@Subscribe
@@ -860,8 +902,43 @@ public class NaspPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
+			sailing.stop();
 			setAuto(true);
 			startAll();
+		});
+	}
+
+	private void startSailing()
+	{
+		clientThread.invokeLater(() ->
+		{
+			if (guide.isActive())
+			{
+				endGuide();
+			}
+			sailing.start();
+		});
+	}
+
+	private void changeSailing(String setting, Object value)
+	{
+		configManager.setConfiguration(NaspConfig.GROUP, setting, value);
+		clientThread.invokeLater(sailing::refresh);
+	}
+
+	/** Shows what's new about Sailing. Called on the client thread. */
+	private void showSailing()
+	{
+		SailingView now = sailing.getView();
+		// Sailing doesn't need Time Tracking.
+		List<String> advice = Helpers.advice(n -> n.equals(Helpers.TIME_TRACKING) ? Helpers.State.ON : stateOf(n));
+		String status = now == null ? "" : now.level >= now.goal ? "Level " + now.level + ", goal reached"
+			: "Level " + now.level + " to " + now.goal + (now.method == null ? "" : ", " + Format.hours(now.road.getHours()));
+		SwingUtilities.invokeLater(() ->
+		{
+			sailingPanel.setAdvice(advice);
+			sailingPanel.show(now);
+			pages.setStatus(SAILING_PAGE, status);
 		});
 	}
 
@@ -893,7 +970,8 @@ public class NaspPlugin extends Plugin
 			prompt = null;
 		}
 		View now = view;
-		if (now == null || guide.isActive() || ticks - loggedInAt < SETTLE_TICKS
+		// One thing at a time: a farming run waits until the player's done sailing.
+		if (now == null || guide.isActive() || sailing.isGuiding() || ticks - loggedInAt < SETTLE_TICKS
 			|| !autoRun.shouldStart(worthARun(now), now()) || !client.getWorldType().contains(WorldType.MEMBERS)
 			|| client.getTopLevelWorldView().isInstance())
 		{
@@ -949,7 +1027,7 @@ public class NaspPlugin extends Plugin
 
 	boolean isQuiet()
 	{
-		return autoRun.isQuiet(now());
+		return sailing.isGuiding() || autoRun.isQuiet(now());
 	}
 
 	void snooze()
@@ -1026,6 +1104,7 @@ public class NaspPlugin extends Plugin
 			panel.setAuto(on, note, snooze);
 			panel.setAdvice(advice);
 			panel.show(now, stop, running);
+			pages.setStatus(FARMING_PAGE, now == null ? "" : "Level " + now.level + ", " + (now.due == 0 ? "everything's growing" : now.due + (now.due == 1 ? " stop" : " stops") + " ready"));
 		});
 	}
 
@@ -1054,6 +1133,7 @@ public class NaspPlugin extends Plugin
 		bankSeenAt = ticks - BANK_TICKS;
 		quests.clear();
 		stock.clear();
+		sailing.reset();
 		stock.load(BANK, configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK));
 		stock.load(VAULT, configManager.getRSProfileConfiguration(NaspConfig.GROUP, VAULT));
 		dirty = true;
@@ -1318,6 +1398,7 @@ public class NaspPlugin extends Plugin
 		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS));
 		ids.addAll(CropPack.items());
 		ids.addAll(BirdHouses.items());
+		ids.addAll(Refit.items());
 		ids.addAll(Teleport.allItems());
 		ids.addAll(Stamina.allItems());
 		return ids;

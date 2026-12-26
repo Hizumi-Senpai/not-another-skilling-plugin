@@ -15,6 +15,9 @@ import net.runelite.api.gameval.ItemID;
  */
 public final class Refit
 {
+	/** Nothing here is needed before the first trial opens. A raft does fine for charting and couriers. */
+	private static final int FIRST_TRIAL = 30;
+
 	/** What kind of part it is, which is also the order the plugin reads them off a boat in. */
 	public enum Part
 	{
@@ -22,7 +25,7 @@ public final class Refit
 	}
 
 	private static final List<Refit> ALL = Collections.unmodifiableList(Arrays.asList(
-		new Refit("Skiff", Part.BOAT, 1, 15, 1, "The only boat the trials allow. Buy it from a shipwright.", new Supply(ItemID.COINS, "Coins", 15_000)),
+		new Refit("Skiff", Part.BOAT, 1, 15, 1, "The only boat the trials allow. Any shipwright sells it", new Supply(ItemID.COINS, "Coins", 15_000)),
 		new Refit("Iron helm", Part.HELM, 1, 17, 14, "Needed for the Tempor Tantrum", new Supply(ItemID.PLANK_OAK, "Oak plank", 3),
 			new Supply(ItemID.IRON_BAR, "Iron bar", 6)),
 		new Refit("Oak mast and linen sails", Part.SAILS, 1, 24, 11, "Needed for the Tempor Tantrum", new Supply(ItemID.OAK_LOGS, "Oak logs", 10),
@@ -69,7 +72,7 @@ public final class Refit
 		{
 			boolean has = skiff != null && (refit.part == Part.BOAT || skiff[refit.part.ordinal()] >= refit.tier);
 			// A better version of the same part makes this one pointless, so only the cheapest missing one is suggested.
-			if (!has && refit.sailing <= goal)
+			if (!has && refit.sailing <= goal && goal > FIRST_TRIAL)
 			{
 				return refit;
 			}

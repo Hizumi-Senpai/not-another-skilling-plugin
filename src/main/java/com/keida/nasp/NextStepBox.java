@@ -13,13 +13,15 @@ class NextStepBox extends OverlayPanel
 {
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
+	private final SailingGuide sailing;
 
 	@Inject
-	NextStepBox(NaspPlugin plugin, NaspConfig config)
+	NextStepBox(NaspPlugin plugin, NaspConfig config, SailingGuide sailing)
 	{
 		super(plugin);
 		this.plugin = plugin;
 		this.config = config;
+		this.sailing = sailing;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
@@ -51,6 +53,11 @@ class NextStepBox extends OverlayPanel
 			}
 			return super.render(graphics);
 		}
+		if (sailing.isGuiding() && config.showBox() && sailing.getView() != null && sailing.getView().method != null)
+		{
+			sail(sailing.getView());
+			return super.render(graphics);
+		}
 		View view = plugin.getView();
 		if (view == null || view.due == 0 || !config.showBox() || plugin.isQuiet())
 		{
@@ -64,5 +71,23 @@ class NextStepBox extends OverlayPanel
 				.right(Integer.toString(view.now.getMissingItems())).build());
 		}
 		return super.render(graphics);
+	}
+
+	private void sail(SailingView view)
+	{
+		panelComponent.getChildren().add(TitleComponent.builder().text(view.stop == null || view.racing ? view.method.getLabel() : view.stop.title).build());
+		if (view.stop != null && !view.racing)
+		{
+			if (!view.arrived)
+			{
+				view.travel.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
+			}
+			if (!plugin.hasShortestPath())
+			{
+				panelComponent.getChildren().add(LineComponent.builder().left("Get Shortest Path to see the way").leftColor(Sign.GOLD).build());
+			}
+			view.stop.todo.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
+		}
+		panelComponent.getChildren().add(LineComponent.builder().left("xp/h").right((view.actual > 0 ? Format.xp(view.actual) : "?") + " of " + Format.xp(view.suggested)).build());
 	}
 }
