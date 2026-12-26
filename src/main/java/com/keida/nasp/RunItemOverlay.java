@@ -1,5 +1,6 @@
 package com.keida.nasp;
 
+import com.keida.nasp.farming.Teleport;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -38,17 +39,25 @@ class RunItemOverlay extends WidgetItemOverlay
 	void refresh()
 	{
 		View view = plugin.getView();
+		RunView run = plugin.getRun();
+		// On the way somewhere, point out the tab or jewellery to use.
+		Set<Integer> teleports = run == null || run.arrived || plugin.isBankOpen() ? Set.of() : Teleport.itemsFor(run.travel);
 		Packing packing = plugin.getPackingList();
 		if (packing != null)
 		{
 			lines = packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
 			items = packing.getToTake().stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
+			items.addAll(teleports);
 			return;
 		}
 		lines = Map.of();
-		RunView run = plugin.getRun();
-		if (run != null && run.packing == null && run.arrived)
+		if (run != null && run.packing == null)
 		{
+			if (!run.arrived)
+			{
+				items = teleports;
+				return;
+			}
 			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.
 			items = run.isUsing() ? Set.of(run.use.getItemId()) : Set.of();
 			return;

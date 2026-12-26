@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import net.runelite.api.gameval.ItemID;
 
 /** Getting ready for a run: look in the bank, buy what's missing, take it all out, and make it fit. */
 final class Packing
@@ -53,11 +52,12 @@ final class Packing
 		private final boolean stacks;
 		private final boolean carrying;
 
-		Line(Supply need, int carried, int owned, long price, boolean payment)
+		Line(Supply need, int carried, int owned, long price, boolean payment, boolean extra)
 		{
 			this.need = need;
 			noted = payment && need.getQuantity() > 1;
-			stacks = noted || need.getItemId() == ItemID.COINS;
+			// Tools come one at a time, and coins and tabs stack.
+			stacks = noted || extra;
 			carrying = carried > 0;
 			toTake = Math.max(0, need.getQuantity() - carried);
 			toBuy = Math.max(0, need.getQuantity() - owned);
@@ -87,8 +87,8 @@ final class Packing
 
 	/**
 	 * @param planting what goes in each patch on this run
-	 * @param extras tools and coins to bring
-	 * @param carried what's in the inventory, leaving out saplings that are noted because those can't be planted
+	 * @param extras tools, coins and teleports to bring
+	 * @param carried what's in the inventory or worn, leaving out saplings that are noted because those can't be planted
 	 * @param owned inventory and bank together
 	 * @param checked whether the bank has been opened recently enough to trust
 	 * @param canBuy false for ironmen
@@ -98,6 +98,7 @@ final class Packing
 	{
 		Map<Integer, Supply> needs = new LinkedHashMap<>();
 		Set<Integer> payments = new HashSet<>();
+		Set<Integer> extraItems = new HashSet<>();
 		for (Option option : planting)
 		{
 			add(needs, option.getPlant());
@@ -111,12 +112,13 @@ final class Packing
 		if (!needs.isEmpty())
 		{
 			extras.forEach(e -> add(needs, e));
+			extras.forEach(e -> extraItems.add(e.getItemId()));
 		}
 		for (Supply need : needs.values())
 		{
 			int id = need.getItemId();
 			lines.add(new Line(need, carried.getOrDefault(id, 0), owned.getOrDefault(id, 0), prices.getOrDefault(id, 0L),
-				payments.contains(id)));
+				payments.contains(id), extraItems.contains(id)));
 		}
 
 		if (lines.stream().allMatch(l -> l.toTake == 0))

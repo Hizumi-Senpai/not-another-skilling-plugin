@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Slot;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,6 +20,8 @@ import net.runelite.client.events.PluginMessage;
 final class WayFinder
 {
 	private static final String SHORTEST_PATH = "shortestpath";
+	/** How many tiles a spell has to save over a tab or walking. */
+	private static final int SPELL_PENALTY = 30;
 	/** Ticks to wait for an answer before carrying on without one. */
 	static final int PATIENCE = 10;
 
@@ -46,6 +49,7 @@ final class WayFinder
 	private int questions;
 	private int waited = -1;
 	private boolean drawn;
+	private boolean adjusted;
 
 	/**
 	 * @param post puts a message on RuneLite's event bus
@@ -60,6 +64,26 @@ final class WayFinder
 	static WorldPoint tile(Slot slot)
 	{
 		return new WorldPoint(slot.getX(), slot.getY(), 0);
+	}
+
+	/**
+	 * Has Shortest Path use the tabs and jewellery being carried until {@link #clear}. Its own default leaves out
+	 * anything that gets used up. This doesn't touch the player's saved settings.
+	 */
+	void preferItems(boolean minigames)
+	{
+		Map<String, Object> settings = new HashMap<>();
+		settings.put("useTeleportationItems", "Inventory");
+		settings.put("useTeleportationTablets", true);
+		settings.put("costConsumableTeleportationItems", 0);
+		settings.put("costTeleportationSpells", SPELL_PENALTY);
+		settings.put("highlightInventoryItems", true);
+		if (!minigames)
+		{
+			settings.put("useTeleportationMinigames", false);
+		}
+		adjusted = true;
+		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("config", settings)));
 	}
 
 	/** Asks for the quickest of these patches. */
@@ -109,14 +133,15 @@ final class WayFinder
 		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("target", tile(slot))));
 	}
 
-	/** Forgets the question and takes away the line, but only if it was ours. */
+	/** Forgets the question, takes away the line and puts Shortest Path's settings back, but only if they were ours. */
 	void clear()
 	{
 		id = "";
 		waited = -1;
-		if (drawn)
+		if (drawn || adjusted)
 		{
 			drawn = false;
+			adjusted = false;
 			post.accept(new PluginMessage(SHORTEST_PATH, "clear", Map.of()));
 		}
 	}

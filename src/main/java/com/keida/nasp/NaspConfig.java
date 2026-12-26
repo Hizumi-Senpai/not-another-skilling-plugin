@@ -69,6 +69,20 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "packTeleports", name = "Pack teleports",
+		description = "Add tabs and jewellery that land near your patches to the packing and shopping lists, and have Shortest Path use them", position = 10)
+	default boolean packTeleports()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "minigameTeleports", name = "Allow minigame teleports",
+		description = "Let Shortest Path use minigame teleports on a guided run", position = 11)
+	default boolean minigameTeleports()
+	{
+		return false;
+	}
+
 	@ConfigItem(keyName = "highlightPatch", name = "Highlight the patch",
 		description = "On a guided run, outline the patch and gardener and point the game's arrow at the patch", position = 6)
 	default boolean highlightPatch()

@@ -1,0 +1,116 @@
+package com.keida.nasp;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import com.keida.nasp.core.Account;
+import com.keida.nasp.core.Need;
+import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.Teleport;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntPredicate;
+import java.util.stream.Collectors;
+import net.runelite.api.Quest;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.client.events.PluginMessage;
+import org.junit.Test;
+
+public class TeleportTest
+{
+	private static final IntPredicate ANYTHING = id -> true;
+	private final FarmingPack pack = new FarmingPack();
+	private final Account newcomer = new Account(Map.of(), Map.of(), false);
+
+	private List<Slot> places(String... names)
+	{
+		return pack.slots().stream().filter(s -> List.of(names).contains(s.getPlace())).collect(Collectors.toList());
+	}
+
+	private static List<String> names(List<Supply> supplies)
+	{
+		return supplies.stream().map(s -> s.getQuantity() + " " + s.getName()).collect(Collectors.toList());
+	}
+
+	@Test
+	public void ownedJewelleryBeatsBuyingATab()
+	{
+		Map<Integer, Integer> worn = Map.of(ItemID.RING_OF_WEALTH_1, 1);
+		List<Supply> packed = Teleport.pack(places("Varrock", "Falador"), newcomer, worn, worn, ANYTHING);
+		assertEquals(List.of("1 Varrock teleport", "1 Ring of wealth"), names(packed));
+		assertEquals("the ring that's there, not a fresh one", ItemID.RING_OF_WEALTH_1, packed.get(1).getItemId());
+	}
+
+	@Test
+	public void ownedTabsBeatBuyingSomethingCloser()
+	{
+		Map<Integer, Integer> bank = Map.of(ItemID.POH_TABLET_FALADORTELEPORT, 5);
+		// One tab for each of the two places.
+		assertEquals(List.of("2 Falador teleport"), names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), bank, ANYTHING)));
+	}
+
+	@Test
+	public void withNothingOwnedTheClosestIsBought()
+	{
+		assertEquals(List.of("1 Ring of wealth", "1 Taverley teleport"),
+			names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), Map.of(), ANYTHING)));
+		assertTrue("ironmen can't buy", Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), Map.of(), id -> false).isEmpty());
+	}
+
+	@Test
+	public void thingsThatMustBeEarnedAreNeverOnTheShoppingList()
+	{
+		assertEquals(List.of("1 Necklace of passage"),
+			names(Teleport.pack(places("Gnome Stronghold"), newcomer, Map.of(), Map.of(), ANYTHING)));
+		assertEquals(List.of("1 Slayer ring"),
+			names(Teleport.pack(places("Gnome Stronghold"), newcomer, Map.of(), Map.of(ItemID.SLAYER_RING_3, 1), ANYTHING)));
+		assertTrue(Teleport.pack(places("Lletya", "Nemus Retreat"), newcomer, Map.of(), Map.of(), ANYTHING).isEmpty());
+	}
+
+	@Test
+	public void questsChangeWhatIsWorthBringing()
+	{
+		Account trees = newcomer.with(Need.quest(Quest.TREE_GNOME_VILLAGE)).with(Need.quest(Quest.THE_GRAND_TREE));
+		assertTrue("spirit trees go there for free", Teleport.pack(places("Gnome Stronghold"), trees, Map.of(), Map.of(), ANYTHING).isEmpty());
+		Account varlamore = newcomer.with(Need.quest(Quest.TWILIGHTS_PROMISE));
+		assertEquals(List.of("1 Civitas illa Fortis teleport"),
+			names(Teleport.pack(places("Nemus Retreat"), varlamore, Map.of(), Map.of(), ANYTHING)));
+	}
+
+	@Test
+	public void onePlaceNeedsOneTeleportHoweverManyPatches()
+	{
+		assertEquals(4, places("Farming Guild").size());
+		assertEquals(List.of("1 Skills necklace"), names(Teleport.pack(places("Farming Guild"), newcomer, Map.of(), Map.of(), ANYTHING)));
+	}
+
+	@Test
+	public void theRouteSaysWhichItemToUse()
+	{
+		assertEquals(Set.of(ItemID.POH_TABLET_VARROCKTELEPORT), Teleport.itemsFor(List.of("Varrock tablet")));
+		assertTrue(Teleport.itemsFor(List.of("Ring of wealth: Falador Park")).contains(ItemID.RING_OF_WEALTH_1));
+		assertTrue(Teleport.itemsFor(List.of("Varrock Teleport", "Barbarian Assault Minigame Teleport")).isEmpty());
+	}
+
+	@Test
+	public void shortestPathIsAdjustedAndPutBack()
+	{
+		List<PluginMessage> sent = new ArrayList<>();
+		WayFinder finder = new WayFinder(m -> sent.add((PluginMessage) m), w ->
+		{
+		});
+		finder.preferItems(false);
+		Map<?, ?> settings = (Map<?, ?>) sent.get(0).getData().get("config");
+		assertEquals("Inventory", settings.get("useTeleportationItems"));
+		assertEquals(false, settings.get("useTeleportationMinigames"));
+		assertEquals("only settings, so no line is drawn", 1, sent.get(0).getData().size());
+		finder.clear();
+		assertEquals("clear", sent.get(1).getName());
+		finder.preferItems(true);
+		assertTrue(!((Map<?, ?>) sent.get(2).getData().get("config")).containsKey("useTeleportationMinigames"));
+	}
+}

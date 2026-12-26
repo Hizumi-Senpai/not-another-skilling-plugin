@@ -14,6 +14,7 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.farming.Teleport;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -77,6 +78,7 @@ public class NaspPlugin extends Plugin
 	private static final String TIME_TRACKING = "timetracking";
 	private static final String BANK = "bank";
 	private static final String VAULT = "vault";
+	private static final String WORN = "worn";
 	private static final String BAG = "bag";
 	/** Saplings in the inventory as notes. Owned, but no use at a patch. */
 	private static final String NOTES = "notes";
@@ -260,7 +262,8 @@ public class NaspPlugin extends Plugin
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
 		int id = event.getContainerId();
-		String place = id == InventoryID.BANK ? BANK : id == InventoryID.SEED_VAULT ? VAULT : id == InventoryID.INV ? BAG : null;
+		String place = id == InventoryID.BANK ? BANK : id == InventoryID.SEED_VAULT ? VAULT : id == InventoryID.INV ? BAG
+			: id == InventoryID.WORN ? WORN : null;
 		if (place == null)
 		{
 			return;
@@ -278,7 +281,8 @@ public class NaspPlugin extends Plugin
 				(uselessNote ? notes : items).merge(real, item.getQuantity(), Integer::sum);
 			}
 		}
-		if (items.isEmpty() && !place.equals(BAG))
+		boolean onPlayer = place.equals(BAG) || place.equals(WORN);
+		if (items.isEmpty() && !onPlayer)
 		{
 			// Closing the bank can report it as empty for a moment.
 			return;
@@ -296,7 +300,7 @@ public class NaspPlugin extends Plugin
 		if (changed)
 		{
 			dirty = true;
-			if (!place.equals(BAG))
+			if (!onPlayer)
 			{
 				configManager.setRSProfileConfiguration(NaspConfig.GROUP, place, stock.save(place));
 			}
@@ -341,6 +345,11 @@ public class NaspPlugin extends Plugin
 		return packingList;
 	}
 
+	boolean isBankOpen()
+	{
+		return bankTab.isBankOpen();
+	}
+
 	boolean isBankTabShowing()
 	{
 		return bankTab.isActive();
@@ -373,8 +382,15 @@ public class NaspPlugin extends Plugin
 	private Packing packingFor(View now, List<Slot> patches, boolean checked)
 	{
 		List<Option> planting = patches.stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
-		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
-		return new Packing(planting, extras(patches, atHand), stock.total(BAG), atHand, checked, !now.ironman, now.prices);
+		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, WORN, BANK);
+		Map<Integer, Integer> carried = stock.total(BAG, WORN);
+		List<Supply> extras = extras(patches, atHand);
+		if (config.packTeleports())
+		{
+			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand,
+				id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable()));
+		}
+		return new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices);
 	}
 
 	/** The tools a run needs unless the tool leprechaun already has them, and coins to have trees cut down. */
@@ -523,6 +539,10 @@ public class NaspPlugin extends Plugin
 		trip++;
 		trips = trip + split.size() - 1;
 		guide.start(split.get(0));
+		if (config.packTeleports())
+		{
+			wayFinder.preferItems(config.minigameTeleports());
+		}
 		packing = true;
 		packingStep = null;
 		bankChecked = false;
@@ -627,7 +647,7 @@ public class NaspPlugin extends Plugin
 
 	private void readQuests()
 	{
-		pack.unlocks().stream().map(u -> u.getNeed().getQuest()).filter(q -> q != null).distinct()
+		Stream.concat(pack.unlocks().stream().map(u -> u.getNeed().getQuest()).filter(q -> q != null), Teleport.quests().stream()).distinct()
 			.forEach(q -> quests.put(q, q.getState(client)));
 	}
 
@@ -650,10 +670,8 @@ public class NaspPlugin extends Plugin
 			}
 		}
 
-		for (int id : new int[]{ItemID.SPADE, ItemID.RAKE})
-		{
-			prices.put(id, (long) itemManager.getItemPrice(id));
-		}
+		Stream.concat(Stream.of(ItemID.SPADE, ItemID.RAKE), Teleport.allItems().stream())
+			.forEach(id -> prices.put(id, (long) itemManager.getItemPrice(id)));
 
 		long now = Instant.now().getEpochSecond();
 		Map<Slot, PatchReading> readings = new LinkedHashMap<>();
@@ -806,9 +824,11 @@ public class NaspPlugin extends Plugin
 
 	private Set<Integer> itemIds()
 	{
-		return pack.options().stream()
-			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId(),
-				ItemID.SPADE, ItemID.RAKE, ItemID.COINS))
+		Set<Integer> ids = pack.options().stream()
+			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
+		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS));
+		ids.addAll(Teleport.allItems());
+		return ids;
 	}
 }

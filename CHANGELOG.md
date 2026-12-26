@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+Teleports are planned. Tabs and jewellery that land near your patches are part of the packing and shopping lists, using what you own first. During a guided run, Shortest Path uses the items you carry and leaves out minigame teleports, and the one to use is outlined in your inventory. Your own Shortest Path settings come back when the run ends.
+
 ## 0.5.0
 
 A sign over each patch shows the picture and name of what to plant and what to do next, and over the gardener what to pay. At a patch, only the item to use is outlined in the inventory. The arrow moves to the gardener once you've planted, and the patch outline follows the ground so it also shows on bare soil.

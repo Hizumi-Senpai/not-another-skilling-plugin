@@ -1,0 +1,231 @@
+package com.keida.nasp.farming;
+
+import com.keida.nasp.core.Account;
+import com.keida.nasp.core.Need;
+import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.Supply;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntPredicate;
+import net.runelite.api.Quest;
+import net.runelite.api.gameval.ItemID;
+
+/**
+ * Tabs, scrolls and jewellery that land near the patches, closest first. They only decide what to pack:
+ * Shortest Path still picks the way from whatever is carried. Names and landing spots were checked against
+ * its data (BSD 2-Clause).
+ */
+public enum Teleport
+{
+	VARROCK_TAB("Varrock teleport", "Varrock tablet", true, null, ItemID.POH_TABLET_VARROCKTELEPORT),
+	LUMBRIDGE_TAB("Lumbridge teleport", "Lumbridge tablet", true, null, ItemID.POH_TABLET_LUMBRIDGETELEPORT),
+	FALADOR_TAB("Falador teleport", "Falador tablet", true, null, ItemID.POH_TABLET_FALADORTELEPORT),
+	TAVERLEY_TAB("Taverley teleport", "Taverley tablet", true, null, ItemID.NZONE_TELETAB_TAVERLEY),
+	BRIMHAVEN_TAB("Brimhaven teleport", "Brimhaven tablet", true, null, ItemID.NZONE_TELETAB_BRIMHAVEN),
+	CATHERBY_TAB("Catherby teleport", "Catherby tablet", true, null, ItemID.LUNAR_TABLET_CATHERBY_TELEPORT),
+	CAMELOT_TAB("Camelot teleport", "Camelot tablet", true, null, ItemID.POH_TABLET_CAMELOTTELEPORT),
+	CIVITAS_TAB("Civitas illa Fortis teleport", "Civitas illa Fortis tablet", true, Quest.TWILIGHTS_PROMISE,
+		ItemID.POH_TABLET_FORTISTELEPORT),
+	TAI_BWO_SCROLL("Tai bwo wannai teleport", "Tai bwo wannai teleport", true, Quest.TAI_BWO_WANNAI_TRIO, ItemID.TELEPORTSCROLL_TAIBWO),
+
+	RING_OF_WEALTH("Ring of wealth", "Ring of wealth", true, null, ItemID.RING_OF_WEALTH_5, ItemID.RING_OF_WEALTH_4,
+		ItemID.RING_OF_WEALTH_3, ItemID.RING_OF_WEALTH_2, ItemID.RING_OF_WEALTH_1, ItemID.RING_OF_WEALTH_I5, ItemID.RING_OF_WEALTH_I4,
+		ItemID.RING_OF_WEALTH_I3, ItemID.RING_OF_WEALTH_I2, ItemID.RING_OF_WEALTH_I1),
+	SKILLS_NECKLACE("Skills necklace", "Skills necklace", true, null, ItemID.JEWL_NECKLACE_OF_SKILLS_6, ItemID.JEWL_NECKLACE_OF_SKILLS_5,
+		ItemID.JEWL_NECKLACE_OF_SKILLS_4, ItemID.JEWL_NECKLACE_OF_SKILLS_3, ItemID.JEWL_NECKLACE_OF_SKILLS_2, ItemID.JEWL_NECKLACE_OF_SKILLS_1),
+	NECKLACE_OF_PASSAGE("Necklace of passage", "Necklace of passage", true, null, ItemID.NECKLACE_OF_PASSAGE_5, ItemID.NECKLACE_OF_PASSAGE_4,
+		ItemID.NECKLACE_OF_PASSAGE_3, ItemID.NECKLACE_OF_PASSAGE_2, ItemID.NECKLACE_OF_PASSAGE_1),
+
+	// Only worth packing if already owned: these have to be earned, or a location on them has to be unlocked first.
+	FARMING_CAPE("Farming cape", "Farming cape", false, null, ItemID.SKILLCAPE_FARMING, ItemID.SKILLCAPE_FARMING_TRIMMED),
+	SLAYER_RING("Slayer ring", "Slayer ring", false, null, ItemID.SLAYER_RING_ETERNAL, ItemID.SLAYER_RING_8, ItemID.SLAYER_RING_7,
+		ItemID.SLAYER_RING_6, ItemID.SLAYER_RING_5, ItemID.SLAYER_RING_4, ItemID.SLAYER_RING_3, ItemID.SLAYER_RING_2, ItemID.SLAYER_RING_1),
+	ROYAL_SEED_POD("Royal seed pod", "Royal seed pod", false, null, ItemID.MM2_ROYAL_SEED_POD),
+	PENDANT_OF_ATES("Pendant of ates", "Pendant of ates", false, null, ItemID.PENDANT_OF_ATES),
+	DIGSITE_PENDANT("Digsite pendant", "Digsite pendant", false, null, ItemID.NECKLACE_OF_DIGSITE_5, ItemID.NECKLACE_OF_DIGSITE_4,
+		ItemID.NECKLACE_OF_DIGSITE_3, ItemID.NECKLACE_OF_DIGSITE_2, ItemID.NECKLACE_OF_DIGSITE_1),
+	TELEPORT_CRYSTAL("Teleport crystal", "Teleport crystal", false, null, ItemID.MOURNING_TELEPORT_CRYSTAL_5, ItemID.MOURNING_TELEPORT_CRYSTAL_4,
+		ItemID.MOURNING_TELEPORT_CRYSTAL_3, ItemID.MOURNING_TELEPORT_CRYSTAL_2, ItemID.MOURNING_TELEPORT_CRYSTAL_1),
+	ETERNAL_CRYSTAL("Eternal teleport crystal", "Eternal teleport crystal", false, null, ItemID.PRIF_TELEPORT_CRYSTAL),
+	COLOSSAL_WYRM_SCROLL("Colossal wyrm teleport scroll", "Colossal wyrm teleport scroll", false, null, ItemID.TELEPORTSCROLL_COLOSSAL_WYRM);
+
+	private static final Map<String, Teleport[]> NEAR = new LinkedHashMap<>();
+
+	static
+	{
+		NEAR.put("Farming Guild", new Teleport[]{FARMING_CAPE, SKILLS_NECKLACE});
+		NEAR.put("Varrock", new Teleport[]{VARROCK_TAB});
+		NEAR.put("Lumbridge", new Teleport[]{LUMBRIDGE_TAB});
+		NEAR.put("Falador", new Teleport[]{RING_OF_WEALTH, FALADOR_TAB});
+		NEAR.put("Taverley", new Teleport[]{TAVERLEY_TAB, FALADOR_TAB});
+		NEAR.put("Gnome Stronghold", new Teleport[]{SLAYER_RING, ROYAL_SEED_POD, NECKLACE_OF_PASSAGE});
+		NEAR.put("Nemus Retreat", new Teleport[]{PENDANT_OF_ATES, CIVITAS_TAB});
+		NEAR.put("Kastori", new Teleport[]{PENDANT_OF_ATES, CIVITAS_TAB});
+		NEAR.put("Locus Oasis", new Teleport[]{COLOSSAL_WYRM_SCROLL, CIVITAS_TAB});
+		NEAR.put("Catherby", new Teleport[]{CATHERBY_TAB, CAMELOT_TAB});
+		NEAR.put("Brimhaven", new Teleport[]{BRIMHAVEN_TAB});
+		NEAR.put("Lletya", new Teleport[]{ETERNAL_CRYSTAL, TELEPORT_CRYSTAL});
+		NEAR.put("Fossil Island", new Teleport[]{DIGSITE_PENDANT});
+		NEAR.put("Tai Bwo Wannai", new Teleport[]{TAI_BWO_SCROLL, BRIMHAVEN_TAB});
+	}
+
+	private final String label;
+	private final String pathName;
+	private final boolean buy;
+	private final Quest quest;
+	private final int[] items;
+
+	/**
+	 * @param pathName how Shortest Path's name for it starts
+	 * @param buy whether to suggest buying it
+	 * @param quest needed to use it, or null
+	 * @param items every version of the item, best first
+	 */
+	Teleport(String label, String pathName, boolean buy, Quest quest, int... items)
+	{
+		this.label = label;
+		this.pathName = pathName;
+		this.buy = buy;
+		this.quest = quest;
+		this.items = items;
+	}
+
+	/**
+	 * What to bring to get to these patches: for each place the closest teleport already owned, or failing that
+	 * the closest one that can be bought.
+	 *
+	 * @param carried inventory and worn items, so what's on hand is used before what's in the bank
+	 * @param canBuy whether an item can be bought by this player
+	 */
+	public static List<Supply> pack(Collection<Slot> patches, Account account, Map<Integer, Integer> carried, Map<Integer, Integer> owned,
+		IntPredicate canBuy)
+	{
+		Set<String> places = new LinkedHashSet<>();
+		for (Slot patch : patches)
+		{
+			NEAR.keySet().stream().filter(patch.getPlace()::startsWith).findFirst().ifPresent(places::add);
+		}
+
+		Map<Integer, Supply> packed = new LinkedHashMap<>();
+		for (String place : places)
+		{
+			Supply found = null;
+			for (Teleport teleport : NEAR.get(place))
+			{
+				int item = teleport.isUsable(account) ? teleport.ownedVersion(carried, owned) : -1;
+				if (item != -1)
+				{
+					found = new Supply(item, teleport.label, 1);
+					break;
+				}
+				if (found == null && teleport.buy && teleport.isUsable(account) && canBuy.test(teleport.items[0]))
+				{
+					found = new Supply(teleport.items[0], teleport.label, 1);
+				}
+			}
+			if (found == null || (place.equals("Gnome Stronghold") && hasSpiritTrees(account) && !owned.containsKey(found.getItemId())))
+			{
+				continue;
+			}
+			// One tab per place, but a single piece of jewellery or cape covers every place it goes to.
+			boolean single = teleportFor(found.getItemId()).items.length > 1 || !teleportFor(found.getItemId()).buy;
+			packed.merge(found.getItemId(), found,
+				(a, b) -> single ? a : new Supply(a.getItemId(), a.getName(), a.getQuantity() + b.getQuantity()));
+		}
+		return new ArrayList<>(packed.values());
+	}
+
+	/** The items for a route, from the names Shortest Path gives its steps. */
+	public static Set<Integer> itemsFor(Collection<String> travel)
+	{
+		Set<Integer> ids = new HashSet<>();
+		for (Teleport teleport : values())
+		{
+			if (travel.stream().anyMatch(t -> t.startsWith(teleport.pathName)))
+			{
+				teleport.addItems(ids);
+			}
+		}
+		return ids;
+	}
+
+	public static Set<Integer> allItems()
+	{
+		Set<Integer> ids = new HashSet<>();
+		for (Teleport teleport : values())
+		{
+			teleport.addItems(ids);
+		}
+		return ids;
+	}
+
+	/** Quests that decide which teleports are any use. */
+	public static Set<Quest> quests()
+	{
+		Set<Quest> quests = new HashSet<>();
+		quests.add(Quest.TREE_GNOME_VILLAGE);
+		quests.add(Quest.THE_GRAND_TREE);
+		for (Teleport teleport : values())
+		{
+			if (teleport.quest != null)
+			{
+				quests.add(teleport.quest);
+			}
+		}
+		return quests;
+	}
+
+	private static boolean hasSpiritTrees(Account account)
+	{
+		return Need.quest(Quest.TREE_GNOME_VILLAGE).isMet(account) && Need.quest(Quest.THE_GRAND_TREE).isMet(account);
+	}
+
+	private static Teleport teleportFor(int item)
+	{
+		for (Teleport teleport : values())
+		{
+			for (int id : teleport.items)
+			{
+				if (id == item)
+				{
+					return teleport;
+				}
+			}
+		}
+		throw new IllegalArgumentException("Not a teleport: " + item);
+	}
+
+	private boolean isUsable(Account account)
+	{
+		return quest == null || Need.quest(quest).isMet(account);
+	}
+
+	private int ownedVersion(Map<Integer, Integer> carried, Map<Integer, Integer> owned)
+	{
+		for (Map<Integer, Integer> where : List.of(carried, owned))
+		{
+			for (int item : items)
+			{
+				if (where.getOrDefault(item, 0) > 0)
+				{
+					return item;
+				}
+			}
+		}
+		return -1;
+	}
+
+	private void addItems(Set<Integer> ids)
+	{
+		for (int item : items)
+		{
+			ids.add(item);
+		}
+	}
+}

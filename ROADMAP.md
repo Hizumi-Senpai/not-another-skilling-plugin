@@ -14,11 +14,13 @@ Packing before a run: bank, Grand Exchange, then patches. Finish times and a rea
 ## 0.4
 A bank tab with only the run's items, and tools and coins in the packing list.
 
-## 0.5 (this version)
+## 0.5
 Signs over patches and gardeners with the item to use.
 
+## 0.6 (this version)
+Teleport tabs and jewellery in the packing and shopping lists, and used on the way.
+
 ## Next: during the run
-- Teleport items in the packing list
 - Farming Guild contracts
 - "You left without paying" reminder
 
