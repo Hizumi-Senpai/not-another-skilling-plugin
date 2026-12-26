@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.13.2
+
+- **Coins for the shipwright.** If your boat has to be brought over, or you need a skiff, you're led to a bank for the coins first.
+- **Diving gear** for the mermaid guides is fetched the same way as the other charting tools, worn or not, and those spots wait until you've started the quest it comes from.
+
 ## 0.13.1
 
-- **Tools from the cargo hold.** If you need a spyglass, crowbar or current duck and it isn't in your bank either, you're sent to your boat for a free one. The cargo hold is outlined, and so are the tools inside it.
+- **Tools from the cargo hold.** If you need a spyglass, crowbar or current duck and it isn't in your bank either, you're sent to your boat for one. The cargo hold is outlined, and so are the tools inside it.
 - At a charting spot on land, the box says what to click.
 
 ## 0.13.0

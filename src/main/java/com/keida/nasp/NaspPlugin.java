@@ -94,7 +94,7 @@ public class NaspPlugin extends Plugin
 	private static final String TIME_TRACKING = "timetracking";
 	static final String BANK = "bank";
 	private static final String VAULT = "vault";
-	private static final String WORN = "worn";
+	static final String WORN = "worn";
 	static final String BAG = "bag";
 	/** Saplings in the inventory as notes. Owned, but no use at a patch. */
 	private static final String NOTES = "notes";

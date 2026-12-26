@@ -298,14 +298,17 @@ public class SailingTest
 	public void spotsSayWhatTheyTake()
 	{
 		Chart charles = Chart.all().stream().filter(c -> c.getTodo().contains("Chartin' Charles")).findFirst().get();
-		assertEquals("spyglass", charles.getTool().getName());
+		assertEquals("spyglass", charles.getTools().get(0).getName());
 		assertNull(charles.getQuest());
 		Chart crate = Chart.all().stream().filter(c -> c.getKind().equals("Sealed crate") && c.isOpen(12)).findFirst().get();
-		assertEquals("crowbar", crate.getTool().getName());
+		assertEquals("crowbar", crate.getTools().get(0).getName());
 		assertTrue("a quest teaches it", crate.getQuest() != null);
 		assertFalse("not without the quest", crate.closed().isOpen(99));
 		assertEquals(crate.getVarbit(), crate.closed().getVarbit());
-		assertEquals(3, Chart.toolItems().size());
+		assertEquals("those, two parts of diving gear and what replaces it", 6, Chart.toolItems().size());
+		Chart dive = Chart.all().stream().filter(Chart::isDive).findFirst().get();
+		assertEquals(2, dive.getTools().size());
+		assertTrue("a quest gives those", dive.getQuest() != null);
 		assertEquals(Banks.ALL.size() + 1, Banks.SAILOR.size());
 	}
 

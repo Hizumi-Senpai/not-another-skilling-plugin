@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 
@@ -28,10 +29,13 @@ public final class Chart
 	/** Spots that count, but not towards finishing any one sea. */
 	private static final String OPEN_SEA = "Open sea";
 
-	private static final Map<String, Supply> TOOLS = Map.of(
-		"SPYGLASS", new Supply(ItemID.SAILING_CHARTING_SPYGLASS, "spyglass", 1),
-		"CRATE", new Supply(ItemID.SAILING_CHARTING_CROWBAR, "crowbar", 1),
-		"CURRENT", new Supply(ItemID.SAILING_CHARTING_CURRENT_DUCK, "current duck", 1));
+	/** Does the same as the diving gear. */
+	public static final Supply MEDALLION = new Supply(ItemID.MEDALLION_OF_THE_DEEP, "medallion of the deep", 1);
+	private static final Map<String, List<Supply>> TOOLS = Map.of(
+		"SPYGLASS", List.of(new Supply(ItemID.SAILING_CHARTING_SPYGLASS, "spyglass", 1)),
+		"CRATE", List.of(new Supply(ItemID.SAILING_CHARTING_CROWBAR, "crowbar", 1)),
+		"CURRENT", List.of(new Supply(ItemID.SAILING_CHARTING_CURRENT_DUCK, "current duck", 1)),
+		"DIVING", List.of(new Supply(ItemID.HUNDRED_PIRATE_DIVING_HELMET, "fishbowl helmet", 1), new Supply(ItemID.HUNDRED_PIRATE_DIVING_BACKPACK, "diving apparatus", 1)));
 	private static final int UNDERGROUND = 6400;
 	private static final List<Chart> ALL = read();
 
@@ -191,18 +195,24 @@ public final class Chart
 	/** The quest that teaches how to chart this kind of spot, or null. */
 	public Quest getQuest()
 	{
-		return kind.equals("CRATE") ? Quest.PRYING_TIMES : kind.equals("CURRENT") ? Quest.CURRENT_AFFAIRS : null;
+		return kind.equals("CRATE") ? Quest.PRYING_TIMES : kind.equals("CURRENT") ? Quest.CURRENT_AFFAIRS : isDive() ? Quest.RECIPE_FOR_DISASTER__PIRATE_PETE : null;
 	}
 
-	/** What to have in the inventory for it, or null. The cargo hold gives out a new one if it's lost. */
-	public Supply getTool()
+	/** Whether it's done under water, with the gear worn. */
+	public boolean isDive()
 	{
-		return TOOLS.get(kind);
+		return kind.equals("DIVING");
+	}
+
+	/** What to have for it. The cargo hold gives out new ones if they're lost. */
+	public List<Supply> getTools()
+	{
+		return TOOLS.getOrDefault(kind, List.of());
 	}
 
 	public static Set<Integer> toolItems()
 	{
-		return TOOLS.values().stream().map(Supply::getItemId).collect(Collectors.toSet());
+		return Stream.concat(TOOLS.values().stream().flatMap(List::stream), Stream.of(MEDALLION)).map(Supply::getItemId).collect(Collectors.toSet());
 	}
 
 	public String getSea()

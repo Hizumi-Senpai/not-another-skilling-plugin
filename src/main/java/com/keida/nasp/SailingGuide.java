@@ -41,6 +41,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.WorldEntity;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
@@ -72,6 +73,7 @@ class SailingGuide
 	private static final int LEFT_PORT = 70;
 	private static final int NEAR_TRIAL = 60;
 	private static final int SUMMON_LEVEL = 56;
+	private static final int SKIFF_PRICE = 15_000;
 	private static final int REFRESH_TICKS = 5;
 	/** XP in one go that's too much to be training, as part of an hour's worth. */
 	private static final double LUMP = 0.3;
@@ -235,7 +237,7 @@ class SailingGuide
 		{
 			gear.addAll(now.refit.getMaterials());
 		}
-		return Packing.gear(gear, stock.total(NaspPlugin.BAG), stock.total(NaspPlugin.BAG, NaspPlugin.BANK), bankRead);
+		return Packing.gear(gear, stock.total(NaspPlugin.BAG, NaspPlugin.WORN), stock.total(NaspPlugin.BAG, NaspPlugin.WORN, NaspPlugin.BANK), bankRead);
 	}
 
 	/** "spyglass", or whatever else has to come out of the cargo hold first, or null if nothing does. */
@@ -554,13 +556,30 @@ class SailingGuide
 		}
 		if (right.isEmpty() && method.isTrial())
 		{
-			return Dock.all().stream().filter(d -> d.hasShipwright() && d.getLevel() <= level())
+			List<Stop> bank = coins(SKIFF_PRICE, SKIFF_PRICE);
+			return bank != null ? bank : Dock.all().stream().filter(d -> d.hasShipwright() && d.getLevel() <= level())
 				.map(d -> new Stop("Shipwright, " + d.getName(), List.of("Buy a skiff for 15,000 coins. The trials don't allow any other boat."), d.getX(), d.getY(), -1))
 				.collect(Collectors.toList());
 		}
 		boolean summon = !loaded && client.getRealSkillLevel(Skill.MAGIC) >= SUMMON_LEVEL;
 		List<Stop> stops = new ArrayList<>();
-		for (Boat.Way way : Boat.ways(right, level(), loaded, here.getX(), here.getY()))
+		List<Boat.Way> ways = Boat.ways(right, level(), loaded, here.getX(), here.getY());
+		int fee = ways.stream().filter(Boat.Way::isRecovery).mapToInt(w -> w.getBoat().getRecoveryCost()).min().orElse(0);
+		if (fee > 0)
+		{
+			// Better hulls cost more, so bring some to spare.
+			List<Stop> bank = coins(fee, fee * 2);
+			if (bank != null && ways.stream().allMatch(Boat.Way::isRecovery))
+			{
+				return bank;
+			}
+			if (bank != null)
+			{
+				tools = List.of();
+				ways = ways.stream().filter(w -> !w.isRecovery()).collect(Collectors.toList());
+			}
+		}
+		for (Boat.Way way : ways)
 		{
 			Boat boat = way.getBoat();
 			List<String> todo = new ArrayList<>();
@@ -568,7 +587,7 @@ class SailingGuide
 			{
 				todo.add("Ask the shipwright to bring your " + boat.getKind() + " here. It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.");
 			}
-			todo.add(getHoldTools() == null ? "Board it and take the helm." : "Board it and take a " + getHoldTools() + " from the cargo hold. It's free.");
+			todo.add(getHoldTools() == null ? "Board it and take the helm." : "Board it and take a " + getHoldTools() + " from the cargo hold.");
 			if (summon && boat.isSummonable() && boat.getDock() != null)
 			{
 				todo.add("Or cast Summon Boat at any dock you're closer to.");
@@ -602,27 +621,30 @@ class SailingGuide
 			setSea(open.isEmpty() ? "" : open.get(0).getSea());
 		}
 		// The cargo hold only gives out a tool that isn't in the bank, so the bank comes first.
-		List<Supply> fetch = open.stream().filter(c -> lacks(c) && (!bankRead || isBanked(c))).map(Chart::getTool).distinct().collect(Collectors.toList());
+		List<Supply> fetch = open.stream().flatMap(c -> missing(c).stream()).filter(t -> !bankRead || isBanked(t)).distinct().collect(Collectors.toList());
 		if (!fetch.isEmpty() && !isAboard() && !boats().isEmpty())
 		{
 			tools = fetch;
 			String names = fetch.stream().map(Supply::getName).collect(Collectors.joining(" and "));
 			String todo = bankRead ? "Take out your " + names + ". You need it for charting." : "Open your bank and take out your " + names + ", if it's in there.";
-			return Banks.SAILOR.stream().map(b -> new Stop(b.getPlace(), List.of(todo), b.getX(), b.getY(), -1)).collect(Collectors.toList());
+			return banks(todo);
 		}
 		if (open.stream().anyMatch(c -> !lacks(c) || !isBanked(c)))
 		{
 			// Already at sea: leave what needs something from the bank for later.
 			open.removeIf(c -> lacks(c) && isBanked(c));
 		}
-		holdTools = open.stream().filter(c -> lacks(c) && !isBanked(c)).map(Chart::getTool).distinct().collect(Collectors.toList());
+		holdTools = open.stream().flatMap(c -> missing(c).stream()).filter(t -> !isBanked(t)).distinct().collect(Collectors.toList());
 		return open.stream().map(c ->
 		{
 			List<String> todo = new ArrayList<>();
-			if (lacks(c))
+			for (Supply tool : missing(c))
 			{
-				todo.add(isBanked(c) ? "Your " + c.getTool().getName() + " is in your bank, and you need it here."
-					: "Take a " + c.getTool().getName() + " from your boat's cargo hold.");
+				todo.add(isBanked(tool) ? "Your " + tool.getName() + " is in your bank, and you need it here." : "Take a " + tool.getName() + " from your boat's cargo hold.");
+			}
+			if (c.isDive())
+			{
+				todo.add("Wear your diving gear.");
 			}
 			todo.add(c.getTodo());
 			Stop spot = new Stop(c.getKind() + ", " + c.getSea(), todo, c.getStopX(), c.getStopY(), -1);
@@ -642,9 +664,30 @@ class SailingGuide
 		return Dock.closest(here.getX(), Chart.surface(here.getY()), -1, Experience.MAX_REAL_LEVEL).getLand();
 	}
 
+	/** Any bank will do, so Shortest Path picks the quickest. */
+	private static List<Stop> banks(String todo)
+	{
+		return Banks.SAILOR.stream().map(b -> new Stop(b.getPlace(), List.of(todo), b.getX(), b.getY(), -1)).collect(Collectors.toList());
+	}
+
+	/** A trip to the bank for coins, or null if the player has enough or has none to fetch. @param spare how many to bring if they have them */
+	private List<Stop> coins(int needed, int spare)
+	{
+		if (!stock.hasSeen(NaspPlugin.BAG) || stock.total(NaspPlugin.BAG).getOrDefault(ItemID.COINS, 0) >= needed
+			|| (stock.hasSeen(NaspPlugin.BANK) && stock.total(NaspPlugin.BANK).getOrDefault(ItemID.COINS, 0) < needed))
+		{
+			return null;
+		}
+		tools = List.of(new Supply(ItemID.COINS, "coins", spare));
+		return banks("Take out " + Format.number(spare) + " coins for the shipwright.");
+	}
+
 	private void readCharts()
 	{
-		Set<Quest> done = Stream.of(Quest.PRYING_TIMES, Quest.CURRENT_AFFAIRS).filter(q -> q.getState(client) == QuestState.FINISHED).collect(Collectors.toSet());
+		// The diving gear comes partway through its quest.
+		Set<Quest> done = Stream.of(Quest.PRYING_TIMES, Quest.CURRENT_AFFAIRS, Quest.RECIPE_FOR_DISASTER__PIRATE_PETE)
+			.filter(q -> q.getState(client) == QuestState.FINISHED || (q == Quest.RECIPE_FOR_DISASTER__PIRATE_PETE && q.getState(client) == QuestState.IN_PROGRESS))
+			.collect(Collectors.toSet());
 		chartsLeft = Chart.all().stream().filter(c -> client.getVarbitValue(c.getVarbit()) == 0)
 			.map(c -> c.getQuest() == null || done.contains(c.getQuest()) ? c : c.closed()).collect(Collectors.toList());
 	}
@@ -652,12 +695,33 @@ class SailingGuide
 	/** Whether a spot takes something that isn't in the inventory. */
 	boolean lacks(Chart chart)
 	{
-		return chart.getTool() != null && stock.hasSeen(NaspPlugin.BAG) && !stock.total(NaspPlugin.BAG).containsKey(chart.getTool().getItemId());
+		return !missing(chart).isEmpty();
+	}
+
+	/** What a spot takes that the player doesn't have on them. */
+	private List<Supply> missing(Chart chart)
+	{
+		if (chart.getTools().isEmpty() || !stock.hasSeen(NaspPlugin.BAG))
+		{
+			return List.of();
+		}
+		Set<Integer> carried = stock.total(NaspPlugin.BAG, NaspPlugin.WORN).keySet();
+		if (chart.isDive() && carried.contains(Chart.MEDALLION.getItemId()))
+		{
+			return List.of();
+		}
+		List<Supply> missing = chart.getTools().stream().filter(t -> !carried.contains(t.getItemId())).collect(Collectors.toList());
+		return chart.isDive() && !missing.isEmpty() && isBanked(Chart.MEDALLION) ? List.of(Chart.MEDALLION) : missing;
 	}
 
 	private boolean isBanked(Chart chart)
 	{
-		return chart.getTool() != null && stock.total(NaspPlugin.BANK).containsKey(chart.getTool().getItemId());
+		return missing(chart).stream().anyMatch(this::isBanked);
+	}
+
+	private boolean isBanked(Supply tool)
+	{
+		return stock.total(NaspPlugin.BANK).containsKey(tool.getItemId());
 	}
 
 	private List<Stop> deliveries(WorldPoint here)
