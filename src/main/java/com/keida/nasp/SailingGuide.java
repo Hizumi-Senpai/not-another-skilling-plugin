@@ -3,10 +3,12 @@ package com.keida.nasp;
 import com.keida.nasp.SailingView.Stop;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.sailing.Boat;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Courier;
 import com.keida.nasp.sailing.CourierPlanner;
 import com.keida.nasp.sailing.Delivery;
+import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
 import com.keida.nasp.sailing.Port;
 import com.keida.nasp.sailing.RateMeter;
@@ -53,7 +55,6 @@ class SailingGuide
 	/** How the boat's speed is saved: this many to a tile a tick. */
 	private static final double SPEED_UNIT = 128;
 	private static final double FIRST_BOAT_SPEED = 1.5;
-	private static final int SKIFF = 1;
 	private static final int BOATS = 5;
 	/** From one boat's variables to the next one's. */
 	private static final int NEXT_BOAT = VarbitID.SAILING_BOAT_2_OWNED - VarbitID.SAILING_BOAT_1_OWNED;
@@ -63,6 +64,7 @@ class SailingGuide
 	private static final int IN_PORT = 40;
 	private static final int LEFT_PORT = 70;
 	private static final int NEAR_TRIAL = 60;
+	private static final int SUMMON_LEVEL = 56;
 	private static final int REFRESH_TICKS = 5;
 	/** XP in one go that's too much to be training, as part of an hour's worth. */
 	private static final double LUMP = 0.3;
@@ -188,6 +190,7 @@ class SailingGuide
 	{
 		guiding = true;
 		asked = "";
+		sea = "";
 		long now = Instant.now().getEpochSecond();
 		meters.values().forEach(m -> m.start(now));
 		refresh();
@@ -318,6 +321,12 @@ class SailingGuide
 		}
 		Method method = doing();
 		List<Stop> stops = method == null || isRacing() ? List.of() : stops(method, here);
+		if (!isAboard() && !stops.isEmpty())
+		{
+			// Whatever can be done on foot first, and then to the boat.
+			List<Stop> walk = stops.stream().filter(s -> !s.sail).collect(Collectors.toList());
+			stops = walk.isEmpty() ? boarding(method, here) : walk;
+		}
 		String question = method + "|" + isAboard() + stops.stream().map(s -> s.title + s.x + s.y).collect(Collectors.joining("|"));
 		if (!question.equals(asked))
 		{
@@ -332,8 +341,8 @@ class SailingGuide
 			}
 			options = new LinkedHashMap<>();
 			stops.forEach(s -> options.put(new Slot("sail." + s.title + "." + s.x, s.title, "SAILING", 1, s.x, s.y), s));
-			// Near the boat, only sailing counts, so it comes along. Anywhere else, getting back to it comes first.
-			ask(isAboard() || portHere(here) != null);
+			// Aboard, only sailing counts, so the boat comes along.
+			ask(isAboard());
 		}
 		else if (stop != null && !stops.isEmpty())
 		{
@@ -350,7 +359,7 @@ class SailingGuide
 	private void ask(boolean boatOnly)
 	{
 		byBoat = boatOnly;
-		Map<String, Object> settings = new HashMap<>();
+		Map<String, Object> settings = boatOnly || !config.packTeleports() ? new HashMap<>() : WayFinder.itemSettings(config.minigameTeleports());
 		settings.put("useSailingMoves", true);
 		if (boatOnly)
 		{
@@ -414,9 +423,67 @@ class SailingGuide
 			case SALVAGING:
 				return List.of();
 			default:
-				return distance(here, method.getX(), method.getY()) <= NEAR_TRIAL ? List.of()
-					: List.of(new Stop(method.getLabel(), List.of("Talk to " + master(method) + " to start. Dismiss your crew first."), method.getX(), method.getY(), -1));
+				if (isAboard() && distance(here, method.getX(), method.getY()) <= NEAR_TRIAL)
+				{
+					return List.of();
+				}
+				Stop start = new Stop(method.getLabel(), List.of("Talk to " + master(method) + " to start. Dismiss your crew first."), method.getX(), method.getY(), -1);
+				start.sail = true;
+				return List.of(start);
 		}
+	}
+
+	private List<Boat> boats()
+	{
+		List<Boat> boats = new ArrayList<>();
+		for (int i = 0; i < BOATS; i++)
+		{
+			int offset = i * NEXT_BOAT;
+			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0)
+			{
+				boats.add(new Boat(i + 1, client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset),
+					Dock.of(client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT + offset)), client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS + offset) != 0));
+			}
+		}
+		return boats;
+	}
+
+	/** Where to get aboard. */
+	private List<Stop> boarding(Method method, WorldPoint here)
+	{
+		List<Boat> boats = boats();
+		boolean loaded = held().stream().anyMatch(Delivery::isStarted);
+		int last = client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
+		// Crates stay on the boat they were put on, and the trials only take a skiff.
+		List<Boat> right = boats.stream().filter(b -> method.isTrial() ? b.getType() == Boat.SKIFF : !loaded || b.getSlot() == last).collect(Collectors.toList());
+		if (right.isEmpty() && !method.isTrial())
+		{
+			right = boats;
+		}
+		if (right.isEmpty() && method.isTrial())
+		{
+			return Dock.all().stream().filter(d -> d.hasShipwright() && d.getLevel() <= level())
+				.map(d -> new Stop("Shipwright, " + d.getName(), List.of("Buy a skiff for 15,000 coins. The trials don't allow any other boat."), d.getX(), d.getY(), -1))
+				.collect(Collectors.toList());
+		}
+		boolean summon = !loaded && client.getRealSkillLevel(Skill.MAGIC) >= SUMMON_LEVEL;
+		List<Stop> stops = new ArrayList<>();
+		for (Boat.Way way : Boat.ways(right, level(), loaded, here.getX(), here.getY()))
+		{
+			Boat boat = way.getBoat();
+			List<String> todo = new ArrayList<>();
+			if (way.isRecovery())
+			{
+				todo.add("Ask the shipwright to bring your " + boat.getKind() + " here. It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.");
+			}
+			todo.add("Board it and take the helm.");
+			if (summon && boat.isSummonable() && boat.getDock() != null)
+			{
+				todo.add("Or cast Summon Boat at any dock you're closer to.");
+			}
+			stops.add(new Stop("Your " + boat.getKind() + ", " + way.getDock().getName(), todo, way.getDock().getX(), way.getDock().getY(), way.getDock().getGangplank()));
+		}
+		return stops;
 	}
 
 	static String master(Method trial)
@@ -433,10 +500,20 @@ class SailingGuide
 		if (open.isEmpty())
 		{
 			readCharts();
-			open = Chart.bestSea(chartsLeft, level, here.getX(), here.getY());
+			// Ashore, what counts is where the voyage starts and not where the player happens to be.
+			Dock dock = isAboard() ? null : boats().stream().map(Boat::getDock).filter(d -> d != null)
+				.min(Comparator.comparingDouble(d -> distance(here, d.getX(), d.getY()))).orElse(null);
+			open = Chart.bestSea(chartsLeft, level, dock == null ? here.getX() : dock.getX(), dock == null ? here.getY() : dock.getY());
 			sea = open.isEmpty() ? "" : open.get(0).getSea();
 		}
-		return open.stream().map(c -> new Stop(c.getKind() + ", " + c.getSea(), List.of(c.getTodo()), c.getX(), c.getY(), -1)).collect(Collectors.toList());
+		return open.stream().map(c ->
+		{
+			Stop spot = new Stop(c.getKind() + ", " + c.getSea(), List.of(c.getTodo()), c.getStopX(), c.getStopY(), -1);
+			spot.spotX = c.getX();
+			spot.spotY = c.getY();
+			spot.sail = !c.isAshore();
+			return spot;
+		}).collect(Collectors.toList());
 	}
 
 	private void readCharts()
@@ -457,7 +534,14 @@ class SailingGuide
 		if (held.isEmpty())
 		{
 			Port best = planner.bestBoard(level(), here.getX(), here.getY());
-			return best == null ? List.of() : List.of(board(best));
+			if (best == null)
+			{
+				return List.of();
+			}
+			// The boat has to be at the board too, or there's nothing to put the crates on.
+			Stop board = board(best);
+			board.sail = best != port && boats().stream().noneMatch(b -> b.getDock() != null && isAt(b.getDock(), best));
+			return List.of(board);
 		}
 		Map<Port, List<String>> ports = new LinkedHashMap<>();
 		for (Delivery delivery : held)
@@ -466,8 +550,17 @@ class SailingGuide
 			ports.computeIfAbsent(delivery.getNextPort(), p -> new ArrayList<>())
 				.add(delivery.isFetched() ? "Hand in " + crates : "Fetch " + crates + ". Then put it in your cargo hold.");
 		}
-		return ports.entrySet().stream().map(e -> new Stop(e.getKey().getLabel(), e.getValue(), e.getKey().getX(), e.getKey().getY(), e.getKey().getLedger()))
-			.collect(Collectors.toList());
+		return ports.entrySet().stream().map(e ->
+		{
+			Stop stop = new Stop(e.getKey().getLabel(), e.getValue(), e.getKey().getX(), e.getKey().getY(), e.getKey().getLedger());
+			stop.sail = e.getKey() != port;
+			return stop;
+		}).collect(Collectors.toList());
+	}
+
+	private static boolean isAt(Dock dock, Port port)
+	{
+		return Math.abs(dock.getX() - port.getX()) <= AT_STOP && Math.abs(dock.getY() - port.getY()) <= AT_STOP;
 	}
 
 	private static Stop board(Port port)
@@ -580,7 +673,7 @@ class SailingGuide
 		for (int i = 0; i < BOATS; i++)
 		{
 			int offset = i * NEXT_BOAT;
-			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0 && client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset) == SKIFF)
+			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0 && client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset) == Boat.SKIFF)
 			{
 				int[] parts = {0, client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_SAIL + offset),
 					client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL + offset), 0};
@@ -632,6 +725,7 @@ class SailingGuide
 		next.on.addAll(on);
 		next.guiding = guiding;
 		next.racing = isRacing();
+		next.boatless = boats().isEmpty() && !isAboard();
 		next.stop = stop;
 		WorldPoint here = where();
 		next.arrived = stop != null && distance(here, stop.x, stop.y) <= AT_STOP;

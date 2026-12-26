@@ -148,6 +148,10 @@ class SailingPanel extends Page
 				card.add(text("Shortest Path didn't find a way there, so follow the arrow or your map.", DIM, FontManager.getRunescapeSmallFont()));
 			}
 		}
+		else if (view.boatless)
+		{
+			card.add(text("You don't have a boat yet. You get your first one in the Pandemonium quest.", Color.WHITE, FontManager.getRunescapeSmallFont()));
+		}
 		else if (view.method == Method.SALVAGING)
 		{
 			card.add(text("Look for " + Method.wreckName(view.level) + " shipwrecks and hook them. They're the biggest you can do.", Color.WHITE,

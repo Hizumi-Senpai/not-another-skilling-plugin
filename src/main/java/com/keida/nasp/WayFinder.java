@@ -84,6 +84,12 @@ final class WayFinder
 	 */
 	void preferItems(boolean minigames)
 	{
+		adjust(itemSettings(minigames));
+	}
+
+	/** Shortest Path settings that put tabs and jewellery first. */
+	static Map<String, Object> itemSettings(boolean minigames)
+	{
 		Map<String, Object> settings = new HashMap<>();
 		settings.put("teleportationItemsEnabled", true);
 		settings.put("useTeleportationItems", "Inventory");
@@ -95,7 +101,7 @@ final class WayFinder
 		{
 			settings.put("useTeleportationMinigames", false);
 		}
-		adjust(settings);
+		return settings;
 	}
 
 	/** Changes Shortest Path's settings until {@link #clear}, in place of any earlier changes. */

@@ -46,7 +46,7 @@ class SailingOverlay extends Overlay
 		object = null;
 		if (stop != null)
 		{
-			target = new WorldPoint(stop.x, stop.y, 0);
+			target = new WorldPoint(stop.spotX, stop.spotY, 0);
 			object = stop.object < 0 ? null : Scenery.find(client, target, SEARCH_TILES, o -> o.getId() == stop.object);
 			target = object == null ? target : object.getWorldLocation();
 		}

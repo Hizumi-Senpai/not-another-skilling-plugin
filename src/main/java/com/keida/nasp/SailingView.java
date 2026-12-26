@@ -34,6 +34,8 @@ final class SailingView
 	/** Whether the player asked to be shown the way. */
 	boolean guiding;
 	boolean racing;
+	/** Whether the player doesn't have a boat at all yet. */
+	boolean boatless;
 	/** Where to go and what to do there, or null while that's being worked out or if there's nowhere to go. */
 	Stop stop;
 	boolean arrived;
@@ -55,6 +57,11 @@ final class SailingView
 		final int y;
 		/** The object to use there, or -1. */
 		final int object;
+		/** Where to point, if that isn't where to stop. */
+		int spotX;
+		int spotY;
+		/** Whether it takes a boat to get there. */
+		boolean sail;
 
 		Stop(String title, List<String> todo, int x, int y, int object)
 		{
@@ -63,6 +70,8 @@ final class SailingView
 			this.x = x;
 			this.y = y;
 			this.object = object;
+			spotX = x;
+			spotY = y;
 		}
 	}
 }

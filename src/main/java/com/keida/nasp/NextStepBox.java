@@ -5,12 +5,15 @@ import java.awt.Graphics2D;
 import javax.inject.Inject;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.components.ComponentConstants;
 import net.runelite.client.ui.overlay.components.LineComponent;
 import net.runelite.client.ui.overlay.components.TitleComponent;
 
 /** A small on-screen box that only appears when there are patches to visit. */
 class NextStepBox extends OverlayPanel
 {
+	private static final int MARGIN = 8;
+
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
 	private final SailingGuide sailing;
@@ -31,8 +34,9 @@ class NextStepBox extends OverlayPanel
 		RunView run = plugin.getRun();
 		if (run != null && config.showBox())
 		{
-			panelComponent.getChildren().add(TitleComponent.builder()
-				.text((run.packing == null ? run.number + "/" + run.total + "  " : "") + run.stop.getPlace()).build());
+			String title = (run.packing == null ? run.number + "/" + run.total + "  " : "") + run.stop.getPlace();
+			fit(graphics, title);
+			panelComponent.getChildren().add(TitleComponent.builder().text(title).build());
 			if (!run.arrived)
 			{
 				run.travel.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
@@ -56,6 +60,7 @@ class NextStepBox extends OverlayPanel
 		if (sailing.isGuiding() && config.showBox() && sailing.getView() != null && sailing.getView().method != null)
 		{
 			sail(sailing.getView());
+			fit(graphics, sailing.getView().stop == null ? sailing.getView().method.getLabel() : sailing.getView().stop.title);
 			return super.render(graphics);
 		}
 		View view = plugin.getView();
@@ -63,6 +68,7 @@ class NextStepBox extends OverlayPanel
 		{
 			return null;
 		}
+		fit(graphics, view.headline);
 		panelComponent.getChildren().add(TitleComponent.builder().text(view.headline).build());
 		panelComponent.getChildren().add(LineComponent.builder().left("Patches to visit").right(Integer.toString(view.due)).build());
 		if (view.now.getMissingItems() > 0)
@@ -71,6 +77,13 @@ class NextStepBox extends OverlayPanel
 				.right(Integer.toString(view.now.getMissingItems())).build());
 		}
 		return super.render(graphics);
+	}
+
+	/** Widens the box when its title wouldn't fit. */
+	private void fit(Graphics2D graphics, String title)
+	{
+		int width = graphics.getFontMetrics().stringWidth(title) + 2 * MARGIN;
+		panelComponent.setPreferredSize(new Dimension(Math.max(ComponentConstants.STANDARD_WIDTH, width), 0));
 	}
 
 	private void sail(SailingView view)

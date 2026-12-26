@@ -79,6 +79,8 @@ Pick Sailing from the menu, set the level you need, and press **Show me the way*
 - **Barracuda Trials** takes over from level 30. The [Barracuda Trials Pathfinder](https://runelite.net/plugin-hub/show/barracuda-trials-pathfinder) plugin draws the racing line during a run.
 - **Shipwreck salvaging** is slower but easy going, so it starts switched off.
 
+If the next stop needs your boat, you're led to it first: to the dock it's at, or to a shipwright who can bring it over if it's lost or far away.
+
 Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates. Your own rate shows after about five minutes of training and is used for the hours to your goal. Farming runs don't start by themselves while you're being shown the way.
 
 ## Settings

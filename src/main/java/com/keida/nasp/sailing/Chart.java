@@ -32,12 +32,17 @@ public final class Chart
 	private final int level;
 	private final int x;
 	private final int y;
+	/** Where to stop for it, since many are on a rock or a wreck. */
+	private final int stopX;
+	private final int stopY;
 	private final int varbit;
-	/** Whether only a boat that withstands fetid water gets there. */
-	private final boolean fetid;
+	/** Whether it's in water that takes special boat parts, such as fetid or icy water. */
+	private final boolean special;
+	/** Whether it can be reached without a boat. */
+	private final boolean ashore;
 	private final String todo;
 
-	Chart(String sea, String kind, int level, int x, int y, int varbit, boolean fetid, String todo)
+	Chart(String sea, String kind, int level, int x, int y, int stopX, int stopY, int varbit, boolean special, boolean ashore, String todo)
 	{
 		this.sea = sea;
 		this.kind = kind;
@@ -45,7 +50,10 @@ public final class Chart
 		this.x = x;
 		this.y = y;
 		this.varbit = varbit;
-		this.fetid = fetid;
+		this.stopX = stopX;
+		this.stopY = stopY;
+		this.special = special;
+		this.ashore = ashore;
 		this.todo = todo;
 	}
 
@@ -69,8 +77,8 @@ public final class Chart
 					int varbit = Integer.parseInt(parts[6]);
 					if (seen.add(varbit))
 					{
-						charts.add(new Chart(sea, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), varbit,
-							parts[7].equals("F"), parts[8]));
+						charts.add(new Chart(sea, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
+							Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', parts[7].charAt(1) == 'W', parts[8]));
 					}
 				}
 			}
@@ -150,7 +158,7 @@ public final class Chart
 
 	public boolean isOpen(int sailing)
 	{
-		return level <= sailing && !fetid;
+		return level <= sailing && !special;
 	}
 
 	public String getSea()
@@ -191,6 +199,21 @@ public final class Chart
 	public int getY()
 	{
 		return y;
+	}
+
+	public int getStopX()
+	{
+		return stopX;
+	}
+
+	public int getStopY()
+	{
+		return stopY;
+	}
+
+	public boolean isAshore()
+	{
+		return ashore;
 	}
 
 	public int getVarbit()

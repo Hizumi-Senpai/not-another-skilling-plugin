@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1
+
+- **Get to your boat first.** When the next stop needs your boat, you're led to the dock it's at and the gangplank is outlined. If it's lost, capsized or bottled, you're sent to a shipwright to have it brought over, and a cheap boat that's far away can be fetched that way too.
+- Charting spots on a rock or a wreck now have a place to stop beside them, so Shortest Path can find the way. Spots in water that takes special boat parts are left out.
+- Charting starts with a sea near your boat, and with anything there you can do on foot.
+- The on-screen box widens to fit its title.
+
 ## 0.11.0
 
 - **A menu of skills.** The side panel opens on the skill you used last, with a way back to the others.

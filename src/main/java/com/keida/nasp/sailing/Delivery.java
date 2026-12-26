@@ -25,6 +25,12 @@ public final class Delivery
 		return taken >= task.getCrates();
 	}
 
+	/** Whether any of its crates have been picked up. */
+	public boolean isStarted()
+	{
+		return taken > 0;
+	}
+
 	/** Where to go for it next. */
 	public Port getNextPort()
 	{

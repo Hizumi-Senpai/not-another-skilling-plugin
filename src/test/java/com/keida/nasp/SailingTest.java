@@ -5,10 +5,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.keida.nasp.sailing.Boat;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Courier;
 import com.keida.nasp.sailing.CourierPlanner;
 import com.keida.nasp.sailing.Delivery;
+import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
 import com.keida.nasp.sailing.Port;
 import com.keida.nasp.sailing.RateMeter;
@@ -241,5 +243,50 @@ public class SailingTest
 		assertEquals("Oak mast and linen sails", Refit.next(skiff, 31).getName());
 		skiff[Refit.Part.SAILS.ordinal()] = 1;
 		assertEquals("Teak hull", Refit.next(skiff, 40).getName());
+	}
+
+	@Test
+	public void everySpotHasSomewhereToStop()
+	{
+		for (Chart chart : Chart.all())
+		{
+			double off = Math.hypot(chart.getX() - chart.getStopX(), chart.getY() - chart.getStopY());
+			assertTrue(chart.getTodo(), off <= 10);
+		}
+		Chart rock = Chart.all().stream().filter(c -> c.getTodo().contains("near Draynor Village")).findFirst().get();
+		assertFalse("on the water, not on the rock", rock.getX() == rock.getStopX() && rock.getY() == rock.getStopY());
+		assertFalse(rock.isAshore());
+		assertTrue(Chart.all().stream().filter(c -> c.getTodo().contains("port task board in Port Sarim")).findFirst().get().isAshore());
+	}
+
+	@Test
+	public void theWayToTheBoatIsWhereItsDocked()
+	{
+		Dock sarim = Dock.of(0);
+		assertEquals("Port Sarim", sarim.getName());
+		assertNull("lost at sea", Dock.of(253));
+		Boat raft = new Boat(1, 0, sarim, false);
+		// From the Grand Exchange.
+		List<Boat.Way> ways = Boat.ways(List.of(raft), 5, false, 3165, 3487);
+		assertEquals(1, ways.size());
+		assertEquals(sarim, ways.get(0).getDock());
+		assertFalse(ways.get(0).isRecovery());
+		assertEquals("raft", raft.getKind());
+	}
+
+	@Test
+	public void aLostOrFarawayRaftCanBeBroughtOver()
+	{
+		List<Boat.Way> lost = Boat.ways(List.of(new Boat(1, 0, null, false)), 5, false, 3165, 3487);
+		assertFalse(lost.isEmpty());
+		assertTrue(lost.stream().allMatch(w -> w.isRecovery() && w.getDock().hasShipwright() && w.getDock().getLevel() <= 5));
+
+		Dock lands = Dock.of(2);
+		List<Boat.Way> far = Boat.ways(List.of(new Boat(1, 0, lands, false)), 5, false, 3165, 3487);
+		assertTrue("go there", far.stream().anyMatch(w -> !w.isRecovery() && w.getDock() == lands));
+		assertTrue("or pay a little", far.stream().anyMatch(w -> w.isRecovery() && w.getDock().getName().equals("Port Sarim")));
+		assertEquals("crates would be lost", 1, Boat.ways(List.of(new Boat(1, 0, lands, false)), 5, true, 3165, 3487).size());
+		assertEquals("a sloop costs too much to move", 1, Boat.ways(List.of(new Boat(1, 2, lands, false)), 5, false, 3165, 3487).size());
+		assertTrue(Boat.ways(List.of(), 5, false, 0, 0).isEmpty());
 	}
 }
