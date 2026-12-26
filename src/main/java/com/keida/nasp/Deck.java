@@ -31,7 +31,7 @@ class Deck
 {
 	enum Step
 	{
-		TOOL("Open the cargo hold"),
+		HOLD("Open the cargo hold"),
 		HELM("Click the helm to steer"),
 		SAILS("Set your sails"),
 		STEER("Follow the line"),
@@ -80,6 +80,7 @@ class Deck
 	private volatile GameObject helm;
 	private volatile GameObject sails;
 	private volatile GameObject hold;
+	private volatile String holdTodo;
 
 	/** Where the boat can dock from by dock, as far as we know. */
 	private final Map<Integer, int[]> docks = new HashMap<>();
@@ -158,9 +159,9 @@ class Deck
 	String getTodo()
 	{
 		Step now = step;
-		if (now == Step.TOOL)
+		if (now == Step.HOLD)
 		{
-			return now.label + " and take a " + guide.getHoldTools();
+			return holdTodo;
 		}
 		if (now == Step.CHART)
 		{
@@ -268,9 +269,10 @@ class Deck
 		}
 		boolean close = zone != null && zone.contains(here);
 		tilesLeft = Math.max(1, zone == null ? distance : zone.tilesTo(here));
-		if (hold != null && guide.getHoldTools() != null)
+		holdTodo = hold == null ? null : guide.getHoldTodo(close && dock != null);
+		if (holdTodo != null)
 		{
-			step = Step.TOOL;
+			step = Step.HOLD;
 			return;
 		}
 		step = next(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_HELM_STATUS) == STEERING,

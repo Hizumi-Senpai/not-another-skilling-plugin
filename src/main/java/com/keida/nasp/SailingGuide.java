@@ -33,6 +33,8 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
+import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -40,6 +42,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.WorldEntity;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
@@ -73,6 +76,9 @@ class SailingGuide
 	private static final int NEAR_TRIAL = 60;
 	private static final int SUMMON_LEVEL = 56;
 	private static final int SKIFF_PRICE = 15_000;
+	/** Where the game keeps these among what's worn. */
+	private static final int WEAPON = 3;
+	private static final int SHIELD = 5;
 	private static final int REFRESH_TICKS = 5;
 	/** XP in one go that's too much to be training, as part of an hour's worth. */
 	private static final double LUMP = 0.3;
@@ -116,6 +122,9 @@ class SailingGuide
 	private Voyage road;
 	private List<Chart> chartsLeft = List.of();
 
+	/** Whether the crate in the player's hands came out of the cargo hold, or null if there isn't one or we didn't see. */
+	private Boolean fromHold;
+	private boolean carrying;
 	private boolean bankRead;
 	/** Whether the player wants to be shown the way, even while a farming run has taken over for a bit. */
 	private boolean on;
@@ -252,6 +261,48 @@ class SailingGuide
 		return now.isEmpty() ? null : now.stream().map(Supply::getName).collect(Collectors.joining(" and "));
 	}
 
+	/**
+	 * What to do at the cargo hold right now, or null if nothing.
+	 *
+	 * @param docked whether the boat is close enough to a dock to get off
+	 */
+	String getHoldTodo(boolean docked)
+	{
+		if (getHoldTools() != null)
+		{
+			return "Open the cargo hold and take a " + getHoldTools();
+		}
+		if (carrying)
+		{
+			return isStowing() ? "Put the crate in the cargo hold" : null;
+		}
+		WorldPoint here = docked ? where() : null;
+		return here != null && isUnloading(portHere(here)) ? hands() + "Take a crate out of the cargo hold" : null;
+	}
+
+	/** Whether the crate the player is carrying goes on the boat, as opposed to being handed in here. */
+	private boolean isStowing()
+	{
+		WorldPoint here = where();
+		return carrying && !held().isEmpty() && !(fromHold != null ? fromHold : here != null && isUnloading(portHere(here)));
+	}
+
+	/** Whether there are crates on the boat for this port. */
+	private boolean isUnloading(Port port)
+	{
+		return port != null && held().stream().anyMatch(d -> d.isAboard() && d.getTask().getTo() == port);
+	}
+
+	/** "Take off your weapon first. " or the like while it's in the way of carrying a crate, or nothing. */
+	private String hands()
+	{
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		Item[] items = worn == null ? new Item[0] : worn.getItems();
+		boolean weapon = items.length > WEAPON && items[WEAPON].getId() > 0;
+		boolean shield = items.length > SHIELD && items[SHIELD].getId() > 0;
+		return weapon || shield ? "Take off your " + (weapon && shield ? "weapon and shield" : weapon ? "weapon" : "shield") + " first. " : "";
+	}
+
 	/** Whether there's something in the bank to fetch before going on. */
 	boolean isFetching()
 	{
@@ -341,6 +392,12 @@ class SailingGuide
 		}
 		finder.onTick();
 		readBoard();
+		boolean crate = client.getVarbitValue(VarbitID.SAILING_CARRYING_CARGO) != 0;
+		if (crate != carrying)
+		{
+			carrying = crate;
+			fromHold = crate ? isAboard() : null;
+		}
 		if (guiding)
 		{
 			follow();
@@ -403,7 +460,19 @@ class SailingGuide
 	/** What the player should be doing, or null. */
 	private Method doing()
 	{
+		return isFinishing() ? Method.COURIERS : planned();
+	}
+
+	/** What's fastest at this level, or null. */
+	private Method planned()
+	{
 		return road == null || road.getLegs().isEmpty() ? null : road.getLegs().get(0).getMethod();
+	}
+
+	/** Whether there are courier tasks to finish before going on with something faster. The player took them, so they want them done. */
+	private boolean isFinishing()
+	{
+		return config.sailCouriers() && planned() != Method.COURIERS && !held().isEmpty();
 	}
 
 	private void follow()
@@ -606,7 +675,9 @@ class SailingGuide
 			{
 				todo.add("Ask the shipwright to bring your " + boat.getKind() + " here. It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.");
 			}
-			todo.add(getHoldTools() == null ? "Board it and take the helm." : "Board it and take a " + getHoldTools() + " from the cargo hold.");
+			todo.add(getHoldTools() != null ? "Board it and take a " + getHoldTools() + " from the cargo hold."
+				: isStowing() ? "Board it and put the crate in the cargo hold."
+				: !carrying && isUnloading(portHere(here)) ? hands() + "Board it and take a crate out of the cargo hold." : "Board it and take the helm.");
 			if (summon && boat.isSummonable() && boat.getDock() != null)
 			{
 				todo.add("Or cast Summon Boat at any dock you're closer to.");
@@ -749,7 +820,8 @@ class SailingGuide
 		Port port = portHere(here);
 		boolean room = CourierPlanner.slots(level()) > usedSlots();
 		// Only once ashore, so passing a port on the way somewhere doesn't mean stopping there.
-		if (room && !isAboard() && port != null && port.hasBoard() && port != looked)
+		// Handing in comes first too, since that makes room for more.
+		if (room && !isFinishing() && !carrying && !isUnloading(port) && !isAboard() && port != null && port.hasBoard() && port != looked)
 		{
 			return List.of(board(port));
 		}
@@ -775,7 +847,13 @@ class SailingGuide
 		return ports.entrySet().stream().map(e ->
 		{
 			Stop stop = new Stop(e.getKey().getLabel(), e.getValue(), e.getKey().getX(), e.getKey().getY(), e.getKey().getLedger());
-			stop.sail = e.getKey() != port;
+			boolean fetching = held.stream().anyMatch(d -> !d.isFetched() && d.getNextPort() == e.getKey());
+			// Crates go through the cargo hold, one at a time: on the boat after fetching one, and to get one to hand in.
+			if (fetching && !carrying && !hands().isEmpty())
+			{
+				stop.todo.add(0, hands().trim());
+			}
+			stop.sail = e.getKey() != port || (carrying ? isStowing() : !fetching);
 			return stop;
 		}).collect(Collectors.toList());
 	}
@@ -948,6 +1026,7 @@ class SailingGuide
 		next.guiding = guiding;
 		next.racing = isRacing();
 		next.boatless = isBoatless();
+		boolean holding = on.contains(Method.COURIERS) && !held().isEmpty();
 		next.stop = stop;
 		WorldPoint here = where();
 		next.arrived = stop != null && distance(here, stop.x, stop.y) <= AT_STOP;
@@ -984,7 +1063,9 @@ class SailingGuide
 			};
 			// What's fastest goes by the usual rates, so one bad hour doesn't change the plan. How long it takes goes by the real ones.
 			next.road = new Voyage(xp, goal, on, expected, rate, charts);
-			next.method = next.road.getLegs().isEmpty() ? null : next.road.getLegs().get(0).getMethod();
+			Method fastest = next.road.getLegs().isEmpty() ? null : next.road.getLegs().get(0).getMethod();
+			next.finishing = holding && fastest != Method.COURIERS;
+			next.method = next.finishing ? Method.COURIERS : fastest;
 			next.suggested = next.method == null ? 0 : expected.applyAsDouble(next.method, level);
 			next.actual = next.method == null ? 0 : actual.get(next.method);
 			describe(next, expected, charts);

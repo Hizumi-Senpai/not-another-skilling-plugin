@@ -131,9 +131,9 @@ class SailingOverlay extends Overlay
 		{
 			point(graphics, deck.getSails(), "Set the sails", Sign.GOLD);
 		}
-		if (deck.getStep() == Deck.Step.TOOL)
+		if (deck.getStep() == Deck.Step.HOLD)
 		{
-			point(graphics, deck.getHold(), "Take a " + guide.getHoldTools(), Sign.GOLD);
+			point(graphics, deck.getHold(), deck.getTodo(), Sign.GOLD);
 		}
 		if (deck.getStep() == Deck.Step.HELM)
 		{

@@ -36,6 +36,8 @@ final class SailingView
 	/** Whether the player asked to be shown the way. */
 	boolean guiding;
 	boolean racing;
+	/** Whether this is about finishing courier tasks the player has taken, with something faster to do after. */
+	boolean finishing;
 	/** Whether the player doesn't have a boat at all yet. */
 	boolean boatless;
 	/** Where to go and what to do there, or null while that's being worked out or if there's nowhere to go. */

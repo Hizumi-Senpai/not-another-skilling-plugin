@@ -49,7 +49,7 @@ You only press the button once. From then on, a message tells you when a run is 
 It only suggests activities, never quests. You get your first boat in the Pandemonium quest.
 
 - **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing.
-- **Courier tasks** sends you to the best notice board, outlines the tasks to take together, then lists what to fetch and hand in at each port.
+- **Courier tasks** sends you to the best notice board, outlines the tasks to take together, then goes through each crate: fetch it, load it, take it out again and hand it in. Tasks you've already taken are finished first, even if something else is faster.
 - **Barracuda Trials** takes over from level 30. The [Barracuda Trials Pathfinder](https://runelite.net/plugin-hub/show/barracuda-trials-pathfinder) plugin draws the racing line during a run.
 - **Shipwreck salvaging** is slower but easy going, so it starts switched off.
 

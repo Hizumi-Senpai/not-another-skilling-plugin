@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+- **Port tasks you've taken come first**, even when something else is faster. After that it goes back to what it was doing.
+- **Every step of a delivery**: take off your weapon, fetch a crate, put it in the cargo hold, take it out at the other port before you get off, and hand it in. The cargo hold is outlined when it's time to use it.
+- Crates are handed in before the next look at the notice board.
+
 ## 0.16.0
 
 - The settings are grouped by skill, with one group for everything about showing the way.

@@ -31,6 +31,12 @@ public final class Delivery
 		return taken > 0;
 	}
 
+	/** Whether some of its crates are on the boat or in the player's hands. */
+	public boolean isAboard()
+	{
+		return taken > delivered;
+	}
+
 	/** Where to go for it next. */
 	public Port getNextPort()
 	{

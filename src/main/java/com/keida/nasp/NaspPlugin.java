@@ -247,7 +247,7 @@ public class NaspPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label), 
+		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal);
 		wayFinder = new WayFinder("farming", eventBus::post, this::go);
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),

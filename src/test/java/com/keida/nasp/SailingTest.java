@@ -397,4 +397,15 @@ public class SailingTest
 		assertEquals(0, SpotAlert.strength(1000));
 		assertEquals(0, SpotAlert.strength(60_000));
 	}
+
+	@Test
+	public void cratesAreAboardUntilTheyreHandedIn()
+	{
+		Courier task = new Courier(1, 1, "Battleaxes", 1, SARIM, SARIM, PANDEMONIUM, 2, 200);
+		assertFalse(new Delivery(task, 0, 0).isAboard());
+		assertTrue("one fetched, one to go", new Delivery(task, 1, 0).isAboard());
+		assertEquals(SARIM, new Delivery(task, 1, 0).getNextPort());
+		assertTrue(new Delivery(task, 2, 1).isAboard());
+		assertFalse(new Delivery(task, 2, 2).isAboard());
+	}
 }

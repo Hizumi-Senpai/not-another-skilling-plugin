@@ -126,6 +126,10 @@ class SailingPanel extends Page
 		card.add(row("You", null, view.actual == 0 ? "not measured yet" : Format.xp(view.actual) + " xp/h",
 			view.actual == 0 ? DIM : view.actual >= view.suggested * 0.9 ? GREEN : GOLD));
 		card.add(row("To level " + view.goal, null, Format.number(view.xpLeft) + " xp", Color.WHITE));
+		if (view.finishing)
+		{
+			card.add(text("Finishing the tasks you've taken first.", DIM, FontManager.getRunescapeSmallFont()));
+		}
 		if (!view.guiding)
 		{
 			card.add(button("Show me the way", start));
