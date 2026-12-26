@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# One test RuneLite with all of your plugin projects in it.
+#
+#   scripts/test-client.sh              start it with every plugin project found
+#   scripts/test-client.sh become-crab  start it with this plugin and only the named folders
+#   scripts/test-client.sh --icon       make the Crab Training Lab desktop icon start this
+#   scripts/test-client.sh --undo-icon  put the icon back how it was
+#
+# It uses your existing test profile, so your normal RuneLite is never touched.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+projects="${NASP_PROJECTS:-$HOME/Projects}"
+state="$HOME/.local/share/plugin-test-client"
+log="$state/last-start.log"
+mkdir -p "$state"
+
+stop() {
+	echo "STOPPED: $1"
+	command -v notify-send >/dev/null && notify-send "Plugin test client" "$1" || true
+	exit 1
+}
+
+# --- desktop icon ---
+
+find_icons() {
+	local desktop
+	desktop="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+	find -L "$desktop" "$HOME/Desktop" "$HOME/.local/share/applications" -maxdepth 2 -name '*.desktop' -type f 2>/dev/null \
+		-exec grep -l -i -E '^Name=.*(crab|combat) training lab' {} + | while IFS= read -r f; do realpath "$f"; done | sort -u
+}
+
+if [[ "${1:-}" == "--icon" ]]; then
+	mapfile -t icons < <(find_icons)
+	((${#icons[@]})) || stop "I couldn't find a desktop icon named Crab Training Lab. Nothing was changed."
+	for icon in "${icons[@]}"; do
+		backup="$state/$(echo "$icon" | tr '/ ' '__').bak"
+		[[ -e "$backup" ]] || cp "$icon" "$backup"
+		echo "Icon:    $icon"
+		echo "Was:     $(grep -m1 '^Exec=' "$icon" || echo 'no Exec line')"
+		# Rewriting in place keeps the file's permissions and its "allowed to launch" mark.
+		new="$(awk -v exec="Exec=\"$here/scripts/test-client.sh\"" '
+			/^\[/ { main = ($0 == "[Desktop Entry]") }
+			main && /^Exec=/ { if (!done) print exec; done = 1; next }
+			main && /^(TryExec|Path)=/ { next }
+			{ print }' "$icon")"
+		printf '%s\n' "$new" >"$icon"
+		echo "Now:     $(grep -m1 '^Exec=' "$icon")"
+	done
+	echo "Done. scripts/test-client.sh --undo-icon puts it back."
+	exit 0
+fi
+
+if [[ "${1:-}" == "--undo-icon" ]]; then
+	mapfile -t icons < <(find_icons)
+	restored=0
+	for icon in "${icons[@]}"; do
+		backup="$state/$(echo "$icon" | tr '/ ' '__').bak"
+		if [[ -e "$backup" ]]; then
+			cat "$backup" >"$icon"
+			rm "$backup"
+			echo "Put back: $icon"
+			restored=1
+		fi
+	done
+	((restored)) || stop "There was nothing to put back."
+	exit 0
+fi
+
+# --- start ---
+
+exec > >(tee "$log") 2>&1
+
+java_home="${NASP_JAVA_HOME:-}"
+if [[ -z "$java_home" ]]; then
+	while IFS= read -r javac; do
+		version="$("$javac" -version 2>&1 | sed -nE 's/.*javac ([0-9]+).*/\1/p')"
+		if [[ -n "$version" ]] && ((version >= 17 && version <= 23)); then
+			java_home="$(cd "$(dirname "$javac")/.." && pwd)"
+			break
+		fi
+	done < <(find -L "$projects" /usr/lib/jvm "$HOME/.jdks" "$HOME/.gradle/jdks" "$HOME/.local/share" "$HOME/.sdkman/candidates/java" \
+		-maxdepth 6 -type f -path '*/bin/javac' 2>/dev/null || true)
+fi
+[[ -n "$java_home" ]] || stop "Could not find Java 17 to 23. Nothing was started."
+
+test_home="${NASP_TEST_HOME:-}"
+if [[ -z "$test_home" ]]; then
+	test_home="$(find "$projects" -maxdepth 4 -type d -name .runelite -printf '%T@ %h\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
+fi
+[[ -n "$test_home" && "$test_home" != "$HOME" ]] || stop "Could not find your RuneLite test profile in $projects. Nothing was started."
+
+# Gets the newest version, but only if there's no unfinished work in the folder.
+update() {
+	if [[ -z "$(git -C "$1" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
+		git -C "$1" pull --ff-only --quiet 2>/dev/null || echo "  (couldn't update $(basename "$1"), using what's there)"
+	fi
+}
+
+describe() {
+	printf '  %-28s %s\n' "$(sed -n 's/^displayName=//p' "$1/runelite-plugin.properties")" \
+		"$(git -C "$1" log -1 --format='%h %s' 2>/dev/null) [$(git -C "$1" branch --show-current 2>/dev/null)]"
+}
+
+# Every project under Projects with a plugin of ours. If there are copies, the one with the newest commit wins.
+declare -A folder_for newest_for
+while IFS= read -r about; do
+	folder="$(cd "$(dirname "$about")" && pwd)"
+	plugin="$(sed -n 's/^plugins=//p' "$about")"
+	[[ "$folder" != "$here" && "$plugin" == com.keida.* && "$plugin" != com.keida.nasp.* ]] || continue
+	if (($#)); then
+		wanted=0
+		for name in "$@"; do [[ "$(basename "$folder")" == "$name" ]] && wanted=1; done
+		((wanted)) || continue
+	fi
+	date="$(git -C "$folder" log -1 --format=%ct 2>/dev/null || echo 0)"
+	if [[ -z "${folder_for[$plugin]:-}" ]] || ((date > newest_for[$plugin])); then
+		folder_for[$plugin]="$folder"
+		newest_for[$plugin]="$date"
+	fi
+done < <(find "$projects" -maxdepth 4 -name runelite-plugin.properties -not -path '*/build/*' -not -path '*/.*/*' 2>/dev/null | sort)
+
+echo "Plugins:"
+update "$here"
+describe "$here"
+alongside=""
+for plugin in "${!folder_for[@]}"; do
+	folder="${folder_for[$plugin]}"
+	update "$folder"
+	describe "$folder"
+	alongside="$alongside:$folder"
+done
+echo "Java:         $java_home"
+echo "Test profile: $test_home"
+echo "Starting. The first time takes a few minutes."
+command -v notify-send >/dev/null && notify-send "Plugin test client" "Starting with $((${#folder_for[@]} + 1)) plugins" || true
+
+export JAVA_HOME="$java_home"
+cd "$here"
+./gradlew --no-daemon testClient "-PtestClient=${alongside#:}" "-PdevHome=$test_home" \
+	|| stop "The test client closed with an error. Details are in $log"

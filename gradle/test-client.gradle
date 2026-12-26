@@ -1,0 +1,38 @@
+// Runs several plugin projects in one test RuneLite. Only used with -PtestClient, see scripts/test-client.sh.
+// The other projects are compiled from their own folders into this one's build folder, so nothing in them changes.
+def folders = project.property('testClient').toString().split(File.pathSeparator).findAll { it }.collect { file(it) }
+
+def pluginsOf = { folder ->
+	def about = new Properties()
+	new File(folder, 'runelite-plugin.properties').withInputStream { about.load(it) }
+	about.getProperty('plugins').split(',')*.trim()
+}
+
+def alongside = []
+folders.eachWithIndex { folder, i ->
+	def set = sourceSets.create("alongside$i") {
+		java.srcDirs = [new File(folder, 'src/main/java')]
+		resources.srcDirs = [new File(folder, 'src/main/resources')]
+	}
+	configurations[set.compileOnlyConfigurationName].extendsFrom(configurations.compileOnly)
+	dependencies.add(set.compileOnlyConfigurationName, 'org.projectlombok:lombok:1.18.30')
+	dependencies.add(set.annotationProcessorConfigurationName, 'org.projectlombok:lombok:1.18.30')
+	alongside << set
+}
+
+tasks.register('testClient', JavaExec) {
+	classpath = files(sourceSets.test.runtimeClasspath, alongside*.output)
+	mainClass = 'com.keida.nasp.TestClient'
+	jvmArgs '-ea'
+	systemProperty 'testClient.plugins', ([projectDir] + folders).collectMany(pluginsOf).join(',')
+	if (project.hasProperty('devHome')) {
+		systemProperty 'user.home', project.property('devHome')
+		systemProperty 'sun.java2d.uiScale', project.findProperty('uiScale') ?: '2.0'
+		systemProperty 'sun.java2d.dpiaware', 'true'
+		systemProperty 'sun.java2d.opengl', 'false'
+	}
+	if (project.hasProperty('checkOnly')) {
+		systemProperty 'testClient.checkOnly', 'true'
+	}
+	args '--developer-mode'
+}

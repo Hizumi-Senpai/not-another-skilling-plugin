@@ -1,0 +1,29 @@
+# Checks that the shared test client can compile and load all the plugin projects together.
+name: Test client
+on:
+  push:
+    paths: ['gradle/test-client.gradle', 'scripts/test-client.sh', '**/TestClient.java', '.github/workflows/test-client.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      JAVA_TOOL_OPTIONS: '-Djava.awt.headless=true'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: |
+          git clone -q --depth 1 -b release/v1.0 https://github.com/Hizumi-Senpai/become-crab "$RUNNER_TEMP/become-crab"
+          git clone -q --depth 1 -b dev/v1.7-engine https://github.com/Hizumi-Senpai/crab-training-lab "$RUNNER_TEMP/crab-training-lab"
+          ./gradlew --no-daemon testClient -PcheckOnly "-PtestClient=$RUNNER_TEMP/become-crab:$RUNNER_TEMP/crab-training-lab"

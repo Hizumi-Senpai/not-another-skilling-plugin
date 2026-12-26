@@ -75,3 +75,7 @@ tasks.register('shadowJar', Jar) {
 	archiveClassifier.set('shadow')
 	archiveFileName.set("${rootProject.name}-${project.version}-all.jar")
 }
+
+if (project.hasProperty('testClient')) {
+	apply from: 'gradle/test-client.gradle'
+}
