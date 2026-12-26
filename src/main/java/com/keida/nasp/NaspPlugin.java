@@ -327,6 +327,7 @@ public class NaspPlugin extends Plugin
 			request++;
 			view = null;
 			loggedOutAt = loggedOutAt == 0 ? now() : loggedOutAt;
+			sailing.onLogout();
 			showPanel();
 		}
 		else if (event.getGameState() == GameState.LOGGED_IN)

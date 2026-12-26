@@ -22,7 +22,6 @@ import net.runelite.client.ui.overlay.OverlayUtil;
 /** Points at the notice board, ledger table or charting spot to go to for Sailing. */
 class SailingOverlay extends Overlay
 {
-	private static final Color CLOSE = new Color(120, 220, 90);
 	private static final int SIGN_HEIGHT = 34;
 
 	private final Client client;
@@ -106,7 +105,7 @@ class SailingOverlay extends Overlay
 		Shape shape = object == null ? Perspective.getCanvasTileAreaPoly(client, middle, 1) : object.getClickbox();
 		if (shape != null)
 		{
-			OverlayUtil.renderPolygon(graphics, shape, deck.isClose() ? CLOSE : Sign.GOLD);
+			OverlayUtil.renderPolygon(graphics, shape, deck.isClose() ? Ui.GREEN : Sign.GOLD);
 		}
 		Point spot = Perspective.localToCanvas(client, middle, 0);
 		if (spot != null)
@@ -122,11 +121,11 @@ class SailingOverlay extends Overlay
 		Zone zone = deck.getZone();
 		if (zone != null)
 		{
-			zone.draw(client, graphics, deck.isClose() ? CLOSE : Sign.GOLD);
+			zone.draw(client, graphics, deck.isClose() ? Ui.GREEN : Sign.GOLD);
 		}
 		if (deck.isTrimming())
 		{
-			point(graphics, deck.getSails(), "Trim the sails!", CLOSE);
+			point(graphics, deck.getSails(), "Trim the sails!", Ui.GREEN);
 		}
 		else if (deck.getStep() == Deck.Step.SAILS)
 		{

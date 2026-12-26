@@ -21,7 +21,6 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -306,6 +305,14 @@ class SailingGuide
 		}
 	}
 
+	/** Clears the page while nobody is logged in. What the player was doing stays. */
+	void onLogout()
+	{
+		request++;
+		view = null;
+		changed.run();
+	}
+
 	/** @param xp the new total */
 	void onXp(int xp)
 	{
@@ -418,7 +425,7 @@ class SailingGuide
 		tools = List.of();
 		holdTools = List.of();
 		Method method = doing();
-		List<Stop> stops = method == null || isRacing() ? List.of() : stops(method, here);
+		List<Stop> stops = method == null || isRacing() || isBoatless() ? List.of() : stops(method, here);
 		int level = level();
 		stops.stream().filter(s -> method == Method.COURIERS && s.dock == null).forEach(s -> s.dock = Dock.closest(s.x, s.y, -1, level));
 		if (!isAboard() && !stops.isEmpty())
@@ -533,6 +540,12 @@ class SailingGuide
 		}
 	}
 
+	/** Whether the player has never had a boat, so there's nothing to do here until they've done the quest for it. */
+	private boolean isBoatless()
+	{
+		return !isAboard() && boats().isEmpty();
+	}
+
 	private List<Boat> boats()
 	{
 		List<Boat> boats = new ArrayList<>();
@@ -628,7 +641,7 @@ class SailingGuide
 		}
 		// The cargo hold only gives out a tool that isn't in the bank, so the bank comes first.
 		List<Supply> fetch = open.stream().flatMap(c -> missing(c).stream()).filter(t -> !bankRead || isBanked(t)).distinct().collect(Collectors.toList());
-		if (!fetch.isEmpty() && !isAboard() && !boats().isEmpty())
+		if (!fetch.isEmpty() && !isAboard())
 		{
 			tools = fetch;
 			String names = fetch.stream().map(Supply::getName).collect(Collectors.joining(" and "));
@@ -934,7 +947,7 @@ class SailingGuide
 		next.on.addAll(on);
 		next.guiding = guiding;
 		next.racing = isRacing();
-		next.boatless = boats().isEmpty() && !isAboard();
+		next.boatless = isBoatless();
 		next.stop = stop;
 		WorldPoint here = where();
 		next.arrived = stop != null && distance(here, stop.x, stop.y) <= AT_STOP;
@@ -953,7 +966,7 @@ class SailingGuide
 			{
 				int have = Math.min(material.getQuantity(), owned.getOrDefault(material.getItemId(), 0));
 				next.have.put(material, have);
-				next.cost += (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
+				next.cost += client.getVarbitValue(VarbitID.IRONMAN) != 0 ? 0 : (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
 			}
 		}
 

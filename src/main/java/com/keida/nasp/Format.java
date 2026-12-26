@@ -36,7 +36,7 @@ final class Format
 	/** An XP rate, such as "19.3k". */
 	static String xp(double n)
 	{
-		return n >= 10_000 ? String.format(Locale.ENGLISH, "%.1fk", n / 1000) : number(Math.round(n / 100) * 100);
+		return number(Math.round(n / 100) * 100);
 	}
 
 	static String hours(double hours)

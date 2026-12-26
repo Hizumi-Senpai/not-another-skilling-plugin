@@ -12,7 +12,6 @@ final class BankLabels
 {
 	private static final Color TAKE = Color.WHITE;
 	private static final Color NOTED = new Color(255, 170, 60);
-	private static final Color PACKED = new Color(120, 220, 90);
 	private static final Color BUY = new Color(255, 120, 100);
 	private static final Color BADGE = new Color(0, 0, 0, 190);
 
@@ -38,7 +37,7 @@ final class BankLabels
 		}
 		else
 		{
-			centered(graphics, FontManager.getRunescapeBoldFont(), "Packed", PACKED, item, y);
+			centered(graphics, FontManager.getRunescapeBoldFont(), "Packed", Ui.GREEN, item, y);
 		}
 	}
 

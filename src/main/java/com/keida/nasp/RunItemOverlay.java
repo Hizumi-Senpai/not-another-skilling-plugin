@@ -3,7 +3,6 @@ package com.keida.nasp;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -21,7 +20,6 @@ import net.runelite.client.ui.overlay.WidgetItemOverlay;
 /** Outlines what the next run needs in the bank and inventory. */
 class RunItemOverlay extends WidgetItemOverlay
 {
-	private static final Color OUTLINE = new Color(120, 220, 90);
 
 	private final ItemManager itemManager;
 	private final NaspPlugin plugin;
@@ -93,7 +91,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		Rectangle spot = item.getCanvasBounds();
 		if (config.highlightItems() && items.contains(id))
 		{
-			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), OUTLINE);
+			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);
 		}
 

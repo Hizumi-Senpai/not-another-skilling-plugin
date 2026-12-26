@@ -1,6 +1,5 @@
 package com.keida.nasp;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import javax.inject.Inject;
@@ -14,7 +13,6 @@ import net.runelite.client.ui.overlay.components.TitleComponent;
 class NextStepBox extends OverlayPanel
 {
 	private static final int MARGIN = 8;
-	private static final Color CLOSE = new Color(120, 220, 90);
 
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
@@ -105,11 +103,11 @@ class NextStepBox extends OverlayPanel
 			}
 			if (deck.isTrimming())
 			{
-				panelComponent.getChildren().add(LineComponent.builder().left("Trim the sails!").leftColor(CLOSE).build());
+				panelComponent.getChildren().add(LineComponent.builder().left("Trim the sails!").leftColor(Ui.GREEN).build());
 			}
 			if (deck.getTodo() != null)
 			{
-				panelComponent.getChildren().add(LineComponent.builder().left(deck.getTodo()).leftColor(deck.isClose() ? CLOSE : Sign.GOLD).build());
+				panelComponent.getChildren().add(LineComponent.builder().left(deck.getTodo()).leftColor(deck.isClose() ? Ui.GREEN : Sign.GOLD).build());
 			}
 			view.stop.todo.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));
 		}

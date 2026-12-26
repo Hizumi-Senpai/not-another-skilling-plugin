@@ -10,7 +10,7 @@ import net.runelite.client.ui.FontManager;
 /** A small sign floating over a patch or gardener: a picture of the item to use, its name, and what to do. */
 final class Sign
 {
-	static final Color GOLD = new Color(240, 200, 90);
+	static final Color GOLD = Ui.GOLD;
 	private static final Color BACKGROUND = new Color(30, 26, 20, 215);
 	private static final int PADDING = 6;
 	private static final int GAP = 6;

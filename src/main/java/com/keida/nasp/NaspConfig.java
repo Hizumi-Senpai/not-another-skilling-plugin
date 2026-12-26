@@ -14,64 +14,82 @@ public interface NaspConfig extends Config
 {
 	String GROUP = "notanotherskillingplugin";
 
+	@ConfigSection(name = "Farming", description = "What a farming run covers and what it may cost", position = 0)
+	String FARMING = "farming";
+
 	@Range(min = 2, max = 99)
-	@ConfigItem(keyName = "goalLevel", name = "Goal level", description = "The Farming level to plan for", position = 0)
+	@ConfigItem(keyName = "goalLevel", name = "Goal level", description = "The Farming level to plan for", position = 1, section = FARMING)
 	default int goalLevel()
 	{
 		return 99;
 	}
 
 	@Range(min = 1, max = 3)
-	@ConfigItem(keyName = "runsPerDay", name = "Runs per day", description = "How many tree runs you do on a normal day", position = 1)
+	@ConfigItem(keyName = "runsPerDay", name = "Runs per day", description = "How many tree runs you do on a normal day", position = 2, section = FARMING)
 	default int runsPerDay()
 	{
 		return 1;
 	}
 
 	@ConfigItem(keyName = "spendStyle", name = "Spending",
-		description = "Fastest always plants the best tree you can. Balanced and Thrifty skip trees that cost too much for the XP.", position = 2)
+		description = "Fastest always plants the best tree you can. Balanced and Thrifty skip trees that cost too much for the XP.", position = 3, section = FARMING)
 	default SpendStyle spendStyle()
 	{
 		return SpendStyle.FASTEST;
 	}
 
 	@Range(min = 1, max = 14)
-	@ConfigItem(keyName = "buyDays", name = "Shop ahead (days)", description = "How many days of runs the buy list covers", position = 3)
+	@ConfigItem(keyName = "buyDays", name = "Shop ahead (days)", description = "How many days of runs the buy list covers", position = 4, section = FARMING)
 	default int buyDays()
 	{
 		return 3;
 	}
 
-	@ConfigItem(keyName = "notifyReady", name = "Tell me when trees are ready",
-		description = "Notify once when trees finish growing, not once per patch", position = 8)
-	default Notification notifyReady()
-	{
-		return Notification.ON;
-	}
-
-	@ConfigItem(keyName = "herbs", name = "Herb patches", description = "Add herb patches to your runs", position = 14)
+	@ConfigItem(keyName = "herbs", name = "Herb patches", description = "Add herb patches to your runs", position = 5, section = FARMING)
 	default boolean herbs()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "birdHouses", name = "Bird houses", description = "Add the bird houses on Fossil Island to your runs", position = 15)
+	@ConfigItem(keyName = "birdHouses", name = "Bird houses", description = "Add the bird houses on Fossil Island to your runs", position = 6, section = FARMING)
 	default boolean birdHouses()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "contracts", name = "Farming contracts", description = "Plant, harvest and hand in Farming Guild contracts on your runs", position = 16)
+	@ConfigItem(keyName = "contracts", name = "Farming contracts", description = "Plant, harvest and hand in Farming Guild contracts on your runs", position = 7, section = FARMING)
 	default boolean contracts()
 	{
 		return false;
 	}
 
 	@ConfigItem(keyName = "shortRuns", name = "Runs in between",
-		description = "Start a run for just herbs, bird houses or a contract. When off, they wait for your next tree run.", position = 17)
+		description = "Start a run for just herbs, bird houses or a contract. When off, they wait for your next tree run.", position = 8, section = FARMING)
 	default boolean shortRuns()
 	{
 		return true;
+	}
+
+	@ConfigItem(keyName = "stamina", name = "Stamina",
+		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight.", position = 9, section = FARMING)
+	default Stamina stamina()
+	{
+		return Stamina.EXTENDED;
+	}
+
+	@ConfigItem(keyName = "notifyReady", name = "Tell me when trees are ready",
+		description = "Notify once when trees finish growing, not once per patch", position = 10, section = FARMING)
+	default Notification notifyReady()
+	{
+		return Notification.ON;
+	}
+
+	@Range(min = 5, max = 1440)
+	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
+		description = "How long Snooze puts off a run that started by itself", position = 11, section = FARMING)
+	default int snoozeMinutes()
+	{
+		return 30;
 	}
 
 	@ConfigSection(name = "Sailing", description = "What to train Sailing with", position = 100)
@@ -114,74 +132,62 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "page", name = "", description = "", hidden = true)
-	default String page()
-	{
-		return "";
-	}
-
-	@Range(min = 5, max = 1440)
-	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
-		description = "How long Snooze puts off a run that started by itself", position = 13)
-	default int snoozeMinutes()
-	{
-		return 30;
-	}
-
-	@ConfigItem(keyName = "openBankTab", name = "Open the run tab in the bank",
-		description = "Switch the bank to just your run items when it's time to take them out. The button in the bank's title bar always works.",
-		position = 9)
-	default boolean openBankTab()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "highlightItems", name = "Outline run items",
-		description = "Outline the saplings and payments for your next run in your bank and inventory", position = 4)
-	default boolean highlightItems()
-	{
-		return true;
-	}
+	@ConfigSection(name = "Showing the way", description = "For every skill", position = 200)
+	String GUIDE = "guide";
 
 	@ConfigItem(keyName = "drawPath", name = "Draw the way",
-		description = "On a guided run, have the Shortest Path plugin draw the way to the next patch", position = 5)
+		description = "Have the Shortest Path plugin draw the way to the next stop", position = 201, section = GUIDE)
 	default boolean drawPath()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "packTeleports", name = "Pack teleports",
-		description = "Add tabs and jewellery that land near your patches to the packing and shopping lists, and have Shortest Path use them", position = 10)
-	default boolean packTeleports()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "stamina", name = "Stamina",
-		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight.", position = 12)
-	default Stamina stamina()
-	{
-		return Stamina.EXTENDED;
-	}
-
-	@ConfigItem(keyName = "minigameTeleports", name = "Allow minigame teleports",
-		description = "Let Shortest Path use minigame teleports on a guided run", position = 11)
-	default boolean minigameTeleports()
-	{
-		return false;
-	}
-
-	@ConfigItem(keyName = "highlightPatch", name = "Highlight the patch",
-		description = "On a guided run, outline the patch and gardener and point the game's arrow at the patch", position = 6)
+	@ConfigItem(keyName = "highlightPatch", name = "Outline where to go",
+		description = "Outline patches, docks, helms, caves and whatever else to click next, and point the game's arrow at it", position = 202, section = GUIDE)
 	default boolean highlightPatch()
 	{
 		return true;
 	}
 
 	@ConfigItem(keyName = "showBox", name = "Show the next step on screen",
-		description = "A small box with what to do next when patches are ready", position = 7)
+		description = "A small box with what to do next", position = 203, section = GUIDE)
 	default boolean showBox()
 	{
 		return true;
+	}
+
+	@ConfigItem(keyName = "highlightItems", name = "Outline items",
+		description = "Outline what to take or use in your bank and inventory", position = 204, section = GUIDE)
+	default boolean highlightItems()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "openBankTab", name = "Open the item tab in the bank",
+		description = "Switch the bank to just what you need when it's time to take it out. The button in the bank's title bar always works.",
+		position = 205, section = GUIDE)
+	default boolean openBankTab()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "packTeleports", name = "Use tabs and jewellery",
+		description = "Add teleports that land near your patches to the packing and shopping lists, and have Shortest Path use what you carry", position = 206, section = GUIDE)
+	default boolean packTeleports()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "minigameTeleports", name = "Allow minigame teleports",
+		description = "Let Shortest Path use minigame teleports", position = 207, section = GUIDE)
+	default boolean minigameTeleports()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "page", name = "", description = "", hidden = true)
+	default String page()
+	{
+		return "";
 	}
 }

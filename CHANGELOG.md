@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+- The settings are grouped by skill, with one group for everything about showing the way.
+- Without a boat, the Sailing page says how to get one and doesn't send you anywhere.
+- The Sailing page is cleared when you log out.
+- Ironmen no longer see Grand Exchange prices for boat parts.
+
 ## 0.15.0
 
 - **What to click on the way.** Caves, ladders, stairs, closed doors and people such as boat captains are outlined when you get to them, with a sign saying what to do, such as "Enter Cave entrance". This works for farming runs and Sailing alike.
