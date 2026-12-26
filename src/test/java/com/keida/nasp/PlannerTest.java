@@ -1,0 +1,210 @@
+package com.keida.nasp;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.keida.nasp.core.Account;
+import com.keida.nasp.core.BuyList;
+import com.keida.nasp.core.Growing;
+import com.keida.nasp.core.Need;
+import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Plan;
+import com.keida.nasp.core.Planner;
+import com.keida.nasp.core.RankedUnlock;
+import com.keida.nasp.core.SpendStyle;
+import com.keida.nasp.farming.FarmingPack;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.runelite.api.Experience;
+import net.runelite.api.Quest;
+import net.runelite.api.QuestState;
+import net.runelite.api.Skill;
+import net.runelite.api.gameval.ItemID;
+import org.junit.Test;
+
+public class PlannerTest
+{
+	private final FarmingPack pack = new FarmingPack();
+
+	private static Account account(int farming, Quest... done)
+	{
+		Account account = new Account(Map.of(Skill.FARMING, farming), Map.of(), false);
+		for (Quest quest : done)
+		{
+			account = account.with(Need.quest(quest));
+		}
+		return account;
+	}
+
+	private Planner planner(SpendStyle style, int runs, int goal, Map<Integer, Long> prices)
+	{
+		return new Planner(pack, prices, style, runs, goal);
+	}
+
+	private static int xp(int level)
+	{
+		return Experience.getXpForLevel(level);
+	}
+
+	@Test
+	public void lowLevelRunIsWorkedOutByHand()
+	{
+		// Level 15, five open oak patches, nothing planted: 5 x 481.3 = 2,406.5 XP on day 1.
+		// 2,411 + 2,406.5 = 4,817.5, which is past level 20 (4,470).
+		Plan plan = planner(SpendStyle.FASTEST, 1, 20, Map.of(ItemID.PLANTPOT_OAK_SAPLING, 300L, ItemID.BASKET_TOMATO_5, 200L))
+			.plan(account(15), xp(15), Map.of(), Set.of());
+		assertTrue(plan.isReached());
+		assertEquals(1, plan.getDays(), 0);
+		// Day 1 stops at the fifth check, after the other four were replanted.
+		assertEquals((5 + 4) * 500, plan.getCost());
+		assertEquals(5, plan.getSteps().stream().filter(s -> s.getDay() == 0).count());
+	}
+
+	@Test
+	public void lockedPatchesAreLeftOut()
+	{
+		Plan plan = planner(SpendStyle.FASTEST, 1, 99, Map.of()).plan(account(50), xp(50), Map.of(), Set.of());
+		assertTrue(plan.isReached());
+		assertFalse(plan.getSteps().stream().anyMatch(s -> s.getSlot().getPlace().startsWith("Fossil")
+			|| s.getSlot().getPlace().equals("Lletya") || s.getSlot().getPlace().equals("Nemus Retreat")));
+	}
+
+	@Test
+	public void guildPatchWaitsForItsLevel()
+	{
+		Plan plan = planner(SpendStyle.FASTEST, 1, 99, Map.of()).plan(account(60), xp(60), Map.of(), Set.of());
+		double first = plan.getSteps().stream().filter(s -> s.getSlot().getPlace().equals("Farming Guild")).findFirst().get().getDay();
+		assertTrue("planted at level 60", first > 0);
+	}
+
+	@Test
+	public void treesAlreadyInTheGroundCount()
+	{
+		Option magic = pack.options().stream().filter(o -> o.getKey().equals("MAGIC")).findFirst().get();
+		String varrock = pack.slots().get(1).getKey();
+		Planner planner = planner(SpendStyle.FASTEST, 1, 99, Map.of());
+		double without = planner.plan(account(98), xp(99) - 13000, Map.of(), Set.of()).getDays();
+		double with = planner.plan(account(98), xp(99) - 13000, Map.of(varrock, new Growing(magic, 0)), Set.of()).getDays();
+		assertEquals(0, with, 0);
+		assertTrue(without >= 1);
+	}
+
+	@Test
+	public void slowTreesAreNotCollectedEarly()
+	{
+		Plan plan = planner(SpendStyle.FASTEST, 1, 99, Map.of()).plan(account(55, Quest.BONE_VOYAGE), xp(55), Map.of(), Set.of());
+		double[] days = plan.getSteps().stream().filter(s -> s.getSlot().getPlace().equals("Fossil Island east"))
+			.mapToDouble(Plan.Step::getDay).limit(2).toArray();
+		// Mahogany takes 85h 20m, so a once-a-day player comes back on day 4.
+		assertEquals(4, days[1] - days[0], 0);
+	}
+
+	@Test
+	public void spendingStyleChangesTheTree()
+	{
+		Map<Integer, Long> prices = Map.of(ItemID.PLANTPOT_MAGIC_TREE_SAPLING, 67000L, ItemID.PLANTPOT_YEW_SAPLING, 11800L,
+			ItemID.PLANTPOT_DRAGONFRUIT_SAPLING, 152000L, ItemID.PLANTPOT_PALM_SAPLING, 15500L, ItemID.PLANTPOT_PAPAYA_SAPLING, 1800L);
+		assertEquals("DRAGONFRUIT", planner(SpendStyle.FASTEST, 1, 99, prices).best(FarmingPack.FRUIT, 81).getKey());
+		assertEquals("PALM", planner(SpendStyle.BALANCED, 1, 99, prices).best(FarmingPack.FRUIT, 81).getKey());
+		assertEquals("PAPAYA", planner(SpendStyle.THRIFTY, 1, 99, prices).best(FarmingPack.FRUIT, 81).getKey());
+		assertEquals("MAGIC", planner(SpendStyle.BALANCED, 1, 99, prices).best(FarmingPack.TREE, 75).getKey());
+	}
+
+	@Test
+	public void buyListTakesOffWhatYouOwn()
+	{
+		Map<Integer, Long> prices = Map.of(ItemID.PLANTPOT_YEW_SAPLING, 1000L, ItemID.CACTUS_SPINE, 10L);
+		Plan plan = planner(SpendStyle.FASTEST, 1, 99, prices).plan(account(60), xp(60), Map.of(), Set.of());
+		// 5 tree patches; own 2 saplings, 1 seed and 25 spines.
+		BuyList list = new BuyList(plan, 0, Map.of(ItemID.PLANTPOT_YEW_SAPLING, 2, ItemID.YEW_SEED, 1, ItemID.CACTUS_SPINE, 25), prices);
+		BuyList.Line yew = list.getLines().stream().filter(l -> l.getNeed().getItemId() == ItemID.PLANTPOT_YEW_SAPLING).findFirst().get();
+		BuyList.Line spine = list.getLines().stream().filter(l -> l.getNeed().getItemId() == ItemID.CACTUS_SPINE).findFirst().get();
+		assertEquals(2, yew.getMissing());
+		assertEquals(25, spine.getMissing());
+		assertEquals(2000 + 250, yew.getCost() + spine.getCost());
+	}
+
+	@Test
+	public void owningTooManyNeverCostsLessThanNothing()
+	{
+		Plan plan = planner(SpendStyle.FASTEST, 1, 99, Map.of()).plan(account(60), xp(60), Map.of(), Set.of());
+		BuyList list = new BuyList(plan, 0, Map.of(ItemID.PLANTPOT_YEW_SAPLING, 500), Map.of(ItemID.PLANTPOT_YEW_SAPLING, 1000L));
+		assertTrue(list.getLines().stream().allMatch(l -> l.getMissing() >= 0 && l.getCost() >= 0));
+	}
+
+	@Test
+	public void unlocksAreRankedByDaysSaved()
+	{
+		Account account = account(50);
+		Planner planner = planner(SpendStyle.FASTEST, 1, 99, Map.of());
+		Plan base = planner.plan(account, xp(50), Map.of(), Set.of());
+		List<RankedUnlock> ranked = RankedUnlock.rank(pack, planner, base, account, xp(50), Map.of(), Set.of());
+		assertEquals(pack.unlocks().size(), ranked.size());
+		for (int i = 1; i < ranked.size(); i++)
+		{
+			assertTrue(ranked.get(i - 1).getDaysSaved() >= ranked.get(i).getDaysSaved());
+		}
+		assertEquals(Quest.CHILDREN_OF_THE_SUN, ranked.get(0).getUnlock().getNeed().getQuest());
+		assertFalse(ranked.stream().filter(r -> r.getUnlock().getNeed().getQuest() == Quest.SONG_OF_THE_ELVES).findFirst().get().canDoNow());
+	}
+
+	@Test
+	public void questXpWaitsForItsLevel()
+	{
+		// While Guthix Sleeps needs 65, where its 75,000 XP is worth a day or two of runs.
+		// Handing it over at level 15 would look like more than a week.
+		Account account = account(15);
+		Planner planner = planner(SpendStyle.FASTEST, 1, 99, Map.of());
+		Plan base = planner.plan(account, xp(15), Map.of(), Set.of());
+		double saved = RankedUnlock.rank(pack, planner, base, account, xp(15), Map.of(), Set.of()).stream()
+			.filter(r -> r.getUnlock().getNeed().getQuest() == Quest.WHILE_GUTHIX_SLEEPS).findFirst().get().getDaysSaved();
+		assertTrue("saved " + saved, saved <= 2);
+	}
+
+	@Test
+	public void finishedQuestsAreNotSuggested()
+	{
+		Account account = account(50, Quest.BONE_VOYAGE);
+		Planner planner = planner(SpendStyle.FASTEST, 1, 99, Map.of());
+		Plan base = planner.plan(account, xp(50), Map.of(), Set.of());
+		assertFalse(RankedUnlock.rank(pack, planner, base, account, xp(50), Map.of(), Set.of()).stream()
+			.anyMatch(r -> r.getUnlock().getNeed().getQuest() == Quest.BONE_VOYAGE));
+	}
+
+	@Test
+	public void startedIsEnoughOnlyWhereItSaysSo()
+	{
+		Account started = new Account(Map.of(), Map.of(Quest.MOURNINGS_END_PART_I, QuestState.IN_PROGRESS,
+			Quest.BONE_VOYAGE, QuestState.IN_PROGRESS), false);
+		assertTrue(Need.started(Quest.MOURNINGS_END_PART_I).isMet(started));
+		assertFalse(Need.quest(Quest.BONE_VOYAGE).isMet(started));
+	}
+
+	@Test
+	public void skippingEverythingDoesNotHang()
+	{
+		Set<String> all = new HashSet<>();
+		pack.slots().forEach(s -> all.add(s.getKey()));
+		assertFalse(planner(SpendStyle.FASTEST, 3, 99, Map.of()).plan(account(50), xp(50), Map.of(), all).isReached());
+	}
+
+	@Test
+	public void packDataIsSound()
+	{
+		Set<String> keys = new HashSet<>();
+		pack.slots().forEach(s -> assertTrue("two patches share " + s.getKey(), keys.add(s.getKey())));
+		assertEquals(24, pack.slots().size());
+		assertEquals(7, pack.slots().stream().filter(s -> s.getKind().equals(FarmingPack.TREE)).count());
+		assertEquals(7, pack.slots().stream().filter(s -> s.getKind().equals(FarmingPack.FRUIT)).count());
+		assertEquals(5, pack.slots().stream().filter(s -> s.getKind().equals(FarmingPack.HARDWOOD)).count());
+		Map<String, Option> last = new java.util.HashMap<>();
+		for (Option o : pack.options())
+		{
+			Option before = last.put(o.getKind(), o);
+			assertTrue(o.getName(), before == null || before.getXp() < o.getXp() && before.getLevel() < o.getLevel());
+		}
+	}
+}

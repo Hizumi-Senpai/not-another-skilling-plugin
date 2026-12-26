@@ -1,0 +1,172 @@
+package com.keida.nasp;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import com.keida.nasp.core.Slot;
+import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.PatchReader;
+import com.keida.nasp.farming.PatchReading;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import net.runelite.client.events.PluginMessage;
+import org.junit.Test;
+
+public class RunGuideTest
+{
+	private static final long NOW = 1_800_000_000L;
+	private final FarmingPack pack = new FarmingPack();
+	private final PatchReader reader = new PatchReader(pack.options());
+	private final Slot varrock = pack.slots().get(1);
+	private final Slot lumbridge = pack.slots().get(2);
+
+	private final List<PluginMessage> sent = new ArrayList<>();
+	private final List<WayFinder.Way> ways = new ArrayList<>();
+	private final WayFinder finder = new WayFinder(m -> sent.add((PluginMessage) m), ways::add);
+
+	private PatchReading tree(int value)
+	{
+		return reader.read(FarmingPack.TREE, value + ":" + NOW, NOW, null, null);
+	}
+
+	private void answer(boolean reached, Slot slot, Object... names)
+	{
+		List<Map<String, Object>> transports = new ArrayList<>();
+		Arrays.stream(names).forEach(n -> transports.add(Map.of("displayInfo", n)));
+		finder.onMessage(new PluginMessage("shortestpath", "result", Map.of("id", sent.get(sent.size() - 1).getData().get("id"),
+			"reached", reached, "target", WayFinder.tile(slot), "transports", transports)));
+	}
+
+	@Test
+	public void aStopGoesThroughEveryStep()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock, lumbridge));
+		guide.goTo(varrock);
+		assertEquals(1, guide.getStopNumber());
+
+		// Known to be ready from far away, but not there yet.
+		guide.update(tree(45), false, false);
+		assertEquals(RunGuide.Step.CHECK, guide.getStep());
+		assertFalse(guide.hasArrived());
+
+		assertTrue("arriving should refresh what's shown", guide.update(tree(45), false, true));
+		assertTrue(guide.hasArrived());
+		guide.update(tree(46), false, true);
+		assertEquals(RunGuide.Step.CLEAR, guide.getStep());
+		guide.update(tree(3), false, true);
+		assertEquals(RunGuide.Step.PLANT, guide.getStep());
+		guide.update(tree(48), false, true);
+		assertEquals(RunGuide.Step.PAY, guide.getStep());
+		guide.update(tree(48), true, true);
+		assertEquals(RunGuide.Step.DONE, guide.getStep());
+
+		guide.next();
+		assertEquals(List.of(lumbridge), guide.getLeft());
+		assertEquals(2, guide.getStopNumber());
+		guide.goTo(lumbridge);
+		assertFalse(guide.hasArrived());
+		guide.next();
+		assertFalse(guide.isActive());
+	}
+
+	@Test
+	public void aTreeAlreadyGrowingIsLeftAlone()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(reader.read(FarmingPack.TREE, null, NOW, null, null), false, true);
+		assertEquals(RunGuide.Step.LOOK, guide.getStep());
+		guide.update(tree(50), false, true);
+		assertEquals(RunGuide.Step.DONE, guide.getStep());
+	}
+
+	@Test
+	public void droppingTheCurrentStopKeepsTheCountRight()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock, lumbridge));
+		guide.goTo(varrock);
+		guide.drop(varrock);
+		assertNull(guide.getCurrent());
+		assertEquals(1, guide.getTotal());
+		assertEquals(1, guide.getStopNumber());
+	}
+
+	@Test
+	public void shortestPathPicksTheStop()
+	{
+		finder.ask(List.of(varrock, lumbridge));
+		assertEquals("query", sent.get(0).getName());
+		assertEquals(2, ((Collection<?>) sent.get(0).getData().get("target")).size());
+		answer(true, lumbridge, "Lumbridge Teleport", "Lumbridge Teleport", "");
+		assertEquals(lumbridge, ways.get(0).slot);
+		assertEquals(List.of("Lumbridge Teleport"), ways.get(0).travel);
+		assertTrue(ways.get(0).found);
+	}
+
+	@Test
+	public void withoutShortestPathTheListOrderIsUsed()
+	{
+		finder.ask(List.of(varrock, lumbridge));
+		for (int i = 0; i < WayFinder.PATIENCE; i++)
+		{
+			finder.onTick();
+		}
+		assertTrue(ways.isEmpty());
+		finder.onTick();
+		finder.onTick();
+		assertEquals(1, ways.size());
+		assertEquals(varrock, ways.get(0).slot);
+		assertFalse(ways.get(0).found);
+
+		// A slow answer still counts.
+		answer(true, lumbridge);
+		assertEquals(lumbridge, ways.get(1).slot);
+	}
+
+	@Test
+	public void answersToOldOrOtherQuestionsAreIgnored()
+	{
+		finder.ask(List.of(varrock));
+		PluginMessage first = sent.get(0);
+		finder.ask(List.of(lumbridge));
+		finder.onMessage(new PluginMessage("shortestpath", "result", Map.of("id", first.getData().get("id"), "reached", true,
+			"target", WayFinder.tile(varrock))));
+		finder.onMessage(new PluginMessage("questhelper", "result", sent.get(1).getData()));
+		assertTrue(ways.isEmpty());
+	}
+
+	@Test
+	public void unreachableFallsBack()
+	{
+		finder.ask(List.of(varrock, lumbridge));
+		answer(false, lumbridge);
+		assertEquals(varrock, ways.get(0).slot);
+		assertFalse(ways.get(0).found);
+	}
+
+	@Test
+	public void onlyOurOwnLineIsCleared()
+	{
+		finder.clear();
+		assertTrue(sent.isEmpty());
+		finder.draw(varrock);
+		finder.clear();
+		finder.clear();
+		assertEquals(2, sent.size());
+		assertEquals("clear", sent.get(1).getName());
+	}
+
+	@Test
+	public void everyPatchHasAGardener()
+	{
+		pack.slots().forEach(s -> assertTrue(s.getPlace(), FarmingPack.gardener(s) > 0 && FarmingPack.varbit(s) > 0));
+	}
+}

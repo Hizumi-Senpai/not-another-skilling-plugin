@@ -1,0 +1,69 @@
+package com.keida.nasp;
+
+import com.keida.nasp.core.SpendStyle;
+import net.runelite.client.config.Config;
+import net.runelite.client.config.ConfigGroup;
+import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.Range;
+
+@ConfigGroup(NaspConfig.GROUP)
+public interface NaspConfig extends Config
+{
+	String GROUP = "notanotherskillingplugin";
+
+	@Range(min = 2, max = 99)
+	@ConfigItem(keyName = "goalLevel", name = "Goal level", description = "The Farming level to plan for", position = 0)
+	default int goalLevel()
+	{
+		return 99;
+	}
+
+	@Range(min = 1, max = 3)
+	@ConfigItem(keyName = "runsPerDay", name = "Runs per day", description = "How many tree runs you do on a normal day", position = 1)
+	default int runsPerDay()
+	{
+		return 1;
+	}
+
+	@ConfigItem(keyName = "spendStyle", name = "Spending",
+		description = "Fastest always plants the best tree you can. Balanced and Thrifty skip trees that cost too much for the XP.", position = 2)
+	default SpendStyle spendStyle()
+	{
+		return SpendStyle.FASTEST;
+	}
+
+	@Range(min = 1, max = 14)
+	@ConfigItem(keyName = "buyDays", name = "Shop ahead (days)", description = "How many days of runs the buy list covers", position = 3)
+	default int buyDays()
+	{
+		return 3;
+	}
+
+	@ConfigItem(keyName = "highlightItems", name = "Outline run items",
+		description = "Outline the saplings and payments for your next run in your bank and inventory", position = 4)
+	default boolean highlightItems()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "drawPath", name = "Draw the way",
+		description = "On a guided run, have the Shortest Path plugin draw the way to the next patch", position = 5)
+	default boolean drawPath()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "highlightPatch", name = "Highlight the patch",
+		description = "On a guided run, outline the patch and gardener and point the game's arrow at the patch", position = 6)
+	default boolean highlightPatch()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "showBox", name = "Show the next step on screen",
+		description = "A small box with what to do next when patches are ready", position = 7)
+	default boolean showBox()
+	{
+		return true;
+	}
+}

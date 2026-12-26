@@ -1,0 +1,558 @@
+package com.keida.nasp;
+
+import com.google.inject.Provides;
+import com.keida.nasp.core.Account;
+import com.keida.nasp.core.BuyList;
+import com.keida.nasp.core.Growing;
+import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Planner;
+import com.keida.nasp.core.RankedUnlock;
+import com.keida.nasp.core.SkillPack;
+import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.SpendStyle;
+import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.PatchReader;
+import com.keida.nasp.farming.PatchReading;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import javax.inject.Inject;
+import javax.swing.SwingUtilities;
+import net.runelite.api.Client;
+import net.runelite.api.Experience;
+import net.runelite.api.GameState;
+import net.runelite.api.Item;
+import net.runelite.api.Player;
+import net.runelite.api.Quest;
+import net.runelite.api.QuestState;
+import net.runelite.api.Skill;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.StatChanged;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.PluginMessage;
+import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.ImageUtil;
+
+/** Watches the account, plans on a background thread, and hands the result to the panel and overlays. */
+@PluginDescriptor(
+	name = "Not Another Skilling Plugin",
+	description = "What to do next, what to buy and what to unlock on the way to 99 Farming",
+	tags = {"farming", "tree", "run", "99", "planner", "goal", "shopping", "quest", "guide", "skilling"}
+)
+public class NaspPlugin extends Plugin
+{
+	private static final String TIME_TRACKING = "timetracking";
+	private static final String BANK = "bank";
+	private static final String VAULT = "vault";
+	private static final String BAG = "bag";
+	private static final String SKIPPED = "skipped";
+
+	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
+	private static final int REPLAN_TICKS = 5;
+	private static final int REREAD_TICKS = 100;
+	/** Close enough to a patch to be working on it. */
+	private static final int NEAR_TILES = 15;
+
+	@Inject
+	private Client client;
+	@Inject
+	private ClientThread clientThread;
+	@Inject
+	private ConfigManager configManager;
+	@Inject
+	private EventBus eventBus;
+	@Inject
+	private ItemManager itemManager;
+	@Inject
+	private ClientToolbar clientToolbar;
+	@Inject
+	private OverlayManager overlayManager;
+	@Inject
+	private ScheduledExecutorService executor;
+	@Inject
+	private NaspConfig config;
+	@Inject
+	private RunItemOverlay itemOverlay;
+	@Inject
+	private NextStepBox nextStepBox;
+	@Inject
+	private GuideOverlay guideOverlay;
+
+	private final SkillPack pack = new FarmingPack();
+	private final PatchReader reader = new PatchReader(pack.options());
+	private final Stock stock = new Stock(itemIds());
+	private final Map<Quest, QuestState> quests = new EnumMap<>(Quest.class);
+
+	private NaspPanel panel;
+	private NavigationButton button;
+	private boolean dirty;
+	private int ticks;
+	private int plannedAt;
+	/** Counts plans asked for, so a slow old one can't overwrite a newer one. */
+	private volatile int request;
+	private volatile View view;
+
+	private final RunGuide guide = new RunGuide();
+	private WayFinder wayFinder;
+	private WayFinder.Way way;
+	private volatile RunView run;
+
+	@Provides
+	NaspConfig provideConfig(ConfigManager manager)
+	{
+		return manager.getConfig(NaspConfig.class);
+	}
+
+	@Override
+	protected void startUp()
+	{
+		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label), 
+			this::showTheWay, this::setSkipped, this::startRun, this::nextStop, this::endRun);
+		wayFinder = new WayFinder(eventBus::post, this::go);
+		button = NavigationButton.builder()
+			.tooltip("Not Another Skilling Plugin")
+			.icon(ImageUtil.loadImageResource(getClass(), "icon.png"))
+			.priority(7)
+			.panel(panel)
+			.build();
+		clientToolbar.addNavigation(button);
+		overlayManager.add(itemOverlay);
+		overlayManager.add(nextStepBox);
+		overlayManager.add(guideOverlay);
+		clientThread.invokeLater(this::startOver);
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		request++;
+		view = null;
+		overlayManager.remove(itemOverlay);
+		overlayManager.remove(nextStepBox);
+		overlayManager.remove(guideOverlay);
+		clientThread.invokeLater(this::endGuide);
+		clientToolbar.removeNavigation(button);
+		stock.clear();
+		quests.clear();
+	}
+
+	View getView()
+	{
+		return view;
+	}
+
+	/** The run in progress, or null if there isn't one or the next stop is still being worked out. */
+	RunView getRun()
+	{
+		return run;
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() == GameState.LOGIN_SCREEN)
+		{
+			request++;
+			view = null;
+			showPanel();
+		}
+		else if (event.getGameState() == GameState.LOGGED_IN)
+		{
+			dirty = true;
+		}
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		clientThread.invokeLater(this::startOver);
+	}
+
+	@Subscribe
+	public void onPluginMessage(PluginMessage message)
+	{
+		wayFinder.onMessage(message);
+	}
+
+	@Subscribe
+	public void onStatChanged(StatChanged event)
+	{
+		if (event.getSkill() == pack.skill() || event.getSkill() == Skill.SAILING)
+		{
+			dirty = true;
+		}
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
+	{
+		if (event.getGroup().equals(NaspConfig.GROUP) || event.getGroup().equals(TIME_TRACKING))
+		{
+			clientThread.invokeLater(() -> dirty = true);
+		}
+	}
+
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		int id = event.getContainerId();
+		String place = id == InventoryID.BANK ? BANK : id == InventoryID.SEED_VAULT ? VAULT : id == InventoryID.INV ? BAG : null;
+		if (place == null)
+		{
+			return;
+		}
+		Map<Integer, Integer> items = new HashMap<>();
+		for (Item item : event.getItemContainer().getItems())
+		{
+			if (item.getId() > 0 && item.getQuantity() > 0)
+			{
+				items.merge(itemManager.canonicalize(item.getId()), item.getQuantity(), Integer::sum);
+			}
+		}
+		if (stock.set(place, items))
+		{
+			dirty = true;
+			if (!place.equals(BAG))
+			{
+				configManager.setRSProfileConfiguration(NaspConfig.GROUP, place, stock.save(place));
+			}
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		ticks++;
+		if ((quests.isEmpty() && client.getGameState() == GameState.LOGGED_IN) || ticks % REREAD_TICKS == 0)
+		{
+			readQuests();
+			dirty = true;
+		}
+		if (dirty && ticks - plannedAt >= REPLAN_TICKS)
+		{
+			dirty = false;
+			plannedAt = ticks;
+			replan();
+		}
+		if (guide.isActive())
+		{
+			wayFinder.onTick();
+			followRun();
+		}
+	}
+
+	/** Checks the current stop and moves on once it's finished. */
+	private void followRun()
+	{
+		Slot stop = guide.getCurrent();
+		if (stop == null)
+		{
+			return;
+		}
+		PatchReading reading = readPatch(stop, Instant.now().getEpochSecond());
+		boolean paid = Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
+		boolean changed = guide.update(reading, paid, isNear(stop));
+		if (guide.getStep() == RunGuide.Step.DONE)
+		{
+			guide.next();
+			findNextStop();
+			return;
+		}
+		if (changed || run == null)
+		{
+			View now = view;
+			run = new RunView(guide, now == null ? null : now.planting.get(stop.getKey()), reading.getCrop(), way.travel, way.found);
+			showPanel();
+		}
+		guideOverlay.refresh();
+	}
+
+	private boolean isNear(Slot slot)
+	{
+		Player player = client.getLocalPlayer();
+		return player != null && player.getWorldLocation().distanceTo(WayFinder.tile(slot)) <= NEAR_TILES;
+	}
+
+	private void findNextStop()
+	{
+		run = null;
+		guideOverlay.refresh();
+		if (guide.isActive())
+		{
+			wayFinder.ask(guide.getLeft());
+		}
+		else
+		{
+			wayFinder.clear();
+			dirty = true;
+		}
+		showPanel();
+	}
+
+	/** Heads for a patch. Called when Shortest Path answers, or when it doesn't. */
+	private void go(WayFinder.Way next)
+	{
+		if (!guide.isActive() || (guide.getCurrent() != null && guide.hasArrived()))
+		{
+			return;
+		}
+		way = next;
+		run = null;
+		guide.goTo(next.slot);
+		if (config.drawPath())
+		{
+			wayFinder.draw(next.slot);
+		}
+		followRun();
+	}
+
+	private void startRun()
+	{
+		clientThread.invokeLater(() ->
+		{
+			View now = view;
+			if (now != null)
+			{
+				guide.start(now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey).collect(Collectors.toList()));
+				findNextStop();
+			}
+		});
+	}
+
+	private void nextStop()
+	{
+		clientThread.invokeLater(() ->
+		{
+			if (guide.getCurrent() != null)
+			{
+				guide.next();
+				findNextStop();
+			}
+		});
+	}
+
+	private void endRun()
+	{
+		clientThread.invokeLater(this::endGuide);
+	}
+
+	private void endGuide()
+	{
+		guide.stop();
+		run = null;
+		wayFinder.clear();
+		guideOverlay.refresh();
+		showPanel();
+	}
+
+	private void showPanel()
+	{
+		View now = view;
+		RunView stop = run;
+		boolean running = guide.isActive();
+		SwingUtilities.invokeLater(() -> panel.show(now, stop, running));
+	}
+
+	private void startOver()
+	{
+		endGuide();
+		quests.clear();
+		stock.clear();
+		stock.load(BANK, configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK));
+		stock.load(VAULT, configManager.getRSProfileConfiguration(NaspConfig.GROUP, VAULT));
+		dirty = true;
+		plannedAt = ticks - REPLAN_TICKS;
+	}
+
+	private void readQuests()
+	{
+		pack.unlocks().stream().map(u -> u.getNeed().getQuest()).filter(q -> q != null).distinct()
+			.forEach(q -> quests.put(q, q.getState(client)));
+	}
+
+	/** Copies everything a plan needs on the client thread, then does the maths off it. */
+	private void replan()
+	{
+		Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
+		levels.put(pack.skill(), client.getRealSkillLevel(pack.skill()));
+		pack.unlocks().stream().map(u -> u.getNeed().getSkill()).filter(s -> s != null)
+			.forEach(s -> levels.put(s, client.getRealSkillLevel(s)));
+		Account account = new Account(levels, quests, client.getVarbitValue(VarbitID.IRONMAN) != 0);
+		int xp = client.getSkillExperience(pack.skill());
+
+		Map<Integer, Long> prices = new HashMap<>();
+		for (Option option : pack.options())
+		{
+			for (int id : new int[]{option.getPlant().getItemId(), option.getPayment().getItemId()})
+			{
+				prices.computeIfAbsent(id, i -> (long) itemManager.getItemPrice(i));
+			}
+		}
+
+		long now = Instant.now().getEpochSecond();
+		Map<Slot, PatchReading> readings = new LinkedHashMap<>();
+		for (Slot slot : pack.slots())
+		{
+			readings.put(slot, readPatch(slot, now));
+		}
+
+		Map<Integer, Integer> owned = stock.total();
+		boolean bankSeen = stock.hasSeen(BANK);
+		Set<String> skipped = skipped();
+		SpendStyle style = config.spendStyle();
+		int runs = config.runsPerDay();
+		int goal = config.goalLevel();
+		int buyDays = config.buyDays();
+
+		int mine = ++request;
+		executor.submit(() ->
+		{
+			View next = build(pack, account, xp, prices, readings, owned, bankSeen, skipped, style, runs, goal, buyDays);
+			clientThread.invokeLater(() ->
+			{
+				if (mine == request)
+				{
+					view = next;
+					itemOverlay.refresh();
+					showPanel();
+				}
+			});
+		});
+	}
+
+	private PatchReading readPatch(Slot slot, long now)
+	{
+		return reader.read(slot.getKind(), configManager.getRSProfileConfiguration(TIME_TRACKING, slot.getKey()), now,
+			configManager.getRSProfileConfiguration(TIME_TRACKING, "farmTickOffset", Integer.class),
+			configManager.getRSProfileConfiguration(TIME_TRACKING, "farmTickOffsetPrecision", Integer.class));
+	}
+
+	static View build(SkillPack pack, Account account, int xp, Map<Integer, Long> prices, Map<Slot, PatchReading> readings,
+		Map<Integer, Integer> owned, boolean bankSeen, Set<String> skipped, SpendStyle style, int runs, int goal, int buyDays)
+	{
+		View view = new View();
+		view.level = account.level(pack.skill());
+		view.goalLevel = goal;
+		view.progress = Math.min(1, xp / (double) Experience.getXpForLevel(goal));
+		view.ironman = account.isIronman();
+		view.bankSeen = bankSeen;
+		view.buyDays = buyDays;
+
+		view.patches = new LinkedHashMap<>();
+		view.skipped = new ArrayList<>();
+		Map<String, Growing> growing = new HashMap<>();
+		Planner planner = new Planner(pack, prices, style, runs, goal);
+		readings.forEach((slot, reading) ->
+		{
+			if (skipped.contains(slot.getKey()))
+			{
+				view.skipped.add(slot);
+				return;
+			}
+			if (!slot.isOpen(account) || view.level < slot.getLevel() || planner.best(slot.getKind(), view.level) == null)
+			{
+				return;
+			}
+			view.patches.put(slot, reading);
+			if (reading.toGrowing() != null)
+			{
+				growing.put(slot.getKey(), reading.toGrowing());
+			}
+		});
+		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
+
+		view.plan = planner.plan(account, xp, growing, skipped);
+		view.planting = new HashMap<>();
+		view.plan.getSteps().stream().filter(s -> s.getDay() == 0).forEach(s -> view.planting.put(s.getSlot().getKey(), s.getOption()));
+		view.now = new BuyList(view.plan, 0, owned, prices);
+		view.buy = new BuyList(view.plan, buyDays, owned, prices);
+		view.unlocks = RankedUnlock.rank(pack, planner, view.plan, account, xp, growing, skipped);
+		view.runItems = view.now.getLines().stream().map(l -> l.getNeed().getItemId()).collect(Collectors.toSet());
+		Advisor.advise(view, xp, planner.startingXp());
+		return view;
+	}
+
+	/** On a run, makes a patch that needs work the next stop. Otherwise just draws the way there. */
+	private void showTheWay(Slot slot)
+	{
+		clientThread.invokeLater(() ->
+		{
+			if (guide.isActive() && readPatch(slot, Instant.now().getEpochSecond()).isDue())
+			{
+				guide.goTo(slot);
+				way = new WayFinder.Way(slot, List.of(), true);
+				run = null;
+				wayFinder.ask(List.of(slot));
+			}
+			else
+			{
+				wayFinder.draw(slot);
+			}
+		});
+	}
+
+	private Set<String> skipped()
+	{
+		String saved = configManager.getRSProfileConfiguration(NaspConfig.GROUP, SKIPPED);
+		return saved == null || saved.isEmpty() ? Set.of() : new HashSet<>(Arrays.asList(saved.split(",")));
+	}
+
+	private void setSkipped(Slot slot, boolean skip)
+	{
+		clientThread.invokeLater(() ->
+		{
+			Set<String> skipped = new TreeSet<>(skipped());
+			if (skip)
+			{
+				skipped.add(slot.getKey());
+			}
+			else
+			{
+				skipped.remove(slot.getKey());
+			}
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, SKIPPED, String.join(",", skipped));
+			dirty = true;
+			if (skip && guide.isActive())
+			{
+				boolean wasNext = slot.equals(guide.getCurrent());
+				guide.drop(slot);
+				if (wasNext || !guide.isActive())
+				{
+					findNextStop();
+				}
+			}
+		});
+	}
+
+	private Set<Integer> itemIds()
+	{
+		return pack.options().stream()
+			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
+			.collect(Collectors.toSet());
+	}
+}
