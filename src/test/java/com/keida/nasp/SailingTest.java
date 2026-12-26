@@ -1,0 +1,236 @@
+package com.keida.nasp;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import com.keida.nasp.sailing.Chart;
+import com.keida.nasp.sailing.Courier;
+import com.keida.nasp.sailing.CourierPlanner;
+import com.keida.nasp.sailing.Delivery;
+import com.keida.nasp.sailing.Method;
+import com.keida.nasp.sailing.Port;
+import com.keida.nasp.sailing.RateMeter;
+import com.keida.nasp.sailing.Refit;
+import com.keida.nasp.sailing.Voyage;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.runelite.api.Experience;
+import org.junit.Test;
+
+public class SailingTest
+{
+	private static final Port SARIM = Port.PORT_SARIM;
+	private static final Port PANDEMONIUM = Port.PANDEMONIUM;
+	private static final Port MUSA = Port.MUSA_POINT;
+
+	private final Courier out = new Courier(8664, 1, "Platebodies", 1, SARIM, SARIM, PANDEMONIUM, 1, 78);
+	private final Courier outToo = new Courier(8670, 2, "Battleaxes", 1, SARIM, SARIM, PANDEMONIUM, 1, 78);
+	private final Courier there = new Courier(8665, 3, "Spice", 1, SARIM, PANDEMONIUM, SARIM, 1, 155);
+	private final Courier farther = new Courier(8671, 4, "Fish", 10, SARIM, SARIM, MUSA, 1, 99);
+	private final Courier back = new Courier(8684, 5, "Steel", 1, PANDEMONIUM, SARIM, PANDEMONIUM, 1, 155);
+	private final CourierPlanner planner = new CourierPlanner(1.5);
+
+	private static List<Delivery> fresh(Courier... tasks)
+	{
+		return java.util.Arrays.stream(tasks).map(t -> new Delivery(t, 0, 0)).collect(Collectors.toList());
+	}
+
+	@Test
+	public void portsKnowHowFarApartTheyAre()
+	{
+		assertEquals(234, SARIM.distanceTo(PANDEMONIUM));
+		assertEquals(234, PANDEMONIUM.distanceTo(SARIM));
+		assertEquals(0, MUSA.distanceTo(MUSA));
+		for (Port a : Port.values())
+		{
+			for (Port b : Port.values())
+			{
+				assertTrue(a + " " + b, a == b || a.distanceTo(b) > 20);
+			}
+		}
+		assertEquals(PANDEMONIUM, Port.fromRow(8588));
+		assertNull(Port.fromRow(1));
+	}
+
+	@Test
+	public void taskSlotsGrowWithLevel()
+	{
+		assertEquals(1, CourierPlanner.slots(6));
+		assertEquals(2, CourierPlanner.slots(7));
+		assertEquals(3, CourierPlanner.slots(28));
+		assertEquals(5, CourierPlanner.slots(99));
+	}
+
+	@Test
+	public void endingWithoutANoticeBoardCostsTheTripOn()
+	{
+		Port end = Port.LANDS_END;
+		Port quiet = Port.HOSIDIUS;
+		assertFalse(quiet.hasBoard());
+		Courier there = new Courier(1, 1, "Fish", 5, end, end, quiet, 1, 200);
+		Courier home = new Courier(2, 2, "Vegetables", 5, end, quiet, end, 1, 200);
+		assertTrue(planner.rate(fresh(there, home), end) > 1.4 * planner.rate(fresh(there), end));
+		assertEquals(2, planner.pick(List.of(there, home), List.of(), 2, end).size());
+	}
+
+	@Test
+	public void picksGoTogetherWithWhatsAlreadyTaken()
+	{
+		// Heading for the Pandemonium anyway, so the task on the way pays better than one somewhere else.
+		assertEquals(List.of(there), planner.pick(List.of(there, farther), fresh(out), 1, SARIM));
+		assertTrue("no room", planner.pick(List.of(there), fresh(out), 0, SARIM).isEmpty());
+	}
+
+	@Test
+	public void deliveriesKnowWhatsNext()
+	{
+		Courier two = new Courier(1, 9, "Books", 1, SARIM, SARIM, MUSA, 2, 500);
+		Delivery half = new Delivery(two, 1, 0);
+		assertFalse(half.isFetched());
+		assertEquals(SARIM, half.getNextPort());
+		assertEquals(1, half.getLeft());
+		Delivery aboard = new Delivery(two, 2, 1);
+		assertEquals(MUSA, aboard.getNextPort());
+		assertEquals(1, aboard.getLeft());
+	}
+
+	@Test
+	public void theBoardHasToBeWithinReach()
+	{
+		List<Courier> tasks = List.of(out, there, back, farther);
+		assertEquals(SARIM, planner.bestBoard(tasks, 1, SARIM.getX(), SARIM.getY()));
+		assertTrue(planner.bestRate(tasks, 1) > 1000);
+		assertEquals(0, planner.bestRate(List.of(farther), 5), 0);
+		assertNull(planner.bestBoard(List.of(farther), 5, 0, 0));
+	}
+
+	@Test
+	public void combinationsStayQuick()
+	{
+		List<Courier> many = new java.util.ArrayList<>();
+		for (Port to : Port.values())
+		{
+			if (to != SARIM)
+			{
+				many.add(new Courier(many.size(), many.size(), to.getLabel(), 1, SARIM, SARIM, to, 1, SARIM.distanceTo(to)));
+			}
+		}
+		long start = System.nanoTime();
+		assertTrue(planner.pick(many, List.of(), 5, SARIM).size() <= 5);
+		assertTrue("too slow for the client", System.nanoTime() - start < 500_000_000L);
+	}
+
+	@Test
+	public void chartsAreAllThere()
+	{
+		List<Chart> all = Chart.all();
+		assertTrue(all.size() + " charts", all.size() >= 358 && all.size() <= 374);
+		assertTrue(all.stream().allMatch(c -> c.getX() > 0 && c.getY() > 0 && c.getVarbit() > 0 && !c.getTodo().isEmpty() && !c.getSea().isEmpty()));
+		assertTrue("plenty to do before any quest", all.stream().filter(c -> c.isOpen(1)).count() > 100);
+	}
+
+	@Test
+	public void aSeaThatCanBeFinishedIsWorthMore()
+	{
+		List<Chart> here = Chart.bestSea(Chart.all(), 1, SARIM.getX(), SARIM.getY());
+		assertFalse(here.isEmpty());
+		assertEquals("one sea at a time", 1, here.stream().map(Chart::getSea).distinct().count());
+		assertTrue(here.stream().allMatch(c -> c.isOpen(1)));
+		// Charting it all leaves the next sea, until there's nothing left.
+		Set<Chart> left = new HashSet<>(Chart.all());
+		int seas = 0;
+		for (List<Chart> sea = here; !sea.isEmpty(); sea = Chart.bestSea(left, 1, SARIM.getX(), SARIM.getY()))
+		{
+			left.removeAll(sea);
+			seas++;
+		}
+		assertTrue(seas > 10);
+		assertTrue(left.stream().noneMatch(c -> c.isOpen(1)));
+	}
+
+	private static double rate(Method method, int level)
+	{
+		return method == Method.COURIERS ? 4000 : method.rate(level, 1);
+	}
+
+	@Test
+	public void theRoadUsesActivitiesAndNeverQuests()
+	{
+		Voyage voyage = new Voyage(0, 40, EnumSet.of(Method.CHARTING, Method.COURIERS, Method.TEMPOR), SailingTest::rate, Chart.all());
+		assertTrue(voyage.isReached());
+		assertEquals(Method.CHARTING, voyage.getLegs().get(0).getMethod());
+		Voyage.Leg last = voyage.getLegs().get(voyage.getLegs().size() - 1);
+		assertEquals(Method.TEMPOR, last.getMethod());
+		assertEquals(30, last.getFrom());
+		assertEquals(40, last.getTo());
+		double hours = (Experience.getXpForLevel(40) - Experience.getXpForLevel(30)) / 19_342.0;
+		assertEquals(hours, last.getHours(), 0.01);
+	}
+
+	@Test
+	public void switchedOffMeansOff()
+	{
+		Voyage couriers = new Voyage(0, 40, EnumSet.of(Method.COURIERS), SailingTest::rate, Chart.all());
+		assertEquals(1, couriers.getLegs().size());
+		assertFalse("nothing left to do", new Voyage(0, 40, EnumSet.noneOf(Method.class), SailingTest::rate, Chart.all()).isReached());
+		assertFalse("trials don't open until 30", new Voyage(0, 40, EnumSet.of(Method.TEMPOR), SailingTest::rate, Chart.all()).isReached());
+		assertTrue("already there", new Voyage(Experience.getXpForLevel(40), 40, EnumSet.of(Method.TEMPOR), SailingTest::rate, Chart.all()).getLegs().isEmpty());
+	}
+
+	@Test
+	public void chartsRunOut()
+	{
+		Voyage voyage = new Voyage(0, 60, EnumSet.of(Method.CHARTING, Method.COURIERS), SailingTest::rate, List.of());
+		assertEquals(Method.COURIERS, voyage.getLegs().get(0).getMethod());
+		assertEquals(1, voyage.getLegs().size());
+	}
+
+	@Test
+	public void trialRatesFollowTheRank()
+	{
+		assertEquals(0, Method.TEMPOR.rate(29, 3), 0);
+		assertEquals(19_342, Method.TEMPOR.rate(30, 0), 0);
+		assertEquals(24_519, Method.TEMPOR.rate(30, 3), 0);
+		assertEquals(10_000, Method.CHARTING.rate(22, 0), 0);
+		assertTrue(Method.CHARTING.rate(1, 0) < Method.CHARTING.rate(12, 0));
+		assertEquals("barracuda", Method.wreckName(40));
+	}
+
+	@Test
+	public void theRealRateNeedsAFewMinutesAndSkipsBreaks()
+	{
+		RateMeter meter = new RateMeter();
+		long now = 1_000_000;
+		meter.start(now);
+		meter.gain(100, now += 60);
+		assertEquals("too soon to say", 0, meter.getRate(), 0);
+		for (int i = 0; i < 9; i++)
+		{
+			meter.gain(100, now += 60);
+		}
+		assertEquals(6000, meter.getRate(), 1);
+		meter.gain(100, now += 60 * 60);
+		assertEquals("lunch doesn't count", 6000, meter.getRate(), 1);
+		assertEquals(6000, RateMeter.load(meter.save()).getRate(), 1);
+		assertEquals(0, RateMeter.load("soup").getRate(), 0);
+	}
+
+	@Test
+	public void theBoatGetsWhatTheNextTrialNeeds()
+	{
+		assertNull("a raft is fine for now", Refit.next(null, 12));
+		assertEquals("Skiff", Refit.next(null, 30).getName());
+		int[] skiff = new int[Refit.Part.values().length];
+		assertEquals("Iron helm", Refit.next(skiff, 30).getName());
+		skiff[Refit.Part.HELM.ordinal()] = 2;
+		assertEquals("Oak mast and linen sails", Refit.next(skiff, 30).getName());
+		skiff[Refit.Part.SAILS.ordinal()] = 1;
+		assertNull(Refit.next(skiff, 30));
+		assertEquals("Teak hull", Refit.next(skiff, 40).getName());
+	}
+}

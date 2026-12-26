@@ -1,0 +1,450 @@
+# Sea charting spots by sea: type, level, x, y, second x and y, varbit set when done, F if it needs a boat that
+# withstands fetid water, and what to do. Converted from Quest Helper, BSD 2-Clause.
+= Kharidian Sea
+SPYGLASS 1 3045 2995 - - 18588 - Use your spyglass to get a good view of the Pandemonium from the cave entrance on the island.
+SPYGLASS 1 3051 9388 - - 18931 - Use your spyglass to admire Chartin' Charles McAtless in the cave on the Pandemonium.
+GENERIC 1 2987 3010 - - 18581 - Find a crashed glider south of the Karamja Shipyard.
+GENERIC 1 2973 2994 - - 18589 - Find the wreck of the Pandemonium II west of the Pandemonium.
+GENERIC 1 3143 2979 - - 18590 - Find the wreck of the Pandemonium III west of the Kharidian Bandit Camp.
+CURRENT 22 3145 2963 3049 2962 18587 - Test the currents south west of the Kharidian Bandit Camp.
+= Lumbridge Basin
+GENERIC 1 3133 3053 - - 18591 - Find an unfortunate corpse on a small island south east of Tutorial Island.
+CRATE 12 3277 3135 - - 18613 - Find a Sealed crate in the Lum Lagoon and sample the contents. You'll need a raft to reach it. You'll take 5 damage drinking it.
+GENERIC 1 3182 3136 - - 18592 - Find a treacherous rock formation south of Lumbridge Swamp.
+SPYGLASS 1 3145 3134 - - 18593 - Use your spyglass to get a good view of the western mine in Lumbridge Swamp from the south.
+= Bay of Sarim
+GENERIC 1 3126 3202 - - 18579 - Find the wreck of the Grandyozenaym north east of the Wizards' Tower.
+SPYGLASS 1 3104 3181 - - 18576 - Use your spyglass to get a good view of the Wizards' Tower from the north.
+GENERIC 1 3079 3231 - - 18578 - Find a treacherous rock formation near Draynor Village.
+GENERIC 1 3030 3198 - - 18574 - Look at the port task board in Port Sarim.
+GENERIC 1 3029 3207 - - 18575 - Interact with the salvaging station in Port Sarim.
+CURRENT 22 3082 3201 3033 3152 18577 - Test the currents south of the small island in the Bay of Sarim.
+= Mudskipper Sound
+CRATE 12 2994 3134 - - 18612 - Find a Sealed crate near Mudskipper Point and sample the contents.
+GENERIC 1 3054 3051 - - 18582 - Find the wreck of the Salty Grouper south west of Tutorial Island.
+SPYGLASS 1 3008 3049 - - 18584 - Use your spyglass to get a good view of the Karamja Shipyard from the east.
+GENERIC 1 2944 3138 - - 18580 - Find a strange stone tablet south east of Musa Point.
+CURRENT 22 2890 3121 2967 3065 18583 - Test the currents at the mouth of the River Amja south of Musa Point.
+= Rimmington Strait
+SPYGLASS 1 2839 3210 - - 18597 - Use your spyglass to get a good view of the Karamja Volcano from the north.
+GENERIC 1 2873 3260 - - 18596 - Find a warning about dragons east of Crandor.
+GENERIC 1 2905 3281 - - 18595 - Find a treacherous rock formation west of the Crafting Guild.
+CURRENT 22 2902 3317 2872 3273 18598 - Test the currents south west of the Makeover Mage's home.
+= Catherby Bay
+GENERIC 1 2897 3335 - - 18599 - Find some odd aquatic plant life west of the Dark Wizards' Tower.
+CRATE 12 2869 3378 - - 18614 - Find a Sealed crate near Entrana and sample the contents.
+SPYGLASS 1 2784 3401 - - 18601 - Use your spyglass to get a good view of Keep le Faye from the east.
+GENERIC 1 2760 3364 - - 18600 - Find evidence of megashrimp activity east of the Legends' Guild.
+= Hosidian Sea
+GENERIC 1 1855 3586 - - 18762 - Find some discarded farming equipment east of Hosidius.
+CRATE 12 1887 3556 - - 18756 - Find a Sealed crate off the eastern coast of Hosidius and sample the contents. WARNNG: You will have all the items on you banked when you drink it!
+SPYGLASS 1 1861 3528 - - 18752 - Use your spyglass to get a good view of the Tithe Farm from the north east.
+= Crabclaw Bay
+GENERIC 1 1789 3401 - - 18912 - Find a sabotaged mooring point on Crabclaw Island.
+SPYGLASS 1 1744 3405 - - 18892 - Use your spyglass to get a good view of Crabclaw Island from the south west.
+SPYGLASS 1 1600 3310 - - 18891 - Use your spyglass to get a good view of Salvager Overlook from the west.
+= Great Sound
+GENERIC 1 1656 3304 - - 18911 - Find an advert on a small island north east of Salvager Overlook.
+GENERIC 1 1529 3405 - - 18910 - Find an interesting sign south east of Land's End.
+SPYGLASS 1 1413 3394 - - 18890 - Use your spyglass to get a good view of Auburnvale from the north.
+CRATE 12 1437 3430 - - 18905 - Find a Sealed crate west of Land's End and sample the contents.
+CURRENT 22 1384 3465 - - 18901 - Test the currents south of Lacerta Falls.
+= Bonus Drinks
+CRATE 12 3277 3135 - - 18613 - Find a Sealed crate in the Lum Lagoon and sample the contents. You'll need a raft to reach it.
+CRATE 12 2994 3134 - - 18612 - Find a Sealed crate near Mudskipper Point and sample the contents.
+CRATE 12 3013 2998 - - 18585 - Find a Sealed crate near the Pandemonium and sample the contents.
+CRATE 12 1437 3430 - - 18905 - Find a Sealed crate west of Land's End and sample the contents.
+= Brimhaven Passage
+GENERIC 1 2769 3267 - - 18604 - Find a set of someone else's charts south of the Fishing Platform and copy them.
+SPYGLASS 1 2779 3265 - - 18605 - Use your spyglass to get a good view of the Fishing Platform from the south.
+GENERIC 1 2741 3270 - - 18603 - Find the wreck of the Shelled Snail east of Witchaven.
+CURRENT 22 2648 3244 2743 3215 18606 - Test the currents south east of Ardougne Zoo.
+= Strait of Khazard
+SPYGLASS 1 2664 3219 - - 18610 - Use your spyglass to get a good view of the Tower of Life from the east.
+CURRENT 22 2664 3172 2640 3095 18611 - Test the currents west of the trawler in Port Khazard. You can spot the next two chartable locations whilst following it.
+GENERIC 1 2702 3151 - - 18607 - Find a rowboat off the west coast of Karamja near Port Khazard.
+GENERIC 1 2681 3134 - - 18609 - Find a notice from General Khazard south east of Port Khazard.
+GENERIC 1 2720 3103 - - 18608 - Find what remains of Colbansea Island in the middle of the Strait of Khazard.
+CRATE 12 2674 3103 - - 18615 - Find a Sealed crate near the Yanille Chain and sample the contents. This will teleport you to Witchaven, so you may wish to skip drinking this until you want to return to land.
+= Gu'tanoth Bay
+GENERIC 1 2633 3039 - - 18709 - Find the wreck of an ogre ship in Gu'tanoth Bay.
+CRATE 12 2624 3069 - - 18689 - Find a Sealed crate near Yanille and sample the contents. You will take half your max hp as damage.
+SPYGLASS 1 2597 3027 - - 18682 - Use your spyglass to get a good view of the island in Gu'tanoth Bay from the east.
+DIVING 38 2676 3035 - - 18699 - With help from a mermaid guide, document the water depth south of the Yanille Chain. The answer is 'Earth Impling'.
+= Feldip Gulf
+GENERIC 1 2695 2981 - - 18710 - Find an odd geological phenomenon in the middle of the Feldip Gulf.
+CURRENT 22 2645 2974 2749 2971 18704 - Test the currents south east of Rantz's cave.
+CRATE 12 2691 2940 - - 18690 - Find a Sealed crate in the middle of the Feldip Gulf and sample the contents. You'll take 5 damage over 5 damage ticks.
+= Kharazi Strait
+CURRENT 22 2767 2895 2764 2994 18644 - Test the currents off the south western coast of the Kharazi Jungle.
+GENERIC 1 2798 2891 - - 18666 - Find a map south west of the Kharazi Jungle and copy it.
+GENERIC 1 2781 2815 - - 18664 - Find a crashed glider north of Ape Atoll.
+GENERIC 1 2843 2837 - - 18667 - Find some curious rapids west of Rock Island Prison.
+CRATE 12 2888 2857 - - 18637 - Find a Sealed crate near Rock Island Prison and sample the contents.
+SPYGLASS 24 2945 2878 - - 18652 - Use your spyglass to get a good view of a cave in the Kharazi Jungle from the south. Watch out for Stormy seas!
+= The Storm Tempor
+CURRENT 24 3001 2847 3058 2833 18646 - Test the currents west of Tempoross Cove. Watch out for Stormy seas!
+GENERIC 24 3033 2796 - - 18670 - Find the wreck of the Desert Trout south of Tempoross Cove. Watch out for Stormy seas!
+GENERIC 24 3065 2885 - - 18671 - Find something trying to leech power from the Storm Tempor. Watch out for Stormy seas!
+SPYGLASS 24 3144 2854 - - 18654 - Use your spyglass to get a good view of the Ruins of Unkah from north of the docks. Watch out for Stormy seas!
+= Arrow Passage
+DIVING 38 2917 2765 - - 18623 - With help from a mermaid guide, document the water depth north of Crash Island. The answer is 'Harralander potion (unf)'.
+WEATHER 57 2903 2698 2869 2805 18630 - Help the meteorologist document the local weather on a small island south of Crash Island.
+GENERIC 1 2881 2750 - - 18665 - Find some interesting aquatic life north west of Crash Island.
+SPYGLASS 1 2828 2785 - - 18651 - Use your spyglass to get a good view of the temple on Ape Atoll from the east.
+CRATE 12 2816 2733 - - 18636 - Find a Sealed crate off the eastern coast of Ape Atoll and sample the contents.
+= The Simian Sea
+GENERIC 1 2681 2714 - - 18658 - Find a makeshift flag near Cape Atoll.
+SPYGLASS 1 2654 2682 - - 18650 - Use your spyglass to get a good view of the Void Knights' Outpost from the north.
+CRATE 12 2677 2654 - - 18634 - Find a Sealed crate near the Void Knights' Outpost and sample the contents. You'll get poisoned for 4 damage.
+CURRENT 22 2691 2703 2807 2700 18642 - Test the currents south west of Cape Atoll.
+= Gulf of Kourend
+CURRENT 22 1813 3664 1831 3697 18749 - Test the currents north west of the Dibber.
+CRATE 12 1934 3742 - - 18757 - Find a Sealed crate in the middle of the Gulf of Kourend and sample the contents. Your inventory will be filled with ensouled heads.
+SPYGLASS 1 1846 3769 - - 18753 - Use your spyglass to get a good view of Port Piscarilius from north of the Foodhall.
+GENERIC 1 1847 3796 - - 18763 - Find something in desperate need of repair north east of Port Piscarilius.
+= Pilgrims' Passage
+GENERIC 1 1887 3424 - - 18913 - Find evidence of an experiment on Chinchompa Island.
+CRATE 12 1926 3394 - - 18906 - Find a Sealed crate in the middle of Pilgrims' Passage and sample the contents.
+CURRENT 22 1871 3430 1791 3414 18748 - Test the currents west of Chinchompa Island.
+= Bonus Currents
+CURRENT 22 3209 3134 3158 3020 18594 - Test the currents west of the Lum Lagoon.
+CURRENT 22 3145 2963 3049 2962 18587 - Test the currents south west of the Kharidian Bandit Camp.
+CURRENT 22 3082 3201 3033 3152 18577 - Test the currents south of the small island in the Bay of Sarim.
+CURRENT 22 2890 3121 2967 3065 18583 - Test the currents at the mouth of the River Amja south of Musa Point.
+CURRENT 22 2902 3317 2872 3273 18598 - Test the currents south west of the Makeover Mage's home.
+CURRENT 22 1384 3465 1492 3448 18901 - Test the currents south of Lacerta Falls.
+CURRENT 22 3145 2963 3049 2962 18587 - Test the currents south west of the Kharidian Bandit Camp.
+CURRENT 22 2835 3417 2802 3322 18602 - Test the currents south west of the Obelisk of Water.
+= Vagabonds Rest
+DIVING 38 1851 3668 - - 18746 - With help from a mermaid guide, document the water depth north of the Dibber. The answer is 2 'Malicious ash'.
+DIVING 38 1969 3597 - - 18896 - With help from a mermaid guide, document the water depth in the east of the Hosidian Sea. The answer is 'Potato', 'Potato cactus'.
+GENERIC 1 2133 3589 - - 18760 - Find a crate of discarded goods north of Drumstick Isle. Be careful to spot it just outside the crystal water if you don't have an adamant keel.
+CRATE 12 2079 3655 - - 18755 - Find a Sealed crate near Buccaneers' Haven and sample the contents.
+GENERIC 1 2026 3669 - - 18735 - Find a half-built ship west of Buccaneers' Haven. It is surrounded by krakens so be careful!
+DIVING 38 2018 3705 - - 18899 - With help from a mermaid guide, document the water depth west of Buccaneers' Haven. The answer is 'Double eye patch'.
+SPYGLASS 1 2101 3702 - - 18894 - Use your spyglass to get a good view of Buccaneers' Haven from the north.
+= Moonshadow
+DIVING 38 2044 3792 - - 18900 - With help from a mermaid guide, document the water depth south west of Lunar Isle. The answer is 'Bucket helm (g)'.
+CRATE 12 2030 3829 - - 18909 - Find a Sealed crate south west of Lunar Isle and sample the contents.
+CURRENT 22 2122 3796 2167 3682 18904 - Test the currents west of Pirates' Cove.
+GENERIC 1 2170 3773 - - 18916 - Find the wreck of the Lunar Longship south west of Pirates' Cove.
+= Lunar Bay
+DIVING 38 2221 3833 - - 18819 - With help from a mermaid guide, document the water depth north east of Pirates' Cove. The answer is 'Torstol'.
+CURRENT 22 2159 3849 2202 3799 18788 - Test the currents south of the Astral Altar on Lunar Isle.
+GENERIC 1 2225 3892 - - 18775 - Find evidence of some strong magical spells east of Lunar Isle.
+SPYGLASS 1 2160 3901 - - 18807 - Use your spyglass to get a good view of the pirate galleon docked at Lunar Isle from the east.
+CRATE 12 2142 3874 - - 18832 - Find a Sealed crate near the Lunar Isle docks and sample the contents. Reverse into the pier to reach it. Drinking it will send you to a random lunar teleport location.
+= Litus Lucis
+CURRENT 22 1721 3237 1785 3197 18902 - Test the currents east of the Twilight Temple.
+DIVING 38 1681 3380 - - 18895 - With help from a mermaid guide, document the water depth in the south of Crabclaw Bay. The answer is 1 silver ore, 1 chisel, 1 uncut jade, 1 ring mould, 1 cosmic rune, 3 air runes.
+DIVING 38 1880 3372 - - 18897 - With help from a mermaid guide, document the water depth north of Port Roberts. The answer is 'Sandstone (2kg)', 'Sandstone (1kg)', 'Sandstone (10kg)'.
+CRATE 12 1783 3252 - - 18907 - Find a Sealed crate in the middle of Litus Lucis and sample the contents. You will be sent to Port Sarim when you drink it.
+DIVING 38 1821 3166 - - 18898 - With help from a mermaid guide, document the water depth north of the Fortis Colosseum. The answer is 'Dark bow tie'.
+GENERIC 1 1871 3177 - - 18914 - Find a strange corpse north east of Civitas illa Fortis.
+= Crystal Sea
+SPYGLASS 1 1886 3266 - - 18893 - Use your spyglass to get a good view of Port Roberts from the south.
+GENERIC 1 1890 3271 - - 18915 - Find the visitors book for the Port Roberts jail.
+CURRENT 22 1920 3296 2059 3299 18903 - Test the currents east of Port Roberts.
+CRATE 12 2008 3261 - - 18737 - Find a Sealed crate in the middle of the Crystal Sea and sample the contents.
+GENERIC 1 1980 3232 - - 18732 - Find an elven shipwreck in the middle of the Crystal Sea.
+DIVING 38 1979 3211 - - 18727 - With help from a mermaid guide, document the water depth in the middle of the Crystal Sea. The answer is 'Butterfly jar'.
+= Western Gate
+CURRENT 22 1978 3106 1951 3046 18721 - Test the currents east of Minotaurs' Rest.
+DIVING 38 2041 3023 - - 18726 - With help from a mermaid guide, document the water depth in the middle of the Western Gate. The answer is 'Black flowers'.
+CRATE 12 1993 2972 - - 18736 - Find a Sealed crate in the middle of the Western Gate and sample the contents.
+GENERIC 1 1996 2947 - - 18716 - Find some interesting sea life in the middle of the Western Gate.
+GENERIC 1 1947 2985 - - 18731 - Find evidence of the Sharhai east of Vatrachos Island.
+= Fortis Bay
+GENERIC 1 1896 2994 - - 18871 - Find a nest on Vatrachos Island.
+DIVING 38 1898 3048 - - 18881 - With help from a mermaid guide, document the water depth north of Vatrachos Island. The answer is 'Stripy feather'.
+SPYGLASS 1 1823 3046 - - 18859 - Use your spyglass to get a good view of the Fortis Colosseum from the south.
+CURRENT 22 1779 2988 1900 2984 18877 - Test the currents north east of Stonecutter Outpost.
+CRATE 12 1826 2957 - - 18864 - Find a Sealed crate east of Stonecutter Outpost and sample the contents.
+= Aureum Coast
+DIVING 38 1889 2882 - - 18882 - With help from a mermaid guide, document the water depth south of Vatrachos Island. The answer is 1 Equa leaves, 1 Batta tin, 2 Tomato, 1 Cheese, 1 Dwellberries, 1 Onion, 1 Cabbage, 1 Gianne dough.
+GENERIC 1 1845 2824 - - 18872 - Find the wreck of the Counterweight north west of Deepfin Point.
+CRATE 12 1762 2854 - - 18865 - Find a Sealed crate in the middle of the Aureum Coast and sample the contents. This will teleport you to the middle of the Abyss when drunk! Hold off drinking it until you're ready to leave.
+SPYGLASS 1 1737 2907 - - 18860 - Use your spyglass to get a good view of the south eastern temple in the Avium Savannah from the south.
+= Wyrm's Waters
+DIVING 38 1711 2818 - - 18883 - With help from a mermaid guide, document the water depth east of the Shimmering Atoll. The answer is 'Lime'.
+SPYGLASS 1 1634 2883 - - 18861 - Use your spyglass to get a good view of the Colossal Wyrm Remains from the south.
+CRATE 12 1570 2808 - - 18866 - Find a Sealed crate near the Shimmering Atoll and sample the contents.
+CURRENT 22 1543 2785 1583 2773 18878 - Test the currents within the Shimmering Atoll.
+GENERIC 1 1593 2755 - - 18873 - Find an interesting book on the Shimmering Atoll.
+= Sapphire Sea
+SPYGLASS 1 1796 2664 - - 18863 - Use your spyglass to get a good view of the Crown Jewel from the east.
+CURRENT 22 1745 2662 1695 2662 18880 - Test the currents west of the Crown Jewel.
+DIVING 38 1762 2611 - - 18729 - With help from a mermaid guide, document the water depth south of the Crown Jewel. The answer is 'Vial', 'Coconut milk', 'Toadflax', Yew roots'.
+GENERIC 1 1762 2580 - - 18875 - Find some odd sea life in the middle of the Sapphire Sea.
+CRATE 12 1675 2478 - - 18869 - Find a Sealed crate where three waters meet in the Sapphire Sea and sample the contents.
+= Misty Sea
+CRATE 12 1561 2655 - - 18929 - Find a Sealed crate near some shipwrecks in the Misty Sea and sample the contents.
+GENERIC 1 1439 2716 - - 18926 - Find some discarded fishing equipment in the middle of the Misty Sea.
+DIVING 38 1322 2628 - - 18923 - With help from a mermaid guide, document the water depth in the south west of the Misty Sea. The answer is `Bob's blue shirt`, `Bob's purple shirt`.
+SPYGLASS 1 1387 2840 - - 18918 - Use your spyglass to get a good view of Mistrock from the south.
+= Sunset Bay
+CRATE 12 1426 2865 - - 18928 - Find a Sealed crate near Mistrock and sample the contents.
+GENERIC 1 1448 2896 - - 18925 - Find a wrecked shiplike thing south of Villa Lucens.
+DIVING 38 1575 2942 - - 18922 - With help from a mermaid guide, document the water depth west of the Colossal Wyrm Remains. The answer is 'Ring mould'.
+SPYGLASS 1 1470 2980 - - 18917 - Use your spyglass to get a good view of Sunset Coast from the west.
+CURRENT 22 1422 3046 1387 3148 18920 - Test the currents at the mouth of the River Varla. You should use a a raft to get in, or reverse in with a skiff.
+= Dusk's Maw
+DIVING 38 1314 2931 - - 18924 - With help from a mermaid guide, document the water depth north of the Darkmoon Ravine. The answer is 'Tarromin'.
+GENERIC 1 1232 3005 - - 18927 - Find a collapsed cave on a small island south west of the Tlati Rainforest.
+CURRENT 22 1259 2876 1104 2900 18921 - Test the currents south west of the Darkmoon Ravine.
+CRATE 12 1050 2886 - - 18930 - Find a Sealed crate in the far west of Dusk's Maw and sample the contents.
+= Menaphite Sea
+GENERIC 1 3143 2770 - - 18767 - Find some collected sand on an island west of Menaphos.
+SPYGLASS 1 3145 2734 - - 18765 - Use your spyglass to get a good view of the pyramid in Menaphos from the west.
+DIVING 38 3044 2722 - - 18766 - With help from a mermaid guide, document the water depth in the middle of the Menaphite Sea. The answer is 'Sandwich lady bottom'.
+CRATE 12 3190 2706 - - 18769 - Find a Sealed crate near Menaphos and sample the contents.
+CURRENT 22 3185 2654 3146 2599 18768 - Test the currents north of the island south of Menaphos.
+= Bay of Elidinis
+GENERIC 1 3243 2702 - - 18850 - Find a damaged golem east of Menaphos.
+CURRENT 22 3248 2703 3275 2748 18841 - Test the currents to the south west of the Elid Delta.
+DIVING 38 3338 2622 - - 18846 - With help from a mermaid guide, document the water depth in the south east of the Bay of Elidinis. The answer is 'Charcoal'.
+CRATE 12 3239 2598 - - 18853 - Find a Sealed crate south of Menaphos and sample the contents.
+SPYGLASS 1 3154 2548 - - 18656 - Use your spyglass to get a good view of the Abalone Cliffs from the north east.
+= Turtle Belt
+GENERIC 1 3075 2601 - - 18668 - Find a treasure chest south east of Dognose Island.
+SPYGLASS 40 3050 2656 - - 18653 - Use your spyglass to get a good view of the surrounding sea from Dognose Island.
+CRATE 12 3046 2665 - - 18638 - Find a Sealed crate near Dognose Island and sample the contents.
+CURRENT 22 2947 2584 2969 2610 18840 - Test the currents south west of the remote island in the Turtle Belt.
+DIVING 38 3014 2556 - - 18624 - With help from a mermaid guide, document the water depth in the middle of the Turtle Belt. The answer is 'Papaya fruit'.
+= Red Reef
+CURRENT 22 2902 2548 2906 2494 18645 - Test the currents north east of Red Rock.
+GENERIC 1 2804 2460 - - 18660 - Find the corpse of a wayward shifter on a small island south of Red Rock.
+DIVING 38 2788 2548 - - 18621 - With help from a mermaid guide, document the water depth north of Red Rock. The answer is 10 watermelons.
+CRATE 12 2778 2523 - - 18852 - Find a Sealed crate near Red Rock and sample the contents.
+CURRENT 22 2665 2560 2654 2610 18643 - Test the currents south of the pest-filled island near the Void Knights' Outpost.
+= Anglerfish's Light
+WEATHER 57 2864 2311 2789 2193 18633 - [Bonus] Help the meteorologist document the local weather on a small island south of Last Light.
+SPYGLASS 1 2895 2326 - - 18657 - Use your spyglass to get a good view of Last Light from the east.
+CRATE 12 2840 2280 - - 18641 - Find a Sealed crate near Last Light and sample the contents.
+DIVING 38 2766 2382 - - 18627 - With help from a mermaid guide, document the water depth in the middle of Anglerfish's Light. The answer is 'Barley'.
+GENERIC 1 2719 2296 - - 18677 - Find an odd light south west of Last Light.
+= The Lonely Sea
+DIVING 38 2528 2149 - - 18848 - With help from a mermaid guide, document the water depth in the far south of the Lonely Sea. The answer is 'Swamp weed'.
+CRATE 12 2522 2248 - - 18855 - Find a Sealed crate near some shipwrecks in the Lonely Sea and sample the contents.
+GENERIC 1 2634 2392 - - 18676 - Find some dragon scales on Charred Island.
+CURRENT 22 2624 2415 2534 2515 18649 - Test the currents west of Charred Island.
+= The Skullhorde
+GENERIC 1 2587 2593 - - 18661 - Find the wreck of the Balanced Ballast south west of the Void Knights' Outpost.
+DIVING 38 2460 2449 - - 18884 - With help from a mermaid guide, document the water depth south west of the Isle of Bones. The answer is 'Fedora'.
+CRATE 12 2387 2477 - - 18867 - Find a Sealed crate in the middle of the Skullhorde and sample the contents. A very hard-hitting troll will spawn, so protect from melee is recommended!
+CURRENT 22 2488 2530 2367 2521 18879 - Test the currents west of the Isle of Bones.
+= Mythic Sea
+CRATE 12 2556 2664 - - 18692 - Find a Sealed crate west of the Void Knights' Outpost and sample the contents.
+GENERIC 51 2476 2707 - - 18712 - Find an abandoned camp on Anglers' Retreat. Watch out for Fetid waters!
+CURRENT 40 2495 2708 2533 2736 18705 - Test the currents east of Anglers' Retreat. Watch out for Fetid waters!
+DIVING 40 2446 2784 - - 18701 - With help from a mermaid guide, document the water depth south of the Myths' Guild. Watch out for Fetid waters! The answer is 'Cabbage', 'Onion', 'Tomato'.
+= Oo'glog Channel
+DIVING 40 2529 2829 - - 18700 - With help from a mermaid guide, document the water depth south west of Corsair Cove. The answer is 'coal'.
+CRATE 12 2595 2787 - - 18691 - Find a Sealed crate south of Corsair Cove and sample the contents.
+GENERIC 1 2693 2793 - - 18659 - Find the wreck of the bananaless boat west of Ape Atoll.
+SPYGLASS 1 2605 2867 - - 18683 - Use your spyglass to get a good view of the throne in Corsair Cove from the east.
+GENERIC 1 2634 2882 - - 18711 - Find the corpse of a sea monster north east of Corsair Cove.
+= Breakbone Strait
+CRATE 40 2334 2781 - - 18693 F Find a Sealed crate near the Tear of the Soul and sample the contents. Watch out for Fetid waters!
+SPYGLASS 40 2429 2852 - - 18684 F Use your spyglass to get a good view of the Myths' Guild from the west. Watch out for Fetid waters!
+GENERIC 40 2460 2881 - - 18714 F Find a chest of equipment north of the Myths' Guild. Watch out for Fetid waters!
+CURRENT 40 2340 2896 2456 2895 18706 F Test the currents off the eastern coast of the Isle of Souls. Watch out for Fetid waters!
+= Backwater
+CRATE 40 2318 2966 - - 18694 F Find a Sealed crate off the north eastern coast of the Isle of Souls and sample the contents. Watch out for Fetid waters!
+CRATE 40 2476 2969 - - 18695 F Find a Sealed crate off the western coast of the Feldip Hills and sample the contents. It will poison and disease you.
+DIVING 40 2469 3006 - - 18702 F With help from a mermaid guide, document the water depth south of Jiggig. Watch out for Fetid waters! The answer is 'Grimy kwuarm'.
+SPYGLASS 40 2399 3027 - - 18686 F Use your spyglass to get a good view of Chompy Marsh from the south. Watch out for Fetid waters!
+CURRENT 40 2318 3057 2233 3028 18708 F Test the currents at the mouth of the River Dougne west of Chompy Marsh. Watch out for Fetid waters!
+GENERIC 40 2300 3043 - - 18715 F Find some interesting coral south east of the Poison Waste. Watch out for Fetid waters!
+= Zul-Egil
+CRATE 40 2279 3036 - - 18698 F Find a Sealed crate south of the poison waste and sample the contents. It will give you venom.
+SPYGLASS 40 2199 3036 - - 18688 F Use your spyglass to get a good view of Zul-Andra from the south. Watch out for Fetid waters!
+GENERIC 40 2165 3030 - - 18718 F Find a toxic hazard in the middle of Zul-Egil. Watch out for Fetid waters!
+SPYGLASS 1 2128 2983 - - 18687 - Use your spyglass to get a good view of the ruined tower on the Isle of Souls from the south.
+= Bonus Dives
+DIVING 38 1969 3597 - - 18896 - With help from a mermaid guide, document the water depth in the east of the Hosidian Sea. The answer is 'Potato', 'Potato cactus'.
+DIVING 38 1681 3380 - - 18895 - With help from a mermaid guide, document the water depth in the south of Crabclaw Bay. The answer is 1 silver ore, 1 chisel, 1 uncut jade, 1 ring mould, 1 cosmic rune, 3 air runes.
+DIVING 38 1880 3372 - - 18897 - With help from a mermaid guide, document the water depth north of Port Roberts. The answer is 'Sandstone (2kg)', 'Sandstone (1kg)', 'Sandstone (10kg)'.
+DIVING 38 1851 3668 - - 18746 - With help from a mermaid guide, document the water depth north of the Dibber. The answer is 2 'Malicious ash'.
+DIVING 38 2988 2949 - - 18586 - With help from a mermaid guide, document the water depth south west of the Pandemonium. The answer is 'Willow stock'.
+DIVING 38 2979 3085 - - 18618 - With help from a mermaid guide, document the water depth south of Mudskipper Point. The answer is 'Pie dish', 'Pot of flour', 'Cooking apple'.
+DIVING 38 2873 3397 - - 18619 - With help from a mermaid guide, document the water depth west of the entrance to Taverley Dungeon. The answer is 'Iron med helm', 'Bronze chainbody'.
+DIVING 38 2757 3138 - - 18620 - With help from a mermaid guide, document the water depth south west of Brimhaven. The answer is 5 'Cabbage seeds'.
+= Tortugan Sea
+GENERIC 1 3284 2514 - - 18672 - Find a notable small shell north east of the Great Conch.
+SPYGLASS 1 3261 2506 - - 18844 - Use your spyglass to get a good view of the coast of the Great Conch from the north east.
+CURRENT 22 3279 2463 3403 2509 18842 - Test the currents to the east of the eastern pier on the Great Conch.
+DIVING 38 3282 2445 - - 18625 - With help from a mermaid guide, document the water depth east of the Great Conch. The answer is 'Ashes'.
+GENERIC 45 3216 2466 - - 18673 - Find a strange apple tree somewhere on the Great Conch.
+WEATHER 57 3321 2327 3177 2456 18632 - Help the meteorologist document the local weather at the south east tip of Cape Conch.
+= Pearl Bank
+CURRENT 22 3337 2179 3414 2134 18843 - Test the currents to the south west of the Little Pearl.
+GENERIC 1 3375 2135 - - 18851 - Find a ship in a bottle south of the Little Pearl.
+CRATE 12 3301 2146 - - 18854 - Find a Sealed crate south west of the Little Pearl and sample the contents. This will spawn an Angry Tortugan (level 81).
+DIVING 38 3276 2130 - - 18847 - With help from a mermaid guide, document the water depth in the south of the Pearl Bank. The answer is 2 woad leaf, 2 onion.
+= Sea of Shells
+CURRENT 22 3204 2367 3279 2398 18647 - Test the currents near the Summer Shore docks on the Great Conch.
+SPYGLASS 45 3187 2430 - - 18655 - Use your spyglass to get a good view of the Summer Shore from the cliffs above it on the Great Conch.
+CRATE 12 3098 2458 - - 18639 - Find a Sealed crate off the western coast of the Great Conch and sample the contents. This will teleport you to your POH portal when drank, so hold off drinking until you're ready!
+GENERIC 47 2963 2264 - - 18849 - Find the nest of a fearless bird on the Onyx Crest.
+DIVING 38 2963 2203 - - 18845 - With help from a mermaid guide, document the water depth south of the Onyx Crest. The answer is 'Nose peg'.
+= Barracuda Belt
+GENERIC 1 2281 2447 - - 18663 - Find the wreck of a Barracuda ship north east of Sunbleak Island.
+CRATE 12 2282 2506 - - 18635 - Find a Sealed crate near the bank boat in the Barracuda Belt and sample the contents.
+DIVING 38 2276 2598 - - 18622 - With help from a mermaid guide, document the water depth north of the bank boat in the Barracuda Belt. The answer is 'Vial', 'Avantoe', 'Snape grass', 'Caviar'.
+GENERIC 1 2149 2615 - - 18662 - Find a spool of Barracuda grade rope east of Wintumber Island.
+WEATHER 57 2082 2590 2154 2440 18629 - Help the meteorologist document the local weather on a small island south east of Wintumber Island.
+GENERIC 1 2066 2608 - - 18669 - Find an odd statue on Wintumber Island.
+= The Everdeep
+GENERIC 1 1976 2680 - - 18874 - Find an odd shadow south of Deepfin Point.
+DIVING 38 1942 2650 - - 18886 - With help from a mermaid guide, document the water depth in the far south east of the Everdeep. The answer is 'Plank'.
+SPYGLASS 1 1943 2737 - - 18862 - Use your spyglass to get a good view of Deepfin Point from the south.
+CRATE 12 1854 2771 - - 18868 - Find a Sealed crate west of Deepfin Point and sample the contents.
+WEATHER 57 1928 2791 1895 2665 18857 - Help the meteorologist document the local weather on the western coast of Deepfin Point.
+= Soul Bay
+DIVING 38 2012 2874 - - 18703 - With help from a mermaid guide, document the water depth west of the Isle of Souls. The answer is 'Dwellberries'.
+CRATE 12 2086 2882 - - 18696 - Find a Sealed crate off the western coast of the Isle of Souls and sample the contents.
+CURRENT 22 2080 2859 2102 2816 18707 - Test the currents off the western coast of the Isle of Souls.
+GENERIC 1 2089 2797 - - 18717 - Find some interesting sea life in the middle of Soul Bay.
+WEATHER 57 2140 2806 2021 2681 18680 - Help the meteorologist document the local weather on the south western coast of the Isle of Souls.
+= Fremennik Strait
+CRATE 12 2273 3745 - - 18830 - Find a Sealed crate north west of the Piscatoris Fishing Colony and sample the contents.
+CURRENT 22 2305 3795 2340 3875 18786 - Test the currents west of Neitiznot.
+WEATHER 57 2341 3790 2426 3841 18796 - Help the meteorologist document the local weather on the southern coast of Neitiznot.
+SPYGLASS 1 2366 3777 - - 18805 - Use your spyglass to get a good view of the towers on the Fremennik Isles from the south.
+GENERIC 1 2383 3769 - - 18773 - Find a discarded book south of Jatizso.
+= Grandroot Bay
+CURRENT 22 2369 3507 2404 3591 18784 - Test the currents in the River Crannmor.
+CRATE 12 2453 3597 - - 18828 - Find a Sealed crate in the middle of Grandroot Bay and sample the contents.
+GENERIC 1 2479 3546 - - 18771 - Find the roots of the Grand Tree in Grandroot Bay.
+WEATHER 57 2498 3546 2439 3625 18795 - Help the meteorologist document the local weather west of the Barbarian Outpost.
+DIVING 38 2513 3571 - - 18816 - With help from a mermaid guide, document the water depth west of the Barbarian Outpost. The answer is 'Raw cod'.
+SPYGLASS 1 2504 3612 - - 18803 - Use your spyglass to get a good view of the lighthouse on Rower's Arm from the south.
+= Fremensund
+CURRENT 22 2561 3626 2484 3628 18783 - Test the currents north of Rower's Arm.
+DIVING 38 2518 3690 - - 18815 - With help from a mermaid guide, document the water depth south of Waterbirth Island. The answer is 'Kharyll teleport'.
+WEATHER 57 2594 3644 2513 3738 18794 - Help the meteorologist document the local weather on a small island south west of Rellekka.
+GENERIC 1 2587 3657 - - 18770 - Find some suspicious eyes west of Rellekka.
+SPYGLASS 1 2636 3707 - - 18802 - Use your spyglass to get a good view of the market in Rellekka from the north.
+CRATE 12 2689 3732 - - 18827 - Find a Sealed crate north of Rellekka and sample the contents.
+= Bonus Weather
+WEATHER 57 3321 2327 3177 2456 18632 - Help the meteorologist document the local weather at the south east tip of Cape Conch.
+WEATHER 57 2864 2311 2789 2193 18633 - Help the meteorologist document the local weather on a small island south of Last Light.
+WEATHER 57 2903 2698 2869 2805 18630 - Help the meteorologist document the local weather on a small island south of Crash Island.
+WEATHER 57 2979 2905 3062 2862 18631 - Help the meteorologist document the local weather on a small island east of the Kharazi Jungle. Watch out for Stormy seas!
+WEATHER 57 2912 3213 2840 3315 18616 - Help the meteorologist document the local weather on a small island west of Rimmington.
+WEATHER 57 2656 3195 2742 3100 18617 - Help the meteorologist document the local weather on a small island north of Port Khazard.
+WEATHER 57 2638 3009 2618 2879 18678 - Help the meteorologist document the local weather north east of Rantz's cave.
+WEATHER 57 2542 2541 2732 2641 18628 - Help the meteorologist document the local weather on the Isle of Bones.
+WEATHER 57 2335 2921 2473 2725 18679 - Help the meteorologist document the local weather on the eastern coast of the Isle of Souls. Watch out for Fetid waters!
+WEATHER 57 1779 2940 1802 2808 18856 - Help the meteorologist document the local weather south east of Stonecutter Outpost.
+WEATHER 57 1188 2822 1184 3000 18919 - Help the meteorologist document the local weather on a small island north of Laguna Aurorae.
+WEATHER 57 1714 3193 1895 3178 18889 - Help the meteorologist document the local weather on a small island north of Civitas illa Fortis.
+WEATHER 57 1651 3461 1579 3365 18888 - Help the meteorologist document the local weather on a small island south of the Woodcutting Guild.
+WEATHER 57 1867 3458 1852 3532 18742 - Help the meteorologist document the local weather on a small island south east of the Tithe Farm.
+= Sea of Souls
+SPYGLASS 61 2342 2768 - - 18685 - Use your spyglass to get a good view of the surrounding sea from the Tear of the Soul. Watch out for Fetid waters!
+GENERIC 1 2289 2712 - - 18713 - Find the wreck of the Soul Searcher south west of the Tear of the Soul.
+CRATE 12 2221 2765 - - 18697 - Find a Sealed crate off the southern coast of the Isle of Souls and sample the contents.
+DIVING 38 2118 2716 - - 18885 - With help from a mermaid guide, document the water depth east of the shipyard in the Sea of Souls. The answer is 'Common tench'.
+= Porth Neigwl
+WEATHER 66 2149 3068 2242 2986 18681 - Help the meteorologist document the local weather on a small island west of Zul-Andra. Watch out for Crystal-flecked waters!
+DIVING 66 2113 3123 - - 18728 - With help from a mermaid guide, document the water depth west of Port Tyras. Watch out for Crystal-flecked waters! The answer is 2 Calquat keg, 1 Ale yeast, 1 Oak roots, 2 barley malt.
+GENERIC 66 2118 3158 - - 18733 - Find some lost cargo south east of Lledrith Island. Watch out for Crystal-flecked waters!
+WEATHER 66 2118 3159 2028 3220 18720 - Help the meteorologist document the local weather on a small island west of the Tyras Camp. Watch out for Crystal-flecked waters!
+CURRENT 66 2071 3186 2161 3150 18722 - Test the currents west of Lledrith Island. Watch out for Crystal-flecked waters!
+SPYGLASS 66 2160 3155 - - 18724 - Use your spyglass to get a good view of the Tyras Camp from the west. Watch out for Crystal-flecked waters!
+CRATE 66 2161 3203 - - 18738 - Find a Sealed crate off the western coast of Isafdar and sample the contents. Watch out for Crystal-flecked waters!
+= Tirannwn Bight
+GENERIC 66 2157 3274 - - 18734 - Find a deadly trap west of the Iorwerth Camp. Watch out for Crystal-flecked waters!
+CURRENT 66 2165 3260 2163 3367 18723 - Test the currents at the mouth of the Afon Ganol west of the Iorwerth Camp. Watch out for Crystal-flecked waters!
+SPYGLASS 66 2163 3318 - - 18725 - Use your spyglass to get a good view of Prifddinas' western gates from the south west. Watch out for Crystal-flecked waters!
+DIVING 66 2120 3345 - - 18730 - With help from a mermaid guide, document the water depth in the middle of the Tirannwn Bight. Watch out for Crystal-flecked waters! The answer is 'Soiled page'.
+WEATHER 66 2130 3395 2041 3328 18719 - Help the meteorologist document the local weather south west of Mynydd. Watch out for Crystal-flecked waters!
+CRATE 66 2120 3418 - - 18740 - Find a Sealed crate near Mynydd and sample the contents. Watch out for Crystal-flecked waters!
+= Porth Gwenith
+CRATE 66 2206 3484 - - 18739 - Find a Sealed crate near Ynysdail and sample the contents. Watch out for Crystal-flecked waters!
+GENERIC 66 2210 3445 - - 18759 - Find an unusual boat north of Gwenith. Watch out for Crystal-flecked waters!
+CURRENT 66 2220 3429 2205 3462 18747 - Test the currents north of Gwenith. Watch out for Crystal-flecked waters!
+DIVING 66 2283 3459 - - 18744 - With help from a mermaid guide, document the water depth north of Gorlah. Watch out for Crystal-flecked waters! The answer is 'Thatch spar dense'.
+WEATHER 66 2280 3518 2118 3587 18741 - Help the meteorologist document the local weather on a small island north west of Eagles' Peak. Watch out for Crystal-flecked waters!
+= Piscatoris Sea
+DIVING 66 2260 3589 - - 18745 - With help from a mermaid guide, document the water depth south west of Kraken Cove. Watch out for Crystal-flecked waters! The answer is 'Gold ore'.
+GENERIC 1 2300 3662 - - 18761 - Find evidence of kraken activity south west of the Piscatoris Fishing Colony.
+SPYGLASS 1 2303 3700 - - 18751 - Use your spyglass to get a good view of the Piscatoris Fishing Colony from the north west.
+CRATE 12 2248 3744 - - 18908 - Find a Sealed crate north west of the Piscatoris Fishing Colony and sample the contents.
+= Rainbow Reef
+CRATE 72 2205 2303 - - 18640 - Find a Sealed crate near Sunbleak Island and sample the contents. Watch out for Tangled kelp!
+DIVING 72 2250 2315 - - 18626 - With help from a mermaid guide, document the water depth in the middle of Rainbow Reef. Watch out for Tangled kelp! The answer is 'Bucket of sap', 'Raw slimy eel'.
+CURRENT 72 2335 2286 2330 2285 18648 - Test the currents north of Rainbow's End. Watch out for Tangled kelp!
+GENERIC 72 2336 2267 - - 18674 - Find a lost friend on Rainbow's End. Watch out for Tangled kelp!
+GENERIC 72 2334 2118 - - 18675 - Find a rowboat to the far south of Rainbow's End. Watch out for Tangled kelp!
+= Southern Expanse
+DIVING 72 2053 2315 - - 18887 - With help from a mermaid guide, document the water depth west of Sunbleak Island. Watch out for Tangled kelp! The answer is 'Ghrazi rapier'.
+WEATHER 72 1881 2445 1813 2191 18858 - Help the meteorologist document the local weather on a small islands [ sic ] east of the Isle of Serpents. Watch out for Tangled kelp!
+CRATE 72 1822 2439 - - 18870 - Find a Sealed crate near the Isle of Serpents and sample the contents. Watch out for Tangled kelp!
+GENERIC 72 1829 2139 - - 18876 - Find a useful sign to the far south of the Isle of Serpents. Watch out for Tangled kelp!
+= V's Belt
+CRATE 12 2474 3798 - - 18829 - Find a Sealed crate in the middle of V's Belt and sample the contents.
+CURRENT 22 2428 3831 2520 3771 18785 - Test the currents north east of Jatizso.
+GENERIC 1 2528 3818 - - 18772 - Find an informative sign on a small island south of Miscellania.
+SPYGLASS 1 2477 3862 - - 18804 - Use your spyglass to get a good view of the castle on Miscellania from the west.
+DIVING 78 2505 3892 - - 18817 - With help from a mermaid guide, document the water depth north west of Miscellania. Watch out for Icy seas! The answer is 'Bronze limbs'.
+= Idestia Strait
+WEATHER 78 2600 3908 2625 3795 18797 - Help the meteorologist document the local weather on a small island north of Etceteria. Watch out for Icy seas!
+SPYGLASS 1 2636 3874 - - 18806 - Use your spyglass to get a good view of the castle on Etceteria from the east.
+CRATE 12 2651 3811 - - 18831 - Find a Sealed crate south east of Etceteria and sample the contents.
+CURRENT 22 2695 3828 2716 3757 18787 - Test the currents west of the hunter area near Trollweiss Mountain.
+GENERIC 78 2726 3855 - - 18774 - Find a hunter free haven on a small island west of Trollweiss Mountain. Watch out for Icy seas!
+DIVING 78 2664 3954 - - 18818 - With help from a mermaid guide, document the water depth south of the Iceberg. Watch out for Icy seas! The answer is 'Onion'.
+= Weissmere
+CRATE 78 2775 3935 - - 18836 - Find a Sealed crate in the middle of Weissmere and sample the contents. Watch out for Icy seas!
+SPYGLASS 78 2781 3987 - - 18811 - Use your spyglass to get a good view of the large rock formations in Weissmere from their centre. Watch out for Icy seas!
+DIVING 78 2816 3975 - - 18824 - With help from a mermaid guide, document the water depth north west of Weiss. Watch out for Icy seas! The answer is 'Dragon bitter'.
+CURRENT 78 2833 3960 2801 3887 18791 - Test the currents north west of Weiss. Watch out for Icy seas!
+GENERIC 78 2783 3882 - - 18779 - Find some missing mountaineering equipment north of Trollweiss Mountain. Watch out for Icy seas!
+= Weiss Melt
+CURRENT 78 2880 3985 2919 4058 18793 - Test the currents north of Weiss. Watch out for Icy seas!
+GENERIC 78 2902 3965 - - 18782 - Find a failing boat north east of Weiss. Watch out for Icy seas!
+WEATHER 78 2951 3962 2861 4021 18801 - Help the meteorologist document the local weather on a small island north of the Frozen Waste Plateau. Watch out for Icy seas!
+SPYGLASS 78 2990 3971 - - 18814 - Use your spyglass to get a good view of the agility course in the Wilderness from the north. Watch out for Icy seas! The answer is ''.
+CRATE 78 2912 4154 - - 18839 - Find a Sealed crate north of Grimstone and sample the contents. Watch out for Icy seas!
+= Shiverwake Expanse
+SPYGLASS 78 2879 4078 - - 18813 - Use your spyglass to get a good view of Grimstone from the west. Watch out for Icy seas!
+DIVING 78 2824 4092 - - 18826 - With help from a mermaid guide, document the water depth in the east of the Shiverwake Expanse. Watch out for Icy seas! The answer is 'Royal crown'.
+WEATHER 78 2793 4020 2784 4108 18800 - Help the meteorologist document the local weather on the large rock formations in Weissmere. Watch out for Icy seas!
+CRATE 78 2785 4046 - - 18838 - Find a Sealed crate near the large rock formations in Weissmere and sample the contents. Watch out for Icy seas! You will have your attack, strength, and defence drained and be attacked by 'A corpse (level-103)'.
+GENERIC 78 2709 4124 - - 18781 - Find evidence of spying north east of the Iceberg. Watch out for Icy seas!
+= Stoneheart Sea
+CRATE 78 2612 4146 - - 18837 - Find a Sealed crate in the far north of the Stoneheart Sea and sample the contents. Watch out for Icy seas! Drinking it will send you to the icy hunter area.
+SPYGLASS 78 2620 4059 - - 18812 - Use your spyglass to get a good view of the KGP training area from the west. Watch out for Icy seas!
+DIVING 78 2475 4133 - - 18825 - With help from a mermaid guide, document the water depth north of the Island of Stone. Watch out for Icy seas! The answer is 'Rain bow'.
+WEATHER 78 2447 3995 2371 4058 18799 - Help the meteorologist document the local weather on a small island south west of the Island of Stone. Watch out for Icy seas!
+CURRENT 78 2433 4006 2459 3996 18792 - Test the currents west of the Island of Stone. Watch out for Icy seas!
+GENERIC 78 2587 3919 - - 18780 - Find a shark corpse on a small island north west of Etceteria. Watch out for Icy seas!
+= Kannski Tides
+CRATE 12 2359 3878 - - 18835 - Find a Sealed crate in the waters of the Fremennik Isles and sample the contents.
+GENERIC 78 2426 3961 - - 18778 - Find the wreck of the Fearless Fremennik south west of the Island of Stone. Watch out for Icy seas!
+SPYGLASS 78 2351 3904 - - 18810 - Use your spyglass to get a good view of the ice trolls of the Fremennik Isles from the north. Watch out for Icy seas!
+DIVING 78 2357 3977 - - 18823 - With help from a mermaid guide, document the water depth north of the Fremennik Isles. Watch out for Icy seas! The answer is 1 'Vial of blood', 1 'Cadantine', 1 'Wine of Zamorak'.
+CURRENT 78 2316 3903 2277 4028 18790 - Test the currents north of the western cave on the Fremennik Isles. Watch out for Icy seas!
+= Lunar Sea
+SPYGLASS 78 2237 4064 - - 18809 - Use your spyglass to get a good view of Ungael from the west. Watch out for Icy seas!
+GENERIC 78 2144 4067 - - 18777 - Find some cleaning supplies north of Lunar Isle. Watch out for Icy seas!
+CRATE 78 2113 4142 - - 18833 - Find a Sealed crate in the far north of the Lunar Sea and sample the contents. Watch out for Icy seas!
+DIVING 78 2061 4118 - - 18821 - With help from a mermaid guide, document the water depth in the north west of the Lunar Sea. Watch out for Icy seas! The answer is 'Clockwork'.
+= Winter's Edge
+GENERIC 78 2083 3953 - - 18776 - Find an odd dead plant on a small island north west of Lunar Isle. Watch out for Icy seas!
+SPYGLASS 1 2051 3913 - - 18808 - Use your spyglass to get a good view of the town on Lunar Isle from the west.
+DIVING 78 1970 3966 - - 18820 - With help from a mermaid guide, document the water depth in the middle of Winter's Edge. Watch out for Icy seas! The answer is 'needle'.
+CRATE 78 1898 4069 - - 18758 - Find a Sealed crate near Brittle Isle and sample the contents. Watch out for Icy seas! You will take major damage.
+WEATHER 78 1817 3965 1869 3829 18743 - Help the meteorologist document the local weather on a small island north of the River of Souls. Watch out for Icy seas!
+CURRENT 78 1866 3911 2054 3889 18750 - Test the currents north east of the River of Souls. Watch out for Icy seas!
+= Everwinter Sea
+WEATHER 78 1959 4065 2041 4124 18798 - Help the meteorologist document the local weather on Brittle Isle. Watch out for Icy seas!
+DIVING 78 1823 4018 - - 18822 - With help from a mermaid guide, document the water depth north of the River of Souls. Watch out for Icy seas! The answer is 'Shield left half'.
+SPYGLASS 78 1793 3978 - - 18754 - Use your spyglass to get a good view of the area north of the River of Souls from the east. Watch out for Icy seas!
+GENERIC 78 1762 4005 - - 18764 - Find some odd eggs north east of the Fishing Hamlet. Watch out for Icy seas! You will be sent to the desert when you drink it.
+CRATE 78 1757 4150 - - 18834 - Find a Sealed crate in the far north of the Everwinter Sea and sample the contents. Watch out for Icy seas!
+CURRENT 78 1792 4137 1783 4086 18789 - Test the currents near the shipwrecks in the Everwinter Sea. Watch out for Icy seas!

@@ -1,0 +1,202 @@
+package com.keida.nasp.sailing;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** One thing to put on the sea chart. */
+public final class Chart
+{
+	/** Finishing off a whole sea is where much of the XP is, so it's worth this many spots. */
+	private static final int FINISH_BONUS = 6;
+
+	private static final List<Chart> ALL = read();
+
+	private final String sea;
+	private final String kind;
+	private final int level;
+	private final int x;
+	private final int y;
+	private final int varbit;
+	/** Whether only a boat that withstands fetid water gets there. */
+	private final boolean fetid;
+	private final String todo;
+
+	Chart(String sea, String kind, int level, int x, int y, int varbit, boolean fetid, String todo)
+	{
+		this.sea = sea;
+		this.kind = kind;
+		this.level = level;
+		this.x = x;
+		this.y = y;
+		this.varbit = varbit;
+		this.fetid = fetid;
+		this.todo = todo;
+	}
+
+	private static List<Chart> read()
+	{
+		List<Chart> charts = new ArrayList<>();
+		Set<Integer> seen = new HashSet<>();
+		try (InputStream in = Chart.class.getResourceAsStream("/com/keida/nasp/charts.txt");
+			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
+		{
+			String sea = "";
+			for (String line = lines.readLine(); line != null; line = lines.readLine())
+			{
+				if (line.startsWith("= "))
+				{
+					sea = line.substring(2);
+				}
+				else if (!line.startsWith("#") && !line.isEmpty())
+				{
+					String[] parts = line.split(" ", 9);
+					int varbit = Integer.parseInt(parts[6]);
+					if (seen.add(varbit))
+					{
+						charts.add(new Chart(sea, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), varbit,
+							parts[7].equals("F"), parts[8]));
+					}
+				}
+			}
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
+		}
+		return Collections.unmodifiableList(charts);
+	}
+
+	public static List<Chart> all()
+	{
+		return ALL;
+	}
+
+	/**
+	 * The sea to work on: the one with the most to chart for the sailing it takes, with a bonus for one that can be finished.
+	 *
+	 * @param left everything not charted yet, including what's still out of reach
+	 * @param x and y where the player is
+	 * @return what can be charted there now, or nothing if there's nothing left at this level
+	 */
+	public static List<Chart> bestSea(Collection<Chart> left, int level, int x, int y)
+	{
+		Map<String, List<Chart>> seas = left.stream().collect(Collectors.groupingBy(Chart::getSea, HashMap::new, Collectors.toList()));
+		List<Chart> best = List.of();
+		double bestCost = Double.MAX_VALUE;
+		for (List<Chart> sea : seas.values())
+		{
+			List<Chart> open = sea.stream().filter(c -> c.isOpen(level)).collect(Collectors.toList());
+			if (open.isEmpty())
+			{
+				continue;
+			}
+			double cost = tour(open, x, y) / (open.size() + (open.size() == sea.size() ? FINISH_BONUS : 0));
+			if (cost < bestCost)
+			{
+				best = open;
+				bestCost = cost;
+			}
+		}
+		return best;
+	}
+
+	/** Tiles to visit them all, always going to the closest one next. */
+	private static double tour(List<Chart> charts, int x, int y)
+	{
+		List<Chart> left = new ArrayList<>(charts);
+		double tiles = 0;
+		while (!left.isEmpty())
+		{
+			Chart closest = null;
+			double distance = Double.MAX_VALUE;
+			for (Chart chart : left)
+			{
+				double d = Math.hypot(chart.x - x, chart.surfaceY() - y);
+				if (d < distance)
+				{
+					closest = chart;
+					distance = d;
+				}
+			}
+			tiles += distance;
+			x = closest.x;
+			y = closest.surfaceY();
+			left.remove(closest);
+		}
+		return tiles;
+	}
+
+	/** Caves are drawn 6400 tiles north of what's above them. */
+	private int surfaceY()
+	{
+		return y > 6400 ? y - 6400 : y;
+	}
+
+	public boolean isOpen(int sailing)
+	{
+		return level <= sailing && !fetid;
+	}
+
+	public String getSea()
+	{
+		return sea;
+	}
+
+	/** What kind of spot it is, in a word or two. */
+	public String getKind()
+	{
+		switch (kind)
+		{
+			case "SPYGLASS":
+				return "Spyglass";
+			case "CRATE":
+				return "Sealed crate";
+			case "CURRENT":
+				return "Current duck";
+			case "DIVING":
+				return "Mermaid guide";
+			case "WEATHER":
+				return "Weather troll";
+			default:
+				return "Look around";
+		}
+	}
+
+	public int getLevel()
+	{
+		return level;
+	}
+
+	public int getX()
+	{
+		return x;
+	}
+
+	public int getY()
+	{
+		return y;
+	}
+
+	public int getVarbit()
+	{
+		return varbit;
+	}
+
+	public String getTodo()
+	{
+		return todo;
+	}
+}
