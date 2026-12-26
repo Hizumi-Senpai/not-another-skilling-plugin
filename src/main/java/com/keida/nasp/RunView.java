@@ -16,6 +16,10 @@ final class RunView
 	final String todo;
 	/** Set while getting ready, before the first patch. */
 	final Packing packing;
+	/** Slots to clear before everything fits, while packing. */
+	final int slotsToClear;
+	/** "Trip 1 of 2", or null when it all fits in one. */
+	final String trip;
 	final List<String> travel;
 	final boolean arrived;
 	/** Whether Shortest Path answered. */
@@ -28,6 +32,8 @@ final class RunView
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
+		slotsToClear = 0;
+		trip = null;
 		arrived = guide.hasArrived();
 		todo = todo(step, plant, growing);
 		this.travel = travel;
@@ -35,13 +41,15 @@ final class RunView
 	}
 
 	/** Getting ready, at or on the way to a bank. */
-	RunView(Slot bank, Packing packing, boolean arrived, List<String> travel, boolean pathFound)
+	RunView(Slot bank, Packing packing, int slotsToClear, String trip, boolean arrived, List<String> travel, boolean pathFound)
 	{
 		stop = bank;
 		number = 0;
 		total = 0;
 		step = RunGuide.Step.LOOK;
 		this.packing = packing;
+		this.slotsToClear = slotsToClear;
+		this.trip = trip;
 		this.arrived = arrived;
 		todo = packing.getStep().getLabel();
 		this.travel = travel;

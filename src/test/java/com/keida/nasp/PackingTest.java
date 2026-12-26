@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -66,6 +67,42 @@ public class PackingTest
 		Packing take = new Packing(planting, tools, plants, Map.of(SAPLING, 2, SPINE, 20, ItemID.SPADE, 2, ItemID.RAKE, 1), true, true, Map.of());
 		assertEquals(Packing.Step.TAKE, take.getStep());
 		assertEquals(2, take.getTodo().size());
+	}
+
+	@Test
+	public void paymentsAreTakenAsNotesToSaveSlots()
+	{
+		Option oak = pack.options().get(0);
+		int sapling = ItemID.PLANTPOT_OAK_SAPLING;
+		int basket = ItemID.BASKET_TOMATO_5;
+		List<Supply> tools = List.of(new Supply(ItemID.SPADE, "Spade", 1), new Supply(ItemID.COINS, "Coins", 1000));
+		Map<Integer, Integer> bank = Map.of(sapling, 20, basket, 20, ItemID.SPADE, 2, ItemID.COINS, 5000);
+		// The player's own bank: six oak patches, 20 of each in stock.
+		Packing p = new Packing(List.of(oak, oak, oak, oak, oak, oak), tools, Map.of(), bank, true, true, Map.of());
+		assertEquals(Packing.Step.TAKE, p.getStep());
+		assertEquals(List.of(6, 6, 1, 1000), p.getToTake().stream().map(Packing.Line::getTakeNow).collect(Collectors.toList()));
+		assertFalse(p.getToTake().get(0).noted);
+		assertTrue(p.getToTake().get(1).noted);
+		assertEquals("6 saplings, notes, spade, coins", 9, p.getSlots());
+		assertEquals(0, p.getSlotsToClear(9));
+		assertEquals(4, p.getSlotsToClear(5));
+
+		// Coins and notes already carried don't need another slot.
+		Packing half = new Packing(List.of(oak, oak), tools, Map.of(ItemID.COINS, 10, basket, 1), bank, true, true, Map.of());
+		assertEquals(3, half.getSlotsToClear(0));
+	}
+
+	@Test
+	public void aRunThatDoesNotFitIsSplit()
+	{
+		List<Slot> trees = pack.slots();
+		List<List<Slot>> trips = Packing.trips(trees, s -> pack.options().stream()
+			.filter(o -> o.getKind().equals(s.getKind())).reduce((a, b) -> b).get(), 3);
+		assertEquals(2, trips.size());
+		assertEquals(trees.size(), trips.stream().mapToInt(List::size).sum());
+		assertEquals(1, Packing.trips(trees.subList(0, 7), s -> yew, 3).size());
+		assertTrue(Packing.trips(List.of(), s -> yew, 3).isEmpty());
+		assertEquals("patches with nothing to plant take no room", 1, Packing.trips(trees, s -> null, 3).size());
 	}
 
 	@Test

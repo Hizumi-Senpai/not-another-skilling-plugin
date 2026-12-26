@@ -1,18 +1,26 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.runelite.api.gameval.ItemID;
 
-/** Getting ready for a run: look in the bank, buy what's missing, take it all out. */
+/** Getting ready for a run: look in the bank, buy what's missing, take it all out, and make it fit. */
 final class Packing
 {
+	static final int INVENTORY = 28;
+	/** Slots left alone for teleports, food and whatever else the player likes to carry. */
+	private static final int SPARE = 5;
+
 	enum Step
 	{
 		CHECK("First, check your bank"),
@@ -40,13 +48,37 @@ final class Packing
 		final int toTake;
 		final int toBuy;
 		final long price;
+		/** Payments are taken as notes, which gardeners accept, so a pile of them fits in one slot. */
+		final boolean noted;
+		private final boolean stacks;
+		private final boolean carrying;
 
-		Line(Supply need, int carried, int owned, long price)
+		Line(Supply need, int carried, int owned, long price, boolean payment)
 		{
 			this.need = need;
+			noted = payment && need.getQuantity() > 1;
+			stacks = noted || need.getItemId() == ItemID.COINS;
+			carrying = carried > 0;
 			toTake = Math.max(0, need.getQuantity() - carried);
 			toBuy = Math.max(0, need.getQuantity() - owned);
 			this.price = price;
+		}
+
+		/** How many of these can come out of the bank right now. */
+		int getTakeNow()
+		{
+			return Math.max(0, toTake - toBuy);
+		}
+
+		/** Inventory slots all of it takes up. */
+		int getSlots()
+		{
+			return stacks ? 1 : need.getQuantity();
+		}
+
+		private int slotsStillNeeded()
+		{
+			return toTake == 0 || (stacks && carrying) ? 0 : stacks ? 1 : toTake;
 		}
 	}
 
@@ -65,12 +97,14 @@ final class Packing
 		Map<Integer, Long> prices)
 	{
 		Map<Integer, Supply> needs = new LinkedHashMap<>();
+		Set<Integer> payments = new HashSet<>();
 		for (Option option : planting)
 		{
 			add(needs, option.getPlant());
 			if (option.getPayment() != null)
 			{
 				add(needs, option.getPayment());
+				payments.add(option.getPayment().getItemId());
 			}
 		}
 		// Nothing to plant means nothing worth a trip to the bank.
@@ -81,7 +115,8 @@ final class Packing
 		for (Supply need : needs.values())
 		{
 			int id = need.getItemId();
-			lines.add(new Line(need, carried.getOrDefault(id, 0), owned.getOrDefault(id, 0), prices.getOrDefault(id, 0L)));
+			lines.add(new Line(need, carried.getOrDefault(id, 0), owned.getOrDefault(id, 0), prices.getOrDefault(id, 0L),
+				payments.contains(id)));
 		}
 
 		if (lines.stream().allMatch(l -> l.toTake == 0))
@@ -99,7 +134,7 @@ final class Packing
 		else
 		{
 			// An ironman who's short takes what there is and goes.
-			step = lines.stream().anyMatch(l -> l.toTake > l.toBuy) ? Step.TAKE : Step.READY;
+			step = lines.stream().anyMatch(l -> l.getTakeNow() > 0) ? Step.TAKE : Step.READY;
 		}
 	}
 
@@ -133,12 +168,71 @@ final class Packing
 		{
 			return lines.stream().filter(l -> l.toBuy > 0).collect(Collectors.toList());
 		}
-		return step == Step.TAKE ? lines.stream().filter(l -> l.toTake > l.toBuy).collect(Collectors.toList()) : List.of();
+		return step == Step.TAKE ? getToTake() : List.of();
+	}
+
+	/** What can come out of the bank right now, even if other things still need buying. */
+	List<Line> getToTake()
+	{
+		return lines.stream().filter(l -> l.getTakeNow() > 0).collect(Collectors.toList());
+	}
+
+	/** Inventory slots for the whole list. */
+	int getSlots()
+	{
+		return lines.stream().mapToInt(Line::getSlots).sum();
+	}
+
+	/** How many slots the player has to clear before the rest of it fits. */
+	int getSlotsToClear(int empty)
+	{
+		return Math.max(0, lines.stream().mapToInt(Line::slotsStillNeeded).sum() - empty);
+	}
+
+	/**
+	 * Splits the patches into trips that each fit in one inventory.
+	 *
+	 * @param planting what goes in a patch, or null if nothing does
+	 * @param tools slots for the tools and coins every trip needs
+	 */
+	static List<List<Slot>> trips(List<Slot> patches, Function<Slot, Option> planting, int tools)
+	{
+		List<List<Slot>> trips = new ArrayList<>();
+		List<Slot> trip = new ArrayList<>();
+		Set<Integer> payments = new HashSet<>();
+		int saplings = 0;
+		for (Slot patch : patches)
+		{
+			Option option = planting.apply(patch);
+			boolean newPayment = option != null && option.getPayment() != null && !payments.contains(option.getPayment().getItemId());
+			int extra = option == null ? 0 : newPayment ? 2 : 1;
+			if (!trip.isEmpty() && saplings + payments.size() + tools + extra > INVENTORY - SPARE)
+			{
+				trips.add(trip);
+				trip = new ArrayList<>();
+				payments.clear();
+				saplings = 0;
+			}
+			trip.add(patch);
+			if (option != null)
+			{
+				saplings++;
+				if (option.getPayment() != null)
+				{
+					payments.add(option.getPayment().getItemId());
+				}
+			}
+		}
+		if (!trip.isEmpty())
+		{
+			trips.add(trip);
+		}
+		return trips;
 	}
 
 	int amount(Line line)
 	{
-		return step == Step.BUY ? line.toBuy : line.toTake - line.toBuy;
+		return step == Step.BUY ? line.toBuy : line.getTakeNow();
 	}
 
 	long getCost()

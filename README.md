@@ -26,7 +26,7 @@ Press **Guide me round** when patches are ready. First it gets you packed:
 
 1. **Check your bank.** It takes you to the quickest bank, or straight to the one at the Grand Exchange if you looked short last time.
 2. **Buy what's missing** at the Grand Exchange, with a list that shrinks as items arrive. Ironmen skip this.
-3. **Take it out.** Your bank switches to a tab with just the run's items, each marked with how many to take. The spade button in the bank's title bar turns that tab on and off whenever patches are ready. Noted saplings don't count, since they can't be planted.
+3. **Take it out.** Your bank switches to a tab with just the run's items, each marked with how many to take. Payments are taken as notes, which gardeners accept, so the whole list uses as few slots as possible. If it still won't fit, the run is split into trips with a bank stop in between. The spade button in the bank's title bar turns that tab on and off whenever patches are ready. Noted saplings don't count, since they can't be planted.
 
 If you already carry everything, it goes straight to the patches. **Go anyway** skips the packing. Then, for each patch, the plugin:
 

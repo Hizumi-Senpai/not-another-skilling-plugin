@@ -89,8 +89,8 @@ public class NaspPlugin extends Plugin
 	private static final int NEAR_TILES = 15;
 	/** How long a look in the bank stays good for: five minutes. */
 	private static final int BANK_TICKS = 500;
-	/** Saplings don't stack, so leave room for payments and teleports. */
-	private static final int MAX_STOPS = 20;
+	/** Slots for a spade, a rake and coins. */
+	private static final int TOOL_SLOTS = 3;
 	/** What a gardener charges to cut a tree down. */
 	private static final int CUTTING_COST = 200;
 	/** The varbit value for weeds switched off, bought from the Tithe Farm. */
@@ -148,6 +148,13 @@ public class NaspPlugin extends Plugin
 	private boolean packing;
 	private Packing.Step packingStep;
 	private boolean bankChecked;
+	/** Patches that didn't fit in this trip. */
+	private List<Slot> later = List.of();
+	private int trip;
+	private int trips;
+	/** What to take out of the bank: for the run in progress, or the one that would start now. */
+	private Packing packingList;
+	private int emptySlots = Packing.INVENTORY;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	private final ReadyWatch readyWatch = new ReadyWatch();
@@ -260,10 +267,12 @@ public class NaspPlugin extends Plugin
 		}
 		Map<Integer, Integer> items = new HashMap<>();
 		Map<Integer, Integer> notes = new HashMap<>();
+		int used = 0;
 		for (Item item : event.getItemContainer().getItems())
 		{
 			if (item.getId() > 0 && item.getQuantity() > 0)
 			{
+				used++;
 				int real = itemManager.canonicalize(item.getId());
 				boolean uselessNote = place.equals(BAG) && real != item.getId() && saplings.contains(real);
 				(uselessNote ? notes : items).merge(real, item.getQuantity(), Integer::sum);
@@ -282,6 +291,7 @@ public class NaspPlugin extends Plugin
 		if (place.equals(BAG))
 		{
 			changed |= stock.set(NOTES, notes);
+			emptySlots = Packing.INVENTORY - used;
 		}
 		if (changed)
 		{
@@ -325,23 +335,45 @@ public class NaspPlugin extends Plugin
 		}
 	}
 
-	/** Shows the run's items in the bank: this run's while packing, otherwise what the next one would need. */
+	/** What still has to come out of the bank, or null when the bank is closed and there's no packing to do. */
+	Packing getPackingList()
+	{
+		return packingList;
+	}
+
+	/** Shows what to take in the bank, for the run in progress or the one that would start now. */
 	private void refreshBankTab()
 	{
 		View now = view;
-		RunView stop = run;
-		if (packing && stop != null && stop.packing != null)
+		if (now == null || !(packing || bankTab.isBankOpen()))
 		{
-			bankTab.refresh(stop.packing.getItems(), config.openBankTab() && stop.packing.getStep() == Packing.Step.TAKE);
+			packingList = null;
+			itemOverlay.refresh();
+			bankTab.refresh(Set.of(), false);
+			return;
 		}
-		else if (!packing)
-		{
-			bankTab.refresh(now == null || now.due == 0 ? Set.of() : now.runItems, false);
-		}
+		List<Slot> patches = guide.isActive() ? guide.getLeft() : dueTrips(now).stream().findFirst().orElse(List.of());
+		packingList = packingFor(now, patches, !packing || bankChecked);
+		itemOverlay.refresh();
+		bankTab.refresh(patches.isEmpty() ? Set.of() : packingList.getItems(),
+			packing && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
+	}
+
+	private List<List<Slot>> dueTrips(View now)
+	{
+		return Packing.trips(now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey)
+			.collect(Collectors.toList()), s -> now.planting.get(s.getKey()), TOOL_SLOTS);
+	}
+
+	private Packing packingFor(View now, List<Slot> patches, boolean checked)
+	{
+		List<Option> planting = patches.stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
+		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
+		return new Packing(planting, extras(patches, atHand), stock.total(BAG), atHand, checked, !now.ironman, now.prices);
 	}
 
 	/** The tools a run needs unless the tool leprechaun already has them, and coins to have trees cut down. */
-	private List<Supply> extras(Map<Integer, Integer> owned)
+	private List<Supply> extras(List<Slot> patches, Map<Integer, Integer> owned)
 	{
 		List<Supply> extras = new ArrayList<>();
 		if (client.getVarbitValue(VarbitID.FARMING_TOOLS_SPADE) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRASPADES) == 0)
@@ -354,7 +386,7 @@ public class NaspPlugin extends Plugin
 			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
 		}
 		long now = Instant.now().getEpochSecond();
-		int trees = (int) guide.getLeft().stream().filter(s -> readPatch(s, now).getState() != PatchReading.State.EMPTY).count();
+		int trees = (int) patches.stream().filter(s -> readPatch(s, now).getState() != PatchReading.State.EMPTY).count();
 		int coins = Math.min(trees * CUTTING_COST, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
 		{
@@ -404,9 +436,7 @@ public class NaspPlugin extends Plugin
 		}
 		// Once checked it stays checked, however long the shopping takes.
 		bankChecked |= ticks - bankSeenAt < BANK_TICKS;
-		List<Option> planting = guide.getLeft().stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
-		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
-		Packing todo = new Packing(planting, extras(atHand), stock.total(BAG), atHand, bankChecked, !now.ironman, now.prices);
+		Packing todo = packingFor(now, guide.getLeft(), bankChecked);
 		if (todo.getStep() == Packing.Step.READY)
 		{
 			if (packingStep != null)
@@ -429,12 +459,13 @@ public class NaspPlugin extends Plugin
 		if (way != null)
 		{
 			boolean near = isNear(way.slot);
-			String shown = way.slot.getKey() + near + way.travel + todo.getTodo().stream().map(l -> l.need.getName() + todo.amount(l))
+			int clear = todo.getSlotsToClear(emptySlots);
+			String shown = way.slot.getKey() + near + clear + todo.getStep() + way.travel + todo.getTodo().stream().map(l -> l.need.getName() + todo.amount(l))
 				.collect(Collectors.toList());
 			if (run == null || !shown.equals(packingShown))
 			{
 				packingShown = shown;
-				run = new RunView(way.slot, todo, near, way.travel, way.found);
+				run = new RunView(way.slot, todo, clear, trips > 1 ? "Trip " + trip + " of " + trips : null, near, way.travel, way.found);
 				itemOverlay.refresh();
 				showPanel();
 			}
@@ -454,9 +485,17 @@ public class NaspPlugin extends Plugin
 		run = null;
 		itemOverlay.refresh();
 		guideOverlay.refresh();
+		// Leave out anything skipped or dealt with since the run started.
+		View now = view;
+		later = later.stream().filter(s -> now != null && now.patches.containsKey(s) && now.patches.get(s).isDue()).collect(Collectors.toList());
 		if (guide.isActive())
 		{
 			wayFinder.ask(guide.getLeft());
+		}
+		else if (!later.isEmpty())
+		{
+			startTrip(later);
+			return;
 		}
 		else
 		{
@@ -464,6 +503,26 @@ public class NaspPlugin extends Plugin
 			dirty = true;
 		}
 		showPanel();
+	}
+
+	/** Packs for as many of these patches as fit and keeps the rest for another trip. */
+	private void startTrip(List<Slot> patches)
+	{
+		View now = view;
+		List<List<Slot>> split = Packing.trips(patches, s -> now == null ? null : now.planting.get(s.getKey()), TOOL_SLOTS);
+		if (split.isEmpty())
+		{
+			return;
+		}
+		later = split.stream().skip(1).flatMap(List::stream).collect(Collectors.toList());
+		trip++;
+		trips = trip + split.size() - 1;
+		guide.start(split.get(0));
+		packing = true;
+		packingStep = null;
+		bankChecked = false;
+		run = null;
+		followRun();
 	}
 
 	/** Heads for a patch. Called when Shortest Path answers, or when it doesn't. */
@@ -500,13 +559,8 @@ public class NaspPlugin extends Plugin
 			View now = view;
 			if (now != null)
 			{
-				guide.start(now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey)
-					.limit(MAX_STOPS).collect(Collectors.toList()));
-				packing = guide.isActive();
-				packingStep = null;
-				bankChecked = false;
-				run = null;
-				followRun();
+				trip = 0;
+				startTrip(dueTrips(now).stream().flatMap(List::stream).collect(Collectors.toList()));
 			}
 		});
 	}
@@ -535,6 +589,8 @@ public class NaspPlugin extends Plugin
 	private void endGuide()
 	{
 		guide.stop();
+		later = List.of();
+		trip = 0;
 		packing = false;
 		itemOverlay.refresh();
 		run = null;

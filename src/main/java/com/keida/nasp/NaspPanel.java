@@ -143,6 +143,11 @@ class NaspPanel extends PluginPanel
 	{
 		Packing packing = run.packing;
 		card.add(text(run.todo, GOLD, FontManager.getRunescapeBoldFont()));
+		if (run.trip != null)
+		{
+			card.add(text(run.trip + ". It won't all fit in one inventory, so I'll bring you back for the rest.",
+				DIM, FontManager.getRunescapeSmallFont()));
+		}
 		if (!run.arrived)
 		{
 			card.add(text("Go to: " + run.stop.getPlace(), Color.WHITE, FontManager.getRunescapeSmallFont()));
@@ -159,13 +164,19 @@ class NaspPanel extends PluginPanel
 					DIM, FontManager.getRunescapeSmallFont()));
 				break;
 			default:
-				card.add(text("Take the saplings out unnoted, or they can't be planted. The coins are for gardeners to cut trees down, 200 each.",
+				card.add(text("Uses " + packing.getSlots() + " of " + Packing.INVENTORY + " slots. Take payments as notes, but not the saplings.",
 					DIM, FontManager.getRunescapeSmallFont()));
+				if (run.slotsToClear > 0)
+				{
+					card.add(text("Put " + run.slotsToClear + (run.slotsToClear == 1 ? " thing" : " things") + " away first so it all fits.",
+						RED, FontManager.getRunescapeSmallFont()));
+				}
 		}
 		for (Packing.Line line : packing.getTodo())
 		{
 			int amount = packing.amount(line);
-			JPanel row = row(Format.number(amount) + " x " + line.need.getName(), null,
+			boolean taking = packing.getStep() == Packing.Step.TAKE;
+			JPanel row = row(Format.number(amount) + " x " + line.need.getName(), taking && line.noted ? "as notes" : null,
 				packing.getStep() == Packing.Step.BUY ? Format.gp(amount * line.price) : "", DIM);
 			JLabel icon = new JLabel();
 			icon.setPreferredSize(new Dimension(36, 32));

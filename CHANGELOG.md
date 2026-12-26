@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+The bank tab always shows how many of each item to take, not only on a guided run, and includes tools and coins. Payments are taken as notes. The packing list says how many inventory slots it uses and whether you need to make room, and runs that don't fit are split into trips.
+
 ## 0.4.0
 
 A bank tab with only the run's items, opened for you when it's time to take them out, with how many to take on each. A spade, rake and coins are now part of the packing list.

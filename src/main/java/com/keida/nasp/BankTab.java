@@ -149,7 +149,7 @@ class BankTab
 		return TAG.equals(bankTags.getActiveTag());
 	}
 
-	private boolean isBankOpen()
+	boolean isBankOpen()
 	{
 		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
 		return bank != null && !bank.isHidden();

@@ -26,8 +26,8 @@ class RunItemOverlay extends WidgetItemOverlay
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
 	private Set<Integer> items = Set.of();
-	/** How many to take out, while packing. */
-	private Map<Integer, Integer> amounts = Map.of();
+	/** What to write on an item in the bank, while there's packing to do. */
+	private Map<Integer, String> amounts = Map.of();
 
 	@Inject
 	RunItemOverlay(ItemManager itemManager, NaspPlugin plugin, NaspConfig config)
@@ -42,12 +42,12 @@ class RunItemOverlay extends WidgetItemOverlay
 	void refresh()
 	{
 		View view = plugin.getView();
-		RunView run = plugin.getRun();
-		if (run != null && run.packing != null)
+		Packing packing = plugin.getPackingList();
+		if (packing != null)
 		{
-			amounts = run.packing.getStep() == Packing.Step.TAKE
-				? run.packing.getTodo().stream().collect(Collectors.toMap(l -> l.need.getItemId(), run.packing::amount)) : Map.of();
-			items = run.packing.getTodo().stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
+			amounts = packing.getToTake().stream().collect(Collectors.toMap(l -> l.need.getItemId(),
+				l -> l.noted ? Format.number(l.getTakeNow()) + " noted" : "take " + Format.number(l.getTakeNow())));
+			items = amounts.keySet();
 			return;
 		}
 		amounts = Map.of();
@@ -65,11 +65,10 @@ class RunItemOverlay extends WidgetItemOverlay
 		BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), OUTLINE);
 		graphics.drawImage(outline, spot.x, spot.y, null);
 
-		Integer amount = amounts.get(itemManager.canonicalize(itemId));
-		if (amount != null && item.getWidget().getId() == InterfaceID.Bankmain.ITEMS)
+		String text = amounts.get(itemManager.canonicalize(itemId));
+		if (text != null && item.getWidget().getId() == InterfaceID.Bankmain.ITEMS)
 		{
 			graphics.setFont(FontManager.getRunescapeSmallFont());
-			String text = "take " + Format.number(amount);
 			int x = spot.x + spot.width - graphics.getFontMetrics().stringWidth(text);
 			OverlayUtil.renderTextLocation(graphics, new Point(x, spot.y + spot.height), text, TEXT);
 		}
