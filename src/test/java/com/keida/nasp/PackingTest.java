@@ -11,6 +11,7 @@ import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,7 +63,7 @@ public class PackingTest
 		Packing noRake = new Packing(planting, tools, plants, Map.of(SAPLING, 2, SPINE, 20, ItemID.SPADE, 2), true, true, Map.of());
 		assertEquals(Packing.Step.BUY, noRake.getStep());
 		assertEquals("Rake", noRake.getTodo().get(0).need.getName());
-		assertEquals(java.util.Set.of(SAPLING, SPINE, ItemID.SPADE, ItemID.RAKE), noRake.getItems());
+		assertEquals(List.of(SAPLING, SPINE, ItemID.SPADE, ItemID.RAKE), noRake.getItems());
 
 		Packing take = new Packing(planting, tools, plants, Map.of(SAPLING, 2, SPINE, 20, ItemID.SPADE, 2, ItemID.RAKE, 1), true, true, Map.of());
 		assertEquals(Packing.Step.TAKE, take.getStep());
@@ -90,6 +91,18 @@ public class PackingTest
 		// Coins and notes already carried don't need another slot.
 		Packing half = new Packing(List.of(oak, oak), tools, Map.of(ItemID.COINS, 10, basket, 1), bank, true, true, Map.of());
 		assertEquals(3, half.getSlotsToClear(0));
+	}
+
+	@Test
+	public void bankTabLeavesARowUnderEachItem()
+	{
+		int[] spots = BankTab.spread(List.of(1, 2, 3, 4, 5));
+		assertEquals(32, spots.length);
+		assertEquals(1, spots[0]);
+		assertEquals(4, spots[6]);
+		assertEquals(5, spots[16]);
+		assertEquals(5, Arrays.stream(spots).filter(i -> i != -1).count());
+		assertEquals(0, BankTab.spread(List.of()).length);
 	}
 
 	@Test

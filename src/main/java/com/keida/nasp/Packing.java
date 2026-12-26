@@ -155,10 +155,15 @@ final class Packing
 		return lines.stream().anyMatch(l -> l.toBuy > 0);
 	}
 
-	/** Every item for this run, whether or not it still has to be taken out. */
-	Set<Integer> getItems()
+	/** Everything for this run, whether or not it still has to be taken out. */
+	List<Line> getLines()
 	{
-		return lines.stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
+		return lines;
+	}
+
+	List<Integer> getItems()
+	{
+		return lines.stream().map(l -> l.need.getItemId()).collect(Collectors.toList());
 	}
 
 	/** What to buy or take right now, depending on the step. */

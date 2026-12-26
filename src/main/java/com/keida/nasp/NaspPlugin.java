@@ -341,6 +341,11 @@ public class NaspPlugin extends Plugin
 		return packingList;
 	}
 
+	boolean isBankTabShowing()
+	{
+		return bankTab.isActive();
+	}
+
 	/** Shows what to take in the bank, for the run in progress or the one that would start now. */
 	private void refreshBankTab()
 	{
@@ -349,13 +354,13 @@ public class NaspPlugin extends Plugin
 		{
 			packingList = null;
 			itemOverlay.refresh();
-			bankTab.refresh(Set.of(), false);
+			bankTab.refresh(List.of(), false);
 			return;
 		}
 		List<Slot> patches = guide.isActive() ? guide.getLeft() : dueTrips(now).stream().findFirst().orElse(List.of());
 		packingList = packingFor(now, patches, !packing || bankChecked);
 		itemOverlay.refresh();
-		bankTab.refresh(patches.isEmpty() ? Set.of() : packingList.getItems(),
+		bankTab.refresh(patches.isEmpty() ? List.of() : packingList.getItems(),
 			packing && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
 	}
 

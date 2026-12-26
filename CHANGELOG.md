@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+Readable labels in the bank. The run tab spaces items out in one block and writes under each one: take, take as notes, buy or packed. In the normal bank, amounts sit on a dark strip.
+
 ## 0.4.1
 
 The bank tab always shows how many of each item to take, not only on a guided run, and includes tools and coins. Payments are taken as notes. The packing list says how many inventory slots it uses and whether you need to make room, and runs that don't fit are split into trips.

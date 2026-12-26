@@ -1,6 +1,8 @@
 package com.keida.nasp;
 
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
@@ -12,10 +14,11 @@ import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.game.ItemManager;
-import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.plugins.banktags.BankTagsService;
 import net.runelite.client.plugins.banktags.TagManager;
+import net.runelite.client.plugins.banktags.tabs.Layout;
 
 /**
  * A button in the bank's title bar that shows only what the run needs, using RuneLite's Bank Tags plugin.
@@ -29,6 +32,8 @@ class BankTab
 	/** Just left of where Quest Helper puts its own button. */
 	private static final int X = 380;
 	private static final int Y = 5;
+	/** Items in one row of the bank. */
+	private static final int COLUMNS = 8;
 	/** The bank's "current tab" while the potion store is showing. A tag opened over it gets in the way. */
 	private static final int POTION_STORE = 15;
 
@@ -38,7 +43,8 @@ class BankTab
 	private final TagManager tagManager;
 	private final BankTagsService bankTags;
 
-	private Set<Integer> items = Set.of();
+	private List<Integer> items = List.of();
+	private Layout layout;
 	/** The same items with their placeholders, so taking everything out leaves a gap and not a shuffle. */
 	private final Set<Integer> shown = new HashSet<>();
 	private Widget button;
@@ -69,7 +75,7 @@ class BankTab
 			showButton(false);
 		}
 		tagManager.unregisterTag(TAG);
-		items = Set.of();
+		items = List.of();
 		shown.clear();
 	}
 
@@ -85,12 +91,13 @@ class BankTab
 	 * @param wanted items for the run, or empty to take the button away
 	 * @param openByItself whether to switch to the tab without being asked
 	 */
-	void refresh(Set<Integer> wanted, boolean openByItself)
+	void refresh(List<Integer> wanted, boolean openByItself)
 	{
 		boolean changed = !wanted.equals(items);
 		if (changed)
 		{
-			items = Set.copyOf(wanted);
+			items = List.copyOf(wanted);
+			layout = new Layout(TAG, spread(items));
 			shown.clear();
 			for (int id : items)
 			{
@@ -107,13 +114,13 @@ class BankTab
 			return;
 		}
 
-		boolean available = !items.isEmpty() && bankTags instanceof Plugin && pluginManager.isPluginActive((Plugin) bankTags);
+		boolean available = !items.isEmpty() && bankTags instanceof BankTagsPlugin && pluginManager.isPluginActive((BankTagsPlugin) bankTags);
 		if (!available)
 		{
 			// Bank Tags reopens the last tab it showed, which would be an empty one once the run is over.
 			close();
 		}
-		else if (isActive() ? changed : openByItself && !offered)
+		else if (isActive() ? changed || bankTags.getActiveLayout() != layout : openByItself && !offered)
 		{
 			open();
 		}
@@ -141,10 +148,24 @@ class BankTab
 		}
 		// A tag only searches the tab that's showing, so show them all.
 		client.setVarbit(VarbitID.BANK_CURRENTTAB, 0);
-		bankTags.openBankTag(TAG, BankTagsService.OPTION_NO_LAYOUT);
+		// The service can only open layouts saved in the player's Bank Tags settings, and this one shouldn't be.
+		((BankTagsPlugin) bankTags).openTag(TAG, layout, 0);
 	}
 
-	private boolean isActive()
+	/** Every other column and every other row, which leaves room to write under each item. */
+	static int[] spread(List<Integer> items)
+	{
+		int perRow = COLUMNS / 2;
+		int[] spots = new int[(items.size() + perRow - 1) / perRow * 2 * COLUMNS];
+		Arrays.fill(spots, -1);
+		for (int i = 0; i < items.size(); i++)
+		{
+			spots[i / perRow * 2 * COLUMNS + i % perRow * 2] = items.get(i);
+		}
+		return spots;
+	}
+
+	boolean isActive()
 	{
 		return TAG.equals(bankTags.getActiveTag());
 	}
