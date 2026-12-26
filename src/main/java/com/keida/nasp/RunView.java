@@ -2,6 +2,7 @@ package com.keida.nasp;
 
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.Supply;
 import java.util.List;
 import java.util.Locale;
 
@@ -14,6 +15,8 @@ final class RunView
 	final RunGuide.Step step;
 	/** The step in words, with what to plant or pay. */
 	final String todo;
+	/** What to plant here, or what to pay the gardener with. Null while packing or if there's nothing to use. */
+	final Supply use;
 	/** Set while getting ready, before the first patch. */
 	final Packing packing;
 	/** Slots to clear before everything fits, while packing. */
@@ -32,6 +35,7 @@ final class RunView
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
+		use = step == RunGuide.Step.PAY ? growing == null ? null : growing.getPayment() : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
@@ -48,12 +52,25 @@ final class RunView
 		total = 0;
 		step = RunGuide.Step.LOOK;
 		this.packing = packing;
+		use = null;
 		this.slotsToClear = slotsToClear;
 		this.trip = trip;
 		this.arrived = arrived;
 		todo = packing.getStep().getLabel();
 		this.travel = travel;
 		this.pathFound = pathFound;
+	}
+
+	/** The item to use by name, with how many if it's more than one. */
+	String getUseName()
+	{
+		return use == null ? null : use.getQuantity() == 1 ? use.getName() : use.getQuantity() + " x " + use.getName();
+	}
+
+	/** Whether it's time to use the item right now. */
+	boolean isUsing()
+	{
+		return arrived && use != null && (step == RunGuide.Step.PLANT || step == RunGuide.Step.PAY);
 	}
 
 	private static String todo(RunGuide.Step step, Option plant, Option growing)

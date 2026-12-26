@@ -31,8 +31,8 @@ Press **Guide me round** when patches are ready. First it gets you packed:
 If you already carry everything, it goes straight to the patches. **Go anyway** skips the packing. Then, for each patch, the plugin:
 
 1. Asks the [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) plugin which patch is quickest to reach, names the teleports to use, and has it draw the way.
-2. Points the game's arrow at the patch and outlines it, with what to do written above: check health, clear, plant.
-3. Outlines the gardener once you've planted, with what to pay.
+2. Points the game's arrow at the patch and outlines it, with a sign above showing the picture and name of what to plant and what to do: check health, clear, plant. In your inventory, only the item to use is outlined.
+3. Moves the arrow, outline and sign to the gardener once you've planted, with what to pay.
 4. Moves on by itself when the gardener is paid. **Next stop** skips ahead, and clicking a patch in the list goes there next.
 
 Which teleports get used follows your own Shortest Path settings. Without Shortest Path, you still get the arrow, outlines and steps, in list order.

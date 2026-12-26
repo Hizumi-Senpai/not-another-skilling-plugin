@@ -11,8 +11,11 @@ Guided runs: quickest next patch and teleports through Shortest Path, arrow, pat
 ## 0.3
 Packing before a run: bank, Grand Exchange, then patches. Finish times and a ready notification.
 
-## 0.4 (this version)
+## 0.4
 A bank tab with only the run's items, and tools and coins in the packing list.
+
+## 0.5 (this version)
+Signs over patches and gardeners with the item to use.
 
 ## Next: during the run
 - Teleport items in the packing list

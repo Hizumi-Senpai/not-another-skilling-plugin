@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+A sign over each patch shows the picture and name of what to plant and what to do next, and over the gardener what to pay. At a patch, only the item to use is outlined in the inventory. The arrow moves to the gardener once you've planted, and the patch outline follows the ground so it also shows on bare soil.
+
 ## 0.4.2
 
 Readable labels in the bank. The run tab spaces items out in one block and writes under each one: take, take as notes, buy or packed. In the normal bank, amounts sit on a dark strip.

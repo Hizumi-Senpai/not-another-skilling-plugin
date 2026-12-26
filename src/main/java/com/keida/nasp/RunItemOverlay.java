@@ -46,6 +46,13 @@ class RunItemOverlay extends WidgetItemOverlay
 			return;
 		}
 		lines = Map.of();
+		RunView run = plugin.getRun();
+		if (run != null && run.packing == null && run.arrived)
+		{
+			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.
+			items = run.isUsing() ? Set.of(run.use.getItemId()) : Set.of();
+			return;
+		}
 		items = view == null || view.due == 0 ? Set.of() : view.runItems;
 	}
 

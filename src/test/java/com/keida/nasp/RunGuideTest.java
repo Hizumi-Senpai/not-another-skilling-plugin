@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
@@ -97,6 +98,25 @@ public class RunGuideTest
 		assertNull(guide.getCurrent());
 		assertEquals(1, guide.getTotal());
 		assertEquals(1, guide.getStopNumber());
+	}
+
+	@Test
+	public void theSignShowsWhatToUse()
+	{
+		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(45), false, false);
+		RunView far = new RunView(guide, yew, yew, List.of(), true);
+		assertEquals("Yew sapling", far.getUseName());
+		assertFalse("not there yet", far.isUsing());
+
+		guide.update(tree(3), false, true);
+		assertTrue(new RunView(guide, yew, null, List.of(), true).isUsing());
+		guide.update(tree(35), false, true);
+		assertEquals("10 x Cactus spine", new RunView(guide, yew, yew, List.of(), true).getUseName());
+		assertNull(new RunView(guide, null, null, List.of(), true).getUseName());
 	}
 
 	@Test
