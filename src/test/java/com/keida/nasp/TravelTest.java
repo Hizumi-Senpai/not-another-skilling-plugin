@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.runelite.api.coords.WorldPoint;
 import org.junit.Test;
 
@@ -60,6 +61,15 @@ public class TravelTest
 	{
 		assertEquals("Auburnvale", Hop.read(List.of(transport(1, 1, 1411, 3361, null, "Quetzal whistle: Auburnvale"))).get(0).getQuetzalStop());
 		assertNull(Hop.read(List.of(transport(1, 1, 3213, 3424, null, "Varrock tablet"))).get(0).getQuetzalStop());
+	}
+
+	@Test
+	public void menusShowWhichDestinationToPick()
+	{
+		assertEquals(Set.of("farming guild"), Hop.read(List.of(transport(1, 1, 1249, 3718, null, "Skills necklace: Farming Guild"))).get(0).getChoices());
+		assertEquals(Set.of("nemus retreat"), Hop.read(List.of(transport(1, 1, 1360, 3300, null, "Pendant of ates: 6. Nemus Retreat"))).get(0).getChoices());
+		assertEquals(Set.of("brimhaven"), Hop.read(List.of(transport(1, 1, 2800, 3203, "Travel Spirit tree 1295", "9: Brimhaven"))).get(0).getChoices());
+		assertEquals(Set.of(), Hop.read(List.of(transport(1, 1, 3213, 3424, null, "Varrock tablet"))).get(0).getChoices());
 	}
 
 	/** Icons at 0.6 pixels a tile with north up, a few pixels off like a hand-drawn map, seven with known models. */

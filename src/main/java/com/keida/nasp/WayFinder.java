@@ -79,6 +79,7 @@ final class WayFinder
 	void preferItems(boolean minigames)
 	{
 		Map<String, Object> settings = new HashMap<>();
+		settings.put("teleportationItemsEnabled", true);
 		settings.put("useTeleportationItems", "Inventory");
 		settings.put("useTeleportationTablets", true);
 		settings.put("costConsumableTeleportationItems", 0);

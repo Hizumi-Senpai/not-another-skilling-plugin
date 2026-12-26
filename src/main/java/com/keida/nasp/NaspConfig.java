@@ -48,6 +48,14 @@ public interface NaspConfig extends Config
 		return Notification.ON;
 	}
 
+	@Range(min = 5, max = 1440)
+	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
+		description = "How long Snooze puts off a run that started by itself", position = 13)
+	default int snoozeMinutes()
+	{
+		return 30;
+	}
+
 	@ConfigItem(keyName = "openBankTab", name = "Open the run tab in the bank",
 		description = "Switch the bank to just your run items when it's time to take them out. The button in the bank's title bar always works.",
 		position = 9)

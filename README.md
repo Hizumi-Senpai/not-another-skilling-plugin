@@ -22,7 +22,14 @@ Each growing tree shows how long it has left and what time it will be ready, and
 
 ## Guided runs
 
-Press **Guide me round** when patches are ready. First it gets you packed:
+Press **Guide me round** when patches are ready. You only need to do that once: from then on, a message tells you when a farming run is ready, also right after you log in, and the plugin starts showing the way. The message and the side panel have two ways out:
+
+- **Snooze** puts it off for 30 minutes, or however long you set.
+- **Turn off** keeps it quiet until you press **Guide me round** again.
+
+It waits for trees that finish within 20 minutes, and doesn't start on free worlds or in instances such as raids.
+
+First it gets you packed:
 
 1. **Check your bank.** It takes you to the quickest bank, or straight to the one at the Grand Exchange if you looked short last time.
 2. **Buy what's missing** at the Grand Exchange, with a list that shrinks as items arrive. Ironmen skip this.
@@ -33,13 +40,13 @@ If you already carry everything, it goes straight to the patches. **Go anyway** 
 1. Asks the [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) plugin which patch is quickest to reach, names the teleports to use, and has it draw the way.
 2. Points the game's arrow at the patch and outlines it, with a sign above showing the picture and name of what to plant and what to do: check health, clear, plant. In your inventory, only the item to use is outlined.
 3. Moves the arrow, outline and sign to the gardener once you've planted, with what to pay.
-4. Moves on by itself when the gardener is paid. **Next stop** skips ahead, and clicking a patch in the list goes there next.
+4. Moves on by itself when the gardener is paid, which it also notices from the payment leaving your inventory. **Next stop** skips ahead, and clicking a patch in the list goes there next.
 
 Teleport tabs and jewellery that land near your patches are packed too: what you own first, then the closest one you can buy. During a run, Shortest Path is told to use what you carry and skip minigame teleports, since its own default leaves out anything that gets used up. Your saved Shortest Path settings aren't changed, and both parts can be turned off.
 
 Stamina potions are on the list as well. The number of doses comes from the distance on foot, your Agility and your weight. Distances are estimates until a run has been measured. The settings choose between extended, regular or none.
 
-When someone or something else takes you there, such as the Mountain Guide in Quetzacalli Gorge or a quetzal, they're outlined with a sign saying what to do. On the quetzal map, the landing site to pick is circled. If the plugin can't tell which icon it is, it only shows the name.
+When someone or something else takes you there, such as the Mountain Guide in Quetzacalli Gorge or a quetzal, they're outlined with a sign saying what to do. On the quetzal map, the landing site to pick is circled. If the plugin can't tell which icon it is, it only shows the name. Jewellery and spirit tree menus outline the destination to pick.
 
 Without Shortest Path, you still get the arrow, outlines and steps, in list order.
 
@@ -57,7 +64,7 @@ Goal level, runs per day, how many days to shop for, and spending:
 
 - Patch timers come from RuneLite's own Time Tracking plugin, so leave that on. A patch shows "not seen yet" until you've been near it.
 - Open your bank once, and the Farming Guild seed vault if you use it.
-- Plans assume you pay the gardeners, so trees don't die.
+- Plans assume you pay the gardeners, so trees don't die. That's also why compost isn't on the list: a paid gardener already keeps the tree safe, and only celastrus gives more with compost.
 - Unlocks only check your Farming level. Use Quest Helper for a quest's other requirements.
 - It never clicks or types for you and makes no network requests of its own.
 

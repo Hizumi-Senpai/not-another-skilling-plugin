@@ -6,6 +6,8 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
@@ -13,22 +15,25 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.util.Text;
 
-/** Points out where to fly on the quetzal map during a guided run. */
-class QuetzalOverlay extends Overlay
+/** Points out which destination to pick during a guided run: on the quetzal map, and in jewellery and spirit tree menus. */
+class DestinationOverlay extends Overlay
 {
 	/** The bird's map and the whistle's map: the icons, then the window they're in. */
 	private static final int[][] MAPS = {
 		{InterfaceID.QuetzalMenu.ICONS, InterfaceID.QuetzalMenu.CONTENTS},
 		{InterfaceID.QuetzalwhistleMenu.ICONS, InterfaceID.QuetzalwhistleMenu.CONTENTS}
 	};
+	/** Where the game lists destinations to choose from: the chatbox, and the bigger menu for longer lists. */
+	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1};
 	private static final int MARGIN = 4;
 
 	private final Client client;
 	private final NaspPlugin plugin;
 
 	@Inject
-	QuetzalOverlay(Client client, NaspPlugin plugin)
+	DestinationOverlay(Client client, NaspPlugin plugin)
 	{
 		this.client = client;
 		this.plugin = plugin;
@@ -40,7 +45,12 @@ class QuetzalOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		RunView run = plugin.getRun();
-		String stop = run == null || run.next == null ? null : run.next.getQuetzalStop();
+		if (run == null || run.arrived || run.next == null)
+		{
+			return null;
+		}
+		outlineChoice(graphics, run.next.getChoices());
+		String stop = run.next.getQuetzalStop();
 		if (stop == null)
 		{
 			return null;
@@ -55,6 +65,34 @@ class QuetzalOverlay extends Overlay
 			}
 		}
 		return null;
+	}
+
+	private void outlineChoice(Graphics2D graphics, Set<String> choices)
+	{
+		if (choices.isEmpty())
+		{
+			return;
+		}
+		for (int id : MENUS)
+		{
+			Widget menu = client.getWidget(id);
+			Widget[] options = menu == null || menu.isHidden() ? null : menu.getDynamicChildren();
+			for (Widget option : options == null ? new Widget[0] : options)
+			{
+				String text = option == null || option.isHidden() || option.getText() == null ? "" : Text.removeTags(option.getText()).toLowerCase(Locale.ENGLISH);
+				if (choices.stream().anyMatch(text::contains))
+				{
+					// Leaves nothing to draw when it's scrolled out of sight.
+					Rectangle spot = option.getBounds().intersection(menu.getBounds());
+					if (!spot.isEmpty())
+					{
+						graphics.setColor(Sign.GOLD);
+						graphics.setStroke(new BasicStroke(2));
+						graphics.drawRect(spot.x, spot.y, spot.width - 1, spot.height - 1);
+					}
+				}
+			}
+		}
 	}
 
 	private static void draw(Graphics2D graphics, Widget parent, Rectangle window, String stop)

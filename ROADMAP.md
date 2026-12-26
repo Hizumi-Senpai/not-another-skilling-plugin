@@ -20,12 +20,18 @@ Signs over patches and gardeners with the item to use.
 ## 0.6
 Teleport tabs and jewellery in the packing and shopping lists, and used on the way.
 
-## 0.7 (this version)
+## 0.7
 Stamina doses worked out from distance, Agility and weight.
+
+## 0.8
+Guides and quetzals named and pointed out on the way.
+
+## 0.9 (this version)
+Runs that start by themselves, with snooze and off.
 
 ## Next: during the run
 - Farming Guild contracts
-- "You left without paying" reminder
+- Pick what each patch grows
 
 ## After that: herbs and money
 - Herb patches, best herb by profit, disease-free patches first

@@ -44,6 +44,27 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void handingOverThePaymentCountsAsPaying()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), false, true);
+		assertFalse("not time to pay yet", guide.sawPayment(0, 10));
+		guide.update(tree(48), false, true);
+		assertEquals(RunGuide.Step.PAY, guide.getStep());
+		assertFalse(guide.sawPayment(5, 10));
+		assertFalse("picked up more", guide.sawPayment(40, 10));
+		assertFalse("dropped one", guide.sawPayment(39, 10));
+		assertTrue(guide.sawPayment(30, 10));
+
+		guide.goTo(lumbridge);
+		guide.update(tree(3), false, true);
+		guide.update(tree(48), false, true);
+		assertFalse("the last stop's payment doesn't count here", guide.sawPayment(30, 10));
+	}
+
+	@Test
 	public void aStopGoesThroughEveryStep()
 	{
 		RunGuide guide = new RunGuide();

@@ -48,7 +48,7 @@ class NextStepBox extends OverlayPanel
 			return super.render(graphics);
 		}
 		View view = plugin.getView();
-		if (view == null || view.due == 0 || !config.showBox())
+		if (view == null || view.due == 0 || !config.showBox() || plugin.isQuiet())
 		{
 			return null;
 		}

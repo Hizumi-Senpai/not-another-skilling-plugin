@@ -40,6 +40,8 @@ final class RunGuide
 	private boolean worked;
 	private boolean arrived;
 	private int total;
+	/** The most of the payment the player has held since it was time to pay. */
+	private int mostHeld;
 
 	void start(Collection<Slot> due)
 	{
@@ -99,6 +101,7 @@ final class RunGuide
 		step = Step.LOOK;
 		worked = false;
 		arrived = false;
+		mostHeld = 0;
 	}
 
 	/** Whether the player has reached the current stop. A patch can be known to be ready from far away. */
@@ -142,6 +145,23 @@ final class RunGuide
 		step = stepFor(reading, paid);
 		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY;
 		return arriving || step != before;
+	}
+
+	/**
+	 * Notices the payment leaving the inventory. Time Tracking only knows a gardener is paid when they say
+	 * one of the lines it expects.
+	 *
+	 * @param held how many of the payment the player has
+	 * @param price how many the gardener asks
+	 */
+	boolean sawPayment(int held, int price)
+	{
+		if (step != Step.PAY || !arrived)
+		{
+			return false;
+		}
+		mostHeld = Math.max(mostHeld, held);
+		return price > 0 && mostHeld - held >= price;
 	}
 
 	private Step stepFor(PatchReading reading, boolean paid)

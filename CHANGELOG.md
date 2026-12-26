@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0
+
+- Runs start by themselves. Click "Guide me round" once, and from then on a message says when a farming run is ready and the way to it is shown, also right after logging in. It has buttons to snooze it or turn it off until you start a run again.
+- Trees that finished while RuneLite was closed count too.
+- Handing over the payment finishes a stop even when Time Tracking doesn't recognise what the gardener says.
+- Jewellery and spirit tree menus outline the destination to pick.
+- Shortest Path uses your teleport items during a run even if you've switched them off in its panel.
+- A run survives a disconnect, and is planned again after half an hour away.
+
 ## 0.8.0
 
 The way to a patch no longer goes quiet halfway. People and objects that take you further, like the Mountain Guide in Quetzacalli Gorge, are named, outlined and pointed at, and each part of the trip is ticked off as you make it. When the quetzal map opens during a run, it says where to fly and circles that landing site.

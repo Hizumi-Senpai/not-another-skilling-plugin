@@ -17,6 +17,7 @@ import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -41,6 +42,7 @@ import net.runelite.api.Player;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import net.runelite.api.WorldType;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
@@ -60,6 +62,7 @@ import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -87,6 +90,7 @@ public class NaspPlugin extends Plugin
 	private static final String NOTES = "notes";
 	private static final String SKIPPED = "skipped";
 	private static final String TILES = "tiles.";
+	private static final String AUTO = "startByItself";
 
 	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
 	private static final int REPLAN_TICKS = 5;
@@ -97,6 +101,12 @@ public class NaspPlugin extends Plugin
 	private static final int LANDING_TILES = 8;
 	/** How long a look in the bank stays good for: five minutes. */
 	private static final int BANK_TICKS = 500;
+	/** After this long logged out, a run in progress is started afresh. */
+	private static final int AWAY_SECONDS = 30 * 60;
+	/** Lets the game settle after logging in before a run starts by itself. */
+	private static final int SETTLE_TICKS = 8;
+	/** How long the "run ready" message stays up: a minute. */
+	private static final int PROMPT_TICKS = 100;
 	/** Slots for a spade, a rake and coins. */
 	private static final int TOOL_SLOTS = 3;
 	/** What a gardener charges to cut a tree down. */
@@ -131,7 +141,11 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private GuideOverlay guideOverlay;
 	@Inject
-	private QuetzalOverlay quetzalOverlay;
+	private DestinationOverlay destinationOverlay;
+	@Inject
+	private RunPrompt runPrompt;
+	@Inject
+	private MouseManager mouseManager;
 	@Inject
 	private BankTab bankTab;
 
@@ -170,6 +184,18 @@ public class NaspPlugin extends Plugin
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	private final ReadyWatch readyWatch = new ReadyWatch();
+	private final AutoRun autoRun = new AutoRun();
+	private volatile String prompt;
+	private int promptUntil;
+	/** Every patch the run was started for, all trips together. */
+	private Set<Slot> planned = Set.of();
+	/** Which account everything here is about, or null before the first login. */
+	private String account;
+	/** When the player logged out, in seconds, or 0 while playing. */
+	private long loggedOutAt;
+	private int loggedInAt;
+	/** Whether the way has to be asked for again after logging back in. */
+	private boolean resume;
 
 	@Provides
 	NaspConfig provideConfig(ConfigManager manager)
@@ -181,7 +207,7 @@ public class NaspPlugin extends Plugin
 	protected void startUp()
 	{
 		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label), 
-			this::showTheWay, this::setSkipped, this::startRun, this::nextStop, this::endRun, this::setGoal);
+			this::showTheWay, this::setSkipped, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal);
 		wayFinder = new WayFinder(eventBus::post, this::go);
 		button = NavigationButton.builder()
 			.tooltip("Not Another Skilling Plugin")
@@ -193,7 +219,9 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(itemOverlay);
 		overlayManager.add(nextStepBox);
 		overlayManager.add(guideOverlay);
-		overlayManager.add(quetzalOverlay);
+		overlayManager.add(destinationOverlay);
+		overlayManager.add(runPrompt);
+		mouseManager.registerMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
 	}
@@ -206,7 +234,9 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(itemOverlay);
 		overlayManager.remove(nextStepBox);
 		overlayManager.remove(guideOverlay);
-		overlayManager.remove(quetzalOverlay);
+		overlayManager.remove(destinationOverlay);
+		overlayManager.remove(runPrompt);
+		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
@@ -232,18 +262,40 @@ public class NaspPlugin extends Plugin
 		{
 			request++;
 			view = null;
+			loggedOutAt = loggedOutAt == 0 ? now() : loggedOutAt;
 			showPanel();
 		}
 		else if (event.getGameState() == GameState.LOGGED_IN)
 		{
 			dirty = true;
+			// This also comes after every loading screen.
+			if (loggedOutAt != 0)
+			{
+				boolean away = now() - loggedOutAt >= AWAY_SECONDS;
+				loggedOutAt = 0;
+				loggedInAt = ticks;
+				if (away)
+				{
+					endGuide();
+					autoRun.newSession();
+				}
+				resume = guide.isActive();
+			}
 		}
 	}
 
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
-		clientThread.invokeLater(this::startOver);
+		clientThread.invokeLater(() ->
+		{
+			// Logging out clears this and logging back in sets it again. Only a different account starts over.
+			String now = configManager.getRSProfileKey();
+			if (now != null && !now.equals(account))
+			{
+				startOver();
+			}
+		});
 	}
 
 	@Subscribe
@@ -334,11 +386,16 @@ public class NaspPlugin extends Plugin
 			plannedAt = ticks;
 			replan();
 		}
+		if (resume && view != null)
+		{
+			resume();
+		}
 		if (guide.isActive())
 		{
 			wayFinder.onTick();
 			followRun();
 		}
+		startByItself();
 		refreshBankTab();
 	}
 
@@ -452,7 +509,7 @@ public class NaspPlugin extends Plugin
 		{
 			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
 		}
-		long now = Instant.now().getEpochSecond();
+		long now = now();
 		int trees = (int) patches.stream().filter(s -> readPatch(s, now).getState() != PatchReading.State.EMPTY).count();
 		int coins = Math.min(trees * CUTTING_COST, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
@@ -475,8 +532,10 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		PatchReading reading = readPatch(stop, Instant.now().getEpochSecond());
+		PatchReading reading = readPatch(stop, now());
 		boolean paid = Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
+		Supply payment = reading.getCrop() == null ? null : reading.getCrop().getPayment();
+		paid |= payment != null && guide.sawPayment(stock.total(BAG).getOrDefault(payment.getItemId(), 0), payment.getQuantity());
 		boolean changed = guide.update(reading, paid, isNear(stop)) | countHops();
 		if (guide.getStep() == RunGuide.Step.DONE)
 		{
@@ -589,6 +648,11 @@ public class NaspPlugin extends Plugin
 		else
 		{
 			wayFinder.clear();
+			prompt = null;
+			if (now != null)
+			{
+				autoRun.runOver(now.patches, planned);
+			}
 			dirty = true;
 		}
 		showPanel();
@@ -654,13 +718,118 @@ public class NaspPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
-			View now = view;
-			if (now != null)
-			{
-				trip = 0;
-				startTrip(dueTrips(now).stream().flatMap(List::stream).collect(Collectors.toList()));
-			}
+			setAuto(true);
+			startAll();
 		});
+	}
+
+	private void startAll()
+	{
+		View now = view;
+		if (now != null && !guide.isActive())
+		{
+			trip = 0;
+			List<Slot> due = dueTrips(now).stream().flatMap(List::stream).collect(Collectors.toList());
+			planned = new HashSet<>(due);
+			startTrip(due);
+		}
+	}
+
+	/** Starts a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
+	private void startByItself()
+	{
+		if (prompt != null && ticks >= promptUntil)
+		{
+			prompt = null;
+		}
+		View now = view;
+		if (now == null || guide.isActive() || ticks - loggedInAt < SETTLE_TICKS || now.level >= now.goalLevel
+			|| !autoRun.shouldStart(now.patches, now()) || !client.getWorldType().contains(WorldType.MEMBERS)
+			|| client.getTopLevelWorldView().isInstance())
+		{
+			return;
+		}
+		startAll();
+		if (guide.isActive())
+		{
+			prompt = now.due + (now.due == 1 ? " patch" : " patches") + " to visit. I'll show you the way.";
+			promptUntil = ticks + PROMPT_TICKS;
+			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " patch." : " patches."));
+		}
+	}
+
+	/** Picks the run up again after logging back in. Shortest Path may have forgotten the way. */
+	private void resume()
+	{
+		resume = false;
+		if (!guide.isActive())
+		{
+			return;
+		}
+		if (config.packTeleports())
+		{
+			wayFinder.preferItems(config.minigameTeleports());
+		}
+		if (packing)
+		{
+			packingStep = null;
+		}
+		else
+		{
+			wayFinder.ask(guide.getLeft());
+		}
+	}
+
+	/** What the "run ready" message says, or null when it isn't up. */
+	String getPrompt()
+	{
+		return prompt;
+	}
+
+	void closePrompt()
+	{
+		prompt = null;
+	}
+
+	String getSnoozeLabel()
+	{
+		int minutes = config.snoozeMinutes();
+		return "Snooze " + (minutes % 60 == 0 ? minutes / 60 + "h" : minutes + "m");
+	}
+
+	boolean isQuiet()
+	{
+		return autoRun.isQuiet(now());
+	}
+
+	void snooze()
+	{
+		clientThread.invokeLater(() ->
+		{
+			setAuto(true);
+			autoRun.snooze(now() + config.snoozeMinutes() * 60L);
+			endGuide();
+		});
+	}
+
+	void turnOff()
+	{
+		clientThread.invokeLater(() ->
+		{
+			setAuto(false);
+			endGuide();
+		});
+	}
+
+	private void setAuto(boolean on)
+	{
+		autoRun.set(on);
+		configManager.setRSProfileConfiguration(NaspConfig.GROUP, AUTO, on);
+	}
+
+	private static long now()
+	{
+		return Instant.now().getEpochSecond();
 	}
 
 	private void nextStop()
@@ -679,14 +848,10 @@ public class NaspPlugin extends Plugin
 		});
 	}
 
-	private void endRun()
-	{
-		clientThread.invokeLater(this::endGuide);
-	}
-
 	private void endGuide()
 	{
 		guide.stop();
+		prompt = null;
 		later = List.of();
 		trip = 0;
 		packing = false;
@@ -702,11 +867,36 @@ public class NaspPlugin extends Plugin
 		View now = view;
 		RunView stop = run;
 		boolean running = guide.isActive();
-		SwingUtilities.invokeLater(() -> panel.show(now, stop, running));
+		String snooze = getSnoozeLabel();
+		boolean on = autoRun.isOn();
+		String note = autoNote();
+		SwingUtilities.invokeLater(() ->
+		{
+			panel.setAuto(on, note, snooze);
+			panel.show(now, stop, running);
+		});
+	}
+
+	/** Tells the player what will happen by itself next. */
+	private String autoNote()
+	{
+		long now = now();
+		if (autoRun.isSnoozed(now))
+		{
+			return "Snoozed until " + Format.clock(LocalDateTime.now(), (autoRun.getSnoozedUntil() - now + 59) / 60) + ".";
+		}
+		return autoRun.isOn() ? "The next run starts by itself when it's ready."
+			: "Start one and from then on they start by themselves when your trees are ready.";
 	}
 
 	private void startOver()
 	{
+		account = configManager.getRSProfileKey();
+		// Another account's plan mustn't start a run on this one.
+		request++;
+		view = null;
+		autoRun.load(configManager.getRSProfileConfiguration(NaspConfig.GROUP, AUTO, Boolean.class));
+		loggedInAt = ticks;
 		endGuide();
 		readyWatch.reset();
 		bankSeenAt = ticks - BANK_TICKS;
@@ -746,7 +936,7 @@ public class NaspPlugin extends Plugin
 		Stream.concat(Stream.of(ItemID.SPADE, ItemID.RAKE), Stream.concat(Teleport.allItems().stream(), Stamina.allItems().stream()))
 			.forEach(id -> prices.put(id, (long) itemManager.getItemPrice(id)));
 
-		long now = Instant.now().getEpochSecond();
+		long now = now();
 		Map<Slot, PatchReading> readings = new LinkedHashMap<>();
 		for (Slot slot : pack.slots())
 		{
@@ -782,7 +972,8 @@ public class NaspPlugin extends Plugin
 	private void tellWhenReady(View next)
 	{
 		List<Slot> done = readyWatch.update(next.patches);
-		if (!done.isEmpty() && !guide.isActive())
+		// A run that starts by itself says so then.
+		if (!done.isEmpty() && !guide.isActive() && !autoRun.isOn() && !isQuiet())
 		{
 			notifier.notify(config.notifyReady(), ReadyWatch.message(done, next.due));
 		}
@@ -858,7 +1049,7 @@ public class NaspPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
-			if (guide.isActive() && readPatch(slot, Instant.now().getEpochSecond()).isDue())
+			if (guide.isActive() && readPatch(slot, now()).isDue())
 			{
 				packing = false;
 				guide.goTo(slot);

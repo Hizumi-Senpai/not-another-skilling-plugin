@@ -52,7 +52,12 @@ class NaspPanel extends PluginPanel
 	private final BiConsumer<Slot, Boolean> setSkipped;
 	private final Runnable startRun;
 	private final Runnable nextStop;
-	private final Runnable endRun;
+	private final Runnable snooze;
+	private final Runnable turnOff;
+	/** Whether runs start by themselves, what to say about it, and what the snooze button says. */
+	private boolean auto;
+	private String autoNote = "";
+	private String snoozeLabel = "Snooze";
 	private final GoalPicker goal;
 	/** Redraws with the newest information that came in while the player was typing. */
 	private Runnable waiting;
@@ -63,14 +68,15 @@ class NaspPanel extends PluginPanel
 	 * @param setSkipped called when the player skips a patch (true) or brings it back (false)
 	 */
 	NaspPanel(BiConsumer<JLabel, Integer> icons, Consumer<Slot> showTheWay, BiConsumer<Slot, Boolean> setSkipped,
-		Runnable startRun, Runnable nextStop, Runnable endRun, IntConsumer setGoal)
+		Runnable startRun, Runnable nextStop, Runnable snooze, Runnable turnOff, IntConsumer setGoal)
 	{
 		this.icons = icons;
 		this.showTheWay = showTheWay;
 		this.setSkipped = setSkipped;
 		this.startRun = startRun;
 		this.nextStop = nextStop;
-		this.endRun = endRun;
+		this.snooze = snooze;
+		this.turnOff = turnOff;
 		goal = new GoalPicker(setGoal, () ->
 		{
 			Runnable redraw = waiting;
@@ -82,6 +88,14 @@ class NaspPanel extends PluginPanel
 			}
 		});
 		show(null, null, false);
+	}
+
+	/** Must be called on the Swing thread. Shows on the next {@link #show}. */
+	void setAuto(boolean on, String note, String snooze)
+	{
+		auto = on;
+		autoNote = note;
+		snoozeLabel = snooze;
 	}
 
 	/**
@@ -140,7 +154,7 @@ class NaspPanel extends PluginPanel
 		if (run == null)
 		{
 			card.add(text("Finding the quickest way...", GOLD, FontManager.getRunescapeBoldFont()));
-			card.add(button("End run", endRun));
+			card.add(quietButtons());
 			return card;
 		}
 		if (run.packing != null)
@@ -151,12 +165,19 @@ class NaspPanel extends PluginPanel
 		card.add(text("Stop " + run.number + " of " + run.total + ": " + run.stop.getPlace(), GOLD, FontManager.getRunescapeBoldFont()));
 		travel(card, run);
 		card.add(text(run.todo, Color.WHITE, FontManager.getRunescapeSmallFont()));
+		card.add(button("Next stop", nextStop));
+		card.add(quietButtons());
+		return card;
+	}
+
+	/** Two ways to stop a run: for a while, or until the player starts one again. */
+	private JComponent quietButtons()
+	{
 		JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
 		buttons.setOpaque(false);
-		buttons.add(button("Next stop", nextStop));
-		buttons.add(button("End run", endRun));
-		card.add(buttons);
-		return card;
+		buttons.add(button(snoozeLabel, snooze));
+		buttons.add(button("Turn off", turnOff));
+		return buttons;
 	}
 
 	/** The bank and Grand Exchange stops before the first patch. */
@@ -209,11 +230,8 @@ class NaspPanel extends PluginPanel
 			row.add(icon, BorderLayout.WEST);
 			card.add(row);
 		}
-		JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
-		buttons.setOpaque(false);
-		buttons.add(button("Go anyway", nextStop));
-		buttons.add(button("End run", endRun));
-		card.add(buttons);
+		card.add(button("Go anyway", nextStop));
+		card.add(quietButtons());
 	}
 
 	private static void travel(JPanel card, RunView run)
@@ -250,6 +268,14 @@ class NaspPanel extends PluginPanel
 		if (view.due > 0)
 		{
 			card.add(button("Guide me round", startRun));
+		}
+		if (view.due > 0 || auto)
+		{
+			card.add(text(autoNote, DIM, FontManager.getRunescapeSmallFont()));
+		}
+		if (auto)
+		{
+			card.add(button("Turn off auto-start", turnOff));
 		}
 		return card;
 	}

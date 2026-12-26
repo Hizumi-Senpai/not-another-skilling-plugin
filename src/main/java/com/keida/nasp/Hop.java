@@ -1,9 +1,12 @@
 package com.keida.nasp;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.runelite.api.coords.WorldPoint;
 
 /** One jump on the way somewhere: a teleport, a boat, a bird, or a guide to follow. */
@@ -38,6 +41,22 @@ final class Hop
 			return null;
 		}
 		return place.substring(place.lastIndexOf(": ") + 1).trim();
+	}
+
+	/** The destinations to look for in the menu this opens, such as "Farming Guild". Empty if there's nothing to pick. */
+	Set<String> getChoices()
+	{
+		Set<String> choices = new HashSet<>();
+		for (String way : label.split(" or "))
+		{
+			int colon = way.lastIndexOf(": ");
+			if (colon >= 0)
+			{
+				// Some are numbered, such as "6. Nemus Retreat".
+				choices.add(way.substring(colon + 2).replaceFirst("^\\w{1,2}\\. ", "").trim().toLowerCase(Locale.ENGLISH));
+			}
+		}
+		return choices;
 	}
 
 	/**
