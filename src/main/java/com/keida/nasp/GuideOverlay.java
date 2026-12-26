@@ -1,7 +1,9 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.hunter.BirdHouses;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Shape;
@@ -75,7 +77,7 @@ class GuideOverlay extends Overlay
 		guide = clickable ? findNpc(next.id, next.from) : null;
 		door = clickable && guide == null ? findObject(next.from, DOOR_TILES, o -> isObject(o, next.id)) : null;
 		patch = run.packing == null ? findPatch(run.stop) : null;
-		gardener = run.packing == null && run.step == RunGuide.Step.PAY ? findNpc(FarmingPack.gardener(run.stop), null) : null;
+		gardener = run.packing == null ? findPerson(run) : null;
 		if (run.packing != null && run.arrived)
 		{
 			clearArrow();
@@ -113,6 +115,20 @@ class GuideOverlay extends Overlay
 		arrowNpc = null;
 	}
 
+	/** Whoever to talk to for this step, or null if it isn't that kind of step. */
+	private NPC findPerson(RunView run)
+	{
+		if (run.step == RunGuide.Step.PAY)
+		{
+			return findNpc(FarmingPack.gardener(run.stop), null);
+		}
+		if (run.step == RunGuide.Step.TALK)
+		{
+			return CropPack.JANE_IDS.stream().map(id -> findNpc(id, null)).filter(n -> n != null).findFirst().orElse(null);
+		}
+		return null;
+	}
+
 	/** @param near only count one around here, or null for anywhere in sight */
 	private NPC findNpc(int id, WorldPoint near)
 	{
@@ -142,14 +158,22 @@ class GuideOverlay extends Overlay
 		return now != null && now.getId() == id;
 	}
 
-	/** Patches all change shape with a varbit, so the right one is the closest object that uses this patch's varbit. */
+	/**
+	 * Patches all change shape with a varbit, so the right one is the closest object that uses this patch's varbit.
+	 * Bird houses do the same with a player variable.
+	 */
 	private GameObject findPatch(Slot slot)
 	{
+		if (slot.getKind().equals(CropPack.CONTRACT))
+		{
+			return null;
+		}
+		boolean house = slot.getKind().equals(BirdHouses.KIND);
 		int varbit = FarmingPack.varbit(slot);
 		return findObject(WayFinder.tile(slot), SEARCH_TILES, object ->
 		{
 			ObjectComposition shape = client.getObjectDefinition(object.getId());
-			return shape != null && shape.getVarbitId() == varbit;
+			return shape != null && (house ? shape.getVarPlayerId() : shape.getVarbitId()) == varbit;
 		});
 	}
 
@@ -218,7 +242,7 @@ class GuideOverlay extends Overlay
 		{
 			return null;
 		}
-		if (gardener != null && run.step == RunGuide.Step.PAY)
+		if (gardener != null && (run.step == RunGuide.Step.PAY || run.step == RunGuide.Step.TALK))
 		{
 			outline(graphics, gardener.getConvexHull());
 			sign(graphics, run, Perspective.localToCanvas(client, gardener.getLocalLocation(), 0, gardener.getLogicalHeight()));

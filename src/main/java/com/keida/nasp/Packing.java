@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.Stamina;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -56,9 +57,9 @@ final class Packing
 		Line(Supply need, int carried, int owned, long price, boolean payment, boolean extra)
 		{
 			this.need = need;
-			noted = payment && need.getQuantity() > 1;
-			// Tools come one at a time, and coins and tabs stack. Potions don't.
-			stacks = noted || (extra && !Stamina.allItems().contains(need.getItemId()));
+			noted = payment && need.getQuantity() > 1 && !need.isStacking();
+			// Tools come one at a time, and coins and tabs stack. Potions and buckets don't.
+			stacks = noted || need.isStacking() || (extra && !Stamina.allItems().contains(need.getItemId()) && !CropPack.COMPOST.contains(need.getItemId()));
 			carrying = carried > 0;
 			toTake = Math.max(0, need.getQuantity() - carried);
 			toBuy = Math.max(0, need.getQuantity() - owned);
@@ -146,7 +147,7 @@ final class Packing
 	private static void add(Map<Integer, Supply> needs, Supply extra)
 	{
 		needs.merge(extra.getItemId(), extra,
-			(a, b) -> new Supply(a.getItemId(), a.getName(), a.getQuantity() + b.getQuantity()));
+			(a, b) -> a.plus(b.getQuantity()));
 	}
 
 	Packing withNote(String text)
@@ -215,34 +216,43 @@ final class Packing
 	 *
 	 * @param planting what goes in a patch, or null if nothing does
 	 * @param tools slots for the tools and coins every trip needs
+	 * @param buckets whether every composted patch needs a bucket of its own
 	 */
-	static List<List<Slot>> trips(List<Slot> patches, Function<Slot, Option> planting, int tools)
+	static List<List<Slot>> trips(List<Slot> patches, Function<Slot, Option> planting, int tools, boolean buckets)
 	{
 		List<List<Slot>> trips = new ArrayList<>();
 		List<Slot> trip = new ArrayList<>();
-		Set<Integer> payments = new HashSet<>();
-		int saplings = 0;
+		// Saplings take a slot each. Payments and seeds take one per kind.
+		Set<Integer> piles = new HashSet<>();
+		int singles = 0;
 		for (Slot patch : patches)
 		{
 			Option option = planting.apply(patch);
-			boolean newPayment = option != null && option.getPayment() != null && !payments.contains(option.getPayment().getItemId());
-			int extra = option == null ? 0 : newPayment ? 2 : 1;
-			if (!trip.isEmpty() && saplings + payments.size() + tools + extra > INVENTORY - SPARE)
+			Set<Integer> newPiles = new HashSet<>();
+			int newSingles = 0;
+			if (option != null)
+			{
+				newSingles = (option.getPlant().isStacking() ? 0 : 1) + (buckets && CropPack.isComposted(patch.getKind()) ? 1 : 0);
+				if (option.getPlant().isStacking())
+				{
+					newPiles.add(option.getPlant().getItemId());
+				}
+				if (option.getPayment() != null)
+				{
+					newPiles.add(option.getPayment().getItemId());
+				}
+			}
+			long added = newSingles + newPiles.stream().filter(p -> !piles.contains(p)).count();
+			if (!trip.isEmpty() && singles + piles.size() + tools + added > INVENTORY - SPARE)
 			{
 				trips.add(trip);
 				trip = new ArrayList<>();
-				payments.clear();
-				saplings = 0;
+				piles.clear();
+				singles = 0;
 			}
 			trip.add(patch);
-			if (option != null)
-			{
-				saplings++;
-				if (option.getPayment() != null)
-				{
-					payments.add(option.getPayment().getItemId());
-				}
-			}
+			singles += newSingles;
+			piles.addAll(newPiles);
 		}
 		if (!trip.isEmpty())
 		{

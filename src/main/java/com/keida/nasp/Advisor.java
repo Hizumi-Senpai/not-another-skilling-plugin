@@ -37,17 +37,17 @@ final class Advisor
 			String where = places(view.patches);
 			if (view.now.getMissingItems() == 0 && !view.now.getLines().isEmpty())
 			{
-				say(view, "Do a tree run", "You have everything for " + count(view.due, "patch") + ": " + where + ".");
+				say(view, "Do a " + run(view), "You have everything for " + count(view.due, "stop") + ": " + where + ".");
 			}
 			else if (view.now.getLines().isEmpty())
 			{
-				say(view, "Visit your patches", count(view.due, "patch") + " to visit: " + where + ".");
+				say(view, "Make your rounds", count(view.due, "stop") + " to make: " + where + ".");
 			}
 			else
 			{
 				String cost = view.ironman ? "" : ", about " + Format.gp(view.now.getCost());
-				say(view, view.ironman ? "Gather for a tree run" : "Buy for a tree run",
-					count(view.due, "patch") + " to visit. Short on " + count(view.now.getMissingItems(), "item") + cost + "."
+				say(view, view.ironman ? "Gather for a " + run(view) : "Buy for a " + run(view),
+					count(view.due, "stop") + " to make. Short on " + count(view.now.getMissingItems(), "item") + cost + "."
 						+ (view.bankSeen ? "" : " Open your bank so I can count what you own."));
 			}
 			return;
@@ -96,6 +96,12 @@ final class Advisor
 			}
 		}
 		say(view, "Everything's growing", when);
+	}
+
+	/** A run without any trees in it is a quick one. */
+	private static String run(View view)
+	{
+		return view.patches.entrySet().stream().anyMatch(e -> e.getValue().isDue() && !view.extras.contains(e.getKey())) ? "tree run" : "quick run";
 	}
 
 	private static String places(Map<Slot, PatchReading> patches)

@@ -129,14 +129,14 @@ public class RunGuideTest
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
 		guide.update(tree(45), false, false);
-		RunView far = new RunView(guide, yew, yew, List.of(), true);
+		RunView far = new RunView(guide, yew, yew.getPayment(), List.of(), true);
 		assertEquals("Yew sapling", far.getUseName());
 		assertFalse("not there yet", far.isUsing());
 
 		guide.update(tree(3), false, true);
 		assertTrue(new RunView(guide, yew, null, List.of(), true).isUsing());
 		guide.update(tree(35), false, true);
-		assertEquals("10 x Cactus spine", new RunView(guide, yew, yew, List.of(), true).getUseName());
+		assertEquals("10 x Cactus spine", new RunView(guide, yew, yew.getPayment(), List.of(), true).getUseName());
 		assertNull(new RunView(guide, null, null, List.of(), true).getUseName());
 	}
 

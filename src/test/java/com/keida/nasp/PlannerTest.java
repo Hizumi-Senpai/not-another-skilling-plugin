@@ -119,7 +119,7 @@ public class PlannerTest
 		Map<Integer, Long> prices = Map.of(ItemID.PLANTPOT_YEW_SAPLING, 1000L, ItemID.CACTUS_SPINE, 10L);
 		Plan plan = planner(SpendStyle.FASTEST, 1, 99, prices).plan(account(60), xp(60), Map.of(), Set.of());
 		// 5 tree patches; own 2 saplings, 1 seed and 25 spines.
-		BuyList list = new BuyList(plan, 0, Map.of(ItemID.PLANTPOT_YEW_SAPLING, 2, ItemID.YEW_SEED, 1, ItemID.CACTUS_SPINE, 25), prices, true);
+		BuyList list = new BuyList(plan, 0, Map.of(ItemID.PLANTPOT_YEW_SAPLING, 2, ItemID.YEW_SEED, 1, ItemID.CACTUS_SPINE, 25), prices, true, List.of());
 		BuyList.Line yew = list.getLines().stream().filter(l -> l.getNeed().getItemId() == ItemID.PLANTPOT_YEW_SAPLING).findFirst().get();
 		BuyList.Line spine = list.getLines().stream().filter(l -> l.getNeed().getItemId() == ItemID.CACTUS_SPINE).findFirst().get();
 		assertEquals(2, yew.getMissing());
@@ -131,7 +131,7 @@ public class PlannerTest
 	public void owningTooManyNeverCostsLessThanNothing()
 	{
 		Plan plan = planner(SpendStyle.FASTEST, 1, 99, Map.of()).plan(account(60), xp(60), Map.of(), Set.of());
-		BuyList list = new BuyList(plan, 0, Map.of(ItemID.PLANTPOT_YEW_SAPLING, 500), Map.of(ItemID.PLANTPOT_YEW_SAPLING, 1000L), true);
+		BuyList list = new BuyList(plan, 0, Map.of(ItemID.PLANTPOT_YEW_SAPLING, 500), Map.of(ItemID.PLANTPOT_YEW_SAPLING, 1000L), true, List.of());
 		assertTrue(list.getLines().stream().allMatch(l -> l.getMissing() >= 0 && l.getCost() >= 0));
 	}
 

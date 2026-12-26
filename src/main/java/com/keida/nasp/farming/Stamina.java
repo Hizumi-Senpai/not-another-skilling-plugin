@@ -42,6 +42,7 @@ public enum Stamina
 		TILES.put("Farming Guild", 40);
 		TILES.put("Varrock", 45);
 		TILES.put("Lumbridge", 45);
+		TILES.put("Falador farm", 80);
 		TILES.put("Falador", 45);
 		TILES.put("Taverley", 60);
 		TILES.put("Gnome Stronghold", 100);

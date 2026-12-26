@@ -6,6 +6,9 @@ import com.keida.nasp.core.Plan;
 import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.PatchReading;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +40,15 @@ final class View
 	BuyList now;
 	BuyList buy;
 	List<RankedUnlock> unlocks;
+
+	/** The things besides trees: what's switched on, a line about each, and which ones the account can't do yet. */
+	Set<Extra> on = Set.of();
+	final Map<Extra, String> notes = new EnumMap<>(Extra.class);
+	final Set<Extra> locked = EnumSet.noneOf(Extra.class);
+	/** Stops that are there because of one of those. */
+	final Set<Slot> extras = new HashSet<>();
+	/** The patch the farming contract is for, or null. */
+	Slot contract;
 
 	/** Items to outline in the bank and inventory: what the next run plants and pays with. */
 	Set<Integer> runItems;

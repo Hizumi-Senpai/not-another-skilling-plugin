@@ -98,7 +98,7 @@ public final class PatchReader
 				return new PatchReading(rule.state, crop, 0);
 			}
 
-			int tick = tickMinutes(kind);
+			int tick = tickMinutes(kind, crop.getKey());
 			int lastStage = crop.getMinutes() / tick;
 			int stage = rule.stage < 0 ? value - rule.from : rule.stage;
 			long offset = 0;
@@ -117,10 +117,19 @@ public final class PatchReader
 		return PatchReading.UNSEEN;
 	}
 
-	static int tickMinutes(String kind)
+	static int tickMinutes(String kind, String crop)
 	{
 		switch (kind)
 		{
+			case CropPack.FLOWER:
+				return 5;
+			case CropPack.ALLOTMENT:
+				return 10;
+			case CropPack.HERB:
+			case CropPack.BUSH:
+				return 20;
+			case CropPack.CACTUS:
+				return crop.equals("POTATO_CACTUS") ? 10 : 80;
 			case FarmingPack.TREE:
 				return 40;
 			case FarmingPack.HARDWOOD:

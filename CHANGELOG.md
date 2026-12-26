@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0
+
+Switches in the side panel add more to your runs. All of them start off, since trees are where the XP is.
+
+- **Herb patches:** ten patches, the herb that makes the most at your level, a dibber and compost on the packing list, and steps to pick, plant and compost.
+- **Bird houses:** the four spots on Fossil Island, with the best house for your Hunter level and the cheapest seeds.
+- **Farming contracts:** the right crop goes in the right guild patch, and Guildmaster Jane is a stop when it's time to hand one in or get a new one.
+- **Runs in between:** whether those can start a run on their own, or wait for the next tree run.
+
+Also fixed: the Lletya patch was on a tile you can't stand on, so Shortest Path never picked it.
+
 ## 0.9.1
 
 The side panel says so right away when Shortest Path or Time Tracking is missing or turned off, and how to get it. During a run, the on-screen box does too for Shortest Path. Turning it on mid-run picks up the way.

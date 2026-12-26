@@ -4,7 +4,9 @@ import com.keida.nasp.core.BuyList;
 import com.keida.nasp.core.Plan;
 import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.hunter.BirdHouses;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -45,11 +47,13 @@ class NaspPanel extends PluginPanel
 	private static final Color RED = new Color(235, 110, 90);
 	private static final Color DIM = ColorScheme.LIGHT_GRAY_COLOR;
 	private static final int TEXT_WIDTH = 190;
+	private static final int SWITCH_TEXT_WIDTH = 160;
 	private static final int UNLOCKS_SHOWN = 6;
 
 	private final BiConsumer<JLabel, Integer> icons;
 	private final Consumer<Slot> showTheWay;
 	private final BiConsumer<Slot, Boolean> setSkipped;
+	private final BiConsumer<Extra, Boolean> setExtra;
 	private final Runnable startRun;
 	private final Runnable nextStop;
 	private final Runnable snooze;
@@ -68,13 +72,15 @@ class NaspPanel extends PluginPanel
 	 * @param icons puts an item's picture on a label
 	 * @param showTheWay called with a patch the player clicked
 	 * @param setSkipped called when the player skips a patch (true) or brings it back (false)
+	 * @param setExtra called when the player flips one of the switches
 	 */
-	NaspPanel(BiConsumer<JLabel, Integer> icons, Consumer<Slot> showTheWay, BiConsumer<Slot, Boolean> setSkipped,
+	NaspPanel(BiConsumer<JLabel, Integer> icons, Consumer<Slot> showTheWay, BiConsumer<Slot, Boolean> setSkipped, BiConsumer<Extra, Boolean> setExtra,
 		Runnable startRun, Runnable nextStop, Runnable snooze, Runnable turnOff, IntConsumer setGoal)
 	{
 		this.icons = icons;
 		this.showTheWay = showTheWay;
 		this.setSkipped = setSkipped;
+		this.setExtra = setExtra;
 		this.startRun = startRun;
 		this.nextStop = nextStop;
 		this.snooze = snooze;
@@ -140,6 +146,7 @@ class NaspPanel extends PluginPanel
 		{
 			add(progress(view));
 			add(running ? runCard(run) : nextStep(view));
+			extras(view);
 			patches(view, run);
 			buyList(view);
 			unlocks(view);
@@ -295,17 +302,41 @@ class NaspPanel extends PluginPanel
 		return card;
 	}
 
+	/** Switches for what can join a tree run. */
+	private void extras(View view)
+	{
+		add(heading("Add to your runs", ""));
+		JPanel card = card();
+		boolean any = false;
+		for (Extra extra : Extra.values())
+		{
+			if (extra == Extra.SHORT_RUNS && !any)
+			{
+				continue;
+			}
+			boolean locked = view.locked.contains(extra);
+			boolean on = view.on.contains(extra);
+			any |= on && !locked;
+			JPanel text = new JPanel(new DynamicGridLayout(0, 1, 0, 0));
+			text.setOpaque(false);
+			text.add(label(extra.label, locked ? DIM : Color.WHITE));
+			text.add(text(view.notes.getOrDefault(extra, extra.pitch), DIM, FontManager.getRunescapeSmallFont(), SWITCH_TEXT_WIDTH));
+			card.add(new SwitchRow(text, on, locked ? null : () -> setExtra.accept(extra, !on)));
+		}
+		add(card);
+	}
+
 	private void patches(View view, RunView run)
 	{
 		if (view.patches.isEmpty() && view.skipped.isEmpty())
 		{
 			return;
 		}
-		add(heading("Patches", view.due + " to visit"));
+		add(heading(view.extras.isEmpty() ? "Patches" : "Stops", view.due + " to visit"));
 		JPanel card = card();
 		view.patches.entrySet().stream()
 			.sorted(Comparator.comparingLong(e -> e.getValue().isDue() ? -1 : e.getValue().getMinutesLeft()))
-			.forEach(e -> card.add(patch(e.getKey(), e.getValue(), run != null && run.stop.equals(e.getKey()))));
+			.forEach(e -> card.add(patch(e.getKey(), e.getValue(), run != null && run.stop.equals(e.getKey()), e.getKey().equals(view.contract))));
 		for (Slot slot : view.skipped)
 		{
 			JPanel row = row(slot.getPlace(), kind(slot), "skipped", DIM);
@@ -315,16 +346,20 @@ class NaspPanel extends PluginPanel
 		add(card);
 	}
 
-	private JComponent patch(Slot slot, PatchReading reading, boolean next)
+	private JComponent patch(Slot slot, PatchReading reading, boolean next, boolean contract)
 	{
 		boolean growing = !reading.isDue();
 		boolean bad = reading.getState() == PatchReading.State.DEAD || reading.getState() == PatchReading.State.DISEASED;
 		String crop = reading.getCrop() == null ? kind(slot) : reading.getCrop().getName();
+		if (contract)
+		{
+			crop += ", contract";
+		}
 		if (growing)
 		{
 			crop += ", " + Format.clock(LocalDateTime.now(), reading.getMinutesLeft());
 		}
-		JPanel row = row(slot.getPlace(), crop, next ? "next stop" : growing ? Format.time(reading.getMinutesLeft()) : reading.getState().getLabel(),
+		JPanel row = row(slot.getPlace(), crop, next ? "next stop" : growing ? Format.time(reading.getMinutesLeft()) : status(slot, reading),
 			next ? GOLD : growing ? DIM : bad ? RED : GREEN);
 		row.setToolTipText("Click to go here next. Right-click to skip.");
 		row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -341,6 +376,16 @@ class NaspPanel extends PluginPanel
 		});
 		menu(row, "Skip " + slot.getPlace() + " (" + kind(slot).toLowerCase(Locale.ENGLISH) + ")", () -> setSkipped.accept(slot, true));
 		return row;
+	}
+
+	private static String status(Slot slot, PatchReading reading)
+	{
+		if (slot.getKind().equals(CropPack.CONTRACT))
+		{
+			return "go see her";
+		}
+		boolean ready = reading.getState() == PatchReading.State.READY;
+		return ready && slot.getKind().equals(BirdHouses.KIND) ? "full" : ready && CropPack.isPicked(slot.getKind()) ? "ready to pick" : reading.getState().getLabel();
 	}
 
 	private void buyList(View view)

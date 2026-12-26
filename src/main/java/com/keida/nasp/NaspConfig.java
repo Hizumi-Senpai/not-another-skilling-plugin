@@ -48,6 +48,31 @@ public interface NaspConfig extends Config
 		return Notification.ON;
 	}
 
+	@ConfigItem(keyName = "herbs", name = "Herb patches", description = "Add herb patches to your runs", position = 14)
+	default boolean herbs()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "birdHouses", name = "Bird houses", description = "Add the bird houses on Fossil Island to your runs", position = 15)
+	default boolean birdHouses()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "contracts", name = "Farming contracts", description = "Plant, harvest and hand in Farming Guild contracts on your runs", position = 16)
+	default boolean contracts()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "shortRuns", name = "Runs in between",
+		description = "Start a run for just herbs, bird houses or a contract. When off, they wait for your next tree run.", position = 17)
+	default boolean shortRuns()
+	{
+		return true;
+	}
+
 	@Range(min = 5, max = 1440)
 	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
 		description = "How long Snooze puts off a run that started by itself", position = 13)

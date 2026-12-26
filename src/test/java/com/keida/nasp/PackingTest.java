@@ -110,12 +110,12 @@ public class PackingTest
 	{
 		List<Slot> trees = pack.slots();
 		List<List<Slot>> trips = Packing.trips(trees, s -> pack.options().stream()
-			.filter(o -> o.getKind().equals(s.getKind())).reduce((a, b) -> b).get(), 3);
+			.filter(o -> o.getKind().equals(s.getKind())).reduce((a, b) -> b).get(), 3, false);
 		assertEquals(2, trips.size());
 		assertEquals(trees.size(), trips.stream().mapToInt(List::size).sum());
-		assertEquals(1, Packing.trips(trees.subList(0, 7), s -> yew, 3).size());
-		assertTrue(Packing.trips(List.of(), s -> yew, 3).isEmpty());
-		assertEquals("patches with nothing to plant take no room", 1, Packing.trips(trees, s -> null, 3).size());
+		assertEquals(1, Packing.trips(trees.subList(0, 7), s -> yew, 3, false).size());
+		assertTrue(Packing.trips(List.of(), s -> yew, 3, false).isEmpty());
+		assertEquals("patches with nothing to plant take no room", 1, Packing.trips(trees, s -> null, 3, false).size());
 	}
 
 	@Test
@@ -159,8 +159,8 @@ public class PackingTest
 		assertTrue(watch.update(growing).isEmpty());
 		List<Slot> told = watch.update(done);
 		assertEquals(2, told.size());
-		assertEquals("2 trees are ready. 5 patches to visit in all.", ReadyWatch.message(told, 5));
-		assertEquals("The tree at Varrock is ready.", ReadyWatch.message(List.of(varrock), 1));
+		assertEquals("2 patches are ready. 5 stops to make in all.", ReadyWatch.message(told, 5));
+		assertEquals("Varrock is ready.", ReadyWatch.message(List.of(varrock), 1));
 		assertTrue(watch.update(done).isEmpty());
 	}
 

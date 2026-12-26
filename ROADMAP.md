@@ -26,18 +26,16 @@ Stamina doses worked out from distance, Agility and weight.
 ## 0.8
 Guides and quetzals named and pointed out on the way.
 
-## 0.9 (this version)
+## 0.9
 Runs that start by themselves, with snooze and off.
 
-## Next: during the run
-- Farming Guild contracts
-- Pick what each patch grows
+## 0.10 (this version)
+Herbs, bird houses and farming contracts, each with a switch.
 
-## After that: herbs and money
-- Herb patches, best herb by profit, disease-free patches first
-- Hespori, crystal tree, Tithe Farm as the active option
+## Next
+- Pick what each patch grows
 - Run history: XP, time and profit
+- Hespori, crystal tree, giant seaweed
 
 ## Later: more skills, in this same plugin
-- Bird houses (Hunter) fit the planner as it is
-- Then Herblore, Construction and Prayer, which need a "buy this many, do it for this long" planner
+- Herblore, Construction and Prayer, which need a "buy this many, do it for this long" planner

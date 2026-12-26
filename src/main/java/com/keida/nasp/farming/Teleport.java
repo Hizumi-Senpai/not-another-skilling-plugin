@@ -32,6 +32,7 @@ public enum Teleport
 	CAMELOT_TAB("Camelot teleport", "Camelot tablet", true, null, ItemID.POH_TABLET_CAMELOTTELEPORT),
 	CIVITAS_TAB("Civitas illa Fortis teleport", "Civitas illa Fortis tablet", true, Quest.TWILIGHTS_PROMISE,
 		ItemID.POH_TABLET_FORTISTELEPORT),
+	TROLLHEIM_TAB("Trollheim teleport", "Trollheim tablet", true, null, ItemID.NZONE_TELETAB_TROLLHEIM),
 	TAI_BWO_SCROLL("Tai bwo wannai teleport", "Tai bwo wannai teleport", true, Quest.TAI_BWO_WANNAI_TRIO, ItemID.TELEPORTSCROLL_TAIBWO),
 
 	RING_OF_WEALTH("Ring of wealth", "Ring of wealth", true, null, ItemID.RING_OF_WEALTH_5, ItemID.RING_OF_WEALTH_4,
@@ -53,6 +54,11 @@ public enum Teleport
 	TELEPORT_CRYSTAL("Teleport crystal", "Teleport crystal", false, null, ItemID.MOURNING_TELEPORT_CRYSTAL_5, ItemID.MOURNING_TELEPORT_CRYSTAL_4,
 		ItemID.MOURNING_TELEPORT_CRYSTAL_3, ItemID.MOURNING_TELEPORT_CRYSTAL_2, ItemID.MOURNING_TELEPORT_CRYSTAL_1),
 	ETERNAL_CRYSTAL("Eternal teleport crystal", "Eternal teleport crystal", false, null, ItemID.PRIF_TELEPORT_CRYSTAL),
+	ARDOUGNE_CLOAK("Ardougne cloak", "Ardougne cloak", false, null, ItemID.ARDY_CAPE_ELITE, ItemID.ARDY_CAPE_HARD, ItemID.ARDY_CAPE_MEDIUM),
+	ECTOPHIAL("Ectophial", "Ectophial", false, null, ItemID.ECTOPHIAL),
+	XERICS_TALISMAN("Xeric's talisman", "Xeric's talisman", false, null, ItemID.XERIC_TALISMAN),
+	ICY_BASALT("Icy basalt", "Icy basalt", false, null, ItemID.WEISS_TELEPORT_BASALT),
+	HARMONY_TAB("Harmony Island teleport", "Harmony Island tablet", false, null, ItemID.TELETAB_HARMONY),
 	COLOSSAL_WYRM_SCROLL("Colossal wyrm teleport scroll", "Colossal wyrm teleport scroll", false, null, ItemID.TELEPORTSCROLL_COLOSSAL_WYRM);
 
 	private static final Map<String, Teleport[]> NEAR = new LinkedHashMap<>();
@@ -72,6 +78,13 @@ public enum Teleport
 		NEAR.put("Brimhaven", new Teleport[]{BRIMHAVEN_TAB});
 		NEAR.put("Lletya", new Teleport[]{ETERNAL_CRYSTAL, TELEPORT_CRYSTAL});
 		NEAR.put("Fossil Island", new Teleport[]{DIGSITE_PENDANT});
+		NEAR.put("Ardougne", new Teleport[]{ARDOUGNE_CLOAK});
+		NEAR.put("Morytania", new Teleport[]{ECTOPHIAL});
+		NEAR.put("Hosidius", new Teleport[]{XERICS_TALISMAN});
+		NEAR.put("Civitas illa Fortis", new Teleport[]{CIVITAS_TAB});
+		NEAR.put("Troll Stronghold", new Teleport[]{TROLLHEIM_TAB});
+		NEAR.put("Weiss", new Teleport[]{ICY_BASALT});
+		NEAR.put("Harmony Island", new Teleport[]{HARMONY_TAB});
 		NEAR.put("Tai Bwo Wannai", new Teleport[]{TAI_BWO_SCROLL, BRIMHAVEN_TAB});
 	}
 

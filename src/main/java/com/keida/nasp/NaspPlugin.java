@@ -11,16 +11,20 @@ import com.keida.nasp.core.SkillPack;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.SpendStyle;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
+import com.keida.nasp.hunter.BirdHouses;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -79,7 +83,7 @@ import net.runelite.client.util.ImageUtil;
 @PluginDescriptor(
 	name = "Not Another Skilling Plugin",
 	description = "What to do next, what to buy and what to unlock on the way to 99 Farming",
-	tags = {"farming", "tree", "run", "99", "planner", "goal", "shopping", "quest", "guide", "skilling"}
+	tags = {"farming", "tree", "run", "99", "planner", "goal", "shopping", "quest", "guide", "skilling", "herb", "birdhouse", "contract"}
 )
 public class NaspPlugin extends Plugin
 {
@@ -115,6 +119,8 @@ public class NaspPlugin extends Plugin
 	private static final int CUTTING_COST = 200;
 	/** The varbit value for weeds switched off, bought from the Tithe Farm. */
 	private static final int AUTOWEED_ON = 2;
+	/** The varbit value for planting seeds without a dibber, learned from Otto. */
+	private static final int BARE_HANDED = 3;
 
 	@Inject
 	private Client client;
@@ -154,7 +160,9 @@ public class NaspPlugin extends Plugin
 	private BankTab bankTab;
 
 	private final SkillPack pack = new FarmingPack();
-	private final PatchReader reader = new PatchReader(pack.options());
+	/** Everything that can grow in a patch, trees first. */
+	private final List<Option> crops = Stream.concat(pack.options().stream(), CropPack.options().stream()).collect(Collectors.toList());
+	private final PatchReader reader = new PatchReader(crops);
 	private final Stock stock = new Stock(itemIds());
 	private final Set<Integer> saplings = pack.options().stream().map(o -> o.getPlant().getItemId()).collect(Collectors.toSet());
 	private final Map<Quest, QuestState> quests = new EnumMap<>(Quest.class);
@@ -211,7 +219,7 @@ public class NaspPlugin extends Plugin
 	protected void startUp()
 	{
 		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label), 
-			this::showTheWay, this::setSkipped, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal);
+			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal);
 		wayFinder = new WayFinder(eventBus::post, this::go);
 		button = NavigationButton.builder()
 			.tooltip("Not Another Skilling Plugin")
@@ -344,7 +352,7 @@ public class NaspPlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
-		if (event.getSkill() == pack.skill() || event.getSkill() == Skill.SAILING)
+		if (event.getSkill() == pack.skill() || event.getSkill() == Skill.SAILING || event.getSkill() == Skill.HUNTER)
 		{
 			dirty = true;
 		}
@@ -490,7 +498,30 @@ public class NaspPlugin extends Plugin
 	private List<List<Slot>> dueTrips(View now)
 	{
 		return Packing.trips(now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey)
-			.collect(Collectors.toList()), s -> now.planting.get(s.getKey()), TOOL_SLOTS);
+			.collect(Collectors.toList()), s -> now.planting.get(s.getKey()), toolSlots(now), needsBuckets());
+	}
+
+	/** Seeds need a dibber, and the best secateurs and a bucket that refills take up a slot each too. */
+	private int toolSlots(View now)
+	{
+		return TOOL_SLOTS + (now.extras.stream().anyMatch(s -> CropPack.isComposted(s.getKind())) ? 3 : 0);
+	}
+
+	/** Whether compost has to come along as a bucket for each patch. */
+	private boolean needsBuckets()
+	{
+		return !hasBottomlessBucket() && !storesCompost(1);
+	}
+
+	private boolean hasBottomlessBucket()
+	{
+		return stock.total(BAG, BANK).getOrDefault(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, 0) > 0;
+	}
+
+	/** Whether the tool leprechaun keeps at least this much compost, or a bottomless bucket with some in it. */
+	private boolean storesCompost(int amount)
+	{
+		return client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) >= amount || client.getVarbitValue(VarbitID.FARMING_TOOLS_BOTTOMLESS_BUCKET_QUANTITY) > 0;
 	}
 
 	private Packing packingFor(View now, List<Slot> patches, boolean checked)
@@ -537,6 +568,31 @@ public class NaspPlugin extends Plugin
 	private List<Supply> extras(List<Slot> patches, Map<Integer, Integer> owned)
 	{
 		List<Supply> extras = new ArrayList<>();
+		if (patches.stream().allMatch(s -> s.getKind().equals(BirdHouses.KIND) || s.getKind().equals(CropPack.CONTRACT)))
+		{
+			return extras;
+		}
+		int composted = (int) patches.stream().filter(s -> CropPack.isComposted(s.getKind())).count();
+		if (composted > 0)
+		{
+			if (client.getVarbitValue(VarbitID.FARMING_TOOLS_DIBBER) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRADIBBERS) == 0
+				&& client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED)
+			{
+				extras.add(new Supply(ItemID.DIBBER, "Seed dibber", 1));
+			}
+			if (hasBottomlessBucket())
+			{
+				extras.add(new Supply(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, "Bottomless compost bucket", 1));
+			}
+			else if (!storesCompost(composted))
+			{
+				extras.add(new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", composted));
+			}
+			if (owned.getOrDefault(ItemID.FAIRY_ENCHANTED_SECATEURS, 0) > 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0)
+			{
+				extras.add(new Supply(ItemID.FAIRY_ENCHANTED_SECATEURS, "Magic secateurs", 1));
+			}
+		}
 		if (client.getVarbitValue(VarbitID.FARMING_TOOLS_SPADE) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRASPADES) == 0)
 		{
 			extras.add(new Supply(ItemID.SPADE, "Spade", 1));
@@ -547,7 +603,7 @@ public class NaspPlugin extends Plugin
 			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
 		}
 		long now = now();
-		int trees = (int) patches.stream().filter(s -> readPatch(s, now).getState() != PatchReading.State.EMPTY).count();
+		int trees = (int) patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).count();
 		int coins = Math.min(trees * CUTTING_COST, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
 		{
@@ -570,11 +626,16 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		PatchReading reading = readPatch(stop, now());
-		boolean paid = Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
-		Supply payment = reading.getCrop() == null ? null : reading.getCrop().getPayment();
-		paid |= payment != null && guide.sawPayment(stock.total(BAG).getOrDefault(payment.getItemId(), 0), payment.getQuantity());
+		View now = view;
+		Option plant = now == null ? null : now.planting.get(stop.getKey());
+		Supply care = careFor(stop, reading, plant);
+		boolean composted = CropPack.isComposted(stop.getKind());
+		// Without any compost at hand there's nothing left to do.
+		boolean paid = composted ? care == null || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
+			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
+		paid |= care != null && guide.sawPayment(stock.total(BAG).getOrDefault(care.getItemId(), 0), care.getQuantity());
 		boolean changed = guide.update(reading, paid, isNear(stop)) | countHops();
-		if (guide.getStep() == RunGuide.Step.DONE)
+		if (guide.getStep() == RunGuide.Step.DONE || isContractOver(stop))
 		{
 			guide.next();
 			findNextStop();
@@ -582,12 +643,56 @@ public class NaspPlugin extends Plugin
 		}
 		if (changed || run == null)
 		{
-			View now = view;
-			run = new RunView(guide, now == null ? null : now.planting.get(stop.getKey()), reading.getCrop(),
+			run = new RunView(guide, plant, care,
 				way.travel.subList(hopsDone, way.travel.size()), way.found);
 			showPanel();
 		}
 		guideOverlay.refresh();
+	}
+
+	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
+	private Supply careFor(Slot stop, PatchReading reading, Option plant)
+	{
+		if (stop.getKind().equals(BirdHouses.KIND))
+		{
+			return plant == null ? null : plant.getPayment();
+		}
+		if (!CropPack.isComposted(stop.getKind()))
+		{
+			return reading.getCrop() == null ? null : reading.getCrop().getPayment();
+		}
+		Map<Integer, Integer> carried = stock.total(BAG);
+		for (int item : CropPack.COMPOST)
+		{
+			if (carried.getOrDefault(item, 0) > 0)
+			{
+				return new Supply(item, itemManager.getItemComposition(item).getName(), 1);
+			}
+		}
+		return storesCompost(1) ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Compost from the leprechaun", 1) : null;
+	}
+
+	/** Whether this patch was only here for a contract that has just been completed. */
+	private boolean isContractOver(Slot stop)
+	{
+		return CropPack.isComposted(stop.getKind()) && !(stop.getKind().equals(CropPack.HERB) && config.herbs()) && contract() == null;
+	}
+
+	/** The key of the crop the farming contract asks for, or null without one. */
+	private String contract()
+	{
+		return CropPack.contractKey(configManager.getRSProfileConfiguration(TIME_TRACKING, "contract"));
+	}
+
+	/** Where to go next: anywhere that's left, but the guildmaster only once the contract is done. */
+	private List<Slot> stopsLeft()
+	{
+		List<Slot> left = guide.getLeft();
+		if (left.size() > 1 && contract() != null)
+		{
+			left.remove(CropPack.JANE);
+		}
+		return left;
 	}
 
 	/** Checks what's still needed before the first patch, and which bank to be at. */
@@ -675,7 +780,7 @@ public class NaspPlugin extends Plugin
 		later = later.stream().filter(s -> now != null && now.patches.containsKey(s) && now.patches.get(s).isDue()).collect(Collectors.toList());
 		if (guide.isActive())
 		{
-			wayFinder.ask(guide.getLeft());
+			wayFinder.ask(stopsLeft());
 		}
 		else if (!later.isEmpty())
 		{
@@ -699,7 +804,7 @@ public class NaspPlugin extends Plugin
 	private void startTrip(List<Slot> patches)
 	{
 		View now = view;
-		List<List<Slot>> split = Packing.trips(patches, s -> now == null ? null : now.planting.get(s.getKey()), TOOL_SLOTS);
+		List<List<Slot>> split = Packing.trips(patches, s -> now == null ? null : now.planting.get(s.getKey()), now == null ? TOOL_SLOTS : toolSlots(now), needsBuckets());
 		if (split.isEmpty())
 		{
 			return;
@@ -772,6 +877,14 @@ public class NaspPlugin extends Plugin
 		}
 	}
 
+	/** The patches that can start a run: trees until the goal is reached, and the rest if the player wants runs in between. */
+	private Map<Slot, PatchReading> worthARun(View now)
+	{
+		return now.patches.entrySet().stream()
+			.filter(e -> now.extras.contains(e.getKey()) ? now.on.contains(Extra.SHORT_RUNS) : now.level < now.goalLevel)
+			.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+	}
+
 	/** Starts a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
 	private void startByItself()
 	{
@@ -780,8 +893,8 @@ public class NaspPlugin extends Plugin
 			prompt = null;
 		}
 		View now = view;
-		if (now == null || guide.isActive() || ticks - loggedInAt < SETTLE_TICKS || now.level >= now.goalLevel
-			|| !autoRun.shouldStart(now.patches, now()) || !client.getWorldType().contains(WorldType.MEMBERS)
+		if (now == null || guide.isActive() || ticks - loggedInAt < SETTLE_TICKS
+			|| !autoRun.shouldStart(worthARun(now), now()) || !client.getWorldType().contains(WorldType.MEMBERS)
 			|| client.getTopLevelWorldView().isInstance())
 		{
 			return;
@@ -789,9 +902,9 @@ public class NaspPlugin extends Plugin
 		startAll();
 		if (guide.isActive())
 		{
-			prompt = now.due + (now.due == 1 ? " patch" : " patches") + " to visit. " + (hasShortestPath() ? "I'll show you the way." : "Get Shortest Path to see the way.");
+			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + (hasShortestPath() ? "I'll show you the way." : "Get Shortest Path to see the way.");
 			promptUntil = ticks + PROMPT_TICKS;
-			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " patch." : " patches."));
+			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
 		}
 	}
 
@@ -813,7 +926,7 @@ public class NaspPlugin extends Plugin
 		}
 		else
 		{
-			wayFinder.ask(guide.getLeft());
+			wayFinder.ask(stopsLeft());
 		}
 	}
 
@@ -949,7 +1062,8 @@ public class NaspPlugin extends Plugin
 
 	private void readQuests()
 	{
-		Stream.concat(pack.unlocks().stream().map(u -> u.getNeed().getQuest()).filter(q -> q != null), Teleport.quests().stream()).distinct()
+		Stream.of(pack.unlocks().stream().map(u -> u.getNeed().getQuest()).filter(q -> q != null), Teleport.quests().stream(), CropPack.quests().stream())
+			.flatMap(s -> s).distinct()
 			.forEach(q -> quests.put(q, q.getState(client)));
 	}
 
@@ -958,6 +1072,7 @@ public class NaspPlugin extends Plugin
 	{
 		Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
 		levels.put(pack.skill(), client.getRealSkillLevel(pack.skill()));
+		levels.put(Skill.HUNTER, client.getRealSkillLevel(Skill.HUNTER));
 		pack.unlocks().stream().map(u -> u.getNeed().getSkill()).filter(s -> s != null)
 			.forEach(s -> levels.put(s, client.getRealSkillLevel(s)));
 		Account account = new Account(levels, quests, client.getVarbitValue(VarbitID.IRONMAN) != 0);
@@ -972,7 +1087,8 @@ public class NaspPlugin extends Plugin
 			}
 		}
 
-		Stream.concat(Stream.of(ItemID.SPADE, ItemID.RAKE), Stream.concat(Teleport.allItems().stream(), Stamina.allItems().stream()))
+		Stream.of(Stream.of(ItemID.SPADE, ItemID.RAKE, ItemID.DIBBER), Teleport.allItems().stream(), Stamina.allItems().stream(), CropPack.items().stream(),
+			BirdHouses.items().stream()).flatMap(s -> s)
 			.forEach(id -> prices.put(id, (long) itemManager.getItemPrice(id)));
 
 		long now = now();
@@ -981,6 +1097,12 @@ public class NaspPlugin extends Plugin
 		{
 			readings.put(slot, readPatch(slot, now));
 		}
+
+		Map<Slot, PatchReading> others = new LinkedHashMap<>();
+		Stream.concat(CropPack.slots().stream(), BirdHouses.slots().stream())
+			.filter(s -> s != CropPack.HARMONY || client.getVarbitValue(VarbitID.MORYTANIA_DIARY_ELITE_COMPLETE) == 1)
+			.forEach(s -> others.put(s, readPatch(s, now)));
+		Extras extras = new Extras(switchedOn(), others, contract(), crops);
 
 		Map<Integer, Integer> owned = stock.total();
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
@@ -994,7 +1116,7 @@ public class NaspPlugin extends Plugin
 		int mine = ++request;
 		executor.submit(() ->
 		{
-			View next = build(pack, account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays);
+			View next = build(pack, account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
 			clientThread.invokeLater(() ->
 			{
 				if (mine == request)
@@ -1018,16 +1140,59 @@ public class NaspPlugin extends Plugin
 		}
 	}
 
+	private Set<Extra> switchedOn()
+	{
+		Set<Extra> on = EnumSet.noneOf(Extra.class);
+		if (config.herbs())
+		{
+			on.add(Extra.HERBS);
+		}
+		if (config.birdHouses())
+		{
+			on.add(Extra.BIRD_HOUSES);
+		}
+		if (config.contracts())
+		{
+			on.add(Extra.CONTRACTS);
+		}
+		if (config.shortRuns())
+		{
+			on.add(Extra.SHORT_RUNS);
+		}
+		return on;
+	}
+
+	private void setExtra(Extra extra, boolean on)
+	{
+		configManager.setConfiguration(NaspConfig.GROUP, extra.key, on);
+		replanSoon();
+	}
+
 	private PatchReading readPatch(Slot slot, long now)
 	{
+		if (slot.getKind().equals(CropPack.CONTRACT))
+		{
+			return PatchReading.of(contract() == null ? PatchReading.State.EMPTY : PatchReading.State.GROWING, 0);
+		}
+		if (slot.getKind().equals(BirdHouses.KIND))
+		{
+			return BirdHouses.read(configManager.getRSProfileConfiguration(TIME_TRACKING, slot.getKey()), now);
+		}
 		return reader.read(slot.getKind(), configManager.getRSProfileConfiguration(TIME_TRACKING, slot.getKey()), now,
 			configManager.getRSProfileConfiguration(TIME_TRACKING, "farmTickOffset", Integer.class),
 			configManager.getRSProfileConfiguration(TIME_TRACKING, "farmTickOffsetPrecision", Integer.class));
 	}
 
-	/** @param atHand what's in the bank and inventory, so without the seed vault */
+	/** Trees and nothing else. */
 	static View build(SkillPack pack, Account account, int xp, Map<Integer, Long> prices, Map<Slot, PatchReading> readings,
 		Map<Integer, Integer> owned, Map<Integer, Integer> atHand, boolean bankSeen, Set<String> skipped, SpendStyle style, int runs, int goal, int buyDays)
+	{
+		return build(pack, account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, Extras.NONE);
+	}
+
+	/** @param atHand what's in the bank and inventory, so without the seed vault */
+	static View build(SkillPack pack, Account account, int xp, Map<Integer, Long> prices, Map<Slot, PatchReading> readings,
+		Map<Integer, Integer> owned, Map<Integer, Integer> atHand, boolean bankSeen, Set<String> skipped, SpendStyle style, int runs, int goal, int buyDays, Extras extras)
 	{
 		View view = new View();
 		view.level = account.level(pack.skill());
@@ -1058,14 +1223,17 @@ public class NaspPlugin extends Plugin
 				growing.put(slot.getKey(), reading.toGrowing());
 			}
 		});
-		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
-
 		view.plan = planner.plan(account, xp, growing, skipped);
 		view.prices = prices;
 		view.planting = new HashMap<>();
 		view.plan.getSteps().stream().filter(s -> s.getDay() == 0).forEach(s -> view.planting.put(s.getSlot().getKey(), s.getOption()));
-		view.now = new BuyList(view.plan, 0, atHand, prices, false);
-		view.buy = new BuyList(view.plan, buyDays, owned, prices, true);
+		extras.addTo(view, account, prices, atHand, skipped);
+		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
+		view.now = new BuyList(view.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(e -> view.planting.get(e.getKey().getKey()))
+			.filter(o -> o != null).collect(Collectors.toList()), atHand, prices);
+		// Herbs and bird houses come round every day, but a contract only needs its seeds once.
+		view.buy = new BuyList(view.plan, buyDays, owned, prices, true, view.extras.stream().filter(s -> view.planting.containsKey(s.getKey()))
+			.flatMap(s -> Collections.nCopies(s.equals(view.contract) ? 1 : buyDays * runs, view.planting.get(s.getKey())).stream()).collect(Collectors.toList()));
 		view.unlocks = RankedUnlock.rank(pack, planner, view.plan, account, xp, growing, skipped);
 		view.runItems = view.now.getLines().stream().map(l -> l.getNeed().getItemId()).collect(Collectors.toSet());
 		Advisor.advise(view, xp, planner.startingXp());
@@ -1076,6 +1244,11 @@ public class NaspPlugin extends Plugin
 	private void setGoal(int level)
 	{
 		configManager.setConfiguration(NaspConfig.GROUP, "goalLevel", level);
+		replanSoon();
+	}
+
+	private void replanSoon()
+	{
 		clientThread.invokeLater(() ->
 		{
 			dirty = true;
@@ -1142,7 +1315,9 @@ public class NaspPlugin extends Plugin
 		Set<Integer> ids = pack.options().stream()
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
-		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS));
+		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS));
+		ids.addAll(CropPack.items());
+		ids.addAll(BirdHouses.items());
 		ids.addAll(Teleport.allItems());
 		ids.addAll(Stamina.allItems());
 		return ids;

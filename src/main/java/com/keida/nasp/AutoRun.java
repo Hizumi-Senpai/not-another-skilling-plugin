@@ -88,7 +88,7 @@ final class AutoRun
 		{
 			return false;
 		}
-		return patches.values().stream().noneMatch(r -> r.getState() == PatchReading.State.GROWING && r.getMinutesLeft() <= WAIT_MINUTES);
+		return patches.values().stream().noneMatch(r -> r.getState() == PatchReading.State.GROWING && r.getMinutesLeft() > 0 && r.getMinutesLeft() <= WAIT_MINUTES);
 	}
 
 	private static Set<Slot> due(Map<Slot, PatchReading> patches)

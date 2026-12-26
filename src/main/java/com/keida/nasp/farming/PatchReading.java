@@ -13,6 +13,8 @@ public final class PatchReading
 		GROWING("growing"),
 		READY("ready to check"),
 		CHECKED("ready to clear"),
+		/** A bird house without seeds. */
+		BUILT("needs seeds"),
 		DISEASED("diseased"),
 		DEAD("dead");
 
@@ -40,6 +42,12 @@ public final class PatchReading
 		this.state = state;
 		this.crop = crop;
 		this.minutesLeft = minutesLeft;
+	}
+
+	/** Something that isn't a crop, such as a bird house. */
+	public static PatchReading of(State state, long minutesLeft)
+	{
+		return new PatchReading(state, null, minutesLeft);
 	}
 
 	public State getState()

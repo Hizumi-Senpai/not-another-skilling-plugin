@@ -40,8 +40,8 @@ final class ReadyWatch
 
 	static String message(List<Slot> done, int due)
 	{
-		String first = done.size() == 1 ? "The tree at " + done.get(0).getPlace() + " is ready."
-			: done.size() + " trees are ready.";
-		return due > done.size() ? first + " " + due + " patches to visit in all." : first;
+		String first = done.size() == 1 ? done.get(0).getPlace() + " is ready."
+			: done.size() + " patches are ready.";
+		return due > done.size() ? first + " " + due + " stops to make in all." : first;
 	}
 }

@@ -1,7 +1,9 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.hunter.BirdHouses;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -12,12 +14,18 @@ final class RunGuide
 	enum Step
 	{
 		LOOK("Go to the patch"),
-		CHECK("Check the tree's health"),
+		CHECK("Check its health"),
 		CLEAR("Clear the patch"),
-		CURE("Cure the tree, or clear it"),
-		BURY("Clear the dead tree"),
+		CURE("Cure it, or clear it"),
+		BURY("Clear what died"),
 		PLANT("Rake if needed, then plant"),
 		PAY("Pay the gardener"),
+		PICK("Pick it"),
+		COMPOST("Treat it with compost"),
+		RESET("Right-click it and choose Reset"),
+		BUILD("Build it here"),
+		FEED("Add seeds"),
+		TALK("Get a farming contract"),
 		DONE("Done");
 
 		private final String label;
@@ -133,7 +141,7 @@ final class RunGuide
 	/**
 	 * Looks at the current patch and works out the next thing to do there.
 	 *
-	 * @param paid whether the gardener is looking after what's growing
+	 * @param paid whether what's growing is looked after: the gardener is paid, or it has compost
 	 * @param near whether the player is by the patch
 	 * @return whether anything to show changed
 	 */
@@ -143,12 +151,12 @@ final class RunGuide
 		boolean arriving = near && !arrived;
 		arrived |= near;
 		step = stepFor(reading, paid);
-		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY;
+		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY && step != Step.COMPOST;
 		return arriving || step != before;
 	}
 
 	/**
-	 * Notices the payment leaving the inventory. Time Tracking only knows a gardener is paid when they say
+	 * Notices the payment, or the compost, leaving the inventory. Time Tracking only knows a gardener is paid when they say
 	 * one of the lines it expects.
 	 *
 	 * @param held how many of the payment the player has
@@ -156,7 +164,7 @@ final class RunGuide
 	 */
 	boolean sawPayment(int held, int price)
 	{
-		if (step != Step.PAY || !arrived)
+		if ((step != Step.PAY && step != Step.COMPOST) || !arrived)
 		{
 			return false;
 		}
@@ -166,10 +174,18 @@ final class RunGuide
 
 	private Step stepFor(PatchReading reading, boolean paid)
 	{
+		String kind = current == null ? "" : current.getKind();
+		if (kind.equals(CropPack.CONTRACT))
+		{
+			return reading.isDue() ? Step.TALK : Step.DONE;
+		}
+		boolean house = kind.equals(BirdHouses.KIND);
 		switch (reading.getState())
 		{
+			case BUILT:
+				return Step.FEED;
 			case READY:
-				return Step.CHECK;
+				return house ? Step.RESET : CropPack.isPicked(kind) ? Step.PICK : Step.CHECK;
 			case CHECKED:
 				return Step.CLEAR;
 			case DISEASED:
@@ -177,10 +193,10 @@ final class RunGuide
 			case DEAD:
 				return Step.BURY;
 			case EMPTY:
-				return Step.PLANT;
+				return house ? Step.BUILD : Step.PLANT;
 			case GROWING:
 				// A tree that was already growing when we got here was dealt with on an earlier run.
-				return worked && !paid ? Step.PAY : Step.DONE;
+				return !worked || paid || house ? Step.DONE : CropPack.isComposted(kind) ? Step.COMPOST : Step.PAY;
 			default:
 				return Step.LOOK;
 		}

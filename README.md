@@ -59,6 +59,17 @@ Without Shortest Path, you still get the arrow, outlines and steps, in list orde
 
 Spades and rakes stored with the tool leprechaun count as packed, and so does a rake if you have weeds turned off.
 
+## Add to your runs
+
+Trees are the fastest XP, so they're always in. The switches in the side panel add more to the same runs:
+
+- **Herb patches** plants the herb that makes the most at your level, going by Grand Exchange prices and eight herbs a patch. Compost comes along, or a bottomless bucket if you own one, unless the tool leprechaun has it.
+- **Bird houses** resets the four on Fossil Island with the best house for your Hunter level. It packs ready-made houses and whichever suitable seed you own or is cheapest.
+- **Farming contracts** plants what the guild asks for in the guild's patches, and sends you to Guildmaster Jane to hand it in or get a new one. A contract for a tree goes before the best tree there.
+- **Runs in between** decides whether these can start a run on their own or wait for your next tree run.
+
+What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which is worked out from trees alone.
+
 ## Settings
 
 Goal level, runs per day, how many days to shop for, and spending:

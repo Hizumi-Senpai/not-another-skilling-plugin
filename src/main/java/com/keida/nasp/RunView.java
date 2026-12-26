@@ -32,19 +32,23 @@ final class RunView
 	/** Whether Shortest Path answered. */
 	final boolean pathFound;
 
-	/** @param travel the jumps still to make */
-	RunView(RunGuide guide, Option plant, Option growing, List<Hop> travel, boolean pathFound)
+	/**
+	 * @param plant what goes in here, or null if nothing does
+	 * @param care what looks after it: the gardener's payment, compost, or seeds for a bird house. Null if there's nothing.
+	 * @param travel the jumps still to make
+	 */
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound)
 	{
 		stop = guide.getCurrent();
 		number = guide.getStopNumber();
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
-		use = step == RunGuide.Step.PAY ? growing == null ? null : growing.getPayment() : plant == null ? null : plant.getPlant();
+		use = isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = todo(step, plant, growing);
+		todo = todo(step, use);
 		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
@@ -77,19 +81,35 @@ final class RunView
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return arrived && use != null && (step == RunGuide.Step.PLANT || step == RunGuide.Step.PAY);
+		return arrived && use != null && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 
-	private static String todo(RunGuide.Step step, Option plant, Option growing)
+	private static boolean isCaring(RunGuide.Step step)
 	{
-		if (step == RunGuide.Step.PLANT && plant != null)
+		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED;
+	}
+
+	private static String todo(RunGuide.Step step, Supply use)
+	{
+		if (use == null)
 		{
-			return step.getLabel() + " a " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH);
+			return step.getLabel();
 		}
-		if (step == RunGuide.Step.PAY && growing != null && growing.getPayment() != null)
+		String name = use.getName().toLowerCase(Locale.ENGLISH);
+		switch (step)
 		{
-			return step.getLabel() + " " + growing.getPayment().getQuantity() + " x " + growing.getPayment().getName();
+			case PLANT:
+				return step.getLabel() + (use.isStacking() ? " " + use.getQuantity() + " x " : " a ") + name;
+			case PAY:
+				return step.getLabel() + " " + use.getQuantity() + " x " + use.getName();
+			case FEED:
+				return "Add " + use.getQuantity() + " x " + name;
+			case BUILD:
+				return "Build a " + name + " here";
+			case RESET:
+				return step.getLabel() + ", with a " + name + " on you";
+			default:
+				return step.getLabel();
 		}
-		return step.getLabel();
 	}
 }
