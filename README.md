@@ -16,7 +16,7 @@ Farming is the first skill. The planner itself knows nothing about Farming, so o
 | Patches | Tree, fruit tree, hardwood, calquat, celastrus and redwood patches you can use, ready ones first. Click one to draw the way, or to go there next on a guided run. Right-click one to skip it. |
 | Buy | What the next 1 to 14 days need. Ironmen get a gather list without prices. |
 | Worth unlocking | Quests and levels, by days saved |
-| Road to 99 | Finish date, cost, and when you switch to each tree |
+| Road to 99 | Finish date, cost, and when you switch to each tree. Type over the 99, or use − and +, to aim for another level. |
 
 Each growing tree shows how long it has left and what time it will be ready, and you get one notification when a batch finishes. The plugin also outlines your run items in the bank and inventory and shows a small box on screen when patches are ready.
 

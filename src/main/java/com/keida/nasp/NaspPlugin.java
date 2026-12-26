@@ -174,7 +174,7 @@ public class NaspPlugin extends Plugin
 	protected void startUp()
 	{
 		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label), 
-			this::showTheWay, this::setSkipped, this::startRun, this::nextStop, this::endRun);
+			this::showTheWay, this::setSkipped, this::startRun, this::nextStop, this::endRun, this::setGoal);
 		wayFinder = new WayFinder(eventBus::post, this::go);
 		button = NavigationButton.builder()
 			.tooltip("Not Another Skilling Plugin")
@@ -808,6 +808,17 @@ public class NaspPlugin extends Plugin
 		view.runItems = view.now.getLines().stream().map(l -> l.getNeed().getItemId()).collect(Collectors.toSet());
 		Advisor.advise(view, xp, planner.startingXp());
 		return view;
+	}
+
+	/** Saves the goal the player picked in the panel and plans again right away. */
+	private void setGoal(int level)
+	{
+		configManager.setConfiguration(NaspConfig.GROUP, "goalLevel", level);
+		clientThread.invokeLater(() ->
+		{
+			dirty = true;
+			plannedAt = ticks - REPLAN_TICKS;
+		});
 	}
 
 	/** On a run, makes a patch that needs work the next stop. Otherwise just draws the way there. */

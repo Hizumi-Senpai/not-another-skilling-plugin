@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -29,6 +30,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.DynamicGridLayout;
@@ -51,6 +53,9 @@ class NaspPanel extends PluginPanel
 	private final Runnable startRun;
 	private final Runnable nextStop;
 	private final Runnable endRun;
+	private final GoalPicker goal;
+	/** Redraws with the newest information that came in while the player was typing. */
+	private Runnable waiting;
 
 	/**
 	 * @param icons puts an item's picture on a label
@@ -58,7 +63,7 @@ class NaspPanel extends PluginPanel
 	 * @param setSkipped called when the player skips a patch (true) or brings it back (false)
 	 */
 	NaspPanel(BiConsumer<JLabel, Integer> icons, Consumer<Slot> showTheWay, BiConsumer<Slot, Boolean> setSkipped,
-		Runnable startRun, Runnable nextStop, Runnable endRun)
+		Runnable startRun, Runnable nextStop, Runnable endRun, IntConsumer setGoal)
 	{
 		this.icons = icons;
 		this.showTheWay = showTheWay;
@@ -66,6 +71,16 @@ class NaspPanel extends PluginPanel
 		this.startRun = startRun;
 		this.nextStop = nextStop;
 		this.endRun = endRun;
+		goal = new GoalPicker(setGoal, () ->
+		{
+			Runnable redraw = waiting;
+			waiting = null;
+			if (redraw != null)
+			{
+				// After the click or key press that ended the typing has been dealt with.
+				SwingUtilities.invokeLater(redraw);
+			}
+		});
 		show(null, null, false);
 	}
 
@@ -77,6 +92,12 @@ class NaspPanel extends PluginPanel
 	 */
 	final void show(View view, RunView run, boolean running)
 	{
+		if (goal.isTyping())
+		{
+			waiting = () -> show(view, run, running);
+			return;
+		}
+		waiting = null;
 		removeAll();
 		if (view == null)
 		{
@@ -350,11 +371,18 @@ class NaspPanel extends PluginPanel
 	private void road(View view)
 	{
 		Plan plan = view.plan;
-		if (view.level >= view.goalLevel)
+		boolean done = view.level >= view.goalLevel;
+		goal.set(view.goalLevel, view.level);
+		JPanel title = new JPanel(new BorderLayout());
+		title.setOpaque(false);
+		title.setBorder(new EmptyBorder(8, 0, 0, 2));
+		title.add(goal, BorderLayout.WEST);
+		title.add(label(done ? "reached" : plan.isReached() ? Format.days(plan.getDays()) : "", DIM), BorderLayout.EAST);
+		add(title);
+		if (done)
 		{
 			return;
 		}
-		add(heading("Road to " + view.goalLevel, plan.isReached() ? Format.days(plan.getDays()) : ""));
 		JPanel card = card();
 		if (!plan.isReached())
 		{

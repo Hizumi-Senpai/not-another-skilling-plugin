@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+The goal level can be changed in the panel: type over the number in "Road to 99" or use the buttons beside it.
+
 ## 0.7.0
 
 Stamina is planned. The packing list says roughly how far the run is on foot and how many doses that takes at your Agility and weight, and packs the potion. While you're running low on the way somewhere, the potion is outlined with a reminder. Distances start as estimates and are replaced by measured ones as you do runs.

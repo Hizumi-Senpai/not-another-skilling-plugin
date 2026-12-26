@@ -82,6 +82,57 @@ public class AdvisorTest
 	}
 
 	@Test
+	public void goalsStaySensible()
+	{
+		assertEquals(70, GoalPicker.clamp(70, 20));
+		assertEquals("always something to aim for", 21, GoalPicker.clamp(5, 20));
+		assertEquals(99, GoalPicker.clamp(120, 20));
+		assertEquals(99, GoalPicker.clamp(50, 99));
+		assertEquals(85, GoalPicker.parse(" 85 ", 99));
+		assertEquals("not a number", 99, GoalPicker.parse("abc", 99));
+	}
+
+	@Test
+	public void quickClicksAreNotUndoneByAnOlderPlan()
+	{
+		java.util.List<Integer> saved = new java.util.ArrayList<>();
+		GoalPicker picker = new GoalPicker(saved::add, () ->
+		{
+		});
+		picker.set(99, 20);
+		javax.swing.JButton down = (javax.swing.JButton) picker.getComponent(1);
+		down.doClick(0);
+		picker.set(99, 20);
+		down.doClick(0);
+		picker.set(98, 20);
+		down.doClick(0);
+		assertEquals(java.util.List.of(98, 97, 96), saved);
+		picker.set(96, 20);
+		picker.set(80, 20);
+		down.doClick(0);
+		assertEquals("a change from the settings still counts", Integer.valueOf(79), saved.get(3));
+	}
+
+	@Test
+	public void aLowerGoalChangesEverything()
+	{
+		View far = goal(99);
+		View near = goal(70);
+		assertEquals(70, near.goalLevel);
+		assertTrue(near.plan.getDays() < far.plan.getDays());
+		assertTrue(near.progress > far.progress);
+		assertTrue(near.plan.getMilestones().stream().allMatch(m -> m.getLevel() < 70));
+	}
+
+	private View goal(int goal)
+	{
+		Map<Slot, PatchReading> readings = new LinkedHashMap<>();
+		pack.slots().forEach(s -> readings.put(s, new PatchReader(pack.options()).read(s.getKind(), null, NOW, null, null)));
+		return NaspPlugin.build(pack, new Account(Map.of(Skill.FARMING, 20), Map.of(), false), Experience.getXpForLevel(20), Map.of(), readings,
+			Map.of(), Map.of(), true, Set.of(), SpendStyle.FASTEST, 1, goal, 3);
+	}
+
+	@Test
 	public void stockSurvivesSaving()
 	{
 		Stock stock = new Stock(Set.of(1, 2));
