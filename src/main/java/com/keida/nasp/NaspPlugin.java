@@ -126,6 +126,9 @@ public class NaspPlugin extends Plugin
 	private static final int TOOL_SLOTS = 3;
 	/** What a gardener charges to cut a tree down. */
 	private static final int CUTTING_COST = 200;
+	/** Axes from worst to best, with the Woodcutting level each one takes. */
+	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
+		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
 	/** The varbit value for weeds switched off, bought from the Tithe Farm. */
 	private static final int AUTOWEED_ON = 2;
 	/** The varbit value for planting seeds without a dibber, learned from Otto. */
@@ -721,6 +724,13 @@ public class NaspPlugin extends Plugin
 		{
 			extras.add(new Supply(ItemID.COINS, "Coins", coins));
 		}
+		if (coins < trees * CUTTING_COST)
+		{
+			// Not enough to have every tree cut down, so some of it is up to the player.
+			int woodcutting = client.getRealSkillLevel(Skill.WOODCUTTING);
+			Arrays.stream(AXES).filter(a -> a[1] <= woodcutting && owned.getOrDefault(a[0], 0) > 0).reduce((worse, better) -> better)
+				.ifPresent(a -> extras.add(new Supply(a[0], "Axe", 1)));
+		}
 		return extras;
 	}
 
@@ -755,11 +765,17 @@ public class NaspPlugin extends Plugin
 		}
 		if (changed || run == null)
 		{
-			run = new RunView(guide, plant, care,
+			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : care,
 				way.travel.subList(hopsDone, way.travel.size()), way.found);
 			showPanel();
 		}
 		guideOverlay.refresh();
+	}
+
+	/** The coins to have the old tree here cut down, or null if the player has to do that. */
+	private Supply cuttingFee(Slot stop)
+	{
+		return FarmingPack.gardener(stop) > 0 && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CUTTING_COST ? new Supply(ItemID.COINS, "Coins", CUTTING_COST) : null;
 	}
 
 	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
@@ -1096,10 +1112,15 @@ public class NaspPlugin extends Plugin
 		planned = new HashSet<>(left);
 		planned.addAll(rest);
 		trip = 0;
-		if (!saved.packed || (left.isEmpty() && working == null))
+		boolean unpacked = saved.packed && isUnpacked(now, left, saved.paused);
+		if (!saved.packed || unpacked || (left.isEmpty() && working == null))
 		{
 			left.addAll(rest);
 			startTrip(left);
+			if (unpacked && working != null)
+			{
+				guide.finish(working);
+			}
 			return guide.isActive();
 		}
 		guide.start(left);
@@ -1115,6 +1136,19 @@ public class NaspPlugin extends Plugin
 		resume();
 		showPanel();
 		return true;
+	}
+
+	/** Whether things packed for these patches have been put away since. What gets used up along the way doesn't count. */
+	private boolean isUnpacked(View now, List<Slot> left, boolean paused)
+	{
+		if (left.isEmpty() || !stock.hasSeen(BAG))
+		{
+			return false;
+		}
+		// Partway through a run, the teleport that led here is gone and that's fine.
+		boolean midway = !paused || left.stream().anyMatch(this::isNear);
+		return packingFor(now, left, true).getLines().stream().filter(l -> l.toTake > 0).map(l -> l.need.getItemId())
+			.anyMatch(id -> !Stamina.allItems().contains(id) && !(midway && Teleport.allItems().contains(id)));
 	}
 
 	private static List<Slot> stillDue(View now, List<String> keys)
@@ -1699,6 +1733,7 @@ public class NaspPlugin extends Plugin
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
 		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS));
+		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));
 		ids.addAll(CropPack.items());
 		ids.addAll(BirdHouses.items());
 		ids.addAll(Refit.items());

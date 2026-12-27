@@ -35,6 +35,7 @@ final class RunView
 	/**
 	 * @param plant what goes in here, or null if nothing does
 	 * @param care what looks after it: the gardener's payment, compost, or seeds for a bird house. Null if there's nothing.
+	 *             For an old tree, it's the coins to have it cut down, or null to do that by hand
 	 * @param travel the jumps still to make
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound)
@@ -78,19 +79,29 @@ final class RunView
 		return use == null ? null : use.getQuantity() == 1 ? use.getName() : use.getQuantity() + " x " + use.getName();
 	}
 
+	/** What the sign says: the step in a few words. */
+	String getSign()
+	{
+		return step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+	}
+
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return arrived && use != null && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
+		return arrived && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 
 	private static boolean isCaring(RunGuide.Step step)
 	{
-		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED;
+		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED || step == RunGuide.Step.CLEAR;
 	}
 
 	private static String todo(RunGuide.Step step, Supply use)
 	{
+		if (step == RunGuide.Step.CLEAR)
+		{
+			return use == null ? "Chop the old tree down, then dig up the stump" : "Right-click the gardener and pay " + use.getQuantity() + " coins to clear the old tree";
+		}
 		if (use == null)
 		{
 			return step.getLabel();

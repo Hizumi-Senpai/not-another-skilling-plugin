@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.2
+
+- After you check a tree's health, it points at the gardener and says to pay 200 coins to clear the old tree. If you don't have the coins, it says to chop it down and dig up the stump.
+- If you can't afford to have every tree cleared, your best axe is on the packing list.
+- Going back to a farming run after sailing checks that you still have everything for it, and sends you to the bank if you don't.
+
 ## 0.21.1
 
 - With a boat that capsized or is far away, it points at the shipwright to talk to instead of the gangplank, and at the gangplank once the boat is back.

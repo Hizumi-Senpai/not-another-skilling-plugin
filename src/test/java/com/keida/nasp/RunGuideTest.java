@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
@@ -15,6 +16,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.client.events.PluginMessage;
 import org.junit.Test;
 
@@ -119,6 +121,23 @@ public class RunGuideTest
 		assertNull(guide.getCurrent());
 		assertEquals(1, guide.getTotal());
 		assertEquals(1, guide.getStopNumber());
+	}
+
+	@Test
+	public void anOldTreeIsPaidFor()
+	{
+		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(46), false, true);
+		RunView paying = new RunView(guide, yew, new Supply(ItemID.COINS, "Coins", 200), List.of(), true);
+		assertEquals("Right-click the gardener and pay 200 coins to clear the old tree", paying.todo);
+		assertEquals("Pay to clear the old tree", paying.getSign());
+		assertEquals("coins and not the sapling", "200 x Coins", paying.getUseName());
+		RunView broke = new RunView(guide, yew, null, List.of(), true);
+		assertEquals("Chop the old tree down, then dig up the stump", broke.todo);
+		assertNull(broke.getUseName());
 	}
 
 	@Test

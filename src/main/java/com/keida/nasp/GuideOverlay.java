@@ -24,7 +24,7 @@ import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayUtil;
 
-/** Outlines the patch to work on, or the gardener once it's time to pay, with an arrow and a sign saying what to use. */
+/** Outlines the patch to work on, or the gardener when it's time to pay, with an arrow and a sign saying what to use. */
 class GuideOverlay extends Overlay
 {
 	/** How far from the map icon's tile the patch itself can be. Fossil Island's three patches share one icon. */
@@ -119,7 +119,7 @@ class GuideOverlay extends Overlay
 	/** Whoever to talk to for this step, or null if it isn't that kind of step. */
 	private NPC findPerson(RunView run)
 	{
-		if (run.step == RunGuide.Step.PAY)
+		if (run.step == RunGuide.Step.PAY || (run.step == RunGuide.Step.CLEAR && run.use != null))
 		{
 			return Scenery.findNpc(client, FarmingPack.gardener(run.stop), null);
 		}
@@ -182,7 +182,7 @@ class GuideOverlay extends Overlay
 		{
 			return null;
 		}
-		if (gardener != null && (run.step == RunGuide.Step.PAY || run.step == RunGuide.Step.TALK))
+		if (gardener != null)
 		{
 			outline(graphics, gardener.getConvexHull());
 			sign(graphics, run, Perspective.localToCanvas(client, gardener.getLocalLocation(), 0, gardener.getLogicalHeight()));
@@ -205,7 +205,7 @@ class GuideOverlay extends Overlay
 			return;
 		}
 		BufferedImage icon = run.use == null ? null : itemManager.getImage(run.use.getItemId());
-		Sign.draw(graphics, icon, run.getUseName(), run.step.getLabel(), spot.getX(), spot.getY());
+		Sign.draw(graphics, icon, run.getUseName(), run.getSign(), spot.getX(), spot.getY());
 	}
 
 	private static void outline(Graphics2D graphics, Shape shape)
