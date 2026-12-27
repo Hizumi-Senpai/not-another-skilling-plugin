@@ -53,6 +53,8 @@ final class View
 	final Set<Extra> locked = EnumSet.noneOf(Extra.class);
 	/** Stops that are there because of one of those. */
 	final Set<Slot> extras = new HashSet<>();
+	/** How the Hespori patch is doing, or null when it's switched off or locked. It's never one of the patches above. */
+	PatchReading hespori;
 	/** The patch the farming contract is for, or null. */
 	Slot contract;
 

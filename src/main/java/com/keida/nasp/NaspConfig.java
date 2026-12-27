@@ -87,22 +87,28 @@ public interface NaspConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(keyName = "hespori", name = "Hespori", description = "Keep an eye on the farming boss: when it's ready to fight, and what to bring. It's a trip of its own, and never part of a run.", position = 11, section = FARMING)
+	default boolean hespori()
+	{
+		return false;
+	}
+
 	@ConfigItem(keyName = "shortRuns", name = "Don't wait for trees",
-		description = "On: when only herbs, bird houses or a contract are ready, you get a run for just those. Off: they wait and join your next tree run.", position = 11, section = FARMING)
+		description = "On: when only herbs, bird houses or a contract are ready, you get a run for just those. Off: they wait and join your next tree run.", position = 12, section = FARMING)
 	default boolean shortRuns()
 	{
 		return true;
 	}
 
 	@ConfigItem(keyName = "stamina", name = "Stamina",
-		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight.", position = 12, section = FARMING)
+		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight.", position = 13, section = FARMING)
 	default Stamina stamina()
 	{
 		return Stamina.EXTENDED;
 	}
 
 	@ConfigItem(keyName = "notifyReady", name = "Tell me when trees are ready",
-		description = "Notify once when trees finish growing, not once per patch", position = 13, section = FARMING)
+		description = "Notify once when trees finish growing, not once per patch", position = 14, section = FARMING)
 	default Notification notifyReady()
 	{
 		return Notification.ON;
@@ -110,7 +116,7 @@ public interface NaspConfig extends Config
 
 	@Range(min = 5, max = 1440)
 	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
-		description = "How long Snooze puts off a run that started by itself", position = 14, section = FARMING)
+		description = "How long Snooze puts off a run that started by itself", position = 15, section = FARMING)
 	default int snoozeMinutes()
 	{
 		return 30;

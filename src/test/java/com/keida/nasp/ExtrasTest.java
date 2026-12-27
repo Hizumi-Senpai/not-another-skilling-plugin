@@ -13,6 +13,7 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
+import com.keida.nasp.farming.Hespori;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.util.ArrayList;
@@ -50,6 +51,7 @@ public class ExtrasTest
 	public ExtrasTest()
 	{
 		crops.addAll(CropPack.options());
+		crops.add(Hespori.SEED);
 		reader = new PatchReader(crops);
 		prices.put(ItemID.RANARR_WEED, 7000L);
 		prices.put(ItemID.RANARR_SEED, 20000L);
@@ -75,6 +77,7 @@ public class ExtrasTest
 		Map<Slot, PatchReading> others = new HashMap<>();
 		CropPack.slots().forEach(s -> others.put(s, read(s, NOW)));
 		BirdHouses.slots().forEach(s -> others.put(s, read(s, NOW)));
+		others.put(Hespori.SLOT, read(Hespori.SLOT, NOW));
 		Set<Extra> switches = EnumSet.noneOf(Extra.class);
 		switches.addAll(List.of(on));
 		if (withTrees)
@@ -124,6 +127,28 @@ public class ExtrasTest
 	}
 
 	@Test
+	public void theHesporiIsWatchedButNeverOnARun()
+	{
+		farming = 70;
+		assertEquals("off", null, view(null).hespori);
+		String[] saves = {null, "0:" + NOW, "4:" + NOW, "4:" + (NOW - 33 * 3600), "7:" + NOW, "8:" + NOW};
+		String[] notes = {"Go in the cave once so I can see it", "Empty, and you need a seed", null, "Ready to fight", "Ready to fight", "Go clear the patch for your loot"};
+		for (int i = 0; i < saves.length; i++)
+		{
+			saved.put(Hespori.SLOT.getKey(), saves[i]);
+			View view = view(null, Extra.HESPORI);
+			assertFalse("needs combat gear", view.patches.containsKey(Hespori.SLOT));
+			assertEquals(view(null).due, view.due);
+			if (notes[i] != null)
+			{
+				assertEquals(notes[i], view.notes.get(Extra.HESPORI));
+			}
+		}
+		saved.put(Hespori.SLOT.getKey(), "4:" + NOW);
+		assertTrue("up to 32 hours", view(null, Extra.HESPORI).hespori.getMinutesLeft() > 21 * 60 && view(null, Extra.HESPORI).hespori.getMinutesLeft() <= 32 * 60);
+	}
+
+	@Test
 	public void withoutAnythingItSaysSo()
 	{
 		withTrees = false;
@@ -162,7 +187,7 @@ public class ExtrasTest
 		farming = 5;
 		hunter = 1;
 		View view = view(null, Extra.HERBS, Extra.BIRD_HOUSES, Extra.CONTRACTS);
-		assertEquals(EnumSet.of(Extra.HERBS, Extra.BIRD_HOUSES, Extra.CONTRACTS), view.locked);
+		assertEquals(EnumSet.of(Extra.HERBS, Extra.BIRD_HOUSES, Extra.CONTRACTS, Extra.HESPORI), view.locked);
 		assertEquals("Needs 45 Farming", view.notes.get(Extra.CONTRACTS));
 		assertTrue(view.extras.isEmpty());
 	}

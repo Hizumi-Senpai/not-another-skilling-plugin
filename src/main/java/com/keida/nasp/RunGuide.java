@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.Hespori;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.util.ArrayList;
@@ -21,6 +22,8 @@ final class RunGuide
 		CLEAR("Clear the patch"),
 		CURE("Cure it, or clear it"),
 		BURY("Clear what died"),
+		FIGHT("Use your spade on it to start the fight"),
+		LOOT("Clear the patch for your loot"),
 		PLANT("Rake if needed, then plant"),
 		PAY("Pay the gardener"),
 		PICK("Pick it"),
@@ -238,9 +241,9 @@ final class RunGuide
 			case BUILT:
 				return Step.FEED;
 			case READY:
-				return house ? Step.RESET : CropPack.isPicked(kind) ? Step.PICK : Step.CHECK;
+				return house ? Step.RESET : kind.equals(Hespori.KIND) ? Step.FIGHT : CropPack.isPicked(kind) ? Step.PICK : Step.CHECK;
 			case CHECKED:
-				return Step.CLEAR;
+				return kind.equals(Hespori.KIND) ? Step.LOOT : Step.CLEAR;
 			case DISEASED:
 				return Step.CURE;
 			case DEAD:

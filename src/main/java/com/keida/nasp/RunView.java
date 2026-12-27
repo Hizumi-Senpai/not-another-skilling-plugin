@@ -167,7 +167,7 @@ final class RunView
 		switch (step)
 		{
 			case PLANT:
-				return step.getLabel() + (use.isStacking() ? " " + use.getQuantity() + " x " + name : " " + one(name));
+				return step.getLabel() + (use.isStacking() && use.getQuantity() > 1 ? " " + use.getQuantity() + " x " + name : " " + one(name));
 			case PAY:
 				return step.getLabel() + " " + use.getQuantity() + " x " + use.getName();
 			case FEED:

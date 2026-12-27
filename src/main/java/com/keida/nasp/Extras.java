@@ -4,6 +4,7 @@ import com.keida.nasp.core.Account;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.CropPack;
+import com.keida.nasp.farming.Hespori;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.time.LocalDateTime;
@@ -65,6 +66,7 @@ final class Extras
 		herbs(view, account, prices, owned, skipped);
 		birdHouses(view, account, prices, owned, skipped);
 		contract(view, account, skipped);
+		hespori(view, account, owned);
 		if (on.contains(Extra.SHORT_RUNS))
 		{
 			view.notes.put(Extra.SHORT_RUNS, "Go as soon as anything's ready");
@@ -121,6 +123,41 @@ final class Extras
 		Set<Slot> added = BirdHouses.slots().stream().filter(s -> readings.containsKey(s) && add(view, s, readings.get(s), house, skipped))
 			.collect(Collectors.toSet());
 		view.notes.put(Extra.BIRD_HOUSES, when(view, added) + ", " + house.getName().toLowerCase(Locale.ENGLISH).replaceFirst(" ?bird house$", " houses").trim());
+	}
+
+	private void hespori(View view, Account account, Map<Integer, Integer> owned)
+	{
+		if (account.level(Skill.FARMING) < Hespori.LEVEL)
+		{
+			lock(view, Extra.HESPORI, "Needs " + Hespori.LEVEL + " Farming");
+			return;
+		}
+		if (!on.contains(Extra.HESPORI) || !readings.containsKey(Hespori.SLOT))
+		{
+			return;
+		}
+		view.hespori = readings.get(Hespori.SLOT);
+		boolean seed = owned.getOrDefault(Hespori.SEED.getSeedId(), 0) > 0;
+		if (seed)
+		{
+			view.planting.put(Hespori.SLOT.getKey(), Hespori.SEED);
+		}
+		String note;
+		switch (view.hespori.getState())
+		{
+			case UNSEEN:
+				note = "Go in the cave once so I can see it";
+				break;
+			case GROWING:
+				note = "Ready " + Format.clock(LocalDateTime.now(), view.hespori.getMinutesLeft());
+				break;
+			case EMPTY:
+				note = seed ? "Empty, and you have a seed" : "Empty, and you need a seed";
+				break;
+			default:
+				note = view.hespori.getState() == PatchReading.State.READY ? "Ready to fight" : "Go clear the patch for your loot";
+		}
+		view.notes.put(Extra.HESPORI, note);
 	}
 
 	private void contract(View view, Account account, Set<String> skipped)

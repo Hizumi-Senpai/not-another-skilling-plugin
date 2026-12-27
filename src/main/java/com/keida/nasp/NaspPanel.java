@@ -27,6 +27,7 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.GardenPie;
+import com.keida.nasp.farming.Hespori;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.awt.Color;
@@ -75,6 +76,9 @@ class NaspPanel extends Page
 	private final Runnable snooze;
 	private final Runnable turnOff;
 	private final BiConsumer<String, Option> pick;
+	private Runnable hespori = () ->
+	{
+	};
 	/** Whether runs start by themselves, what to say about it, and what the snooze button says. */
 	private boolean auto;
 	private String autoNote = "";
@@ -102,6 +106,12 @@ class NaspPanel extends Page
 		this.snooze = snooze;
 		this.turnOff = turnOff;
 		this.pick = pick;
+	}
+
+	/** @param start starts a trip to the Hespori */
+	void setHespori(Runnable start)
+	{
+		hespori = start;
 	}
 
 	/** Shows on the next {@link #show}. */
@@ -148,6 +158,7 @@ class NaspPanel extends Page
 			if (!running)
 			{
 				add(Ui.finish(nextStep()));
+				hespori();
 			}
 			patches();
 			if (view.on.stream().noneMatch(Extra::hasStops) && !isOn(2))
@@ -288,6 +299,26 @@ class NaspPanel extends Page
 		{
 			card.add(note("Shortest Path didn't find a way there, so follow the arrow or your map."));
 		}
+	}
+
+	/** The boss, when there's something to do there. */
+	private void hespori()
+	{
+		boolean seed = view.planting.containsKey(Hespori.SLOT.getKey());
+		if (view.hespori == null || !view.hespori.isDue() || view.hespori.getState() == PatchReading.State.UNSEEN || (view.hespori.getState() == PatchReading.State.EMPTY && !seed))
+		{
+			return;
+		}
+		boolean fight = view.hespori.getState() == PatchReading.State.READY;
+		JPanel card = card();
+		card.add(label("Hespori", look().title));
+		card.add(text(fight ? "Ready to fight." : view.notes.get(Extra.HESPORI) + "."));
+		if (fight)
+		{
+			card.add(note(Hespori.GEAR + (seed ? " You have a seed to plant after." : "")));
+		}
+		card.add(button("Show me the way", hespori));
+		add(card);
 	}
 
 	private JPanel nextStep()

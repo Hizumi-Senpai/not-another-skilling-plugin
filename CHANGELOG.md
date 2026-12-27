@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.29.1
+## 0.30.0
 
+- **Hespori**, off by default: a switch under *On your runs* that keeps an eye on the farming boss. You're told when it's ready, what to bring, and shown the way on a trip of its own.
 - **Noted saplings.** If you have them as notes, you're told to use the note on a banker or bank booth to swap it, and notes are no longer outlined at a patch.
 - Clearer wording for the switches under *On your runs*. *Runs in between* is now *Don't wait for trees*.
 

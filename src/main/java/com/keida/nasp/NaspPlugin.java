@@ -15,6 +15,7 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.GardenPie;
+import com.keida.nasp.farming.Hespori;
 import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
@@ -215,7 +216,7 @@ public class NaspPlugin extends Plugin
 
 	private final SkillPack pack = new FarmingPack();
 	/** Everything that can grow in a patch, trees first. */
-	private final List<Option> crops = Stream.concat(pack.options().stream(), CropPack.options().stream()).collect(Collectors.toList());
+	private final List<Option> crops = Stream.of(pack.options(), CropPack.options(), List.of(Hespori.SEED)).flatMap(List::stream).collect(Collectors.toList());
 	private final PatchReader reader = new PatchReader(crops);
 	private final Stock stock = new Stock(itemIds());
 	private final Set<Integer> saplings = pack.options().stream().map(o -> o.getPlant().getItemId()).collect(Collectors.toSet());
@@ -271,6 +272,7 @@ public class NaspPlugin extends Plugin
 	/** How the last run went, to show until the next one. */
 	private String lastRun = "";
 	private final ReadyWatch readyWatch = new ReadyWatch();
+	private final ReadyWatch hesporiWatch = new ReadyWatch();
 	private final AutoRun autoRun = new AutoRun();
 	private volatile String prompt;
 	private int promptUntil;
@@ -303,6 +305,7 @@ public class NaspPlugin extends Plugin
 	{
 		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal, this::pick);
+		panel.setHespori(this::startHespori);
 		wayFinder = new WayFinder("farming", eventBus::post, this::go);
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
@@ -755,7 +758,7 @@ public class NaspPlugin extends Plugin
 		List<Option> planting = patches.stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, WORN, BANK);
 		Map<Integer, Integer> carried = stock.total(BAG, WORN);
-		List<Supply> extras = extras(patches, atHand);
+		List<Supply> extras = patches.contains(Hespori.SLOT) ? hesporiTools(planting) : extras(patches, atHand);
 		String tip = null;
 		if (config.packTeleports())
 		{
@@ -767,6 +770,10 @@ public class NaspPlugin extends Plugin
 			{
 				tip = "Have portals in your house? Tick them in Shortest Path's settings under Player-Owned House, and I'll pack house teleports instead.";
 			}
+		}
+		if (patches.contains(Hespori.SLOT))
+		{
+			return Packing.gear(extras, carried, atHand, checked).withNote(Hespori.GEAR);
 		}
 		String note = null;
 		Stamina stamina = config.stamina();
@@ -840,13 +847,29 @@ public class NaspPlugin extends Plugin
 		{
 			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
 		}
-		boolean digging = step == RunGuide.Step.BURY || (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds);
+		boolean digging = step == RunGuide.Step.BURY || step == RunGuide.Step.FIGHT || step == RunGuide.Step.LOOT || (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds && !stop.equals(Hespori.SLOT));
 		if (digging)
 		{
 			return stock.total(BAG).containsKey(ItemID.SPADE) ? null : "a spade";
 		}
 		return step == RunGuide.Step.PLANT && !stock.total(BAG).containsKey(ItemID.DIBBER)
 			&& client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED ? "a seed dibber" : null;
+	}
+
+	/** A spade wakes it, and there's a seed to put back if the player has one. */
+	private List<Supply> hesporiTools(List<Option> planting)
+	{
+		List<Supply> tools = new ArrayList<>(List.of(new Supply(ItemID.SPADE, "Spade", 1)));
+		if (!planting.isEmpty())
+		{
+			tools.add(planting.get(0).getPlant());
+			tools.add(new Supply(ItemID.RAKE, "Rake", 1));
+			if (client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED)
+			{
+				tools.add(new Supply(ItemID.DIBBER, "Seed dibber", 1));
+			}
+		}
+		return tools;
 	}
 
 	/** The tools a run needs, and coins to have trees cut down. */
@@ -940,10 +963,17 @@ public class NaspPlugin extends Plugin
 			plant = carried(plant, crops, stock.total(BAG), now.level);
 		}
 		Supply care = careFor(stop, reading, plant);
+		if (stop.equals(Hespori.SLOT) && reading.getState() == PatchReading.State.EMPTY && plant == null)
+		{
+			// Nothing to put back in, so that was it.
+			guide.next();
+			findNextStop();
+			return;
+		}
 		boolean composted = CropPack.isComposted(stop.getKind());
 		// Without any compost at hand there's nothing left to do.
-		boolean paid = composted ? care == null || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
-			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
+		boolean paid = stop.equals(Hespori.SLOT) || (composted ? care == null || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
+			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class)));
 		// A celastrus gives more bark with compost, and still has a gardener to pay after that.
 		Supply compost = stop.getKind().equals(FarmingPack.CELASTRUS) ? compostAtHand() : null;
 		if (compost != null && guide.getStep() == RunGuide.Step.COMPOST)
@@ -1453,8 +1483,13 @@ public class NaspPlugin extends Plugin
 
 	private static List<Slot> stillDue(View now, List<String> keys)
 	{
-		return now.patches.entrySet().stream().filter(e -> e.getValue().isDue() && keys.contains(e.getKey().getKey())).map(Map.Entry::getKey)
+		List<Slot> due = now.patches.entrySet().stream().filter(e -> e.getValue().isDue() && keys.contains(e.getKey().getKey())).map(Map.Entry::getKey)
 			.collect(Collectors.toList());
+		if (now.hespori != null && now.hespori.isDue() && keys.contains(Hespori.SLOT.getKey()))
+		{
+			due.add(0, Hespori.SLOT);
+		}
+		return due;
 	}
 
 	/** After logging in, goes on with whatever the player was being guided through. */
@@ -1547,6 +1582,25 @@ public class NaspPlugin extends Plugin
 			startedAt = now();
 			startTrip(due);
 		}
+	}
+
+	/** A trip to the Hespori and nothing else. Any run that was put aside is planned again after it. */
+	private void startHespori()
+	{
+		clientThread.invokeLater(() ->
+		{
+			if (view == null || view.hespori == null || guide.isActive())
+			{
+				return;
+			}
+			sailing.pause();
+			forgetRun();
+			trip = 0;
+			planned = new HashSet<>(List.of(Hespori.SLOT));
+			startXp = client.getSkillExperience(pack.skill());
+			startedAt = now();
+			startTrip(List.of(Hespori.SLOT));
+		});
 	}
 
 	/** The patches that can start a run: trees until the goal is reached, and the rest if the player wants runs in between. */
@@ -1798,6 +1852,7 @@ public class NaspPlugin extends Plugin
 		loggedInAt = ticks;
 		endGuide();
 		readyWatch.reset();
+			hesporiWatch.reset();
 		bankSeenAt = ticks - BANK_TICKS;
 		quests.clear();
 		unsaved.clear();
@@ -1856,6 +1911,7 @@ public class NaspPlugin extends Plugin
 		Stream.concat(CropPack.slots().stream(), BirdHouses.slots().stream())
 			.filter(s -> s != CropPack.HARMONY || client.getVarbitValue(VarbitID.MORYTANIA_DIARY_ELITE_COMPLETE) == 1)
 			.forEach(s -> others.put(s, readPatch(s, now)));
+		others.put(Hespori.SLOT, readPatch(Hespori.SLOT, now));
 		Set<Extra> on = switchedOn();
 		if (!on.contains(Extra.TREES))
 		{
@@ -1897,6 +1953,10 @@ public class NaspPlugin extends Plugin
 
 	private void tellWhenReady(View next)
 	{
+		if (!hesporiWatch.update(next.hespori == null ? Map.of() : Map.of(Hespori.SLOT, next.hespori)).isEmpty())
+		{
+			notifier.notify(config.notifyReady(), "Hespori is ready to fight.");
+		}
 		List<Slot> done = readyWatch.update(next.patches);
 		// A run that starts by itself says so then.
 		if (!done.isEmpty() && !guide.isActive() && !autoRun.isOn() && !isQuiet())
@@ -1931,6 +1991,10 @@ public class NaspPlugin extends Plugin
 		if (config.contracts())
 		{
 			on.add(Extra.CONTRACTS);
+		}
+		if (config.hespori())
+		{
+			on.add(Extra.HESPORI);
 		}
 		if (config.shortRuns())
 		{
@@ -2130,6 +2194,7 @@ public class NaspPlugin extends Plugin
 			.collect(Collectors.toSet());
 		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS));
 		ids.addAll(GardenPie.ITEMS);
+		ids.add(ItemID.HESPORI_SEED);
 		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));
 		ids.addAll(CropPack.items());
 		ids.addAll(BirdHouses.items());

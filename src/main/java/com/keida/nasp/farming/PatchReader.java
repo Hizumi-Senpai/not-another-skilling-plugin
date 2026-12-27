@@ -140,6 +140,7 @@ public final class PatchReader
 				return 40;
 			case FarmingPack.HARDWOOD:
 			case FarmingPack.REDWOOD:
+			case Hespori.KIND:
 				return 640;
 			default:
 				return 160;
