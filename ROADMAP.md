@@ -3,8 +3,9 @@
 What's been done is in the [changelog](CHANGELOG.md).
 
 ## Next
-- Pick what each patch grows
-- Run history: XP, time and profit
+- Run history: every run's XP, time and profit, and not just the last one
+- A way to send feedback from the panel
+- Screenshots in the README
 - Hespori, crystal tree, giant seaweed
 - More of the boat's upgrades
 

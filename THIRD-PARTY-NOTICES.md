@@ -72,7 +72,7 @@ Old School RuneScape is a trademark of Jagex Ltd. This plugin is not made or end
 
 ## Quest Helper
 
-The icon model numbers in `QuetzalMap.java` the herb patch locations in `CropPack.java` the charting spots in `charts.txt` and the docking areas in `docks.txt` come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper), BSD 2-Clause License, Copyright (c) 2020, Zoinkwiz. All rights reserved.
+The icon model numbers in `QuetzalMap.java`, the herb patch locations in `CropPack.java`, the charting spots in `charts.txt` and the docking areas in `docks.txt` come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper), BSD 2-Clause License, Copyright (c) 2020, Zoinkwiz. All rights reserved.
 
 ## Port Tasks
 
