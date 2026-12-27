@@ -173,6 +173,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private SpeedBoost speedBoost;
 	@Inject
+	private RapidsOverlay rapids;
+	@Inject
 	private SkillIconManager skillIcons;
 	@Inject
 	private PluginManager pluginManager;
@@ -280,6 +282,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(sailingOverlay);
 		overlayManager.add(boardOverlay);
 		overlayManager.add(spotAlert);
+		overlayManager.add(rapids);
 		mouseManager.registerMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
@@ -298,6 +301,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(sailingOverlay);
 		overlayManager.remove(boardOverlay);
 		overlayManager.remove(spotAlert);
+		overlayManager.remove(rapids);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(() ->
@@ -520,6 +524,7 @@ public class NaspPlugin extends Plugin
 			sailing.onTick();
 			deck.refresh();
 			speedBoost.onTick();
+			rapids.refresh();
 		}
 		refreshBankTab();
 		sailingOverlay.refresh();

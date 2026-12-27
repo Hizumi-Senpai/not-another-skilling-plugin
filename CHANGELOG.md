@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- **Rapids are marked.** The tiles they cover are red if they would damage your boat, and green once your helm can take them, which also gives you some speed. It works whether or not you're being guided and can be switched off.
+
 ## 0.18.0
 
 - **Speed boost timer.** A countdown after you trim the sails or release a wind mote, for as long as your mast makes it last. It works whether or not you're being guided and can be switched off.

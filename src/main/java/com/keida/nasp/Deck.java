@@ -52,6 +52,7 @@ class Deck
 	private static final String DOCKED = "sailingDocked.";
 	/** What the game sets while the player is steering. */
 	private static final int STEERING = 2;
+	private static final int HELMS_PER_SIZE = 22;
 	/** How far around a dock or charting spot its things can be. */
 	private static final int DOCK_THINGS = 25;
 	private static final int GANGPLANK = 8;
@@ -157,11 +158,29 @@ class Deck
 		return sails;
 	}
 
+	private GameObject onBoat(Predicate<Integer> kind)
+	{
+		WorldView boat = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldView();
+		return boat == null || boat.isTopLevel() ? null : first(Scenery.all(boat, o -> kind.test(o.getId())), kind);
+	}
+
+	/** How good the helm is, from 0 for the first one, or -1. */
+	int getHelmTier()
+	{
+		GameObject now = onBoat(Deck::isHelm);
+		return now == null ? -1 : helmTier(now.getId());
+	}
+
+	/** Each size of boat has the same helms, and each helm is there three times: as built, in use and idle. */
+	static int helmTier(int id)
+	{
+		return (id - ObjectID.SAILING_BOAT_STEERING_KANDARIN_1X3_WOOD) % HELMS_PER_SIZE / 3;
+	}
+
 	/** Which mast the boat has, counted from a raft's wooden one, or -1. */
 	int getMast()
 	{
-		WorldView boat = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldView();
-		GameObject mast = boat == null || boat.isTopLevel() ? null : first(Scenery.all(boat, o -> isMast(o.getId())), Deck::isMast);
+		GameObject mast = onBoat(Deck::isMast);
 		return mast == null ? -1 : mast.getId() - ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_WOOD;
 	}
 

@@ -116,6 +116,33 @@ final class Scenery
 		return null;
 	}
 
+	/** Every matching object around a tile. */
+	static List<GameObject> around(Client client, WorldPoint around, int range, Predicate<GameObject> matches)
+	{
+		LocalPoint middle = LocalPoint.fromWorld(client, around);
+		List<GameObject> found = new ArrayList<>();
+		if (middle == null)
+		{
+			return found;
+		}
+		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
+		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
+		{
+			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
+			{
+				for (GameObject object : tiles[x][y] == null ? new GameObject[0] : tiles[x][y].getGameObjects())
+				{
+					// Bigger things are on several tiles.
+					if (object != null && matches.test(object) && !found.contains(object))
+					{
+						found.add(object);
+					}
+				}
+			}
+		}
+		return found;
+	}
+
 	/** The closest matching object around a tile, or null if there's none in sight. */
 	static GameObject find(Client client, WorldPoint around, int range, Predicate<GameObject> matches)
 	{

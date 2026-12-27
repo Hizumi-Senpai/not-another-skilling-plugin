@@ -138,6 +138,12 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "sailRapids", name = "Mark rapids", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them", position = 108, section = SAILING)
+	default boolean sailRapids()
+	{
+		return true;
+	}
+
 	@ConfigSection(name = "Showing the way", description = "For every skill", position = 200)
 	String GUIDE = "guide";
 

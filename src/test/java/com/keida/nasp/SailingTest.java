@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.ObjectID;
 import org.junit.Test;
 
 public class SailingTest
@@ -420,5 +421,20 @@ public class SailingTest
 		assertEquals("a skiff's mahogany one", 27, SpeedBoost.ticks(10));
 		assertEquals("a sloop's rosewood one", 36, SpeedBoost.ticks(20));
 		assertEquals("no idea", 20, SpeedBoost.ticks(-1));
+	}
+
+	@Test
+	public void rapidsAreRedUntilTheHelmIsGoodEnough()
+	{
+		int raft = ObjectID.SAILING_BOAT_STEERING_KANDARIN_1X3_WOOD_IN_USE;
+		assertEquals(0, Deck.helmTier(raft));
+		assertEquals("iron", 1, Deck.helmTier(ObjectID.SAILING_BOAT_STEERING_KANDARIN_1X3_OAK_IDLE));
+		assertEquals("a skiff's mithril one", 3, Deck.helmTier(ObjectID.SAILING_BOAT_STEERING_KANDARIN_2X5_MAHOGANY));
+		assertEquals("a sloop's dragon one", 6, Deck.helmTier(ObjectID.SAILING_BOAT_STEERING_KANDARIN_3X8_ROSEWOOD_IDLE));
+		assertFalse("gentle ones too", RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS, 0));
+		assertTrue(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS, 1));
+		assertFalse(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 2));
+		assertTrue(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 3));
+		assertFalse("better safe than sorry", RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS, -1));
 	}
 }
