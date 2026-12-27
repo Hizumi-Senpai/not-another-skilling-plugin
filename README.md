@@ -30,9 +30,11 @@ The page answers three questions:
 | **What to buy?** | Saplings and gardener payments for the next few days, minus what you own, with Grand Exchange prices. Ironmen get a gather list. |
 | **What's worth unlocking?** | Quests and levels, ranked by how many days they take off the road to your goal |
 
-Below that are your patches with the time each will be ready, and the road to your goal: when you'll get there, what it costs, and when to switch trees. Right-click a patch to skip it.
+Below that are your patches with the time each will be ready, and the road to your goal: when you'll get there, what it costs, and when to switch trees. Click a patch to go there next, or right-click it to skip it.
 
-**On a run**, press **Guide me round** and it goes:
+**Four looks.** Click *Look* at the top of the panel to go through them: Minimalist, Tidy (with tabs), Patch board (a tile for every patch) and Almanac (wood and paper). Click a heading to open or close what's under it.
+
+**On a run**, press **Start run** and it goes:
 
 1. Check your bank, buy what's missing, take it all out. If it won't fit in one inventory, the run is split into trips, and each trip only lists what it needs.
 2. Go to the quickest patch first. The patch is outlined with a sign showing what to plant, and only that item is outlined in your inventory.
@@ -44,7 +46,7 @@ You only press the button once. From then on, a message tells you when a run is 
 
 **What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
 
-**Add to your runs** has switches for herb patches, bird houses and farming contracts, and for whether those can start a run on their own. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
+**Extra stops** has switches for herb patches, bird houses and farming contracts, and for whether those can start a run on their own. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
 
 ## Sailing
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0
+
+- **Four looks for the side panel.** Click *Look* at the top to go through them: Minimalist, Tidy, Patch board and Almanac. It's in the settings too.
+- **Patch board** shows every patch as a tile: green when it's ready, with a bar while it grows. Hover one for the details, click it to go there, right-click to skip it.
+- Headings open and close, so what you don't need stays out of the way. Your goal level is at the top now.
+- When it's time to pack, Patch board and Almanac show your inventory as it should end up, with what's still missing faded.
+- **Lighter on your PC.** Trips and bank totals are only worked out again when something changes, the panel draws three times faster, and it isn't drawn at all while you can't see it.
+
 ## 0.23.1
 
 - Your spade, rake and seed dibber are on the packing list even if the tool leprechaun has one too.

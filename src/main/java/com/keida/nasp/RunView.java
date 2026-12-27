@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -31,6 +32,8 @@ final class RunView
 	final boolean arrived;
 	/** A tool to get from the tool leprechaun before anything else, or null. */
 	final String tool;
+	/** What comes after this step at the same stop, in words. */
+	final List<String> after;
 	/** Whether Shortest Path answered. */
 	final boolean pathFound;
 
@@ -59,6 +62,7 @@ final class RunView
 		trip = null;
 		arrived = guide.hasArrived();
 		todo = tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
+		after = after(plant);
 		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
@@ -73,6 +77,7 @@ final class RunView
 		total = 0;
 		step = RunGuide.Step.LOOK;
 		this.packing = packing;
+		after = List.of();
 		use = null;
 		this.slotsToClear = slotsToClear;
 		this.trip = trip;
@@ -81,6 +86,20 @@ final class RunView
 		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
+	}
+
+	private List<String> after(Option plant)
+	{
+		List<String> after = new ArrayList<>();
+		if (plant != null && plant.getLevel() > 1 && step.ordinal() < RunGuide.Step.PLANT.ordinal())
+		{
+			after.add("Plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
+			if (plant.getPayment() != null)
+			{
+				after.add("Pay the gardener");
+			}
+		}
+		return after;
 	}
 
 	/** The item to use by name, with how many if it's more than one. */

@@ -1,6 +1,5 @@
 package com.keida.nasp;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -10,13 +9,12 @@ import java.awt.event.FocusEvent;
 import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-/** "Road to 99", where the 99 can be typed over or nudged up and down. */
+/** The goal level, which can be typed over or nudged up and down. */
 class GoalPicker extends JPanel
 {
 	private static final int HIGHEST = 99;
@@ -35,14 +33,10 @@ class GoalPicker extends JPanel
 	 */
 	GoalPicker(IntConsumer onChange, Runnable onDone)
 	{
-		super(new FlowLayout(FlowLayout.LEFT, 2, 0));
+		super(new FlowLayout(FlowLayout.RIGHT, 1, 0));
 		this.onChange = onChange;
 		this.onDone = onDone;
 		setOpaque(false);
-
-		JLabel title = new JLabel("Road to ");
-		title.setFont(FontManager.getRunescapeBoldFont());
-		title.setForeground(Color.WHITE);
 
 		field.setFont(FontManager.getRunescapeBoldFont());
 		field.setForeground(Sign.GOLD);
@@ -70,7 +64,6 @@ class GoalPicker extends JPanel
 			}
 		});
 
-		add(title);
 		add(nudge("-", -1));
 		add(field);
 		add(nudge("+", 1));

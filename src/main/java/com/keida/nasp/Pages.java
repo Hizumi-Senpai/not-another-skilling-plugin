@@ -1,29 +1,22 @@
 package com.keida.nasp;
 
-import static com.keida.nasp.Ui.DIM;
 import static com.keida.nasp.Ui.card;
-import static com.keida.nasp.Ui.heading;
 import static com.keida.nasp.Ui.label;
-import static com.keida.nasp.Ui.text;
+import static com.keida.nasp.Ui.line;
+import static com.keida.nasp.Ui.stack;
 
-import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.DynamicGridLayout;
-import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 
 /** The side panel: a menu of skills, and behind each one its own page. */
@@ -44,26 +37,45 @@ class Pages extends PluginPanel
 
 	private final Map<String, Skill> skills = new LinkedHashMap<>();
 	private final Consumer<String> opened;
+	private final Consumer<Look> picked;
+	private Look look;
 	private String open = "";
 
-	/** @param opened called with the page the player goes to, or "" for the menu */
-	Pages(Consumer<String> opened)
+	/**
+	 * @param opened called with the page the player goes to, or "" for the menu
+	 * @param picked called when the player picks another look
+	 */
+	Pages(Look look, Consumer<String> opened, Consumer<Look> picked)
 	{
+		this.look = look;
 		this.opened = opened;
+		this.picked = picked;
 	}
 
 	void add(String name, Page page, BufferedImage icon)
 	{
+		page.setLook(look);
 		skills.put(name, new Skill(page, icon));
 	}
 
 	/** One line about a skill for the menu. */
 	void setStatus(String name, String status)
 	{
+		boolean changed = !status.equals(skills.get(name).status);
 		skills.get(name).status = status;
-		if (open.isEmpty())
+		if (changed && open.isEmpty())
 		{
 			open("");
+		}
+	}
+
+	void setLook(Look newLook)
+	{
+		if (newLook != look)
+		{
+			look = newLook;
+			skills.values().forEach(s -> s.page.setLook(newLook));
+			open(open);
 		}
 	}
 
@@ -71,17 +83,28 @@ class Pages extends PluginPanel
 	final void open(String name)
 	{
 		open = skills.containsKey(name) ? name : "";
+		Skill shown = skills.get(open);
 		removeAll();
-		if (open.isEmpty())
+		if (shown != null)
 		{
-			add(heading("What are we training?", ""));
+			shown.page.drawIfNew();
+		}
+		Ui.use(look, shown == null ? Ui.GOLD : shown.page.color);
+		setBackground(look.back);
+		if (getParent() != null)
+		{
+			// What's below the page when it's a short one.
+			getParent().setBackground(look.back);
+		}
+		add(top(shown != null));
+		if (shown == null)
+		{
 			skills.forEach((skill, about) -> add(tile(skill, about)));
-			add(text("More skills to come.", DIM, FontManager.getRunescapeSmallFont()));
+			add(Ui.note("More skills to come."));
 		}
 		else
 		{
-			add(back());
-			add(skills.get(open).page);
+			add(shown.page);
 		}
 		revalidate();
 		repaint();
@@ -93,59 +116,48 @@ class Pages extends PluginPanel
 		opened.accept(name);
 	}
 
-	private JComponent back()
+	/** The way back to the menu, and the look to change with a click. */
+	private JComponent top(boolean onPage)
 	{
-		JLabel back = label("< All skills", DIM);
-		back.setBorder(new EmptyBorder(0, 2, 2, 0));
-		clickable(back, () -> go(""));
-		return back;
+		JLabel back = label(onPage ? "< All skills" : "Pick a skill", onPage ? look.dim : look.title);
+		if (onPage)
+		{
+			Ui.clickable(back, () -> go(""));
+		}
+		JLabel looks = label("Look: " + look + " >", look.now);
+		looks.setToolTipText("Click for the next one: " + look.next());
+		Ui.clickable(looks, () ->
+		{
+			Look next = look.next();
+			setLook(next);
+			picked.accept(next);
+		});
+		JPanel top = line(back, null, looks);
+		top.setBorder(new EmptyBorder(0, 2, 3, 2));
+		return top;
 	}
 
 	private JComponent tile(String name, Skill skill)
 	{
-		JPanel tile = card();
-		tile.setLayout(new BorderLayout(8, 0));
 		JLabel icon = new JLabel(new ImageIcon(skill.icon));
-		icon.setPreferredSize(new Dimension(28, 28));
-		tile.add(icon, BorderLayout.WEST);
-		JPanel words = new JPanel(new DynamicGridLayout(0, 1, 0, 1));
-		words.setOpaque(false);
-		JLabel title = label(name, Color.WHITE);
-		title.setFont(FontManager.getRunescapeBoldFont());
+		icon.setPreferredSize(new Dimension(32, 32));
+		Color color = look == Look.BOARD ? skill.page.color : Ui.accent();
+		JPanel words = stack(1);
+		JLabel title = label(name, look.title);
+		title.setFont(Ui.bold());
 		words.add(title);
-		words.add(label(skill.status, DIM));
-		tile.add(words, BorderLayout.CENTER);
-		tile.add(label(">", DIM), BorderLayout.EAST);
-		clickable(tile, () -> go(name));
-		return tile;
-	}
-
-	private static void clickable(JComponent thing, Runnable action)
-	{
-		Color normal = thing.getBackground();
-		thing.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		thing.addMouseListener(new MouseAdapter()
+		words.add(label(skill.status, look.dim));
+		if (skill.page.getPart() > 0 && look != Look.MINIMAL)
 		{
-			@Override
-			public void mouseReleased(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1 && thing.contains(e.getPoint()))
-				{
-					action.run();
-				}
-			}
-
-			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				thing.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
-			}
-
-			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				thing.setBackground(normal);
-			}
-		});
+			words.add(Ui.bar(skill.page.getPart(), 1, 6, color));
+		}
+		JPanel tile = card();
+		tile.add(line(icon, words, label(">", look.dim)));
+		if (look != Look.MINIMAL)
+		{
+			tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, color), tile.getBorder()));
+		}
+		Ui.clickable(tile, () -> go(name));
+		return tile;
 	}
 }

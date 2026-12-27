@@ -79,7 +79,8 @@ final class Packing
 			return stacks ? 1 : need.getQuantity();
 		}
 
-		private int slotsStillNeeded()
+		/** Slots that are still empty. */
+		int slotsStillNeeded()
 		{
 			return toTake == 0 || (stacks && carrying) ? 0 : stacks ? 1 : toTake;
 		}
@@ -244,10 +245,16 @@ final class Packing
 		return lines.stream().filter(l -> l.getTakeNow() > 0).collect(Collectors.toList());
 	}
 
+	/** What takes up a slot, and not what's worn. */
+	List<Line> getInBag()
+	{
+		return lines.stream().filter(l -> !worn.contains(l.need.getItemId())).collect(Collectors.toList());
+	}
+
 	/** Inventory slots for the whole list. */
 	int getSlots()
 	{
-		return lines.stream().filter(l -> !worn.contains(l.need.getItemId())).mapToInt(Line::getSlots).sum();
+		return getInBag().stream().mapToInt(Line::getSlots).sum();
 	}
 
 	/** How many slots the player has to clear before the rest of it fits. */

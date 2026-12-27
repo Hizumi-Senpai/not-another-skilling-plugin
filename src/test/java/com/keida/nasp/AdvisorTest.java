@@ -101,7 +101,7 @@ public class AdvisorTest
 		{
 		});
 		picker.set(99, 20);
-		javax.swing.JButton down = (javax.swing.JButton) picker.getComponent(1);
+		javax.swing.JButton down = (javax.swing.JButton) picker.getComponent(0);
 		down.doClick(0);
 		picker.set(99, 20);
 		down.doClick(0);
@@ -149,5 +149,34 @@ public class AdvisorTest
 		assertFalse(stock.setAll("bank", Map.of(1, 5, 3, 9)));
 		copy.load("bank", stock.save("bank"));
 		assertEquals(Integer.valueOf(9), copy.total("bank").get(3));
+	}
+
+	@Test
+	public void everyLookDrawsAndNothingIsDrawnUnseen()
+	{
+		SailingPanel page = new SailingPanel((label, item) ->
+		{
+		}, (setting, on) ->
+		{
+		}, () ->
+		{
+		}, () ->
+		{
+		}, goal ->
+		{
+		});
+		page.show(null);
+		assertEquals("nobody is looking", 0, page.getComponentCount());
+		Look look = Look.MINIMAL;
+		for (int i = 0; i < Look.values().length; i++)
+		{
+			page.setLook(look);
+			page.draw();
+			assertEquals(1, page.getComponentCount());
+			assertEquals(look.back, page.getBackground());
+			look = look.next();
+		}
+		assertEquals("back where it started", Look.MINIMAL, look);
+		assertTrue(Page.class.getResource("farm.png") != null && Page.class.getResource("sea.png") != null);
 	}
 }

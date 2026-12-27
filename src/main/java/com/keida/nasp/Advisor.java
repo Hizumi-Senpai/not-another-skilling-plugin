@@ -24,7 +24,7 @@ final class Advisor
 	{
 		if (view.level >= view.goalLevel)
 		{
-			say(view, "You did it. Go touch grass.", "Level " + view.goalLevel + " reached." + (view.goalLevel < 99 ? " Pick a higher goal below if you want more." : ""));
+			say(view, "You did it. Go touch grass.", "Level " + view.goalLevel + " reached." + (view.goalLevel < 99 ? " Pick a higher goal at the top if you want more." : ""));
 			return;
 		}
 		if (xp < startingXp)

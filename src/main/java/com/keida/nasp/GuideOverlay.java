@@ -46,6 +46,9 @@ class GuideOverlay extends Overlay
 	private WorldPoint arrow;
 	private NPC arrowNpc;
 
+	private GameObject inside;
+	private Hop insideFor;
+
 	@Inject
 	GuideOverlay(Client client, ItemManager itemManager, NaspPlugin plugin, NaspConfig config)
 	{
@@ -79,7 +82,10 @@ class GuideOverlay extends Overlay
 		door = clickable && guide == null ? Scenery.find(client, next.from, DOOR_TILES, o -> Scenery.isObject(client, o, next.id)) : null;
 		if (next != null && Scenery.isHouse(next.from) && client.getTopLevelWorldView().isInstance())
 		{
-			door = Scenery.inHouse(client, next);
+			// That goes through the whole house, so only until it's found.
+			inside = next == insideFor && inside != null ? inside : Scenery.inHouse(client, next);
+			insideFor = next;
+			door = inside;
 		}
 		patch = run.packing == null ? findPatch(run.stop) : null;
 		gardener = run.packing == null ? findPerson(run) : null;

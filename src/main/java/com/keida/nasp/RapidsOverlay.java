@@ -23,6 +23,8 @@ class RapidsOverlay extends Overlay
 	private static final int IN_SIGHT = 40;
 	private static final Color DANGER = new Color(255, 70, 50);
 	private static final int FILL = 70;
+	/** They don't move, so there's no need to go over every tile around the boat every tick. */
+	private static final int LOOK_TICKS = 3;
 
 	private static final class Rapid
 	{
@@ -41,6 +43,7 @@ class RapidsOverlay extends Overlay
 	private final Deck deck;
 	private final NaspConfig config;
 	private volatile List<Rapid> rapids = List.of();
+	private int ticks;
 
 	@Inject
 	RapidsOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config)
@@ -56,6 +59,10 @@ class RapidsOverlay extends Overlay
 	/** Looks for rapids around the boat. Call once a tick on the client thread. */
 	void refresh()
 	{
+		if (ticks++ % LOOK_TICKS != 0)
+		{
+			return;
+		}
 		WorldPoint here = config.sailRapids() && guide.isAboard() ? guide.where() : null;
 		if (here == null)
 		{

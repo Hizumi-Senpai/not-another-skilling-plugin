@@ -133,6 +133,10 @@ public class NaspPlugin extends Plugin
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
+	/** The setting for how the panel looks. */
+	private static final String LOOK = "look";
+	/** How long worked-out trips are good for, in case something at the tool leprechaun changes. */
+	private static final int TRIPS_TICKS = 25;
 	/** The varbit value for weeds switched off, bought from the Tithe Farm. */
 	private static final int AUTOWEED_ON = 2;
 	/** The varbit value for planting seeds without a dibber, learned from Otto. */
@@ -206,6 +210,11 @@ public class NaspPlugin extends Plugin
 	private Pages pages;
 	private NavigationButton button;
 	private boolean dirty;
+	/** The trips worked out last, and what they were based on. */
+	private List<List<Slot>> split = List.of();
+	private View tripsView;
+	private int tripsStock;
+	private int tripsAt;
 	private int ticks;
 	private int plannedAt;
 	/** Counts plans asked for, so a slow old one can't overwrite a newer one. */
@@ -268,11 +277,11 @@ public class NaspPlugin extends Plugin
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
 			level -> changeSailing("sailingGoal", level));
-		pages = new Pages(name ->
+		pages = new Pages(config.look(), name ->
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "page", name);
 			clientThread.invokeLater(() -> swapTo(name));
-		});
+		}, look -> configManager.setConfiguration(NaspConfig.GROUP, LOOK, look));
 		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
 		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
 		pages.open(config.page());
@@ -441,7 +450,13 @@ public class NaspPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		boolean ours = event.getGroup().equals(NaspConfig.GROUP) && !event.getKey().startsWith("sail");
+		boolean ours = event.getGroup().equals(NaspConfig.GROUP);
+		if (ours && event.getKey().equals(LOOK))
+		{
+			SwingUtilities.invokeLater(() -> pages.setLook(config.look()));
+		}
+		// Those are about how the panel looks and about Sailing, so the farming plan stays the same.
+		ours &= !event.getKey().equals(LOOK) && !event.getKey().equals("page") && !event.getKey().startsWith("sail");
 		if (ours || event.getGroup().equals(TIME_TRACKING))
 		{
 			clientThread.invokeLater(() -> dirty = true);
@@ -615,6 +630,18 @@ public class NaspPlugin extends Plugin
 	}
 
 	private List<List<Slot>> dueTrips(View now)
+	{
+		if (now != tripsView || stock.getVersion() != tripsStock || ticks - tripsAt >= TRIPS_TICKS)
+		{
+			tripsView = now;
+			tripsStock = stock.getVersion();
+			tripsAt = ticks;
+			split = splitDue(now);
+		}
+		return split;
+	}
+
+	private List<List<Slot>> splitDue(View now)
 	{
 		return tripsFor(now, now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey).collect(Collectors.toList()));
 	}
