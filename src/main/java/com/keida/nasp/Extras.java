@@ -21,7 +21,7 @@ import net.runelite.api.Skill;
 /** Adds herbs, bird houses and the farming contract to what the tree plan came up with. */
 final class Extras
 {
-	static final Extras NONE = new Extras(EnumSet.noneOf(Extra.class), Map.of(), null, List.of());
+	static final Extras NONE = new Extras(EnumSet.of(Extra.TREES), Map.of(), null, List.of());
 
 	private final Set<Extra> on;
 	private final Map<Slot, PatchReading> readings;
@@ -29,7 +29,8 @@ final class Extras
 	private final Option contract;
 
 	/**
-	 * @param readings every herb patch, contract patch and bird house spot this account could use
+	 * @param readings every herb patch, contract patch and bird house spot this account could use. The tree patches too when
+	 *                 trees are switched off, since a contract can still ask for one
 	 * @param contract the key of the crop the contract is for, or null
 	 * @param crops everything a contract can be for, trees included
 	 */
@@ -40,6 +41,11 @@ final class Extras
 		this.contract = crops.stream().filter(o -> o.getKey().equals(contract)).findFirst().orElse(null);
 	}
 
+	boolean hasTrees()
+	{
+		return on.contains(Extra.TREES);
+	}
+
 	/** Trees have to be in the view already. */
 	void addTo(View view, Account account, Map<Integer, Long> prices, Map<Integer, Integer> owned, Set<String> skipped)
 	{
@@ -47,6 +53,10 @@ final class Extras
 		for (Extra extra : Extra.values())
 		{
 			view.notes.put(extra, extra.pitch);
+		}
+		if (hasTrees())
+		{
+			view.notes.put(Extra.TREES, "Most of your Farming XP");
 		}
 		herbs(view, account, prices, owned, skipped);
 		birdHouses(view, account, prices, owned, skipped);
@@ -168,6 +178,7 @@ final class Extras
 		int bestScore = -1;
 		Set<Slot> all = new HashSet<>(CropPack.contractPatches());
 		all.addAll(view.patches.keySet());
+		all.addAll(readings.keySet());
 		for (Slot slot : all)
 		{
 			PatchReading reading = view.patches.containsKey(slot) ? view.patches.get(slot) : readings.get(slot);

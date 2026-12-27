@@ -303,11 +303,11 @@ class NaspPanel extends Page
 		return card;
 	}
 
-	/** Switches for what can join a tree run. */
+	/** Switches for what runs are for. */
 	private void extras()
 	{
 		String on = view.on.stream().filter(e -> e != Extra.SHORT_RUNS && !view.locked.contains(e)).map(e -> e.label).collect(Collectors.joining(", "));
-		JPanel card = section("Extra stops", on.length() > 20 ? "several on" : on.isEmpty() ? "none on" : on.toLowerCase(Locale.ENGLISH), false);
+		JPanel card = section("On your runs", on.length() > 20 ? "several" : on.isEmpty() ? "nothing" : on.toLowerCase(Locale.ENGLISH), on.isEmpty());
 		if (card == null)
 		{
 			return;
@@ -315,13 +315,13 @@ class NaspPanel extends Page
 		boolean any = false;
 		for (Extra extra : Extra.values())
 		{
-			if (extra == Extra.SHORT_RUNS && !any)
+			if (extra == Extra.SHORT_RUNS && (!any || !view.on.contains(Extra.TREES)))
 			{
 				continue;
 			}
 			boolean locked = view.locked.contains(extra);
 			boolean flipped = view.on.contains(extra);
-			any |= flipped && !locked;
+			any |= extra != Extra.TREES && flipped && !locked;
 			JPanel text = stack(0);
 			text.add(label(extra.label, locked ? look().dim : look().text));
 			text.add(wrap(view.notes.getOrDefault(extra, extra.pitch), look().dim, small(), SWITCH_TEXT_WIDTH));
@@ -624,6 +624,11 @@ class NaspPanel extends Page
 
 	private void road()
 	{
+		if (!view.on.contains(Extra.TREES))
+		{
+			// It goes by trees alone.
+			return;
+		}
 		Plan plan = view.plan;
 		boolean done = view.level >= view.goalLevel;
 		JPanel card = section("Road to " + view.goalLevel, done ? "reached" : plan.isReached() ? Format.days(plan.getDays()) : "can't get there", false);

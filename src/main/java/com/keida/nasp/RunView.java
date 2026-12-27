@@ -32,6 +32,8 @@ final class RunView
 	final boolean arrived;
 	/** A tool to get from the tool leprechaun before anything else, or null. */
 	final String tool;
+	/** A closed herb sack to open before picking, or null. */
+	final Supply sack;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -45,23 +47,27 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound)
 	{
-		this(guide, plant, care, travel, pathFound, null);
+		this(guide, plant, care, travel, pathFound, null, null);
 	}
 
-	/** @param tool what the player has to get from the tool leprechaun first, or null */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool)
+	/**
+	 * @param tool what the player has to get from the tool leprechaun first, or null
+	 * @param sack a closed herb sack to open first, or null
+	 */
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply sack)
 	{
 		this.tool = tool;
+		this.sack = sack;
 		stop = guide.getCurrent();
 		number = guide.getStopNumber();
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
-		use = isCaring(step) ? care : plant == null ? null : plant.getPlant();
+		use = sack != null ? sack : isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
+		todo = sack != null ? "Open your herb sack, then pick the herbs" : tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -72,6 +78,7 @@ final class RunView
 	RunView(Slot bank, Packing packing, int slotsToClear, String trip, boolean arrived, List<Hop> travel, boolean pathFound)
 	{
 		tool = null;
+		sack = null;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -111,13 +118,13 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return tool != null ? "Get a " + tool + " here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+		return sack != null ? "Open it, then pick" : tool != null ? "Get a " + tool + " here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return arrived && tool == null && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
+		return sack != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 
 	private static boolean isCaring(RunGuide.Step step)

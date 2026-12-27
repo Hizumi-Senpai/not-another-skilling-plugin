@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Unlock;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.PatchReading;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,12 +23,18 @@ final class Advisor
 	/** @param startingXp XP needed before the first tree can be planted */
 	static void advise(View view, double xp, int startingXp)
 	{
-		if (view.level >= view.goalLevel)
+		boolean trees = view.on.contains(Extra.TREES);
+		if (!trees && view.patches.isEmpty())
+		{
+			say(view, "Nothing on your runs", "Turn something on below.");
+			return;
+		}
+		if (trees && view.level >= view.goalLevel)
 		{
 			say(view, "You did it. Go touch grass.", "Level " + view.goalLevel + " reached." + (view.goalLevel < 99 ? " Pick a higher goal at the top if you want more." : ""));
 			return;
 		}
-		if (xp < startingXp)
+		if (trees && xp < startingXp)
 		{
 			beginner(view, xp, startingXp);
 			return;
@@ -98,10 +105,11 @@ final class Advisor
 		say(view, "Everything's growing", when);
 	}
 
-	/** A run without any trees in it is a quick one. */
+	/** What kind of run it is by what's ready. */
 	private static String run(View view)
 	{
-		return view.patches.entrySet().stream().anyMatch(e -> e.getValue().isDue() && !view.extras.contains(e.getKey())) ? "tree run" : "quick run";
+		List<Slot> due = view.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey).collect(Collectors.toList());
+		return !view.extras.containsAll(due) ? "tree run" : due.stream().allMatch(s -> s.getKind().equals(CropPack.HERB)) ? "herb run" : "quick run";
 	}
 
 	private static String places(Map<Slot, PatchReading> patches)

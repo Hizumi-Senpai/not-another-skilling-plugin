@@ -1,0 +1,137 @@
+package com.keida.nasp;
+
+import com.keida.nasp.farming.Teleport;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import javax.inject.Inject;
+import net.runelite.api.Client;
+import net.runelite.api.Menu;
+import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetUtil;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.util.Text;
+
+/**
+ * Puts the next stop first on the teleport that goes there, so a left click takes it. The player still has to click,
+ * and nothing is taken out of the menu. Works like RuneLite's own Menu Entry Swapper.
+ */
+class TeleportClick
+{
+	private static final Set<String> FILLER = Set.of("teleport", "tele", "to", "the");
+
+	private final Client client;
+	private final ItemManager itemManager;
+	/** The jump this was worked out for, since the menu is sorted many times a second. */
+	private Hop hop;
+	private Set<Integer> items = Set.of();
+
+	@Inject
+	TeleportClick(Client client, ItemManager itemManager)
+	{
+		this.client = client;
+		this.itemManager = itemManager;
+	}
+
+	/** Call after the menu is sorted. @param next the jump to make, or null */
+	void swap(Hop next)
+	{
+		if (next == null || client.isMenuOpen())
+		{
+			return;
+		}
+		if (next != hop)
+		{
+			hop = next;
+			items = Teleport.itemsFor(List.of(next.label.split(" or ")));
+		}
+		if (items.isEmpty())
+		{
+			return;
+		}
+		Menu menu = client.getMenu();
+		MenuEntry[] entries = menu.getMenuEntries();
+		for (int i = entries.length - 1; i >= 0; i--)
+		{
+			if (!items.contains(itemOf(entries[i].getWidget())))
+			{
+				continue;
+			}
+			if (leadsTo(entries[i].getOption(), next))
+			{
+				first(menu, entries, i);
+				return;
+			}
+			Menu inside = entries[i].getSubMenu();
+			for (MenuEntry entry : inside == null ? new MenuEntry[0] : inside.getMenuEntries())
+			{
+				if (leadsTo(entry.getOption(), next))
+				{
+					copy(entry);
+					return;
+				}
+			}
+		}
+	}
+
+	/** What's worn or carried there, or -1 for anything else. */
+	private int itemOf(Widget spot)
+	{
+		int group = spot == null ? -1 : WidgetUtil.componentToInterface(spot.getId());
+		if (group == InterfaceID.INVENTORY)
+		{
+			return itemManager.canonicalize(spot.getItemId());
+		}
+		Widget worn = group == InterfaceID.WORNITEMS ? spot.getChild(1) : null;
+		return worn == null ? -1 : itemManager.canonicalize(worn.getItemId());
+	}
+
+	private static void first(Menu menu, MenuEntry[] entries, int index)
+	{
+		MenuEntry entry = entries[index];
+		entries[index] = entries[entries.length - 1];
+		entries[entries.length - 1] = entry;
+		// Those only show on a right click.
+		entry.setType(entry.getType() == MenuAction.CC_OP_LOW_PRIORITY ? MenuAction.CC_OP : entry.getType());
+		menu.setMenuEntries(entries);
+	}
+
+	/** An option can't be moved out of a menu inside the menu, so RuneLite's swapper repeats it on top, and so does this. */
+	private void copy(MenuEntry entry)
+	{
+		client.getMenu().createMenuEntry(-1)
+			.setOption(entry.getOption())
+			.setTarget(entry.getTarget())
+			.setIdentifier(entry.getIdentifier())
+			.setType(entry.getType() == MenuAction.CC_OP_LOW_PRIORITY ? MenuAction.CC_OP : entry.getType())
+			.setItemId(entry.getItemId())
+			.setParam0(entry.getParam0())
+			.setParam1(entry.getParam1());
+	}
+
+	/** Whether a menu option goes where the jump does. The game and Shortest Path don't always use the same words: "Farm Teleport" is Ardougne Farm. */
+	static boolean leadsTo(String option, Hop hop)
+	{
+		Set<String> words = words(option);
+		if (words.isEmpty())
+		{
+			// Only this cape has a single place to go to and says no more than "Teleport".
+			return option != null && option.contains("Teleport") && hop.label.startsWith("Farming cape");
+		}
+		return hop.getChoices().stream().map(TeleportClick::words).anyMatch(place -> !place.isEmpty() && (place.containsAll(words) || words.containsAll(place)));
+	}
+
+	private static Set<String> words(String text)
+	{
+		Set<String> words = new HashSet<>(Arrays.asList(text == null ? new String[0]
+			: Text.removeTags(text).toLowerCase(Locale.ENGLISH).replace("'", "").split("[^a-z0-9]+")));
+		words.removeAll(FILLER);
+		words.remove("");
+		return words;
+	}
+}

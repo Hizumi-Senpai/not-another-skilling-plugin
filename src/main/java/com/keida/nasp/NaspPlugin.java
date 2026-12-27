@@ -61,6 +61,7 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
@@ -202,6 +203,8 @@ public class NaspPlugin extends Plugin
 	private MouseManager mouseManager;
 	@Inject
 	private BankTab bankTab;
+	@Inject
+	private TeleportClick teleportClick;
 
 	private final SkillPack pack = new FarmingPack();
 	/** Everything that can grow in a patch, trees first. */
@@ -607,6 +610,16 @@ public class NaspPlugin extends Plugin
 		deck.onClick(event);
 	}
 
+	/** After the swaps the player set up themselves, so this one ends up on top. */
+	@Subscribe(priority = -1)
+	public void onPostMenuSort(PostMenuSort event)
+	{
+		if (config.leftClickTeleports())
+		{
+			teleportClick.swap(getNextHop());
+		}
+	}
+
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
@@ -824,6 +837,11 @@ public class NaspPlugin extends Plugin
 				extras.add(new Supply(ItemID.FAIRY_ENCHANTED_SECATEURS, "Magic secateurs", 1));
 			}
 		}
+		int sack = patches.stream().anyMatch(s -> s.getKind().equals(CropPack.HERB)) ? CropPack.herbSack(stock.total(BAG), owned) : -1;
+		if (sack != -1)
+		{
+			extras.add(new Supply(sack, "Herb sack", 1));
+		}
 		if (isPacked(ItemID.SPADE, owned))
 		{
 			extras.add(new Supply(ItemID.SPADE, "Spade", 1));
@@ -879,13 +897,21 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
-		if (changed || run == null || !Objects.equals(tool, run.tool))
+		Supply sack = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : null;
+		if (changed || run == null || !Objects.equals(tool, run.tool) || (sack == null) != (run.sack == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool);
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, sack);
 			showPanel();
 		}
 		guideOverlay.refresh();
+	}
+
+	/** A herb sack that has to be opened before the herbs here go in by themselves, or null. */
+	private Supply closedSack(Slot stop)
+	{
+		int sack = stop.getKind().equals(CropPack.HERB) ? CropPack.herbSack(stock.total(BAG), Map.of()) : -1;
+		return sack == -1 || CropPack.isOpenSack(sack) ? null : new Supply(sack, "Herb sack", 1);
 	}
 
 	/** The coins to have the old tree here cut down, or null if the player has to do that. */
@@ -1396,7 +1422,7 @@ public class NaspPlugin extends Plugin
 	private Map<Slot, PatchReading> worthARun(View now)
 	{
 		return now.patches.entrySet().stream()
-			.filter(e -> now.extras.contains(e.getKey()) ? now.on.contains(Extra.SHORT_RUNS) : now.level < now.goalLevel)
+			.filter(e -> now.extras.contains(e.getKey()) ? now.on.contains(Extra.SHORT_RUNS) || !now.on.contains(Extra.TREES) : now.level < now.goalLevel)
 			.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
@@ -1665,7 +1691,12 @@ public class NaspPlugin extends Plugin
 		Stream.concat(CropPack.slots().stream(), BirdHouses.slots().stream())
 			.filter(s -> s != CropPack.HARMONY || client.getVarbitValue(VarbitID.MORYTANIA_DIARY_ELITE_COMPLETE) == 1)
 			.forEach(s -> others.put(s, readPatch(s, now)));
-		Extras extras = new Extras(switchedOn(), others, contract(), crops);
+		Set<Extra> on = switchedOn();
+		if (!on.contains(Extra.TREES))
+		{
+			others.putAll(readings);
+		}
+		Extras extras = new Extras(on, others, contract(), crops);
 
 		Map<Integer, Integer> owned = stock.total();
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
@@ -1711,6 +1742,10 @@ public class NaspPlugin extends Plugin
 	private Set<Extra> switchedOn()
 	{
 		Set<Extra> on = EnumSet.noneOf(Extra.class);
+		if (config.trees())
+		{
+			on.add(Extra.TREES);
+		}
 		if (config.herbs())
 		{
 			on.add(Extra.HERBS);
@@ -1734,6 +1769,10 @@ public class NaspPlugin extends Plugin
 	{
 		configManager.setConfiguration(NaspConfig.GROUP, extra.key, on);
 		replanSoon();
+		if (extra == Extra.TREES && !on)
+		{
+			clientThread.invokeLater(() -> drop(pack.slots()));
+		}
 	}
 
 	private PatchReading readPatch(Slot slot, long now)
@@ -1776,6 +1815,10 @@ public class NaspPlugin extends Plugin
 		Planner planner = new Planner(pack, prices, style, runs, goal);
 		readings.forEach((slot, reading) ->
 		{
+			if (!extras.hasTrees())
+			{
+				return;
+			}
 			if (skipped.contains(slot.getKey()))
 			{
 				view.skipped.add(slot);
@@ -1791,7 +1834,7 @@ public class NaspPlugin extends Plugin
 				growing.put(slot.getKey(), reading.toGrowing());
 			}
 		});
-		view.plan = planner.plan(account, xp, growing, skipped);
+		view.plan = planner.plan(account, xp, growing, extras.hasTrees() ? skipped : pack.slots().stream().map(Slot::getKey).collect(Collectors.toSet()));
 		view.prices = prices;
 		view.planting = new HashMap<>();
 		view.plan.getSteps().stream().filter(s -> s.getDay() == 0).forEach(s -> view.planting.put(s.getSlot().getKey(), s.getOption()));
@@ -1804,7 +1847,7 @@ public class NaspPlugin extends Plugin
 		// Herbs and bird houses come round every day, but a contract only needs its seeds once.
 		view.buy = new BuyList(view.plan, buyDays, owned, prices, true, view.extras.stream().filter(s -> view.planting.containsKey(s.getKey()))
 			.flatMap(s -> Collections.nCopies(s.equals(view.contract) ? 1 : buyDays * runs, view.planting.get(s.getKey())).stream()).collect(Collectors.toList()));
-		view.unlocks = RankedUnlock.rank(pack, planner, view.plan, account, xp, growing, skipped);
+		view.unlocks = extras.hasTrees() ? RankedUnlock.rank(pack, planner, view.plan, account, xp, growing, skipped) : List.of();
 		view.runItems = view.now.getLines().stream().map(l -> l.getNeed().getItemId()).collect(Collectors.toSet());
 		Advisor.advise(view, xp, planner.startingXp());
 		return view;
@@ -1885,16 +1928,26 @@ public class NaspPlugin extends Plugin
 			}
 			configManager.setRSProfileConfiguration(NaspConfig.GROUP, SKIPPED, String.join(",", skipped));
 			dirty = true;
-			if (skip && guide.isActive())
+			if (skip)
 			{
-				boolean wasNext = slot.equals(guide.getCurrent());
-				guide.drop(slot);
-				if (wasNext || !guide.isActive())
-				{
-					findNextStop();
-				}
+				drop(List.of(slot));
 			}
 		});
+	}
+
+	/** Takes stops out of the run that's going on. */
+	private void drop(List<Slot> stops)
+	{
+		if (!guide.isActive())
+		{
+			return;
+		}
+		boolean hadNext = stops.contains(guide.getCurrent());
+		stops.forEach(guide::drop);
+		if (hadNext || !guide.isActive())
+		{
+			findNextStop();
+		}
 	}
 
 	private Set<Integer> itemIds()

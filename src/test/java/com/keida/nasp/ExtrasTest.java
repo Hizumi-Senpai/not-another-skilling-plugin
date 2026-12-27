@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -57,6 +58,8 @@ public class ExtrasTest
 		prices.put(ItemID.CADANTINE, 1500L);
 	}
 
+	private boolean withTrees = true;
+
 	private PatchReading read(Slot slot, long now)
 	{
 		return slot.getKind().equals(BirdHouses.KIND) ? BirdHouses.read(saved.get(slot.getKey()), now) : reader.read(slot.getKind(), saved.get(slot.getKey()), now, null, null);
@@ -74,6 +77,14 @@ public class ExtrasTest
 		BirdHouses.slots().forEach(s -> others.put(s, read(s, NOW)));
 		Set<Extra> switches = EnumSet.noneOf(Extra.class);
 		switches.addAll(List.of(on));
+		if (withTrees)
+		{
+			switches.add(Extra.TREES);
+		}
+		else
+		{
+			others.putAll(readings);
+		}
 		return NaspPlugin.build(trees, new Account(Map.of(Skill.FARMING, farming, Skill.HUNTER, hunter), quests, false), Experience.getXpForLevel(farming),
 			prices, readings, Map.of(), Map.of(), true, Set.of(), SpendStyle.FASTEST, 1, 99, 3, new Extras(switches, others, contract, crops));
 	}
@@ -95,6 +106,49 @@ public class ExtrasTest
 		assertTrue(view.extras.isEmpty());
 		assertTrue(view.locked.isEmpty());
 		assertEquals(view.patches.size(), view().due);
+	}
+
+	@Test
+	public void withoutTreesOnlyTheRestIsLeft()
+	{
+		int trees = view().due;
+		assertTrue(trees > 0);
+		withTrees = false;
+		View view = view(null, Extra.HERBS);
+		assertEquals(view.extras, view.patches.keySet());
+		assertEquals(Set.of(CropPack.HERB), kinds(view));
+		assertEquals(7, view.due);
+		assertTrue(view.headline, view.headline.contains("herb run") || view.headline.contains("rounds"));
+		assertTrue(view.unlocks.isEmpty());
+		assertTrue("no saplings to buy", view.buy.getLines().stream().noneMatch(l -> l.getNeed().getName().toLowerCase(Locale.ENGLISH).contains("sapling")));
+	}
+
+	@Test
+	public void withoutAnythingItSaysSo()
+	{
+		withTrees = false;
+		assertEquals("Nothing on your runs", view().headline);
+	}
+
+	@Test
+	public void aTreeContractStillWorksWithoutTrees()
+	{
+		withTrees = false;
+		farming = 85;
+		View view = view("OAK", Extra.CONTRACTS);
+		assertEquals(view.notes.toString(), 1, view.patches.size());
+		assertEquals("OAK", view.planting.get(view.patches.keySet().iterator().next().getKey()).getKey());
+	}
+
+	@Test
+	public void theHerbSackOnHandComesFirst()
+	{
+		assertEquals(-1, CropPack.herbSack(Map.of(), Map.of(ItemID.SPADE, 1)));
+		assertEquals(ItemID.SLAYER_HERB_SACK, CropPack.herbSack(Map.of(), Map.of(ItemID.SLAYER_HERB_SACK, 1)));
+		assertEquals(ItemID.SLAYER_HERB_SACK_OPEN, CropPack.herbSack(Map.of(ItemID.SLAYER_HERB_SACK_OPEN, 1),
+			Map.of(ItemID.SLAYER_HERB_SACK_OPEN, 1, ItemID.SLAYER_HERB_SACK_SILK, 1)));
+		assertTrue(CropPack.isOpenSack(ItemID.SLAYER_HERB_SACK_SILK_OPEN));
+		assertFalse(CropPack.isOpenSack(ItemID.SLAYER_HERB_SACK_SILK));
 	}
 
 	private View view()

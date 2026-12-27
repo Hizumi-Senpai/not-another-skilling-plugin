@@ -51,40 +51,46 @@ public interface NaspConfig extends Config
 		return 3;
 	}
 
-	@ConfigItem(keyName = "herbs", name = "Herb patches", description = "Add herb patches to your runs", position = 5, section = FARMING)
+	@ConfigItem(keyName = "trees", name = "Trees", description = "Have trees on your runs. Turn this off for just herbs, bird houses or contracts.", position = 5, section = FARMING)
+	default boolean trees()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "herbs", name = "Herb patches", description = "Add herb patches to your runs", position = 6, section = FARMING)
 	default boolean herbs()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "birdHouses", name = "Bird houses", description = "Add the bird houses on Fossil Island to your runs", position = 6, section = FARMING)
+	@ConfigItem(keyName = "birdHouses", name = "Bird houses", description = "Add the bird houses on Fossil Island to your runs", position = 7, section = FARMING)
 	default boolean birdHouses()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "contracts", name = "Farming contracts", description = "Plant, harvest and hand in Farming Guild contracts on your runs", position = 7, section = FARMING)
+	@ConfigItem(keyName = "contracts", name = "Farming contracts", description = "Plant, harvest and hand in Farming Guild contracts on your runs", position = 8, section = FARMING)
 	default boolean contracts()
 	{
 		return false;
 	}
 
 	@ConfigItem(keyName = "shortRuns", name = "Runs in between",
-		description = "Start a run for just herbs, bird houses or a contract. When off, they wait for your next tree run.", position = 8, section = FARMING)
+		description = "Start a run for just herbs, bird houses or a contract. When off, they wait for your next tree run.", position = 9, section = FARMING)
 	default boolean shortRuns()
 	{
 		return true;
 	}
 
 	@ConfigItem(keyName = "stamina", name = "Stamina",
-		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight.", position = 9, section = FARMING)
+		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight.", position = 10, section = FARMING)
 	default Stamina stamina()
 	{
 		return Stamina.EXTENDED;
 	}
 
 	@ConfigItem(keyName = "notifyReady", name = "Tell me when trees are ready",
-		description = "Notify once when trees finish growing, not once per patch", position = 10, section = FARMING)
+		description = "Notify once when trees finish growing, not once per patch", position = 11, section = FARMING)
 	default Notification notifyReady()
 	{
 		return Notification.ON;
@@ -92,7 +98,7 @@ public interface NaspConfig extends Config
 
 	@Range(min = 5, max = 1440)
 	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
-		description = "How long Snooze puts off a run that started by itself", position = 11, section = FARMING)
+		description = "How long Snooze puts off a run that started by itself", position = 12, section = FARMING)
 	default int snoozeMinutes()
 	{
 		return 30;
@@ -202,8 +208,16 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "leftClickTeleports", name = "Left-click teleports",
+		description = "While you're being shown the way, a left click on the teleport to use takes you straight to the next stop. Be careful not to click it by accident.",
+		position = 207, section = GUIDE)
+	default boolean leftClickTeleports()
+	{
+		return false;
+	}
+
 	@ConfigItem(keyName = "minigameTeleports", name = "Allow minigame teleports",
-		description = "Let Shortest Path use minigame teleports", position = 207, section = GUIDE)
+		description = "Let Shortest Path use minigame teleports", position = 208, section = GUIDE)
 	default boolean minigameTeleports()
 	{
 		return false;

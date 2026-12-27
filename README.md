@@ -40,13 +40,17 @@ Below that are your patches with the time each will be ready, and the road to yo
 2. Go to the quickest patch first. The patch is outlined with a sign showing what to plant, and only that item is outlined in your inventory.
 3. Pay the gardener, then on to the next one.
 
+A herb sack you own is packed for the herbs, with a reminder to open it.
+
 Teleports that land near your patches and stamina potions are on the packing list too, and both can be turned off. Have portals, a jewellery box or a spirit tree in your house? Tick them in Shortest Path's settings under **Player-Owned House**, and it packs house teleports in place of the tabs they replace. Shortest Path is told to use the teleports you carry for as long as the run lasts. Your saved settings for it aren't changed.
+
+**Left-click teleports**, off by default, puts the next stop first on the teleport that goes there, so one left click takes you. It's in the settings under **Showing the way**.
 
 You only press the button once. From then on, a message tells you when a run is ready and the plugin starts showing the way. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
 
 **What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
 
-**Extra stops** has switches for herb patches, bird houses and farming contracts, and for whether those can start a run on their own. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
+**On your runs** has switches for trees, herb patches, bird houses and farming contracts, and for whether the last three can start a run on their own. Done with trees? Turn them off and it does just herb runs. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
 
 ## Sailing
 

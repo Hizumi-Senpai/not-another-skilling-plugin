@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -54,6 +55,31 @@ public class TravelTest
 		assertEquals(1, hops.size());
 		assertEquals("Varrock tablet or Varrock Teleport", hops.get(0).label);
 		assertEquals(-1, hops.get(0).id);
+	}
+
+	private static boolean leadsTo(String option, String label)
+	{
+		return TeleportClick.leadsTo(option, new Hop(label, null, -1, null, null));
+	}
+
+	@Test
+	public void theLeftClickGoesToTheNextStopOnly()
+	{
+		assertTrue(leadsTo("Farm Teleport", "Ardougne cloak: Ardougne Farm"));
+		assertTrue(leadsTo("Ardougne Farm", "Ardougne cloak: Ardougne Farm"));
+		assertFalse(leadsTo("Monastery Teleport", "Ardougne cloak: Ardougne Farm"));
+		assertTrue(leadsTo("<col=ff9040>Farming Guild</col>", "Skills necklace: Farming Guild"));
+		assertFalse(leadsTo("Fishing Guild", "Skills necklace: Farming Guild"));
+		assertTrue(leadsTo("Teleport", "Farming cape: Farming Guild"));
+		assertFalse(leadsTo("Teleport", "Slayer ring: Stronghold"));
+		assertTrue(leadsTo("Ralos' Rise", "Pendant of ates: 3. Ralos' Rise"));
+		assertTrue(leadsTo("Tele to POH", "Construction cape: Tele to POH"));
+		for (String other : List.of("Wear", "Remove", "Use", "Drop", "Destroy", "Examine", "Rub", "Check", ""))
+		{
+			assertFalse(other, leadsTo(other, "Farming cape: Farming Guild"));
+			assertFalse(other, leadsTo(other, "Varrock tablet"));
+		}
+		assertFalse(leadsTo(null, "Farming cape: Farming Guild"));
 	}
 
 	@Test

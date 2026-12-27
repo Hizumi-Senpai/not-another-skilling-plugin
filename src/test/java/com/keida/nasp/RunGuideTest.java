@@ -148,10 +148,22 @@ public class RunGuideTest
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
 		guide.update(tree(3), false, true);
-		RunView view = new RunView(guide, yew, null, List.of(), true, "spade");
+		RunView view = new RunView(guide, yew, null, List.of(), true, "spade", null);
 		assertEquals("Get a spade from the tool leprechaun first", view.todo);
 		assertEquals("Get a spade here", view.getSign());
 		assertFalse("the sapling can wait", view.isUsing());
+	}
+
+	@Test
+	public void aClosedHerbSackIsOpenedFirst()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1));
+		assertEquals("Open your herb sack, then pick the herbs", view.todo);
+		assertEquals("Herb sack", view.getUseName());
+		assertTrue("gets the outline", view.isUsing());
 	}
 
 	@Test

@@ -1,8 +1,9 @@
 package com.keida.nasp;
 
-/** Things that can join a tree run. Trees are where the XP is, so all of these start switched off. */
+/** What a run can cover. Trees are where the XP is, so only those start switched on. */
 enum Extra
 {
+	TREES("Trees", "trees", "Off: runs are for the rest"),
 	HERBS("Herb patches", "herbs", "Money, every 80 minutes"),
 	BIRD_HOUSES("Bird houses", "birdHouses", "Hunter XP, every 50 minutes"),
 	CONTRACTS("Farming contracts", "contracts", "Seed packs from the guild"),

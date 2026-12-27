@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
@@ -46,6 +47,10 @@ public final class CropPack
 	/** Best first. */
 	public static final List<Integer> COMPOST = List.of(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, ItemID.BUCKET_ULTRACOMPOST,
 		ItemID.BUCKET_SUPERCOMPOST, ItemID.BUCKET_COMPOST);
+
+	/** Best first, and open before closed. */
+	private static final List<Integer> HERB_SACKS = List.of(ItemID.SLAYER_HERB_SACK_SILK_OPEN, ItemID.SLAYER_HERB_SACK_SILK, ItemID.SLAYER_HERB_SACK_OPEN,
+		ItemID.SLAYER_HERB_SACK);
 
 	/** What a contract is saved as in Time Tracking, the item the crop gives, by option key. */
 	private static final Map<Integer, String> PRODUCE = new HashMap<>();
@@ -163,6 +168,18 @@ public final class CropPack
 		return slots;
 	}
 
+	/** The herb sack to bring, the one that's carried already if there is one, or -1 without any. */
+	public static int herbSack(Map<Integer, Integer> carried, Map<Integer, Integer> owned)
+	{
+		return Stream.of(carried, owned).flatMap(from -> HERB_SACKS.stream().filter(from::containsKey)).findFirst().orElse(-1);
+	}
+
+	/** Herbs only go into an open one by themselves. */
+	public static boolean isOpenSack(int sack)
+	{
+		return sack == ItemID.SLAYER_HERB_SACK_OPEN || sack == ItemID.SLAYER_HERB_SACK_SILK_OPEN;
+	}
+
 	/** Crops a gardener can't be paid for, or isn't worth paying for. Compost keeps most of them alive. */
 	public static boolean isComposted(String kind)
 	{
@@ -213,6 +230,7 @@ public final class CropPack
 		Set<Integer> items = OPTIONS.stream().map(o -> o.getPlant().getItemId()).collect(Collectors.toSet());
 		OPTIONS.stream().filter(o -> o.getKind().equals(HERB)).forEach(o -> items.add(PRODUCE_OF.get(o.getKey())));
 		items.addAll(COMPOST);
+		items.addAll(HERB_SACKS);
 		return items;
 	}
 

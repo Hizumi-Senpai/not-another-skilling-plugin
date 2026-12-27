@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.0
+
+- **Trees can be turned off**, for just herb runs, bird houses or contracts. The switches are now under *On your runs*.
+- **Herb sack.** If you own one it's packed for the herbs, and you're reminded to open it before you pick.
+- **Left-click teleports**, off by default: a left click on the teleport to use takes you straight to the next stop. Turn it on under *Showing the way* in the settings.
+
 ## 0.26.1
 
 - Minimalist and Tidy are now one look, **Clean**: no boxes, some colour, and tabs for Run, Shop and Plan.
