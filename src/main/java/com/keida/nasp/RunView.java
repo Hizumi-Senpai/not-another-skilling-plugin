@@ -99,7 +99,7 @@ final class RunView
 		this.slotsToClear = slotsToClear;
 		this.trip = trip;
 		this.arrived = arrived;
-		todo = packing.getStep().getLabel();
+		todo = packing.getTodoText();
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;

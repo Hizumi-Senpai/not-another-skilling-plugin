@@ -58,6 +58,25 @@ public class PackingTest
 	}
 
 	@Test
+	public void notedSaplingsAreSwappedAtABanker()
+	{
+		Map<Integer, Integer> spines = Map.of(SPINE, 20);
+		Packing noted = packing(spines, Map.of(SAPLING, 10, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 10));
+		assertEquals("they're not ready to plant", Packing.Step.TAKE, noted.getStep());
+		assertEquals("Use the noted saplings on a banker", noted.getTodoText());
+		assertTrue(noted.isNoted(noted.getTodo().get(0)));
+
+		Packing both = packing(Map.of(), Map.of(SAPLING, 10, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 10));
+		assertEquals("the spines still have to come out", "Take these out", both.getTodoText());
+		assertTrue(both.isNoted(both.getTodo().get(0)));
+		assertFalse("notes are fine for a gardener", both.isNoted(both.getTodo().get(1)));
+
+		Packing swapped = packing(Map.of(SAPLING, 2, SPINE, 20), Map.of(SAPLING, 10, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 8));
+		assertEquals(Packing.Step.READY, swapped.getStep());
+		assertFalse(swapped.isNoted(swapped.getLines().get(0)));
+	}
+
+	@Test
 	public void toolsAreTakenAndBoughtLikeAnythingElse()
 	{
 		List<Supply> tools = List.of(new Supply(ItemID.SPADE, "Spade", 1), new Supply(ItemID.RAKE, "Rake", 1));

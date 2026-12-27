@@ -99,7 +99,8 @@ class RunItemOverlay extends WidgetItemOverlay
 		}
 		int id = itemManager.canonicalize(itemId);
 		Rectangle spot = item.getCanvasBounds();
-		if (config.highlightItems() && items.contains(id))
+		// A noted sapling is only of use while packing, to swap it at the bank.
+		if (config.highlightItems() && items.contains(id) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);

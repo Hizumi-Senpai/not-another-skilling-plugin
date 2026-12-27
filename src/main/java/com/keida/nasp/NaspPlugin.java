@@ -540,7 +540,7 @@ public class NaspPlugin extends Plugin
 			{
 				used++;
 				int real = itemManager.canonicalize(item.getId());
-				boolean uselessNote = place.equals(BAG) && real != item.getId() && saplings.contains(real);
+				boolean uselessNote = place.equals(BAG) && isUselessNote(item.getId());
 				(uselessNote ? notes : items).merge(real, item.getQuantity(), Integer::sum);
 			}
 		}
@@ -656,6 +656,13 @@ public class NaspPlugin extends Plugin
 		{
 			bankTab.offerAgain();
 		}
+	}
+
+	/** Whether an item in the inventory is a note for something that can't be planted like that. */
+	boolean isUselessNote(int item)
+	{
+		int real = itemManager.canonicalize(item);
+		return real != item && saplings.contains(real);
 	}
 
 	/** What still has to come out of the bank, or null when the bank is closed and there's no packing to do. */
@@ -780,7 +787,7 @@ public class NaspPlugin extends Plugin
 				extras.add(potion);
 			}
 		}
-		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note);
+		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(stock.total(NOTES));
 		Map<Integer, Integer> bag = stock.total(BAG);
 		return list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
 	}
@@ -1118,7 +1125,7 @@ public class NaspPlugin extends Plugin
 			int clear = todo.getSlotsToClear(emptySlots);
 			countHops();
 			List<Hop> travel = way.travel.subList(hopsDone, way.travel.size());
-			String shown = way.slot.getKey() + near + clear + todo.getStep() + hopsDone + todo.getTodo().stream().map(l -> l.need.getName() + todo.amount(l))
+			String shown = way.slot.getKey() + near + clear + todo.getTodoText() + hopsDone + todo.getTodo().stream().map(l -> l.need.getName() + todo.amount(l))
 				.collect(Collectors.toList());
 			if (run == null || !shown.equals(packingShown))
 			{

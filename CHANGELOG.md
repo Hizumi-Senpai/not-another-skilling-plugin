@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.1
+
+- **Noted saplings.** If you have them as notes, you're told to use the note on a banker or bank booth to swap it, and notes are no longer outlined at a patch.
+
 ## 0.29.0
 
 - **Celastrus bark.** The bark is harvested before the tree is cleared, an axe is always packed for it, and new saplings get compost before the gardener is paid.

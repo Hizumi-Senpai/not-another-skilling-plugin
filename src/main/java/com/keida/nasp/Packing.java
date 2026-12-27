@@ -94,6 +94,8 @@ final class Packing
 	private String spare;
 	private String tip;
 	private Set<Integer> worn = Set.of();
+	/** Saplings the player has as notes, which can't be planted. */
+	private Map<Integer, Integer> notes = Map.of();
 
 	/**
 	 * @param planting what goes in each patch on this run
@@ -184,6 +186,24 @@ final class Packing
 		this.spare = spare;
 		this.worn = worn;
 		return this;
+	}
+
+	Packing withNotes(Map<Integer, Integer> notes)
+	{
+		this.notes = notes;
+		return this;
+	}
+
+	/** Whether enough of it is on the player already, only as notes. */
+	boolean isNoted(Line line)
+	{
+		return step == Step.TAKE && line.getTakeNow() > 0 && notes.getOrDefault(line.need.getItemId(), 0) >= line.getTakeNow();
+	}
+
+	/** What to do now, in a few words. */
+	String getTodoText()
+	{
+		return !getToTake().isEmpty() && getToTake().stream().allMatch(this::isNoted) ? "Use the noted saplings on a banker" : step.getLabel();
 	}
 
 	String getTip()

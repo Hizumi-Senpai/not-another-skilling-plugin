@@ -229,7 +229,7 @@ class NaspPanel extends Page
 					? " You looked short last time, so use the one at the Exchange." : "")));
 				break;
 			case BUY:
-				card.add(note("About " + Format.gp(packing.getCost()) + ". Collect to your inventory, or open the bank after, so I see it arrive."));
+				card.add(note("About " + Format.gp(packing.getCost()) + ". Collect saplings as items and not as notes, or to your bank and then open it, so I see them arrive."));
 				break;
 			default:
 				if (look() == Look.BOARD || look() == Look.ALMANAC)
@@ -237,6 +237,10 @@ class NaspPanel extends Page
 					card.add(bag(packing));
 				}
 				card.add(note("Uses " + packing.getSlots() + " of " + Packing.INVENTORY + " slots. Take payments as notes, but not the saplings."));
+				if (packing.getToTake().stream().anyMatch(packing::isNoted))
+				{
+					card.add(wrap("Noted saplings can't be planted. Use the note on a banker or a bank booth to swap it.", look().now, small(), TEXT_WIDTH));
+				}
 				if (packing.getNote() != null)
 				{
 					card.add(note(packing.getNote()));
@@ -255,7 +259,7 @@ class NaspPanel extends Page
 		for (Packing.Line line : packing.getTodo())
 		{
 			int amount = packing.amount(line);
-			card.add(withIcon(row(Format.number(amount) + " x " + line.need.getName(), taking && line.noted ? "as notes" : null,
+			card.add(withIcon(row(Format.number(amount) + " x " + line.need.getName(), packing.isNoted(line) ? "swap your note" : taking && line.noted ? "as notes" : null,
 				packing.getStep() == Packing.Step.BUY ? Format.gp(amount * line.price) : "", look().dim), line.need.getItemId()));
 		}
 		card.add(button("Go anyway", nextStop));
