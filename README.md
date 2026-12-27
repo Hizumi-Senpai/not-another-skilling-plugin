@@ -73,10 +73,6 @@ If a farming run is ready while you're sailing, you're asked whether to go now.
 - Quests are only checked for their Farming level. Use Quest Helper for the rest.
 - It never clicks or types for you, and makes no network requests of its own.
 
-## Something off?
-
-Use *Report on GitHub* or *Copy for Discord* at the bottom of the panel. Both fill in your levels, what the plugin was doing and its version, and nothing is sent until you send it yourself.
-
 ## Building
 
 `./gradlew build` compiles and runs the tests, and `./gradlew run` starts RuneLite with the plugin loaded. Gradle needs Java 17 to 23 here. If yours is newer, `scripts/play-test.sh` finds a suitable one.

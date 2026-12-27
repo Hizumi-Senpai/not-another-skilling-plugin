@@ -15,7 +15,6 @@ import java.awt.image.BufferedImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
@@ -49,21 +48,18 @@ class Pages extends PluginPanel
 	private final BufferedImage chains = ImageUtil.loadImageResource(Pages.class, "chains.png");
 	private final Consumer<String> opened;
 	private final Consumer<Look> picked;
-	private final Supplier<String> details;
 	private Look look;
 	private String open = "";
 
 	/**
 	 * @param opened called with the page the player goes to, or "" for the menu
 	 * @param picked called when the player picks another look
-	 * @param details what the plugin is up to, for a report
 	 */
-	Pages(Look look, Consumer<String> opened, Consumer<Look> picked, Supplier<String> details)
+	Pages(Look look, Consumer<String> opened, Consumer<Look> picked)
 	{
 		this.look = look;
 		this.opened = opened;
 		this.picked = picked;
-		this.details = details;
 	}
 
 	void add(String name, Page page, BufferedImage icon)
@@ -126,7 +122,6 @@ class Pages extends PluginPanel
 		{
 			add(shown.page);
 		}
-		add(Feedback.row(() -> details.get() + "\n" + (open.isEmpty() ? "Skill menu" : open + " page") + ", " + look + " look"));
 		revalidate();
 		repaint();
 	}

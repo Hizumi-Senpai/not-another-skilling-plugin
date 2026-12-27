@@ -181,12 +181,4 @@ public class AdvisorTest
 		assertEquals("back where it started", Look.CLEAN, look);
 		assertTrue(Page.class.getResource("farm.png") != null && Page.class.getResource("sea.png") != null);
 	}
-
-	@Test
-	public void reportsSayWhichVersion() throws java.io.IOException
-	{
-		String about = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("runelite-plugin.properties")), java.nio.charset.StandardCharsets.UTF_8);
-		assertTrue("the version is in two places", about.contains("version=" + Feedback.VERSION));
-		assertTrue(Feedback.link("a & b").startsWith("https://github.com/") && Feedback.link("a & b").endsWith("a+%26+b"));
-	}
 }

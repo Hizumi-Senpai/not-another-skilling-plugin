@@ -114,11 +114,7 @@ final class Ui
 	/** @param action what a click does, or null if it can't be used now */
 	static JLabel pressable(String text, Color color, Runnable action)
 	{
-		return asButton(label(text, action == null ? look.line : Color.WHITE), color, action);
-	}
-
-	static JLabel asButton(JLabel button, Color color, Runnable action)
-	{
+		JLabel button = label(text, action == null ? look.line : Color.WHITE);
 		button.setHorizontalAlignment(JLabel.CENTER);
 		button.setBorder(new EmptyBorder(4, 6, 4, 6));
 		button.setBackground(action == null ? look.card : color);
