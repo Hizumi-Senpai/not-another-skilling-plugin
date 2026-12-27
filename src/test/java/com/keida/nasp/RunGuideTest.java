@@ -148,10 +148,41 @@ public class RunGuideTest
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
 		guide.update(tree(3), false, true);
-		RunView view = new RunView(guide, yew, null, List.of(), true, "spade", null);
+		RunView view = new RunView(guide, yew, null, List.of(), true, "spade", null, null);
 		assertEquals("Get a spade from the tool leprechaun first", view.todo);
 		assertEquals("Get a spade here", view.getSign());
 		assertFalse("the sapling can wait", view.isUsing());
+	}
+
+	private PatchReading fruitTree(int value)
+	{
+		return new PatchReader(pack.options()).read(FarmingPack.FRUIT, value + ":1000", 1000, null, null);
+	}
+
+	@Test
+	public void theFruitComesOffBeforeTheTreeGoes()
+	{
+		// Papaya: 169 is bare, 175 has six on it, 188 is the stump and 189 still needs its health checked.
+		assertEquals(0, fruitTree(169).getFruit());
+		assertEquals(6, fruitTree(175).getFruit());
+		assertEquals(0, fruitTree(188).getFruit());
+		assertEquals(0, tree(12).getFruit());
+
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(fruitTree(189), false, true, true);
+		assertEquals(RunGuide.Step.CHECK, guide.getStep());
+		guide.update(fruitTree(175), false, true, true);
+		assertEquals(RunGuide.Step.FRUIT, guide.getStep());
+		RunView view = new RunView(guide, null, null, List.of(), true, null, null, "6 left on this tree");
+		assertEquals("Pick the fruit. 6 left on this tree", view.todo);
+		assertEquals("Pick the fruit", view.getSign());
+		assertFalse(view.isUsing());
+		guide.update(fruitTree(169), false, true, true);
+		assertEquals(RunGuide.Step.CLEAR, guide.getStep());
+		guide.update(fruitTree(175), false, true, false);
+		assertEquals("left on", RunGuide.Step.CLEAR, guide.getStep());
 	}
 
 	@Test
@@ -160,7 +191,7 @@ public class RunGuideTest
 		RunGuide guide = new RunGuide();
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
-		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1));
+		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1), null);
 		assertEquals("Open your herb sack, then pick the herbs", view.todo);
 		assertEquals("Herb sack", view.getUseName());
 		assertTrue("gets the outline", view.isUsing());

@@ -147,6 +147,11 @@ public final class FarmingPack implements SkillPack
 		return Integer.parseInt(slot.getKey().substring(slot.getKey().indexOf('.') + 1));
 	}
 
+	public static boolean bearsFruit(String kind)
+	{
+		return kind.equals(FRUIT) || kind.equals(CALQUAT);
+	}
+
 	public static int gardener(Slot slot)
 	{
 		return GARDENERS.getOrDefault(slot.getKey(), -1);

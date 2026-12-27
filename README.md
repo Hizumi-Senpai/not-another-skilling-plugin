@@ -50,7 +50,7 @@ You only press the button once. From then on, a message tells you when a run is 
 
 **What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
 
-**On your runs** has switches for trees, herb patches, bird houses and farming contracts, and for whether the last three can start a run on their own. Done with trees? Turn them off and it does just herb runs. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
+**On your runs** has switches for trees, herb patches, bird houses and farming contracts, and for whether the last three can start a run on their own. Done with trees? Turn them off and it does just herb runs. **Pick the fruit** has you empty fruit trees before they're cleared. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
 
 ## Sailing
 

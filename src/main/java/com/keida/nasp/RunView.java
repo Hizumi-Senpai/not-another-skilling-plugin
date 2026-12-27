@@ -34,6 +34,8 @@ final class RunView
 	final String tool;
 	/** A closed herb sack to open before picking, or null. */
 	final Supply sack;
+	/** What's left to pick on this tree, in words, or null if there's nothing or it can go. */
+	final String fruit;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -47,17 +49,19 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound)
 	{
-		this(guide, plant, care, travel, pathFound, null, null);
+		this(guide, plant, care, travel, pathFound, null, null, null);
 	}
 
 	/**
 	 * @param tool what the player has to get from the tool leprechaun first, or null
 	 * @param sack a closed herb sack to open first, or null
+	 * @param fruit what's left to pick before the tree can go, or null
 	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply sack)
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply sack, String fruit)
 	{
 		this.tool = tool;
 		this.sack = sack;
+		this.fruit = fruit;
 		stop = guide.getCurrent();
 		number = guide.getStopNumber();
 		total = guide.getTotal();
@@ -67,7 +71,7 @@ final class RunView
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = sack != null ? "Open your herb sack, then pick the herbs" : tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
+		todo = sack != null ? "Open your herb sack, then pick the herbs" : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -79,6 +83,7 @@ final class RunView
 	{
 		tool = null;
 		sack = null;
+		fruit = null;
 		stop = bank;
 		number = 0;
 		total = 0;

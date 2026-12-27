@@ -36,12 +36,19 @@ public final class PatchReading
 	private final State state;
 	private final Option crop;
 	private final long minutesLeft;
+	private final int fruit;
 
 	PatchReading(State state, Option crop, long minutesLeft)
+	{
+		this(state, crop, minutesLeft, 0);
+	}
+
+	PatchReading(State state, Option crop, long minutesLeft, int fruit)
 	{
 		this.state = state;
 		this.crop = crop;
 		this.minutesLeft = minutesLeft;
+		this.fruit = fruit;
 	}
 
 	/** Something that isn't a crop, such as a bird house. */
@@ -63,6 +70,12 @@ public final class PatchReading
 	public long getMinutesLeft()
 	{
 		return minutesLeft;
+	}
+
+	/** How much fruit was on the tree when the player last saw it. */
+	public int getFruit()
+	{
+		return fruit;
 	}
 
 	/** Whether there's something to do here. */

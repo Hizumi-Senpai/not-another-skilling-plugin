@@ -236,6 +236,8 @@ public class NaspPlugin extends Plugin
 	/** How many of the jumps on the way have been made. */
 	private int hopsDone;
 	private volatile RunView run;
+	/** Trees that can go with the fruit still on, on this run. */
+	private final Set<Slot> leaving = new HashSet<>();
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
 	private boolean packing;
 	private Packing.Step packingStep;
@@ -905,7 +907,9 @@ public class NaspPlugin extends Plugin
 		boolean paid = composted ? care == null || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
 			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
 		paid |= care != null && guide.sawPayment(stock.total(BAG).getOrDefault(care.getItemId(), 0), care.getQuantity());
-		boolean changed = guide.update(reading, paid, isNear(stop)) | countHops();
+		// By hand, a tree can only be cut down once its fruit is off.
+		boolean picking = cuttingFee(stop) == null || (config.pickFruit() && !leaving.contains(stop));
+		boolean changed = guide.update(reading, paid, isNear(stop), picking) | countHops();
 		if (guide.getStep() == RunGuide.Step.DONE || isContractOver(stop))
 		{
 			guide.next();
@@ -914,10 +918,11 @@ public class NaspPlugin extends Plugin
 		}
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Supply sack = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : null;
-		if (changed || run == null || !Objects.equals(tool, run.tool) || (sack == null) != (run.sack == null))
+		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
+		if (changed || run == null || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (sack == null) != (run.sack == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, sack);
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, sack, fruit);
 			showPanel();
 		}
 		guideOverlay.refresh();
@@ -1526,6 +1531,39 @@ public class NaspPlugin extends Plugin
 		}
 	}
 
+	/** What the "pick the fruit" message says, or null when it isn't up. */
+	String getFruitPrompt()
+	{
+		RunView now = run;
+		return now != null && now.arrived && config.pickFruit() ? now.fruit : null;
+	}
+
+	/** Clears this tree with the fruit still on it. */
+	void leaveFruit()
+	{
+		clientThread.invokeLater(() ->
+		{
+			leaving.add(guide.getCurrent());
+			followRun();
+		});
+	}
+
+	/** Does the same for every tree on this run, later trips included. */
+	void leaveAllFruit()
+	{
+		clientThread.invokeLater(() ->
+		{
+			leaving.addAll(guide.getLeft());
+			leaving.addAll(later);
+			followRun();
+		});
+	}
+
+	void stopPicking()
+	{
+		configManager.setConfiguration(NaspConfig.GROUP, Extra.FRUIT.key, false);
+	}
+
 	String getSnoozeLabel()
 	{
 		int minutes = config.snoozeMinutes();
@@ -1598,6 +1636,7 @@ public class NaspPlugin extends Plugin
 	private void endGuide()
 	{
 		guide.stop();
+		leaving.clear();
 		prompt = null;
 		offering = false;
 		later = List.of();
@@ -1762,6 +1801,10 @@ public class NaspPlugin extends Plugin
 		if (config.trees())
 		{
 			on.add(Extra.TREES);
+		}
+		if (config.trees() && config.pickFruit())
+		{
+			on.add(Extra.FRUIT);
 		}
 		if (config.herbs())
 		{

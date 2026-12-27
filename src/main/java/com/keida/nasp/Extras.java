@@ -58,6 +58,10 @@ final class Extras
 		{
 			view.notes.put(Extra.TREES, "Most of your Farming XP");
 		}
+		if (on.contains(Extra.FRUIT))
+		{
+			view.notes.put(Extra.FRUIT, "Before the tree is cleared");
+		}
 		herbs(view, account, prices, owned, skipped);
 		birdHouses(view, account, prices, owned, skipped);
 		contract(view, account, skipped);

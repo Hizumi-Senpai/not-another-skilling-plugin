@@ -4,6 +4,8 @@ package com.keida.nasp;
 enum Extra
 {
 	TREES("Trees", "trees", "Off: runs are for the rest"),
+	/** Only means anything along with trees. */
+	FRUIT("Pick the fruit", "pickFruit", "Off: lost when the tree goes"),
 	HERBS("Herb patches", "herbs", "Money, every 80 minutes"),
 	BIRD_HOUSES("Bird houses", "birdHouses", "Hunter XP, every 50 minutes"),
 	CONTRACTS("Farming contracts", "contracts", "Seed packs from the guild"),
@@ -15,6 +17,12 @@ enum Extra
 	final String key;
 	/** What it's for, shown while it's off. */
 	final String pitch;
+
+	/** Whether it brings stops of its own, and isn't just a choice about the others. */
+	boolean hasStops()
+	{
+		return this != FRUIT && this != SHORT_RUNS;
+	}
 
 	Extra(String label, String key, String pitch)
 	{

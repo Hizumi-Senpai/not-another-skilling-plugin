@@ -15,7 +15,10 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** "Farming run ready", with buttons, at the top of the screen when a run has started by itself, or could while the player is doing something else. */
+/**
+ * A message with buttons at the top of the screen. "Farming run ready" is for when a run has started by itself, or could while
+ * the player is doing something else. "Pick the fruit first" stays up at a fruit tree until it's bare.
+ */
 class RunPrompt extends Overlay
 {
 	private static final Color BACKGROUND = new Color(30, 26, 20, 235);
@@ -27,7 +30,8 @@ class RunPrompt extends Overlay
 	private static final int BUTTON_HEIGHT = 22;
 
 	private final NaspPlugin plugin;
-	private final Runnable[] actions;
+	private final Runnable[] ready;
+	private final Runnable[] fruit;
 	/** Where the mouse is and whether it was pressed on a button, both from the mouse thread. */
 	private volatile Point mouse = new Point(-1, -1);
 	private boolean pressed;
@@ -44,13 +48,13 @@ class RunPrompt extends Overlay
 		@Override
 		public MouseEvent mousePressed(MouseEvent event)
 		{
-			int button = event.getButton() == MouseEvent.BUTTON1 && plugin.getPrompt() != null ? buttonAt(event.getPoint()) : -1;
+			int button = event.getButton() == MouseEvent.BUTTON1 && (plugin.getPrompt() != null || plugin.getFruitPrompt() != null) ? buttonAt(event.getPoint()) : -1;
 			pressed = button >= 0;
 			if (pressed)
 			{
 				// Otherwise the player would also walk to whatever is behind the button.
 				event.consume();
-				actions[button].run();
+				(plugin.getPrompt() != null ? ready : fruit)[button].run();
 			}
 			return event;
 		}
@@ -81,7 +85,8 @@ class RunPrompt extends Overlay
 	RunPrompt(NaspPlugin plugin)
 	{
 		this.plugin = plugin;
-		actions = new Runnable[]{plugin::closePrompt, plugin::snooze, plugin::turnOff};
+		ready = new Runnable[]{plugin::closePrompt, plugin::snooze, plugin::turnOff};
+		fruit = new Runnable[]{plugin::leaveFruit, plugin::leaveAllFruit, plugin::stopPicking};
 		setPosition(OverlayPosition.TOP_CENTER);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
@@ -90,16 +95,23 @@ class RunPrompt extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		String detail = plugin.getPrompt();
-		if (detail == null)
+		String left = plugin.getFruitPrompt();
+		if (detail != null)
+		{
+			draw(graphics, "Farming run ready", detail, new String[]{plugin.isOffering() ? "Go now" : "Okay", plugin.getSnoozeLabel(), "Turn off"}, buttonAt(mouse));
+		}
+		else if (left != null)
+		{
+			draw(graphics, "Pick the fruit first", left, new String[]{"Leave it", "Skip this run", "Turn off"}, buttonAt(mouse));
+		}
+		else
 		{
 			return null;
 		}
-		int hovered = buttonAt(mouse);
-		draw(graphics, detail, new String[]{plugin.isOffering() ? "Go now" : "Okay", plugin.getSnoozeLabel(), "Turn off"}, hovered);
 		return new Dimension(WIDTH, HEIGHT);
 	}
 
-	static void draw(Graphics2D graphics, String detail, String[] labels, int hovered)
+	static void draw(Graphics2D graphics, String title, String detail, String[] labels, int hovered)
 	{
 		graphics.setColor(BACKGROUND);
 		graphics.fillRoundRect(0, 0, WIDTH, HEIGHT, 8, 8);
@@ -107,7 +119,7 @@ class RunPrompt extends Overlay
 		graphics.setStroke(new BasicStroke(1));
 		graphics.drawRoundRect(0, 0, WIDTH - 1, HEIGHT - 1, 8, 8);
 		graphics.setFont(FontManager.getRunescapeBoldFont());
-		centre(graphics, "Farming run ready", WIDTH / 2, 20);
+		centre(graphics, title, WIDTH / 2, 20);
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		graphics.setColor(Color.WHITE);
 		centre(graphics, detail, WIDTH / 2, 37);
@@ -138,7 +150,7 @@ class RunPrompt extends Overlay
 	private int buttonAt(Point spot)
 	{
 		Rectangle bounds = getBounds();
-		for (int i = 0; i < actions.length; i++)
+		for (int i = 0; i < ready.length; i++)
 		{
 			if (button(i).contains(spot.x - bounds.x, spot.y - bounds.y))
 			{

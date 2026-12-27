@@ -29,6 +29,9 @@ public final class PatchReader
 		int stage;
 	}
 
+	/** A checked fruit tree or calquat goes from none to this many, one value each. Its stump has a value of its own. */
+	private static final int MOST_FRUIT = 6;
+
 	private final List<Rule> rules = new ArrayList<>();
 	private final Map<String, Option> crops;
 
@@ -95,7 +98,8 @@ public final class PatchReader
 			Option crop = crops.get(rule.crop);
 			if (rule.state != PatchReading.State.GROWING || crop == null)
 			{
-				return new PatchReading(rule.state, crop, 0);
+				boolean bearing = rule.state == PatchReading.State.CHECKED && rule.to - rule.from == MOST_FRUIT;
+				return new PatchReading(rule.state, crop, 0, bearing ? value - rule.from : 0);
 			}
 
 			int tick = tickMinutes(kind, crop.getKey());

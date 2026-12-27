@@ -25,6 +25,7 @@ import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
+import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.awt.Color;
@@ -148,7 +149,7 @@ class NaspPanel extends Page
 				add(Ui.finish(nextStep()));
 			}
 			patches();
-			if (view.on.stream().allMatch(e -> e == Extra.SHORT_RUNS) && !isOn(2))
+			if (view.on.stream().noneMatch(Extra::hasStops) && !isOn(2))
 			{
 				// The switches are on another tab, but there's nothing else to do here.
 				extras();
@@ -311,7 +312,7 @@ class NaspPanel extends Page
 	/** Switches for what runs are for. */
 	private void extras()
 	{
-		String on = view.on.stream().filter(e -> e != Extra.SHORT_RUNS && !view.locked.contains(e)).map(e -> e.label).collect(Collectors.joining(", "));
+		String on = view.on.stream().filter(e -> e.hasStops() && !view.locked.contains(e)).map(e -> e.label).collect(Collectors.joining(", "));
 		JPanel card = section("On your runs", on.length() > 20 ? "several" : on.isEmpty() ? "nothing" : on.toLowerCase(Locale.ENGLISH), on.isEmpty());
 		if (card == null)
 		{
@@ -320,18 +321,23 @@ class NaspPanel extends Page
 		boolean any = false;
 		for (Extra extra : Extra.values())
 		{
-			if (extra == Extra.SHORT_RUNS && (!any || !view.on.contains(Extra.TREES)))
+			if (extra == Extra.SHORT_RUNS && (!any || !view.on.contains(Extra.TREES)) || extra == Extra.FRUIT && !hasFruit())
 			{
 				continue;
 			}
 			boolean locked = view.locked.contains(extra);
 			boolean flipped = view.on.contains(extra);
-			any |= extra != Extra.TREES && flipped && !locked;
+			any |= extra != Extra.TREES && extra.hasStops() && flipped && !locked;
 			JPanel text = stack(0);
 			text.add(label(extra.label, locked ? look().dim : look().text));
 			text.add(wrap(view.notes.getOrDefault(extra, extra.pitch), look().dim, small(), SWITCH_TEXT_WIDTH));
 			card.add(new SwitchRow(text, flipped, locked ? null : () -> setExtra.accept(extra, !flipped)));
 		}
+	}
+
+	private boolean hasFruit()
+	{
+		return view.on.contains(Extra.TREES) && view.patches.keySet().stream().anyMatch(s -> FarmingPack.bearsFruit(s.getKind()));
 	}
 
 	private void patches()

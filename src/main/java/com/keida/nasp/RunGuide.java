@@ -15,6 +15,7 @@ final class RunGuide
 	{
 		LOOK("Go to the patch"),
 		CHECK("Check its health"),
+		FRUIT("Pick the fruit"),
 		CLEAR("Clear the patch"),
 		CURE("Cure it, or clear it"),
 		BURY("Clear what died"),
@@ -158,19 +159,30 @@ final class RunGuide
 		current = null;
 	}
 
+	/** For when no fruit has to come off first. */
+	boolean update(PatchReading reading, boolean paid, boolean near)
+	{
+		return update(reading, paid, near, false);
+	}
+
 	/**
 	 * Looks at the current patch and works out the next thing to do there.
 	 *
 	 * @param paid whether what's growing is looked after: the gardener is paid, or it has compost
 	 * @param near whether the player is by the patch
+	 * @param picking whether to pick the fruit before a tree is cleared
 	 * @return whether anything to show changed
 	 */
-	boolean update(PatchReading reading, boolean paid, boolean near)
+	boolean update(PatchReading reading, boolean paid, boolean near, boolean picking)
 	{
 		Step before = step;
 		boolean arriving = near && !arrived;
 		arrived |= near;
 		step = stepFor(reading, paid);
+		if (step == Step.CLEAR && picking && reading.getFruit() > 0)
+		{
+			step = Step.FRUIT;
+		}
 		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY && step != Step.COMPOST;
 		return arriving || step != before;
 	}

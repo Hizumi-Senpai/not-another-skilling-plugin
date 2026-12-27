@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.0
+
+- **Pick the fruit**, off by default: a switch under *On your runs* that has you pick what's on a fruit tree or calquat before it's cleared. A message at the tree counts what's left, with buttons to leave it, skip it for this run, or turn it off.
+- Without coins for the gardener you're told to pick the fruit first, since the tree can't be cut down before that.
+
 ## 0.27.1
 
 - Hold shift for the usual click while left-click teleports are on, such as to put a cloak on.
