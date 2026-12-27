@@ -132,6 +132,12 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "sailBoost", name = "Speed boost timer", description = "Count down the burst of speed after you trim the sails", position = 107, section = SAILING)
+	default boolean sailBoost()
+	{
+		return true;
+	}
+
 	@ConfigSection(name = "Showing the way", description = "For every skill", position = 200)
 	String GUIDE = "guide";
 

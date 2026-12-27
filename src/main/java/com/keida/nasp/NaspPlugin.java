@@ -50,6 +50,7 @@ import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -169,6 +170,8 @@ public class NaspPlugin extends Plugin
 	private BoardOverlay boardOverlay;
 	@Inject
 	private SpotAlert spotAlert;
+	@Inject
+	private SpeedBoost speedBoost;
 	@Inject
 	private SkillIconManager skillIcons;
 	@Inject
@@ -301,6 +304,7 @@ public class NaspPlugin extends Plugin
 		{
 			sailing.pause();
 			sailingOverlay.refresh();
+			speedBoost.stop();
 		});
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
@@ -515,9 +519,16 @@ public class NaspPlugin extends Plugin
 		{
 			sailing.onTick();
 			deck.refresh();
+			speedBoost.onTick();
 		}
 		refreshBankTab();
 		sailingOverlay.refresh();
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		speedBoost.onChat(event, this);
 	}
 
 	@Subscribe

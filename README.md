@@ -55,7 +55,7 @@ It only suggests activities, never quests. You get your first boat in the Pandem
 
 **Your boat** comes first when you need it: you're led to the dock it's at, or to a shipwright if it's lost. Charting tools you don't have are fetched from your bank or the boat's cargo hold.
 
-**On board**, it points out the helm, the sails when there's wind to catch, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
+**On board**, it points out the helm, the sails when there's wind to catch, how long the speed boost lasts, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
 
 The page shows the XP an hour to expect next to what you're really getting, which appears after about five minutes. Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates.
 

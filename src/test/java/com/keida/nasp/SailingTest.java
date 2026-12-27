@@ -410,4 +410,15 @@ public class SailingTest
 		assertTrue(new Delivery(task, 2, 1).isAboard());
 		assertFalse(new Delivery(task, 2, 2).isAboard());
 	}
+
+	@Test
+	public void theBoostLastsAsLongAsTheMastIsGood()
+	{
+		assertEquals("a raft's wooden mast", 20, SpeedBoost.ticks(0));
+		assertEquals("a raft's mahogany one", 26, SpeedBoost.ticks(3));
+		assertEquals("a skiff's wooden one", 20, SpeedBoost.ticks(7));
+		assertEquals("a skiff's mahogany one", 27, SpeedBoost.ticks(10));
+		assertEquals("a sloop's rosewood one", 36, SpeedBoost.ticks(20));
+		assertEquals("no idea", 20, SpeedBoost.ticks(-1));
+	}
 }

@@ -157,6 +157,14 @@ class Deck
 		return sails;
 	}
 
+	/** Which mast the boat has, counted from a raft's wooden one, or -1. */
+	int getMast()
+	{
+		WorldView boat = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldView();
+		GameObject mast = boat == null || boat.isTopLevel() ? null : first(Scenery.all(boat, o -> isMast(o.getId())), Deck::isMast);
+		return mast == null ? -1 : mast.getId() - ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_WOOD;
+	}
+
 	/** The step in words. */
 	String getTodo()
 	{

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- **Speed boost timer.** A countdown after you trim the sails or release a wind mote, for as long as your mast makes it last. It works whether or not you're being guided and can be switched off.
+
 ## 0.17.1
 
 - **Sealed crates: drink what's in them.** Once you have the bottle, the step changes from clicking the crate to drinking it, with the bottle outlined in your inventory. A bottle left in your bank is fetched.
