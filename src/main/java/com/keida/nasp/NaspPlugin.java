@@ -43,6 +43,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.inject.Inject;
@@ -927,6 +928,10 @@ public class NaspPlugin extends Plugin
 		PatchReading reading = readPatch(stop, now());
 		View now = view;
 		Option plant = now == null ? null : now.planting.get(stop.getKey());
+		if (plant != null && !stop.equals(now.contract))
+		{
+			plant = carried(plant, crops, stock.total(BAG), now.level);
+		}
 		Supply care = careFor(stop, reading, plant);
 		boolean composted = CropPack.isComposted(stop.getKind());
 		// Without any compost at hand there's nothing left to do.
@@ -955,7 +960,7 @@ public class NaspPlugin extends Plugin
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
-		if (changed || run == null || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
+		if (changed || run == null || plant != run.plant || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : composting ? compost : care,
 				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit);
@@ -986,6 +991,17 @@ public class NaspPlugin extends Plugin
 		int wanted = !letIn ? stop.getLevel() : guide.getStep() == RunGuide.Step.PLANT && plant != null ? plant.getLevel() : 0;
 		int pie = GardenPie.carried(stock.total(BAG));
 		return level >= wanted || pie == -1 ? null : new Supply(pie, "Garden pie", 1);
+	}
+
+	/**
+	 * What to plant with what's in the bag. A new level or a new price can change the plan halfway through a run, but what's
+	 * been packed is still good. Without anything that fits, it's what was planned.
+	 */
+	static Option carried(Option planned, Collection<Option> options, Map<Integer, Integer> bag, int level)
+	{
+		Predicate<Option> held = o -> bag.getOrDefault(o.getPlant().getItemId(), 0) >= o.getPlant().getQuantity();
+		return held.test(planned) ? planned : options.stream().filter(o -> o.getKind().equals(planned.getKind()) && o.getLevel() <= level && held.test(o))
+			.max(Comparator.comparingDouble(Option::getXp)).orElse(planned);
 	}
 
 	/** The coins to have the old tree here cut down, or null if the player has to do that. */

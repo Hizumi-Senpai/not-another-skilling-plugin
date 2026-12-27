@@ -18,6 +18,8 @@ final class RunView
 	final RunGuide.Step step;
 	/** The step in words, with what to plant or pay. */
 	final String todo;
+	/** What goes in here, or null if nothing does. */
+	final Option plant;
 	/** What to plant here, or what to pay the gardener with. Null while packing or if there's nothing to use. */
 	final Supply use;
 	/** Set while getting ready, before the first patch. */
@@ -60,6 +62,7 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
 	{
+		this.plant = plant;
 		this.tool = tool;
 		this.first = first;
 		this.fruit = fruit;
@@ -82,6 +85,7 @@ final class RunView
 	/** Getting ready, at or on the way to a bank. */
 	RunView(Slot bank, Packing packing, int slotsToClear, String trip, boolean arrived, List<Hop> travel, boolean pathFound)
 	{
+		plant = null;
 		tool = null;
 		first = null;
 		fruit = null;
@@ -143,6 +147,12 @@ final class RunView
 		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED || step == RunGuide.Step.CLEAR;
 	}
 
+	/** "a willow sapling" or "an oak sapling". */
+	private static String one(String name)
+	{
+		return ("aeiou".indexOf(name.charAt(0)) < 0 ? "a " : "an ") + name;
+	}
+
 	private static String todo(RunGuide.Step step, Supply use)
 	{
 		if (step == RunGuide.Step.CLEAR)
@@ -157,15 +167,15 @@ final class RunView
 		switch (step)
 		{
 			case PLANT:
-				return step.getLabel() + (use.isStacking() ? " " + use.getQuantity() + " x " : " a ") + name;
+				return step.getLabel() + (use.isStacking() ? " " + use.getQuantity() + " x " + name : " " + one(name));
 			case PAY:
 				return step.getLabel() + " " + use.getQuantity() + " x " + use.getName();
 			case FEED:
 				return "Add " + use.getQuantity() + " x " + name;
 			case BUILD:
-				return "Build a " + name + " here";
+				return "Build " + one(name) + " here";
 			case RESET:
-				return step.getLabel() + ", with a " + name + " on you";
+				return step.getLabel() + ", with " + one(name) + " on you";
 			default:
 				return step.getLabel();
 		}

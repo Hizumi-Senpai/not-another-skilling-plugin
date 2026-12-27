@@ -247,6 +247,18 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void whatWasPackedIsStillGoodAfterALevel()
+	{
+		Option oak = pack.options().stream().filter(o -> o.getKey().equals("OAK")).findFirst().get();
+		Option willow = pack.options().stream().filter(o -> o.getKey().equals("WILLOW")).findFirst().get();
+		Map<Integer, Integer> bag = Map.of(oak.getPlant().getItemId(), 2, ItemID.PLANTPOT_APPLE_SAPLING, 4);
+		assertEquals("packed at 28, now 30", oak, NaspPlugin.carried(willow, pack.options(), bag, 30));
+		assertEquals("the plan when that's there too", willow, NaspPlugin.carried(willow, pack.options(), Map.of(oak.getPlant().getItemId(), 1, willow.getPlant().getItemId(), 1), 30));
+		assertEquals("never something of another kind", willow, NaspPlugin.carried(willow, pack.options(), Map.of(ItemID.PLANTPOT_APPLE_SAPLING, 4), 30));
+		assertEquals("nor above the level", oak, NaspPlugin.carried(oak, pack.options(), Map.of(willow.getPlant().getItemId(), 1), 28));
+	}
+
+	@Test
 	public void aClosedHerbSackIsOpenedFirst()
 	{
 		RunGuide guide = new RunGuide();
