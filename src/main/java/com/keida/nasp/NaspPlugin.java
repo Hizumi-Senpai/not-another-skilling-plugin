@@ -133,6 +133,9 @@ public class NaspPlugin extends Plugin
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
+	/** Skills that will get a page of their own later. */
+	private static final List<Skill> SOON = List.of(Skill.AGILITY, Skill.CONSTRUCTION, Skill.COOKING, Skill.CRAFTING, Skill.FIREMAKING, Skill.FISHING,
+		Skill.FLETCHING, Skill.HERBLORE, Skill.HUNTER, Skill.MINING, Skill.RUNECRAFT, Skill.SMITHING, Skill.THIEVING, Skill.WOODCUTTING);
 	/** The setting for how the panel looks. */
 	private static final String LOOK = "look";
 	/** How long worked-out trips are good for, in case something at the tool leprechaun changes. */
@@ -284,6 +287,7 @@ public class NaspPlugin extends Plugin
 		}, look -> configManager.setConfiguration(NaspConfig.GROUP, LOOK, look));
 		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
 		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
+		SOON.forEach(s -> pages.addSoon(s.getName(), skillIcons.getSkillImage(s)));
 		pages.open(config.page());
 		sailing.begin(stock, this::showSailing);
 		button = NavigationButton.builder()

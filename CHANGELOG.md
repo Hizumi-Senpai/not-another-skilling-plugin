@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.1
+
+- The skill menu shows the skills that are still on their way, chained up. Hover one for its name.
+
 ## 0.24.0
 
 - **Four looks for the side panel.** Click *Look* at the top to go through them: Minimalist, Tidy, Patch board and Almanac. It's in the settings too.
