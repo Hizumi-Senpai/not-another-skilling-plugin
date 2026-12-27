@@ -14,11 +14,16 @@ import com.keida.nasp.core.Plan;
 import com.keida.nasp.core.Planner;
 import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.SpendStyle;
+import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.core.SkillPack;
+import com.keida.nasp.farming.GardenPie;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.runelite.api.Experience;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -241,5 +246,29 @@ public class PlannerTest
 			Option before = last.put(o.getKind(), o);
 			assertTrue(o.getName(), before == null || before.getXp() < o.getXp() && before.getLevel() < o.getLevel());
 		}
+	}
+
+	private static long at(SkillPack pack, int level)
+	{
+		return pack.slots().stream().filter(s -> pack.levelAt(s, level) >= s.getLevel()).count();
+	}
+
+	@Test
+	public void aGardenPieOpensTheGuildThreeLevelsEarly()
+	{
+		SkillPack pies = GardenPie.on(pack);
+		assertEquals("too early", at(pack, 81), at(pies, 81));
+		assertEquals("the fruit tree and the celastrus", at(pack, 82) + 2, at(pies, 82));
+		assertEquals("the same at 85", at(pack, 85), at(pies, 85));
+		assertEquals("the tree patch at 65", at(pack, 62) + 1, at(pies, 62));
+		assertEquals(null, new Planner(pies, Map.of(), SpendStyle.FASTEST, 1, 99).best(FarmingPack.CELASTRUS, 81));
+		assertEquals("CELASTRUS", new Planner(pies, Map.of(), SpendStyle.FASTEST, 1, 99).best(FarmingPack.CELASTRUS, 82).getKey());
+		assertEquals("only that one is planted early", "PALM", new Planner(pies, Map.of(), SpendStyle.FASTEST, 1, 99).best(FarmingPack.FRUIT, 80).getKey());
+		assertEquals("picks keep it", "CELASTRUS", new Planner(new Picks(null).narrow(pies, 82), Map.of(), SpendStyle.FASTEST, 1, 99).best(FarmingPack.CELASTRUS, 82).getKey());
+		List<Integer> useful = IntStream.rangeClosed(1, 99).filter(GardenPie::isUseful).boxed().collect(Collectors.toList());
+		assertEquals(List.of(62, 63, 64, 82, 83, 84), useful);
+		Slot fruit = pack.slots().stream().filter(s -> s.getLevel() == 85).findFirst().get();
+		assertEquals("no level to spare", 2, GardenPie.count(fruit, 82));
+		assertEquals(1, GardenPie.count(fruit, 84));
 	}
 }

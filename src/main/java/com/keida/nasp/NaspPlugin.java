@@ -14,6 +14,7 @@ import com.keida.nasp.core.SpendStyle;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
@@ -124,6 +125,8 @@ public class NaspPlugin extends Plugin
 	private static final int NEAR_TILES = 15;
 	/** How far from a patch still counts as being in its area. */
 	private static final int AROUND_TILES = 60;
+	/** How far from a patch in the Farming Guild its entrance can be. */
+	private static final int GUILD_TILES = 45;
 	/** Teleports can land a few tiles from where they're listed. */
 	private static final int LANDING_TILES = 8;
 	/** How long a look in the bank stays good for: five minutes. */
@@ -137,7 +140,6 @@ public class NaspPlugin extends Plugin
 	/** From this many kinds of teleports on, going through a house saves room. */
 	private static final int MANY_TELEPORTS = 4;
 	/** What a gardener charges to cut a tree down. */
-	private static final int CUTTING_COST = 200;
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
@@ -242,6 +244,8 @@ public class NaspPlugin extends Plugin
 	private volatile RunView run;
 	/** Whether the last question was only about the stops around here. */
 	private boolean onlyNearby;
+	/** Whether a pie has got the player into this part of the guild. */
+	private boolean letIn;
 	/** Trees that can go with the fruit still on, on this run. */
 	private final Set<Slot> leaving = new HashSet<>();
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
@@ -819,18 +823,22 @@ public class NaspPlugin extends Plugin
 		return client.getVarbitValue(few) != 0 || client.getVarbitValue(many) != 0;
 	}
 
-	/** "spade" or "seed dibber" if the next thing to do here takes one that the player doesn't have on them, or null. */
+	/** "a spade" or whatever else the next thing to do here takes, if the player doesn't have it on them and the leprechaun does, or null. */
 	private String missingTool(Slot stop)
 	{
 		RunGuide.Step step = guide.getStep();
 		boolean seeds = CropPack.isComposted(stop.getKind());
+		if (step == RunGuide.Step.PICK || step == RunGuide.Step.BARK)
+		{
+			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
+		}
 		boolean digging = step == RunGuide.Step.BURY || (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds);
 		if (digging)
 		{
-			return stock.total(BAG).containsKey(ItemID.SPADE) ? null : "spade";
+			return stock.total(BAG).containsKey(ItemID.SPADE) ? null : "a spade";
 		}
 		return step == RunGuide.Step.PLANT && !stock.total(BAG).containsKey(ItemID.DIBBER)
-			&& client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED ? "seed dibber" : null;
+			&& client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED ? "a seed dibber" : null;
 	}
 
 	/** The tools a run needs, and coins to have trees cut down. */
@@ -841,10 +849,12 @@ public class NaspPlugin extends Plugin
 		{
 			return extras;
 		}
-		int composted = (int) patches.stream().filter(s -> CropPack.isComposted(s.getKind())).count();
+		boolean celastrus = patches.stream().anyMatch(s -> s.getKind().equals(FarmingPack.CELASTRUS));
+		int seeded = (int) patches.stream().filter(s -> CropPack.isComposted(s.getKind())).count();
+		int composted = seeded + (celastrus ? 1 : 0);
 		if (composted > 0)
 		{
-			if (isPacked(ItemID.DIBBER, owned) && client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED)
+			if (seeded > 0 && isPacked(ItemID.DIBBER, owned) && client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED)
 			{
 				extras.add(new Supply(ItemID.DIBBER, "Seed dibber", 1));
 			}
@@ -866,6 +876,11 @@ public class NaspPlugin extends Plugin
 		{
 			extras.add(new Supply(sack, "Herb sack", 1));
 		}
+		int farming = client.getRealSkillLevel(Skill.FARMING);
+		if (config.gardenPie())
+		{
+			patches.stream().filter(s -> GardenPie.isNeeded(s, farming)).findFirst().ifPresent(s -> extras.add(new Supply(ItemID.GARDEN_PIE, "Garden pie", GardenPie.count(s, farming))));
+		}
 		if (isPacked(ItemID.SPADE, owned))
 		{
 			extras.add(new Supply(ItemID.SPADE, "Spade", 1));
@@ -875,18 +890,23 @@ public class NaspPlugin extends Plugin
 			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
 		}
 		long now = now();
-		int trees = (int) patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).count();
-		int coins = Math.min(trees * CUTTING_COST, owned.getOrDefault(ItemID.COINS, 0));
+		List<Slot> trees = patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).collect(Collectors.toList());
+		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum();
+		int coins = Math.min(fees, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
 		{
 			extras.add(new Supply(ItemID.COINS, "Coins", coins));
 		}
-		if (coins < trees * CUTTING_COST)
+		boolean bark = trees.stream().anyMatch(s -> s.getKind().equals(FarmingPack.CELASTRUS));
+		if (coins < fees || bark)
 		{
-			// Not enough to have every tree cut down, so some of it is up to the player.
+			// Not enough to have every tree cut down, or one that nobody else does, so some of it is up to the player.
 			int woodcutting = client.getRealSkillLevel(Skill.WOODCUTTING);
-			Arrays.stream(AXES).filter(a -> a[1] <= woodcutting && owned.getOrDefault(a[0], 0) > 0).reduce((worse, better) -> better)
-				.ifPresent(a -> extras.add(new Supply(a[0], "Axe", 1)));
+			int axe = Arrays.stream(AXES).filter(a -> a[1] <= woodcutting && owned.getOrDefault(a[0], 0) > 0).reduce((worse, better) -> better).map(a -> a[0]).orElse(bark ? ItemID.BRONZE_AXE : -1);
+			if (axe != -1)
+			{
+				extras.add(new Supply(axe, "Axe", 1));
+			}
 		}
 		return extras;
 	}
@@ -912,10 +932,20 @@ public class NaspPlugin extends Plugin
 		// Without any compost at hand there's nothing left to do.
 		boolean paid = composted ? care == null || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
 			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class));
-		paid |= care != null && guide.sawPayment(stock.total(BAG).getOrDefault(care.getItemId(), 0), care.getQuantity());
+		// A celastrus gives more bark with compost, and still has a gardener to pay after that.
+		Supply compost = stop.getKind().equals(FarmingPack.CELASTRUS) ? compostAtHand() : null;
+		if (compost != null && guide.getStep() == RunGuide.Step.COMPOST)
+		{
+			guide.sawPayment(stock.total(BAG).getOrDefault(compost.getItemId(), 0), 1);
+		}
+		else
+		{
+			paid |= care != null && guide.sawPayment(stock.total(BAG).getOrDefault(care.getItemId(), 0), care.getQuantity());
+		}
+		boolean composting = compost != null && !guide.isComposted() && configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") == null;
 		// By hand, a tree can only be cut down once its fruit is off.
 		boolean picking = cuttingFee(stop) == null || (config.pickFruit() && !leaving.contains(stop));
-		boolean changed = guide.update(reading, paid, isNear(stop), picking) | countHops();
+		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
 		if (guide.getStep() == RunGuide.Step.DONE || isContractOver(stop))
 		{
 			guide.next();
@@ -923,12 +953,12 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
-		Supply sack = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : null;
+		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
-		if (changed || run == null || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (sack == null) != (run.sack == null))
+		if (changed || run == null || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
-			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, sack, fruit);
+			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : composting ? compost : care,
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit);
 			showPanel();
 		}
 		guideOverlay.refresh();
@@ -941,10 +971,29 @@ public class NaspPlugin extends Plugin
 		return sack == -1 || CropPack.isOpenSack(sack) ? null : new Supply(sack, "Herb sack", 1);
 	}
 
+	/** The pie to eat now to get in here or to plant this, or null if there's no need. */
+	private Supply pieFor(Slot stop, Option plant)
+	{
+		int own = client.getRealSkillLevel(Skill.FARMING);
+		if (!config.gardenPie() || !GardenPie.isNeeded(stop, own) || !isNear(WayFinder.tile(stop), GUILD_TILES))
+		{
+			letIn = false;
+			return null;
+		}
+		int level = client.getBoostedSkillLevel(Skill.FARMING);
+		// Nobody is sent out again when it wears off.
+		letIn |= level >= stop.getLevel();
+		int wanted = !letIn ? stop.getLevel() : guide.getStep() == RunGuide.Step.PLANT && plant != null ? plant.getLevel() : 0;
+		int pie = GardenPie.carried(stock.total(BAG));
+		return level >= wanted || pie == -1 ? null : new Supply(pie, "Garden pie", 1);
+	}
+
 	/** The coins to have the old tree here cut down, or null if the player has to do that. */
 	private Supply cuttingFee(Slot stop)
 	{
-		return FarmingPack.gardener(stop) > 0 && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CUTTING_COST ? new Supply(ItemID.COINS, "Coins", CUTTING_COST) : null;
+		int fee = FarmingPack.cuttingFee(stop);
+		// Nobody can cut down a redwood by themselves, so that's what to do with or without the coins.
+		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
 	}
 
 	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
@@ -958,6 +1007,12 @@ public class NaspPlugin extends Plugin
 		{
 			return reading.getCrop() == null ? null : reading.getCrop().getPayment();
 		}
+		return compostAtHand();
+	}
+
+	/** The compost to use here, or null without any. */
+	private Supply compostAtHand()
+	{
 		Map<Integer, Integer> carried = stock.total(BAG);
 		for (int item : CropPack.COMPOST)
 		{
@@ -1764,7 +1819,7 @@ public class NaspPlugin extends Plugin
 		}
 
 		Stream.of(Stream.of(ItemID.SPADE, ItemID.RAKE, ItemID.DIBBER), Teleport.allItems().stream(), Stamina.allItems().stream(), CropPack.items().stream(),
-			BirdHouses.items().stream()).flatMap(s -> s)
+			BirdHouses.items().stream(), Stream.of(ItemID.BRONZE_AXE, ItemID.GARDEN_PIE)).flatMap(s -> s)
 			.forEach(id -> prices.put(id, (long) itemManager.getItemPrice(id)));
 
 		long now = now();
@@ -1795,11 +1850,12 @@ public class NaspPlugin extends Plugin
 		int goal = config.goalLevel();
 		int buyDays = config.buyDays();
 
+		boolean pies = config.gardenPie() && (!account.isIronman() || GardenPie.carried(owned) != -1);
 		int mine = ++request;
 		executor.submit(() ->
 		{
 			int level = account.level(pack.skill());
-			View next = build(picks.narrow(pack, level), account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
+			View next = build(picks.narrow(pies ? GardenPie.on(pack) : pack, level), account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
 			Planner free = new Planner(pack, prices, style, runs, goal);
 			next.choices = next.patches.keySet().stream().filter(s -> extras.hasTrees()).map(Slot::getKind).distinct().map(k -> picks.choice(pack, free, k, level)).filter(c -> c != null)
 				.collect(Collectors.toList());
@@ -1836,6 +1892,10 @@ public class NaspPlugin extends Plugin
 		if (config.trees() && config.pickFruit())
 		{
 			on.add(Extra.FRUIT);
+		}
+		if (config.gardenPie())
+		{
+			on.add(Extra.PIE);
 		}
 		if (config.herbs())
 		{
@@ -1911,7 +1971,7 @@ public class NaspPlugin extends Plugin
 				view.skipped.add(slot);
 				return;
 			}
-			if (!slot.isOpen(account) || view.level < slot.getLevel() || planner.best(slot.getKind(), view.level) == null)
+			if (!slot.isOpen(account) || pack.levelAt(slot, view.level) < slot.getLevel() || planner.best(slot.getKind(), view.level) == null)
 			{
 				return;
 			}
@@ -2046,6 +2106,7 @@ public class NaspPlugin extends Plugin
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
 		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS));
+		ids.addAll(GardenPie.ITEMS);
 		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));
 		ids.addAll(CropPack.items());
 		ids.addAll(BirdHouses.items());

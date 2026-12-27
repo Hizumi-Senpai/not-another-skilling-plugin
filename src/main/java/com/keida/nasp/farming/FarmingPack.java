@@ -152,6 +152,12 @@ public final class FarmingPack implements SkillPack
 		return kind.equals(FRUIT) || kind.equals(CALQUAT);
 	}
 
+	/** What the gardener asks to take a grown tree away, or 0 if they don't do that one. */
+	public static int cuttingFee(Slot slot)
+	{
+		return gardener(slot) <= 0 || slot.getKind().equals(CELASTRUS) ? 0 : slot.getKind().equals(REDWOOD) ? 2000 : 200;
+	}
+
 	public static int gardener(Slot slot)
 	{
 		return GARDENERS.getOrDefault(slot.getKey(), -1);

@@ -148,7 +148,7 @@ public class RunGuideTest
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
 		guide.update(tree(3), false, true);
-		RunView view = new RunView(guide, yew, null, List.of(), true, "spade", null, null);
+		RunView view = new RunView(guide, yew, null, List.of(), true, "a spade", null, null);
 		assertEquals("Get a spade from the tool leprechaun first", view.todo);
 		assertEquals("Get a spade here", view.getSign());
 		assertFalse("the sapling can wait", view.isUsing());
@@ -171,18 +171,79 @@ public class RunGuideTest
 		RunGuide guide = new RunGuide();
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
-		guide.update(fruitTree(189), false, true, true);
+		guide.update(fruitTree(189), false, true, true, false);
 		assertEquals(RunGuide.Step.CHECK, guide.getStep());
-		guide.update(fruitTree(175), false, true, true);
+		guide.update(fruitTree(175), false, true, true, false);
 		assertEquals(RunGuide.Step.FRUIT, guide.getStep());
 		RunView view = new RunView(guide, null, null, List.of(), true, null, null, "6 left on this tree");
 		assertEquals("Pick the fruit. 6 left on this tree", view.todo);
 		assertEquals("Pick the fruit", view.getSign());
 		assertFalse(view.isUsing());
-		guide.update(fruitTree(169), false, true, true);
+		guide.update(fruitTree(169), false, true, true, false);
 		assertEquals(RunGuide.Step.CLEAR, guide.getStep());
-		guide.update(fruitTree(175), false, true, false);
+		guide.update(fruitTree(175), false, true, false, false);
 		assertEquals("left on", RunGuide.Step.CLEAR, guide.getStep());
+	}
+
+	private PatchReading celastrus(int value)
+	{
+		return new PatchReader(pack.options()).read(FarmingPack.CELASTRUS, value + ":1000", 1000, null, null);
+	}
+
+	private Slot slot(String kind)
+	{
+		return pack.slots().stream().filter(s -> s.getKind().equals(kind)).findFirst().get();
+	}
+
+	@Test
+	public void aCelastrusIsHarvestedCompostedAndPaidFor()
+	{
+		Slot slot = slot(FarmingPack.CELASTRUS);
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(slot));
+		guide.goTo(slot);
+		int[] values = {13, 14, 16, 17, 28, 3};
+		RunGuide.Step[] steps = {RunGuide.Step.CHECK, RunGuide.Step.BARK, RunGuide.Step.BARK, RunGuide.Step.CLEAR, RunGuide.Step.CLEAR, RunGuide.Step.PLANT};
+		for (int i = 0; i < values.length; i++)
+		{
+			guide.update(celastrus(values[i]), false, true, true, true);
+			assertEquals("at " + values[i], steps[i], guide.getStep());
+		}
+		guide.update(celastrus(8), false, true, true, true);
+		assertEquals(RunGuide.Step.COMPOST, guide.getStep());
+		assertFalse(guide.sawPayment(3, 1));
+		assertFalse(guide.isComposted());
+		assertTrue(guide.sawPayment(2, 1));
+		assertTrue(guide.isComposted());
+		guide.update(celastrus(8), false, true, true, false);
+		assertEquals(RunGuide.Step.PAY, guide.getStep());
+		assertFalse("compost isn't the payment", guide.sawPayment(2, 8));
+		guide.update(celastrus(8), true, true, true, false);
+		assertEquals(RunGuide.Step.DONE, guide.getStep());
+	}
+
+	@Test
+	public void whatTheGardenersAsk()
+	{
+		assertEquals(200, FarmingPack.cuttingFee(slot(FarmingPack.TREE)));
+		assertEquals(2000, FarmingPack.cuttingFee(slot(FarmingPack.REDWOOD)));
+		assertEquals("that one is up to the player", 0, FarmingPack.cuttingFee(slot(FarmingPack.CELASTRUS)));
+	}
+
+	@Test
+	public void aPieIsEatenBeforeGoingInAndBeforePlanting()
+	{
+		Slot slot = slot(FarmingPack.CELASTRUS);
+		Option tree = pack.options().stream().filter(o -> o.getKey().equals("CELASTRUS")).findFirst().get();
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(slot));
+		guide.goTo(slot);
+		Supply pie = new Supply(ItemID.GARDEN_PIE, "Garden pie", 1);
+		RunView outside = new RunView(guide, tree, null, List.of(), true, null, pie, null);
+		assertEquals("Eat a garden pie, then go in", outside.todo);
+		assertTrue(outside.isUsing());
+		guide.update(celastrus(3), false, true, true, false);
+		assertEquals("Eat a garden pie, then plant the celastrus sapling", new RunView(guide, tree, null, List.of(), true, null, pie, null).todo);
 	}
 
 	@Test

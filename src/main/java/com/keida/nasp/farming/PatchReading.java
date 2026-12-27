@@ -72,7 +72,7 @@ public final class PatchReading
 		return minutesLeft;
 	}
 
-	/** How much fruit was on the tree when the player last saw it. */
+	/** How much fruit was on the tree when the player last saw it, or 1 for a celastrus that still has bark. */
 	public int getFruit()
 	{
 		return fruit;

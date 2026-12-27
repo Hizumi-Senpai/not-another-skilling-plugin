@@ -112,7 +112,7 @@ public final class Planner
 
 				Slot slot = open.get(i);
 				int level = Experience.getLevelForXp((int) xp);
-				Option best = level < slot.getLevel() ? null : best(slot.getKind(), level);
+				Option best = pack.levelAt(slot, level) < slot.getLevel() ? null : best(slot.getKind(), level);
 				if (best == null)
 				{
 					continue;
@@ -145,9 +145,10 @@ public final class Planner
 	{
 		Option best = null;
 		double bestScore = 0;
+		int reach = pack.levelFor(kind, level);
 		for (Option option : pack.options())
 		{
-			if (!option.getKind().equals(kind) || option.getLevel() > level)
+			if (!option.getKind().equals(kind) || option.getLevel() > reach)
 			{
 				continue;
 			}

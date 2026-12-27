@@ -26,6 +26,7 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.awt.Color;
@@ -321,7 +322,8 @@ class NaspPanel extends Page
 		boolean any = false;
 		for (Extra extra : Extra.values())
 		{
-			if (extra == Extra.SHORT_RUNS && (!any || !view.on.contains(Extra.TREES)) || extra == Extra.FRUIT && !hasFruit())
+			if (extra == Extra.SHORT_RUNS && (!any || !view.on.contains(Extra.TREES)) || extra == Extra.FRUIT && !hasFruit()
+				|| extra == Extra.PIE && !(view.on.contains(Extra.TREES) && GardenPie.isUseful(view.level)))
 			{
 				continue;
 			}

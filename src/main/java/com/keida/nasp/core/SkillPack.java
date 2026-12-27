@@ -16,4 +16,16 @@ public interface SkillPack
 	List<Slot> slots();
 
 	List<Unlock> unlocks();
+
+	/** What a level counts as for getting to a slot, with any boost the player uses there. */
+	default int levelAt(Slot slot, int level)
+	{
+		return level;
+	}
+
+	/** What a level counts as for planting this kind of thing. */
+	default int levelFor(String kind, int level)
+	{
+		return level;
+	}
 }

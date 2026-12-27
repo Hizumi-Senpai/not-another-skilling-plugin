@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0
+
+- **Celastrus bark.** The bark is harvested before the tree is cleared, an axe is always packed for it, and new saplings get compost before the gardener is paid.
+- **Garden pies**, off by default: at 62 to 64 and 82 to 84 Farming there's a switch under *On your runs* to get into the next part of the Farming Guild early, and to plant a celastrus there. The pie is packed, and you're told when to eat it.
+- If your magic secateurs are with the tool leprechaun, you're told to get them before you pick herbs or harvest bark.
+- Clearing a redwood takes the 2,000 coins it really costs.
+
 ## 0.28.0
 
 - **Pick the fruit**, off by default: a switch under *On your runs* that has you pick what's on a fruit tree or calquat before it's cleared. A message at the tree counts what's left, with buttons to leave it, skip it for this run, or turn it off.

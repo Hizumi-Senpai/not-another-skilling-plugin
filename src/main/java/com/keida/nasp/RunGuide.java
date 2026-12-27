@@ -2,6 +2,7 @@ package com.keida.nasp;
 
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.CropPack;
+import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ final class RunGuide
 		LOOK("Go to the patch"),
 		CHECK("Check its health"),
 		FRUIT("Pick the fruit"),
+		BARK("Harvest the bark with your axe"),
 		CLEAR("Clear the patch"),
 		CURE("Cure it, or clear it"),
 		BURY("Clear what died"),
@@ -51,6 +53,8 @@ final class RunGuide
 	private int total;
 	/** The most of the payment the player has held since it was time to pay. */
 	private int mostHeld;
+	/** Whether compost went on here, for the one tree that also has a gardener to pay. */
+	private boolean composted;
 	/** Planted before the run was put aside, so there's still something to do there although it's growing. */
 	private Slot halfDone;
 
@@ -131,6 +135,12 @@ final class RunGuide
 		worked = slot.equals(halfDone);
 		arrived = false;
 		mostHeld = 0;
+		composted = false;
+	}
+
+	boolean isComposted()
+	{
+		return composted;
 	}
 
 	/** Whether the player has reached the current stop. A patch can be known to be ready from far away. */
@@ -162,7 +172,7 @@ final class RunGuide
 	/** For when no fruit has to come off first. */
 	boolean update(PatchReading reading, boolean paid, boolean near)
 	{
-		return update(reading, paid, near, false);
+		return update(reading, paid, near, false, false);
 	}
 
 	/**
@@ -170,10 +180,11 @@ final class RunGuide
 	 *
 	 * @param paid whether what's growing is looked after: the gardener is paid, or it has compost
 	 * @param near whether the player is by the patch
-	 * @param picking whether to pick the fruit before a tree is cleared
+	 * @param picking whether to pick the fruit or bark before a tree is cleared
+	 * @param composting whether compost still has to go on, before the gardener is paid
 	 * @return whether anything to show changed
 	 */
-	boolean update(PatchReading reading, boolean paid, boolean near, boolean picking)
+	boolean update(PatchReading reading, boolean paid, boolean near, boolean picking, boolean composting)
 	{
 		Step before = step;
 		boolean arriving = near && !arrived;
@@ -181,7 +192,15 @@ final class RunGuide
 		step = stepFor(reading, paid);
 		if (step == Step.CLEAR && picking && reading.getFruit() > 0)
 		{
-			step = Step.FRUIT;
+			step = current != null && current.getKind().equals(FarmingPack.CELASTRUS) ? Step.BARK : Step.FRUIT;
+		}
+		if (composting && worked && reading.getState() == PatchReading.State.GROWING)
+		{
+			step = Step.COMPOST;
+		}
+		if (step != before)
+		{
+			mostHeld = 0;
 		}
 		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY && step != Step.COMPOST;
 		return arriving || step != before;
@@ -201,7 +220,9 @@ final class RunGuide
 			return false;
 		}
 		mostHeld = Math.max(mostHeld, held);
-		return price > 0 && mostHeld - held >= price;
+		boolean gone = price > 0 && mostHeld - held >= price;
+		composted |= gone && step == Step.COMPOST;
+		return gone;
 	}
 
 	private Step stepFor(PatchReading reading, boolean paid)

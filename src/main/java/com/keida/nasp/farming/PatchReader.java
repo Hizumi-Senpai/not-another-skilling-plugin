@@ -99,7 +99,9 @@ public final class PatchReader
 			if (rule.state != PatchReading.State.GROWING || crop == null)
 			{
 				boolean bearing = rule.state == PatchReading.State.CHECKED && rule.to - rule.from == MOST_FRUIT;
-				return new PatchReading(rule.state, crop, 0, bearing ? value - rule.from : 0);
+				// A celastrus has bark on it for as long as it's in the first of its two ranges.
+				boolean bark = rule.state == PatchReading.State.CHECKED && kind.equals(FarmingPack.CELASTRUS) && rule.to > rule.from;
+				return new PatchReading(rule.state, crop, 0, bearing ? value - rule.from : bark ? 1 : 0);
 			}
 
 			int tick = tickMinutes(kind, crop.getKey());

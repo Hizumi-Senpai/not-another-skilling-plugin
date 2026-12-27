@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import net.runelite.api.Skill;
 
 /** What the player wants to plant when that isn't what the plan would pick, such as a cheaper tree. By kind of slot. */
 public final class Picks
@@ -55,30 +54,12 @@ public final class Picks
 	public SkillPack narrow(SkillPack pack, int level)
 	{
 		List<Option> options = pack.options().stream().filter(o -> !isLeftOut(o, pack.options(), level)).collect(Collectors.toList());
-		return new SkillPack()
+		return new PackWrapper(pack)
 		{
-			@Override
-			public Skill skill()
-			{
-				return pack.skill();
-			}
-
 			@Override
 			public List<Option> options()
 			{
 				return options;
-			}
-
-			@Override
-			public List<Slot> slots()
-			{
-				return pack.slots();
-			}
-
-			@Override
-			public List<Unlock> unlocks()
-			{
-				return pack.unlocks();
 			}
 		};
 	}

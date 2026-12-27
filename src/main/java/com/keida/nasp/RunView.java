@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.GardenPie;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -32,8 +33,8 @@ final class RunView
 	final boolean arrived;
 	/** A tool to get from the tool leprechaun before anything else, or null. */
 	final String tool;
-	/** A closed herb sack to open before picking, or null. */
-	final Supply sack;
+	/** Something to use before the step itself: a closed herb sack to open or a garden pie to eat. Or null. */
+	final Supply first;
 	/** What's left to pick on this tree, in words, or null if there's nothing or it can go. */
 	final String fruit;
 	/** What comes after this step at the same stop, in words. */
@@ -54,24 +55,24 @@ final class RunView
 
 	/**
 	 * @param tool what the player has to get from the tool leprechaun first, or null
-	 * @param sack a closed herb sack to open first, or null
+	 * @param first a closed herb sack to open first, or a pie to eat, or null
 	 * @param fruit what's left to pick before the tree can go, or null
 	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply sack, String fruit)
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
 	{
 		this.tool = tool;
-		this.sack = sack;
+		this.first = first;
 		this.fruit = fruit;
 		stop = guide.getCurrent();
 		number = guide.getStopNumber();
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
-		use = sack != null ? sack : isCaring(step) ? care : plant == null ? null : plant.getPlant();
+		use = first != null ? first : isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = sack != null ? "Open your herb sack, then pick the herbs" : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
+		todo = first != null ? (isPie() ? "Eat a garden pie, then " + (step == RunGuide.Step.PLANT && arrived ? "plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH) : "go in") : "Open your herb sack, then pick the herbs") : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -82,7 +83,7 @@ final class RunView
 	RunView(Slot bank, Packing packing, int slotsToClear, String trip, boolean arrived, List<Hop> travel, boolean pathFound)
 	{
 		tool = null;
-		sack = null;
+		first = null;
 		fruit = null;
 		stop = bank;
 		number = 0;
@@ -98,6 +99,11 @@ final class RunView
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
+	}
+
+	private boolean isPie()
+	{
+		return GardenPie.ITEMS.contains(first.getItemId());
 	}
 
 	private List<String> after(Option plant)
@@ -123,13 +129,13 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return sack != null ? "Open it, then pick" : tool != null ? "Get a " + tool + " here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+		return first != null ? (isPie() ? "Eat a garden pie first" : "Open it, then pick") : tool != null ? "Get " + tool + " here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return sack != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
+		return first != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 
 	private static boolean isCaring(RunGuide.Step step)

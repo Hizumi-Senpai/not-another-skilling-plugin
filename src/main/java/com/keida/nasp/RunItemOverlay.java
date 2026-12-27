@@ -78,7 +78,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		}
 		if (run != null && run.packing == null)
 		{
-			if (!run.arrived)
+			if (!run.arrived && run.first == null)
 			{
 				items = teleports;
 				return;
