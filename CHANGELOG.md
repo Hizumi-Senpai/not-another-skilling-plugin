@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+
+- **Boat health warning.** At half health or less, a red box says so and your repair kit is outlined. Turn it off with **Boat health warning**.
+- With a damaged boat and repair kits in your bank, it leads you to the bank for them before you set off.
+- **Next for your boat** suggests an oak base or hull for a goal of 20 or more. Fitting one also repairs the boat.
+
 ## 0.20.0
 
 - **Next for your boat** now suggests the iron helm for a goal of 17 or more, on a raft too, so gentle rapids stop damaging your boat.

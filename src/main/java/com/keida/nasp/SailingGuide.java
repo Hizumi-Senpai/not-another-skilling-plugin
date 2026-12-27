@@ -13,6 +13,7 @@ import com.keida.nasp.sailing.Method;
 import com.keida.nasp.sailing.Port;
 import com.keida.nasp.sailing.RateMeter;
 import com.keida.nasp.sailing.Refit;
+import com.keida.nasp.sailing.RepairKit;
 import com.keida.nasp.sailing.Voyage;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -148,6 +149,7 @@ class SailingGuide
 	private String boardRead = "";
 
 	private volatile SailingView view;
+	private final BoatHealth health = new BoatHealth();
 	/** What to take from the notice board that's open, by table row, and what everything on it gives. */
 	private volatile Map<Integer, Courier> offers = Map.of();
 	private volatile Set<Integer> picks = Set.of();
@@ -180,6 +182,11 @@ class SailingGuide
 	SailingView getView()
 	{
 		return view;
+	}
+
+	BoatHealth getHealth()
+	{
+		return health;
 	}
 
 	boolean isGuiding()
@@ -393,6 +400,7 @@ class SailingGuide
 		}
 		finder.onTick();
 		readBoard();
+		readHealth();
 		boolean crate = client.getVarbitValue(VarbitID.SAILING_CARRYING_CARGO) != 0;
 		if (crate != carrying)
 		{
@@ -407,6 +415,37 @@ class SailingGuide
 		{
 			refresh();
 		}
+	}
+
+	/** How the boat is doing. Ashore, that's how the last one was left. */
+	private void readHealth()
+	{
+		int now = client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_HP);
+		int most = client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_HP_MAX);
+		if (!isAboard())
+		{
+			int last = client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED) - 1;
+			boolean known = last >= 0 && last < BOATS;
+			now = known ? client.getVarbitValue(VarbitID.SAILING_BOAT_1_STORED_HP + last) : 0;
+			most = known ? client.getVarbitValue(VarbitID.SAILING_BOAT_1_STORED_MAXHP + last) : 0;
+		}
+		health.update(now, most, RepairKit.best(stock.total(NaspPlugin.BAG), most - now));
+	}
+
+	/** A trip to the bank for repair kits before setting off in a damaged boat, or null if there are none to fetch. */
+	private List<Stop> kits()
+	{
+		if (!health.isHurt() || carrying || !stock.hasSeen(NaspPlugin.BAG))
+		{
+			return null;
+		}
+		Supply kit = RepairKit.fetch(stock.total(NaspPlugin.BAG), stock.total(NaspPlugin.BANK), health.getDamage());
+		if (kit == null)
+		{
+			return null;
+		}
+		tools = List.of(kit);
+		return banks("Your boat's health is " + health.getLabel() + ". Take out your " + kit.getName() + (kit.getQuantity() > 1 ? "s" : "") + " to mend it.");
 	}
 
 	private int level()
@@ -634,6 +673,11 @@ class SailingGuide
 	/** Where to get aboard. */
 	private List<Stop> boarding(Method method, WorldPoint here)
 	{
+		List<Stop> kits = kits();
+		if (kits != null)
+		{
+			return kits;
+		}
 		List<Boat> boats = boats();
 		boolean loaded = held().stream().anyMatch(Delivery::isStarted);
 		int last = client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
@@ -679,6 +723,11 @@ class SailingGuide
 			todo.add(getHoldTools() != null ? "Board it and take a " + getHoldTools() + " from the cargo hold."
 				: isStowing() ? "Board it and put the crate in the cargo hold."
 				: !carrying && isUnloading(portHere(here)) ? hands() + "Board it and take a crate out of the cargo hold." : "Board it and take the helm.");
+			if (health.isHurt() && boat.getSlot() == last && !way.isRecovery())
+			{
+				todo.add("Its health is " + health.getLabel() + ". " + (health.getKit() != null ? "Mend it with your " + health.getKit().getName() + " once you're aboard."
+					: "Get a few repair kits before you go far."));
+			}
 			if (summon && boat.isSummonable() && boat.getDock() != null)
 			{
 				todo.add("Or cast Summon Boat at any dock you're closer to.");
@@ -1059,6 +1108,7 @@ class SailingGuide
 			next.next = hopsDone < way.travel.size() ? way.travel.get(hopsDone) : null;
 			next.pathFound = way.found;
 		}
+		next.health = health.isHurt() ? health.getLabel() : null;
 		next.refit = Refit.next(parts(Boat.RAFT), parts(Boat.SKIFF), goal);
 		if (next.refit != null)
 		{

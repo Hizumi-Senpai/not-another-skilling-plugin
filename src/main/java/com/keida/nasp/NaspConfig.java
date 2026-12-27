@@ -144,6 +144,12 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "sailHealth", name = "Boat health warning", description = "Warn you when your boat is down to half its health, and point out your repair kits", position = 109, section = SAILING)
+	default boolean sailHealth()
+	{
+		return true;
+	}
+
 	@ConfigSection(name = "Showing the way", description = "For every skill", position = 200)
 	String GUIDE = "guide";
 

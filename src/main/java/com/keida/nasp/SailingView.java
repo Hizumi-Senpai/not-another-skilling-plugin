@@ -50,6 +50,8 @@ final class SailingView
 
 	/** The next thing for the boat, or null. */
 	Refit refit;
+	/** The boat's health while it's low, or null. */
+	String health;
 	/** Its materials with how many the player has, and what the rest costs. */
 	Map<Supply, Integer> have = Map.of();
 	long cost;

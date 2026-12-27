@@ -17,6 +17,7 @@ import com.keida.nasp.sailing.Port;
 import com.keida.nasp.sailing.RateMeter;
 import com.keida.nasp.sailing.Reach;
 import com.keida.nasp.sailing.Refit;
+import com.keida.nasp.sailing.RepairKit;
 import com.keida.nasp.sailing.Voyage;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -27,6 +28,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
 import org.junit.Test;
 
@@ -249,6 +251,9 @@ public class SailingTest
 		assertEquals("a raft takes less", 4, Refit.next(raft, null, 22).getMaterials().get(1).getQuantity());
 		assertEquals("a skiff's, if there is one", 6, Refit.next(raft, new int[6], 22).getMaterials().get(1).getQuantity());
 		raft[Refit.Part.HELM.ordinal()] = 1;
+		assertEquals("Oak base", Refit.next(raft, null, 22).getName());
+		assertNull("not before it can be built", Refit.next(raft, null, 19));
+		raft[Refit.Part.HULL.ordinal()] = 1;
 		assertNull(Refit.next(raft, null, 22));
 		int[] skiff = new int[Refit.Part.values().length];
 		assertEquals("Iron helm", Refit.next(null, skiff, 31).getName());
@@ -443,5 +448,39 @@ public class SailingTest
 		assertFalse(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 2));
 		assertTrue(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 3));
 		assertFalse("better safe than sorry", RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS, -1));
+	}
+
+	@Test
+	public void picksKitsForTheDamage()
+	{
+		int wood = ItemID.BOAT_REPAIR_KIT;
+		int teak = ItemID.BOAT_REPAIR_KIT_TEAK;
+		assertNull(RepairKit.best(Map.of(), 12));
+		assertEquals("no waste", RepairKit.WOODEN, RepairKit.best(Map.of(wood, 1, teak, 1), 12));
+		assertEquals(RepairKit.TEAK, RepairKit.best(Map.of(wood, 1, teak, 1), 25));
+		assertEquals("better than sinking", RepairKit.TEAK, RepairKit.best(Map.of(teak, 1), 12));
+		assertEquals(3, RepairKit.fetch(Map.of(), Map.of(wood, 9), 12).getQuantity());
+		assertEquals("with the one on hand", 3, RepairKit.fetch(Map.of(wood, 1), Map.of(wood, 9), 12).getQuantity());
+		assertEquals("no more than there are", 2, RepairKit.fetch(Map.of(), Map.of(wood, 2), 12).getQuantity());
+		assertNull("enough already", RepairKit.fetch(Map.of(wood, 3), Map.of(wood, 9), 12));
+		assertNull(RepairKit.fetch(Map.of(), Map.of(), 12));
+	}
+
+	@Test
+	public void staysHurtUntilMended()
+	{
+		BoatHealth health = new BoatHealth();
+		health.update(11, 20, RepairKit.WOODEN);
+		assertFalse("not worth a warning yet", health.isHurt());
+		health.update(8, 20, RepairKit.WOODEN);
+		assertTrue(health.isHurt());
+		health.update(13, 20, RepairKit.WOODEN);
+		assertTrue("another kit still fits", health.isHurt());
+		health.update(18, 20, RepairKit.WOODEN);
+		assertFalse(health.isHurt());
+		health.update(10, 20, null);
+		assertTrue(health.isHurt());
+		health.update(0, 0, null);
+		assertFalse("not known", health.isHurt());
 	}
 }

@@ -20,6 +20,7 @@ import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Refit;
+import com.keida.nasp.sailing.RepairKit;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -175,6 +176,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private RapidsOverlay rapids;
 	@Inject
+	private BoatHealthBox healthBox;
+	@Inject
 	private SkillIconManager skillIcons;
 	@Inject
 	private PluginManager pluginManager;
@@ -283,6 +286,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(boardOverlay);
 		overlayManager.add(spotAlert);
 		overlayManager.add(rapids);
+		overlayManager.add(healthBox);
 		mouseManager.registerMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
@@ -302,6 +306,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(boardOverlay);
 		overlayManager.remove(spotAlert);
 		overlayManager.remove(rapids);
+		overlayManager.remove(healthBox);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(() ->
@@ -1150,6 +1155,12 @@ public class NaspPlugin extends Plugin
 		return deck.getTool();
 	}
 
+	/** What to mend the boat with right now, or null. */
+	RepairKit getRepairKit()
+	{
+		return config.sailHealth() && sailing.isAboard() && sailing.getHealth().isHurt() ? sailing.getHealth().getKit() : null;
+	}
+
 	/** Doors, stairs and the like on the way to the next patch. The bigger jumps are pointed out by themselves. */
 	List<Hop> getShortClicks()
 	{
@@ -1691,6 +1702,7 @@ public class NaspPlugin extends Plugin
 		ids.addAll(CropPack.items());
 		ids.addAll(BirdHouses.items());
 		ids.addAll(Refit.items());
+		ids.addAll(RepairKit.items());
 		ids.addAll(Chart.toolItems());
 		ids.addAll(Teleport.allItems());
 		ids.addAll(Stamina.allItems());

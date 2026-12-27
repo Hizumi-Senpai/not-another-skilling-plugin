@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.runelite.api.gameval.ItemID;
 
 /**
@@ -15,7 +16,7 @@ import net.runelite.api.gameval.ItemID;
  */
 public final class Refit
 {
-	/** Before the first trial opens a raft does fine, as long as its helm can take the gentle rapids. */
+	/** Before the first trial opens a raft does fine, as long as it can take the gentle rapids and a few knocks. */
 	private static final int FIRST_TRIAL = 30;
 
 	/** What kind of part it is, which is also the order the plugin reads them off a boat in. */
@@ -42,10 +43,15 @@ public final class Refit
 			new Supply(ItemID.LEAD_BAR, "Lead bar", 5))));
 
 	private static final String RAPIDS = "Gentle rapids damage your boat without it";
+	private static final String STURDY = "Your boat can take more damage, and fitting it repairs the boat";
 	private static final Refit RAFT_HELM = new Refit("Iron helm", Part.HELM, 1, 17, 14, RAPIDS, new Supply(ItemID.PLANK_OAK, "Oak plank", 2),
 		new Supply(ItemID.IRON_BAR, "Iron bar", 4));
 	private static final Refit SKIFF_HELM = new Refit("Iron helm", Part.HELM, 1, 17, 14, RAPIDS, new Supply(ItemID.PLANK_OAK, "Oak plank", 3),
 		new Supply(ItemID.IRON_BAR, "Iron bar", 6));
+	private static final Refit RAFT_BASE = new Refit("Oak base", Part.HULL, 1, 20, 8, STURDY, new Supply(ItemID.OAK_LOGS, "Oak logs", 10),
+		new Supply(ItemID.ROPE, "Rope", 6), new Supply(ItemID.SWAMP_TAR, "Swamp tar", 10));
+	private static final Refit SKIFF_HULL = new Refit("Oak hull", Part.HULL, 1, 20, 8, STURDY, new Supply(ItemID.SAILING_BOAT_HULL_PART_OAK, "Oak hull parts", 10),
+		new Supply(ItemID.NAILS_IRON, "Iron nails", 300), new Supply(ItemID.SWAMP_TAR, "Swamp tar", 20));
 
 	private final String name;
 	private final Part part;
@@ -77,9 +83,9 @@ public final class Refit
 	{
 		if (goal <= FIRST_TRIAL)
 		{
-			Refit helm = skiff != null ? SKIFF_HELM : RAFT_HELM;
 			int[] boat = skiff != null ? skiff : raft;
-			return boat != null && boat[Part.HELM.ordinal()] < helm.tier && goal >= helm.sailing ? helm : null;
+			return boat == null ? null : (skiff != null ? Stream.of(SKIFF_HELM, SKIFF_HULL) : Stream.of(RAFT_HELM, RAFT_BASE))
+				.filter(r -> boat[r.part.ordinal()] < r.tier && r.sailing <= goal).findFirst().orElse(null);
 		}
 		for (Refit refit : ALL)
 		{
@@ -96,7 +102,7 @@ public final class Refit
 	public static Set<Integer> items()
 	{
 		Set<Integer> items = new HashSet<>();
-		ALL.forEach(r -> r.materials.forEach(m -> items.add(m.getItemId())));
+		Stream.concat(ALL.stream(), Stream.of(RAFT_HELM, RAFT_BASE, SKIFF_HELM, SKIFF_HULL)).forEach(r -> r.materials.forEach(m -> items.add(m.getItemId())));
 		return items;
 	}
 

@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.sailing.RepairKit;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.awt.Graphics2D;
@@ -63,7 +64,8 @@ class RunItemOverlay extends WidgetItemOverlay
 		if (sailing != null)
 		{
 			Supply tool = plugin.getChartingTool();
-			items = tool != null ? Set.of(tool.getItemId()) : sailing.arrived || sailing.travel.isEmpty() ? Set.of() : Teleport.itemsFor(List.of(sailing.travel.get(0).split(" or ")));
+			RepairKit kit = plugin.getRepairKit();
+			items = tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId()) : sailing.arrived || sailing.travel.isEmpty() ? Set.of() : Teleport.itemsFor(List.of(sailing.travel.get(0).split(" or ")));
 			return;
 		}
 		if (run != null && run.packing == null)

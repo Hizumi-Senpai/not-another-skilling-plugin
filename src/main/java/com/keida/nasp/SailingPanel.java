@@ -197,6 +197,13 @@ class SailingPanel extends Page
 
 	private void boat(SailingView view)
 	{
+		if (view.health != null)
+		{
+			add(heading("Your boat is damaged", view.health));
+			JPanel mend = card();
+			mend.add(text("Use repair kits while you're aboard. Shipwright Seb at the Shipyard can also fix it, for 50 coins a point.", Color.WHITE, FontManager.getRunescapeSmallFont()));
+			add(mend);
+		}
 		Refit refit = view.refit;
 		if (refit == null)
 		{
