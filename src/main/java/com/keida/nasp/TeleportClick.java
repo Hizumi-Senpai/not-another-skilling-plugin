@@ -6,8 +6,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.KeyCode;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
@@ -30,6 +32,7 @@ class TeleportClick
 	/** The jump this was worked out for, since the menu is sorted many times a second. */
 	private Hop hop;
 	private Set<Integer> items = Set.of();
+	private List<Set<String>> places = List.of();
 
 	@Inject
 	TeleportClick(Client client, ItemManager itemManager)
@@ -38,10 +41,10 @@ class TeleportClick
 		this.itemManager = itemManager;
 	}
 
-	/** Call after the menu is sorted. @param next the jump to make, or null */
+	/** Call after the menu is sorted. Holding shift leaves the menu as it was. @param next the jump to make, or null */
 	void swap(Hop next)
 	{
-		if (next == null || client.isMenuOpen())
+		if (next == null || client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
 		{
 			return;
 		}
@@ -49,6 +52,7 @@ class TeleportClick
 		{
 			hop = next;
 			items = Teleport.itemsFor(List.of(next.label.split(" or ")));
+			places = places(next);
 		}
 		if (items.isEmpty())
 		{
@@ -62,7 +66,7 @@ class TeleportClick
 			{
 				continue;
 			}
-			if (leadsTo(entries[i].getOption(), next))
+			if (leadsTo(entries[i].getOption(), next, places))
 			{
 				first(menu, entries, i);
 				return;
@@ -70,7 +74,7 @@ class TeleportClick
 			Menu inside = entries[i].getSubMenu();
 			for (MenuEntry entry : inside == null ? new MenuEntry[0] : inside.getMenuEntries())
 			{
-				if (leadsTo(entry.getOption(), next))
+				if (leadsTo(entry.getOption(), next, places))
 				{
 					copy(entry);
 					return;
@@ -115,7 +119,7 @@ class TeleportClick
 	}
 
 	/** Whether a menu option goes where the jump does. The game and Shortest Path don't always use the same words: "Farm Teleport" is Ardougne Farm. */
-	static boolean leadsTo(String option, Hop hop)
+	static boolean leadsTo(String option, Hop hop, List<Set<String>> places)
 	{
 		Set<String> words = words(option);
 		if (words.isEmpty())
@@ -123,7 +127,13 @@ class TeleportClick
 			// Only this cape has a single place to go to and says no more than "Teleport".
 			return option != null && option.contains("Teleport") && hop.label.startsWith("Farming cape");
 		}
-		return hop.getChoices().stream().map(TeleportClick::words).anyMatch(place -> !place.isEmpty() && (place.containsAll(words) || words.containsAll(place)));
+		return places.stream().anyMatch(place -> place.containsAll(words) || words.containsAll(place));
+	}
+
+	/** Where the jump goes, in words. */
+	static List<Set<String>> places(Hop hop)
+	{
+		return hop.getChoices().stream().map(TeleportClick::words).filter(place -> !place.isEmpty()).collect(Collectors.toList());
 	}
 
 	private static Set<String> words(String text)

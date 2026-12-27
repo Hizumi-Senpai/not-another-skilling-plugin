@@ -148,6 +148,11 @@ class NaspPanel extends Page
 				add(Ui.finish(nextStep()));
 			}
 			patches();
+			if (view.on.stream().allMatch(e -> e == Extra.SHORT_RUNS) && !isOn(2))
+			{
+				// The switches are on another tab, but there's nothing else to do here.
+				extras();
+			}
 		}
 		if (isOn(1))
 		{

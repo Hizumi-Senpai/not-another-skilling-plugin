@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.1
+
+- Hold shift for the usual click while left-click teleports are on, such as to put a cloak on.
+- Switching off trees, herbs or bird houses takes them out of the run you're on, from the settings too. What a contract needs stays.
+- With trees off, a tree contract no longer brings back *What to plant*, and you're not asked to replant once it's handed in.
+
 ## 0.27.0
 
 - **Trees can be turned off**, for just herb runs, bird houses or contracts. The switches are now under *On your runs*.

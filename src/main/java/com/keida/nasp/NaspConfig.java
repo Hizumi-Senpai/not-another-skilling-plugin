@@ -209,7 +209,7 @@ public interface NaspConfig extends Config
 	}
 
 	@ConfigItem(keyName = "leftClickTeleports", name = "Left-click teleports",
-		description = "While you're being shown the way, a left click on the teleport to use takes you straight to the next stop. Be careful not to click it by accident.",
+		description = "While you're being shown the way, a left click on the teleport to use takes you straight to the next stop. Hold shift for the usual click.",
 		position = 207, section = GUIDE)
 	default boolean leftClickTeleports()
 	{

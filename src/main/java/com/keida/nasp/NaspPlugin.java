@@ -475,21 +475,37 @@ public class NaspPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		// What's saved for an account is our own bookkeeping, and nothing the player changed.
-		boolean ours = event.getGroup().equals(NaspConfig.GROUP) && event.getProfile() == null;
-		if (ours && event.getKey().equals(LOOK))
+		boolean setting = event.getGroup().equals(NaspConfig.GROUP) && event.getProfile() == null;
+		if (setting && event.getKey().equals(LOOK))
 		{
 			SwingUtilities.invokeLater(() -> pages.setLook(config.look()));
 		}
-		if (ours && event.getKey().startsWith("sail"))
+		if (setting && event.getKey().startsWith("sail"))
 		{
 			clientThread.invokeLater(sailing::refresh);
 		}
 		// Those are about how the panel looks and about Sailing, so the farming plan stays the same.
-		ours &= !event.getKey().equals(LOOK) && !event.getKey().equals("page") && !event.getKey().startsWith("sail");
+		boolean ours = setting && !event.getKey().equals(LOOK) && !event.getKey().equals("page") && !event.getKey().startsWith("sail");
 		if (ours || event.getGroup().equals(TIME_TRACKING))
 		{
-			clientThread.invokeLater(() -> dirty = true);
+			clientThread.invokeLater(() ->
+			{
+				dirty = true;
+				if (ours && "false".equals(event.getNewValue()))
+				{
+					drop(event.getKey());
+				}
+			});
 		}
+	}
+
+	/** Takes what was just switched off out of the run that's going on, apart from what a contract needs. */
+	private void drop(String switchedOff)
+	{
+		List<Slot> gone = new ArrayList<>(switchedOff.equals(Extra.TREES.key) ? pack.slots()
+			: switchedOff.equals(Extra.HERBS.key) ? CropPack.herbPatches() : switchedOff.equals(Extra.BIRD_HOUSES.key) ? BirdHouses.slots() : List.of());
+		gone.remove(view == null ? null : view.contract);
+		drop(gone);
 	}
 
 	@Subscribe
@@ -945,7 +961,8 @@ public class NaspPlugin extends Plugin
 	/** Whether this patch was only here for a contract that has just been completed. */
 	private boolean isContractOver(Slot stop)
 	{
-		return CropPack.isComposted(stop.getKind()) && !(stop.getKind().equals(CropPack.HERB) && config.herbs()) && contract() == null;
+		boolean wanted = CropPack.isComposted(stop.getKind()) ? stop.getKind().equals(CropPack.HERB) && config.herbs() : config.trees() || !pack.slots().contains(stop);
+		return !wanted && contract() == null;
 	}
 
 	/** The key of the crop the farming contract asks for, or null without one. */
@@ -1714,7 +1731,7 @@ public class NaspPlugin extends Plugin
 			int level = account.level(pack.skill());
 			View next = build(picks.narrow(pack, level), account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
 			Planner free = new Planner(pack, prices, style, runs, goal);
-			next.choices = next.patches.keySet().stream().map(Slot::getKind).distinct().map(k -> picks.choice(pack, free, k, level)).filter(c -> c != null)
+			next.choices = next.patches.keySet().stream().filter(s -> extras.hasTrees()).map(Slot::getKind).distinct().map(k -> picks.choice(pack, free, k, level)).filter(c -> c != null)
 				.collect(Collectors.toList());
 			clientThread.invokeLater(() ->
 			{
@@ -1769,10 +1786,6 @@ public class NaspPlugin extends Plugin
 	{
 		configManager.setConfiguration(NaspConfig.GROUP, extra.key, on);
 		replanSoon();
-		if (extra == Extra.TREES && !on)
-		{
-			clientThread.invokeLater(() -> drop(pack.slots()));
-		}
 	}
 
 	private PatchReading readPatch(Slot slot, long now)

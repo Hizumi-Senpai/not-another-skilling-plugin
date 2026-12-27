@@ -59,7 +59,8 @@ public class TravelTest
 
 	private static boolean leadsTo(String option, String label)
 	{
-		return TeleportClick.leadsTo(option, new Hop(label, null, -1, null, null));
+		Hop hop = new Hop(label, null, -1, null, null);
+		return TeleportClick.leadsTo(option, hop, TeleportClick.places(hop));
 	}
 
 	@Test
