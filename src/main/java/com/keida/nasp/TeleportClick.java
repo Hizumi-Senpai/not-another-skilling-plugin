@@ -20,7 +20,8 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.Text;
 
 /**
- * Puts the next stop first on the teleport that goes there, so a left click takes it. The player still has to click,
+ * Puts the next step first in the menu, so a left click does it: the next stop on a teleport, travelling with whoever has the boat,
+ * and paying the gardener. The player still has to click,
  * and nothing is taken out of the menu. Works like RuneLite's own Menu Entry Swapper.
  */
 class TeleportClick
@@ -54,6 +55,10 @@ class TeleportClick
 			items = Teleport.itemsFor(List.of(next.label.split(" or ")));
 			places = places(next);
 		}
+		if (next.id > 0)
+		{
+			swap(next.id, next.label);
+		}
 		if (items.isEmpty())
 		{
 			return;
@@ -81,6 +86,32 @@ class TeleportClick
 				}
 			}
 		}
+	}
+
+	/** @param person who to click @param action what to do with them, or text that starts with it, such as "Travel Cabin Boy Colin" */
+	void swap(int person, String action)
+	{
+		if (person <= 0 || client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
+		{
+			return;
+		}
+		Menu menu = client.getMenu();
+		MenuEntry[] entries = menu.getMenuEntries();
+		for (int i = entries.length - 1; i >= 0; i--)
+		{
+			if (Scenery.isNpc(entries[i].getNpc(), person) && isAction(entries[i].getOption(), action))
+			{
+				first(menu, entries, i);
+				return;
+			}
+		}
+	}
+
+	/** Some gardeners say which patch it's for: "Pay (tree patch)". */
+	static boolean isAction(String option, String action)
+	{
+		String shown = option == null ? "" : Text.removeTags(option);
+		return !shown.isEmpty() && (shown.equals(action) || action.startsWith(shown + " ") || shown.startsWith(action + " ("));
 	}
 
 	/** What's worn or carried there, or -1 for anything else. */

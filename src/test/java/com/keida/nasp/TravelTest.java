@@ -84,6 +84,22 @@ public class TravelTest
 	}
 
 	@Test
+	public void theLeftClickTravelsAndPays()
+	{
+		assertTrue(TeleportClick.isAction("Travel", "Travel Cabin Boy Colin"));
+		assertTrue(TeleportClick.isAction("Brimhaven", "Brimhaven Captain Barnaby: Brimhaven"));
+		assertFalse("the other place he goes to", TeleportClick.isAction("Rimmington", "Brimhaven Captain Barnaby: Brimhaven"));
+		assertTrue(TeleportClick.isAction("Pay", "Pay"));
+		assertTrue(TeleportClick.isAction("Pay (tree patch)", "Pay"));
+		for (String other : List.of("Talk-to", "Trade", "Attack", "Examine", ""))
+		{
+			assertFalse(other, TeleportClick.isAction(other, "Pay"));
+			assertFalse(other, TeleportClick.isAction(other, "Travel Cabin Boy Colin"));
+		}
+		assertFalse(TeleportClick.isAction(null, "Pay"));
+	}
+
+	@Test
 	public void nothingIsSaidTwice()
 	{
 		List<Hop> hops = Hop.read(List.of(transport(1858, 7051, 2662, 3305, "Enter Ardougne Portal 13619", "Ardougne Portal"),

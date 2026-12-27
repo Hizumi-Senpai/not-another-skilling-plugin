@@ -67,6 +67,7 @@ final class WayFinder
 	private int waited = -1;
 	private boolean drawn;
 	private boolean adjusted;
+	private Map<String, Object> settings = Map.of();
 
 	/**
 	 * @param name who's asking
@@ -115,6 +116,7 @@ final class WayFinder
 	void adjust(Map<String, Object> settings)
 	{
 		adjusted = true;
+		this.settings = settings;
 		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("config", settings)));
 	}
 
@@ -166,6 +168,21 @@ final class WayFinder
 	{
 		drawn = true;
 		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("target", tile(slot))));
+	}
+
+	/** Takes away the line but keeps the settings. */
+	void hide()
+	{
+		if (!drawn)
+		{
+			return;
+		}
+		drawn = false;
+		post.accept(new PluginMessage(SHORTEST_PATH, "clear", Map.of()));
+		if (adjusted)
+		{
+			adjust(settings);
+		}
 	}
 
 	/** Forgets the question, takes away the line and puts Shortest Path's settings back, but only if they were ours. */

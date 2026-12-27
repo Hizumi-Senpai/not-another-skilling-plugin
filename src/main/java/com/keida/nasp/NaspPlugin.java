@@ -127,6 +127,9 @@ public class NaspPlugin extends Plugin
 	private static final int NEAR_TILES = 15;
 	/** How far from a patch still counts as being in its area. */
 	private static final int AROUND_TILES = 60;
+	/** From Ardougne to Brimhaven. */
+	private static final int BOAT_FARE = 30;
+	private static final int DECK_TILES = 12;
 	/** How far from a patch in the Farming Guild its entrance can be. */
 	private static final int GUILD_TILES = 45;
 	/** Teleports can land a few tiles from where they're listed. */
@@ -246,6 +249,8 @@ public class NaspPlugin extends Plugin
 	private volatile RunView run;
 	/** Whether the last question was only about the stops around here. */
 	private boolean onlyNearby;
+	/** Whether the line is hidden because the player is on the deck of the boat to take. */
+	private boolean onDeck;
 	/** Whether a pie has got the player into this part of the guild. */
 	private boolean letIn;
 	/** Trees that can go with the fruit still on, on this run. */
@@ -649,6 +654,12 @@ public class NaspPlugin extends Plugin
 		if (config.leftClickTeleports())
 		{
 			teleportClick.swap(getNextHop());
+			RunView now = run;
+			if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
+				&& (now.step == RunGuide.Step.PAY || now.step == RunGuide.Step.CLEAR))
+			{
+				teleportClick.swap(FarmingPack.gardener(now.stop), "Pay");
+			}
 		}
 	}
 
@@ -922,7 +933,8 @@ public class NaspPlugin extends Plugin
 		}
 		long now = now();
 		List<Slot> trees = patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).collect(Collectors.toList());
-		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum();
+		boolean boat = patches.stream().map(Teleport::areaOf).anyMatch(a -> a.equals("Brimhaven") || a.equals("Tai Bwo Wannai"));
+		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARE : 0);
 		int coins = Math.min(fees, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
 		{
@@ -993,6 +1005,21 @@ public class NaspPlugin extends Plugin
 			guide.next();
 			findNextStop();
 			return;
+		}
+		// Shortest Path doesn't know every deck, and suggests teleporting off the ones it doesn't.
+		Hop next = hopsDone < way.travel.size() ? way.travel.get(hopsDone) : null;
+		boolean aboard = !guide.hasArrived() && client.getTopLevelWorldView().getPlane() > 0 && next != null && next.id > 0 && isAround(next.from, DECK_TILES);
+		if (aboard != onDeck)
+		{
+			onDeck = aboard;
+			if (aboard)
+			{
+				wayFinder.hide();
+			}
+			else if (config.drawPath())
+			{
+				wayFinder.draw(stop);
+			}
 		}
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
@@ -1173,6 +1200,13 @@ public class NaspPlugin extends Plugin
 		return isNear(WayFinder.tile(slot), NEAR_TILES);
 	}
 
+	/** Like {@link #isNear}, but upstairs and on deck count too. */
+	private boolean isAround(WorldPoint tile, int tiles)
+	{
+		Player player = client.getLocalPlayer();
+		return player != null && tile != null && player.getWorldLocation().distanceTo2D(tile) <= tiles;
+	}
+
 	private boolean isNear(WorldPoint tile, int tiles)
 	{
 		Player player = client.getLocalPlayer();
@@ -1193,7 +1227,8 @@ public class NaspPlugin extends Plugin
 		for (int i = hopsDone; way != null && i < way.travel.size(); i++)
 		{
 			WorldPoint to = way.travel.get(i).to;
-			if (isNear(to, LANDING_TILES) || (Scenery.isHouse(to) && Scenery.isHouse(realTile())))
+			// Some boats land on their own deck.
+			if (isAround(to, LANDING_TILES) || (Scenery.isHouse(to) && Scenery.isHouse(realTile())))
 			{
 				hopsDone = i + 1;
 			}

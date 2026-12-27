@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import net.runelite.api.Quest;
+import net.runelite.api.QuestState;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.events.PluginMessage;
 import org.junit.Test;
@@ -157,6 +158,32 @@ public class TeleportTest
 	private List<String> next(String area, String... left)
 	{
 		return Teleport.nearby(places(left), area).stream().map(Slot::getPlace).collect(Collectors.toList());
+	}
+
+	@Test
+	public void brimhavenGoesByWayOfArdougne()
+	{
+		Account done = new Account(Map.of(), Map.of(Quest.PLAGUE_CITY, QuestState.FINISHED), false);
+		IntPredicate traded = id -> id != ItemID.NZONE_TELETAB_BRIMHAVEN && id != ItemID.TELEPORTSCROLL_TAIBWO;
+		assertEquals("a Brimhaven tab can't be bought", List.of("1 Ardougne teleport"), names(Teleport.pack(places("Brimhaven"), done, Map.of(), Map.of(), traded)));
+		assertEquals("one for both", List.of("1 Ardougne teleport"), names(Teleport.pack(places("Brimhaven", "Tai Bwo Wannai"), done, Map.of(), Map.of(), traded)));
+		assertEquals("without the quest there's none", List.of(), names(Teleport.pack(places("Brimhaven"), newcomer, Map.of(), Map.of(), traded)));
+	}
+
+	@Test
+	public void theLineCanBeHiddenWithoutLosingTheSettings()
+	{
+		List<PluginMessage> sent = new ArrayList<>();
+		WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), w ->
+		{
+		});
+		finder.preferItems(false);
+		finder.hide();
+		assertEquals("nothing drawn yet", 1, sent.size());
+		finder.draw(places("Brimhaven").get(0));
+		finder.hide();
+		assertEquals("clear", sent.get(2).getName());
+		assertEquals(sent.get(0).getData(), sent.get(3).getData());
 	}
 
 	@Test

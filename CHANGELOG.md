@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.0
+
+- **Boats.** When whoever sails it is on deck, you're told to board the ship, then he's outlined. After the trip you're told to leave the ship. The line no longer suggests a teleport while you're on deck.
+- **Left-click the next step.** What was *Left-click teleports* now also puts *Travel* first on whoever has the boat, and *Pay* first on the gardener. Hold shift for the usual click.
+- Brimhaven and Ardougne can be reached with an Ardougne teleport, which can be bought. The fare for the boat is packed too.
+
 ## 0.30.1
 
 - The bank tab says to deposit noted saplings first, and not to take out what isn't in the bank yet.

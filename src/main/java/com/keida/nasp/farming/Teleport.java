@@ -35,6 +35,7 @@ public enum Teleport
 	BRIMHAVEN_TAB("Brimhaven teleport", "Brimhaven tablet", true, null, ItemID.NZONE_TELETAB_BRIMHAVEN),
 	CATHERBY_TAB("Catherby teleport", "Catherby tablet", true, null, ItemID.LUNAR_TABLET_CATHERBY_TELEPORT),
 	CAMELOT_TAB("Camelot teleport", "Camelot tablet", true, null, ItemID.POH_TABLET_CAMELOTTELEPORT),
+	ARDOUGNE_TAB("Ardougne teleport", "Ardougne tablet", true, Quest.PLAGUE_CITY, ItemID.POH_TABLET_ARDOUGNETELEPORT),
 	CIVITAS_TAB("Civitas illa Fortis teleport", "Civitas illa Fortis tablet", true, Quest.TWILIGHTS_PROMISE,
 		ItemID.POH_TABLET_FORTISTELEPORT),
 	TROLLHEIM_TAB("Trollheim teleport", "Trollheim tablet", true, null, ItemID.NZONE_TELETAB_TROLLHEIM),
@@ -80,17 +81,18 @@ public enum Teleport
 		NEAR.put("Kastori", new Teleport[]{PENDANT_OF_ATES, CIVITAS_TAB});
 		NEAR.put("Locus Oasis", new Teleport[]{COLOSSAL_WYRM_SCROLL, CIVITAS_TAB});
 		NEAR.put("Catherby", new Teleport[]{CATHERBY_TAB, CAMELOT_TAB});
-		NEAR.put("Brimhaven", new Teleport[]{BRIMHAVEN_TAB});
+		// There's a boat from Ardougne. A Brimhaven tab can't be bought.
+		NEAR.put("Brimhaven", new Teleport[]{BRIMHAVEN_TAB, ARDOUGNE_TAB});
 		NEAR.put("Lletya", new Teleport[]{ETERNAL_CRYSTAL, TELEPORT_CRYSTAL});
 		NEAR.put("Fossil Island", new Teleport[]{DIGSITE_PENDANT});
-		NEAR.put("Ardougne", new Teleport[]{ARDOUGNE_CLOAK});
+		NEAR.put("Ardougne", new Teleport[]{ARDOUGNE_CLOAK, ARDOUGNE_TAB});
 		NEAR.put("Morytania", new Teleport[]{ECTOPHIAL});
 		NEAR.put("Hosidius", new Teleport[]{XERICS_TALISMAN});
 		NEAR.put("Civitas illa Fortis", new Teleport[]{CIVITAS_TAB});
 		NEAR.put("Troll Stronghold", new Teleport[]{TROLLHEIM_TAB});
 		NEAR.put("Weiss", new Teleport[]{ICY_BASALT});
 		NEAR.put("Harmony Island", new Teleport[]{HARMONY_TAB});
-		NEAR.put("Tai Bwo Wannai", new Teleport[]{TAI_BWO_SCROLL, BRIMHAVEN_TAB});
+		NEAR.put("Tai Bwo Wannai", new Teleport[]{TAI_BWO_SCROLL, BRIMHAVEN_TAB, ARDOUGNE_TAB});
 	}
 
 	/** Places a short run apart, so going from one to the other doesn't take a teleport. */

@@ -96,6 +96,11 @@ final class Scenery
 	/** Something to click by its ID, also doors and other things on walls and floors, or null if it isn't in sight. */
 	static TileObject findAny(Client client, WorldPoint around, int range, int id)
 	{
+		return findAny(client, around, range, o -> isObject(client, o, id));
+	}
+
+	private static TileObject findAny(Client client, WorldPoint around, int range, Predicate<TileObject> matches)
+	{
 		LocalPoint middle = LocalPoint.fromWorld(client, around);
 		if (middle == null)
 		{
@@ -120,7 +125,7 @@ final class Scenery
 				here.add(tile.getGroundObject());
 				for (TileObject object : here)
 				{
-					if (isObject(client, object, id))
+					if (matches.test(object))
 					{
 						best = object;
 						bestDistance = distance;
@@ -131,17 +136,33 @@ final class Scenery
 		return best;
 	}
 
-	/** @param near only count one around here, or null for anywhere in sight */
+	/** Whether someone is this person, or looks like them for now. */
+	static boolean isNpc(NPC npc, int id)
+	{
+		NPCComposition now = npc == null ? null : npc.getTransformedComposition();
+		return npc != null && (npc.getId() == id || (now != null && now.getId() == id));
+	}
+
+	/** The gangplank closest to a tile on the same floor, or null if there's none around. */
+	static TileObject findGangplank(Client client, WorldPoint around, int range)
+	{
+		return findAny(client, around, range, o ->
+		{
+			ObjectComposition shape = o == null ? null : client.getObjectDefinition(o.getId());
+			return shape != null && "Gangplank".equalsIgnoreCase(shape.getName());
+		});
+	}
+
+	/** @param near only count one around here, upstairs or on deck too, or null for anywhere in sight */
 	static NPC findNpc(Client client, int id, WorldPoint near)
 	{
 		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{
-			if (npc == null || (near != null && npc.getWorldLocation().distanceTo(near) > PERSON_TILES))
+			if (npc == null || (near != null && npc.getWorldLocation().distanceTo2D(near) > PERSON_TILES))
 			{
 				continue;
 			}
-			NPCComposition now = npc.getTransformedComposition();
-			if (npc.getId() == id || (now != null && now.getId() == id))
+			if (isNpc(npc, id))
 			{
 				return npc;
 			}
