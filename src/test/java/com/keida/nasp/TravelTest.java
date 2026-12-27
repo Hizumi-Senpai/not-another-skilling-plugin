@@ -84,6 +84,18 @@ public class TravelTest
 	}
 
 	@Test
+	public void nothingIsSaidTwice()
+	{
+		List<Hop> hops = Hop.read(List.of(transport(1858, 7051, 2662, 3305, "Enter Ardougne Portal 13619", "Ardougne Portal"),
+			transport(2683, 3275, 2775, 3233, "Brimhaven Captain Barnaby 9250", "Brimhaven")));
+		assertEquals("Enter Ardougne Portal", hops.get(0).getText());
+		assertEquals("the nexus menu is still read", Set.of("ardougne"), hops.get(0).getChoices());
+		assertEquals("Captain Barnaby: Brimhaven", hops.get(1).getText());
+		assertEquals("Travel Renu: Quetzacalli Gorge", Hop.read(List.of(transport(1697, 3140, 1510, 3222, "Travel Renu 13350", "Quetzacalli Gorge"))).get(0).getText());
+		assertEquals("Skills necklace: Farming Guild", new Hop("Skills necklace: Farming Guild", "Skills necklace: Farming Guild", -1, null, null).getText());
+	}
+
+	@Test
 	public void whistlesPickAStopToo()
 	{
 		assertEquals("Auburnvale", Hop.read(List.of(transport(1, 1, 1411, 3361, null, "Quetzal whistle: Auburnvale"))).get(0).getQuetzalStop());

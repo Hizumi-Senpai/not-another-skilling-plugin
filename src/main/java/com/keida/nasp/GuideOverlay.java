@@ -178,7 +178,7 @@ class GuideOverlay extends Overlay
 			Point spot = Perspective.localToCanvas(client, guide.getLocalLocation(), 0, guide.getLogicalHeight());
 			if (spot != null)
 			{
-				Sign.draw(graphics, null, null, run.next.label, spot.getX(), spot.getY());
+				Sign.draw(graphics, null, null, run.next.getText(), spot.getX(), spot.getY());
 			}
 			return null;
 		}
@@ -188,7 +188,7 @@ class GuideOverlay extends Overlay
 			Point spot = Perspective.localToCanvas(client, door.getLocalLocation(), 0);
 			if (spot != null)
 			{
-				Sign.draw(graphics, null, null, run.next.label, spot.getX(), spot.getY());
+				Sign.draw(graphics, null, null, run.next.getText(), spot.getX(), spot.getY());
 			}
 			return null;
 		}

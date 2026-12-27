@@ -73,7 +73,7 @@ final class RunView
 		arrived = guide.hasArrived();
 		todo = sack != null ? "Open your herb sack, then pick the herbs" : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
 		after = after(plant);
-		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
+		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
 	}
@@ -95,7 +95,7 @@ final class RunView
 		this.trip = trip;
 		this.arrived = arrived;
 		todo = packing.getStep().getLabel();
-		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
+		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
 	}

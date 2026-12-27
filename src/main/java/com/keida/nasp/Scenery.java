@@ -36,20 +36,26 @@ final class Scenery
 	/** What to click in a house for a teleport: the portal by its name, or whatever else in there goes to the same place. */
 	static GameObject inHouse(Client client, Hop hop)
 	{
+		GameObject best = null;
+		int bestLength = 0;
 		String wanted = hop.label.toLowerCase(Locale.ENGLISH);
 		GameObject nexus = null;
 		for (GameObject object : all(client.getTopLevelWorldView(), o -> true))
 		{
 			ObjectComposition shape = client.getObjectDefinition(object.getId());
+			shape = shape == null || shape.getImpostorIds() == null ? shape : shape.getImpostor();
 			String name = shape == null || shape.getName() == null ? "" : shape.getName().toLowerCase(Locale.ENGLISH);
 			// Any jewellery box will do, since a better one goes everywhere the others do.
-			if (name.length() > 4 && (wanted.contains(name) || (name.contains("jewellery box") && wanted.contains("jewellery box"))))
+			boolean fits = wanted.contains(name) || (name.contains("jewellery box") && wanted.contains("jewellery box"));
+			// The way out is just called "Portal", and the fullest name wins: West Ardougne has a portal too.
+			if (fits && !name.equals("portal") && name.length() > Math.max(4, bestLength))
 			{
-				return object;
+				best = object;
+				bestLength = name.length();
 			}
 			nexus = name.contains("portal nexus") && wanted.contains(" portal") ? object : nexus;
 		}
-		return nexus;
+		return best != null ? best : nexus;
 	}
 
 	/** Every matching object in a part of the world, such as the player's boat. */

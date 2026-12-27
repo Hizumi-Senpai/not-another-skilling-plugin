@@ -33,6 +33,17 @@ final class Hop
 		this.to = to;
 	}
 
+	/** What to do in words, without saying the same thing twice: "Enter Ardougne Portal" and "Captain Barnaby: Brimhaven". */
+	String getText()
+	{
+		if (place == null || !label.endsWith(": " + place) || label.contains(" or "))
+		{
+			return label;
+		}
+		String click = label.substring(0, label.length() - place.length() - 2);
+		return click.startsWith(place + " ") ? click.substring(place.length() + 1) + ": " + place : click.endsWith(" " + place) ? click : label;
+	}
+
 	/** The quetzal landing site to pick on the map, or null if this isn't a quetzal. */
 	String getQuetzalStop()
 	{
