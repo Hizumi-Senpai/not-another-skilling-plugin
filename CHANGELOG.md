@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.1
+
+- The bank tab says to deposit noted saplings first, and not to take out what isn't in the bank yet.
+
 ## 0.30.0
 
 - **Hespori**, off by default: a switch under *On your runs* that keeps an eye on the farming boss. You're told when it's ready, what to bring, and shown the way on a trip of its own.

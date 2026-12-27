@@ -54,6 +54,9 @@ final class Packing
 		final boolean noted;
 		private final boolean stacks;
 		private final boolean carrying;
+		private final int away;
+		/** Whether some of it is on the player as notes that have to go in the bank first. */
+		private boolean swap;
 
 		Line(Supply need, int carried, int owned, long price, boolean payment, boolean extra)
 		{
@@ -62,6 +65,7 @@ final class Packing
 			// Tools come one at a time, and coins and tabs stack. Potions and buckets don't.
 			stacks = noted || need.isStacking() || (extra && !Stamina.allItems().contains(need.getItemId()) && !CropPack.COMPOST.contains(need.getItemId()));
 			carrying = carried > 0;
+			away = owned - carried;
 			toTake = Math.max(0, need.getQuantity() - carried);
 			toBuy = Math.max(0, need.getQuantity() - owned);
 			this.price = price;
@@ -71,6 +75,12 @@ final class Packing
 		int getTakeNow()
 		{
 			return Math.max(0, toTake - toBuy);
+		}
+
+		/** Whether what the bank has isn't enough without the notes the player is carrying. */
+		boolean isSwap()
+		{
+			return swap;
 		}
 
 		/** Inventory slots all of it takes up. */
@@ -94,8 +104,6 @@ final class Packing
 	private String spare;
 	private String tip;
 	private Set<Integer> worn = Set.of();
-	/** Saplings the player has as notes, which can't be planted. */
-	private Map<Integer, Integer> notes = Map.of();
 
 	/**
 	 * @param planting what goes in each patch on this run
@@ -188,22 +196,17 @@ final class Packing
 		return this;
 	}
 
+	/** @param notes saplings the player has as notes, which can't be planted */
 	Packing withNotes(Map<Integer, Integer> notes)
 	{
-		this.notes = notes;
+		lines.forEach(l -> l.swap = l.getTakeNow() > 0 && l.away - notes.getOrDefault(l.need.getItemId(), 0) < l.getTakeNow());
 		return this;
-	}
-
-	/** Whether enough of it is on the player already, only as notes. */
-	boolean isNoted(Line line)
-	{
-		return step == Step.TAKE && line.getTakeNow() > 0 && notes.getOrDefault(line.need.getItemId(), 0) >= line.getTakeNow();
 	}
 
 	/** What to do now, in a few words. */
 	String getTodoText()
 	{
-		return !getToTake().isEmpty() && getToTake().stream().allMatch(this::isNoted) ? "Use the noted saplings on a banker" : step.getLabel();
+		return step == Step.TAKE && getToTake().stream().allMatch(Line::isSwap) ? "Use the noted saplings on a banker" : step.getLabel();
 	}
 
 	String getTip()

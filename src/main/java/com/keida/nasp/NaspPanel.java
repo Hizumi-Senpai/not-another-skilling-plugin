@@ -248,9 +248,9 @@ class NaspPanel extends Page
 					card.add(bag(packing));
 				}
 				card.add(note("Uses " + packing.getSlots() + " of " + Packing.INVENTORY + " slots. Take payments as notes, but not the saplings."));
-				if (packing.getToTake().stream().anyMatch(packing::isNoted))
+				if (packing.getToTake().stream().anyMatch(Packing.Line::isSwap))
 				{
-					card.add(wrap("Noted saplings can't be planted. Use the note on a banker or a bank booth to swap it.", look().now, small(), TEXT_WIDTH));
+					card.add(wrap("Noted saplings can't be planted. Deposit them and take them out as items, or use the note on a banker.", look().now, small(), TEXT_WIDTH));
 				}
 				if (packing.getNote() != null)
 				{
@@ -270,7 +270,7 @@ class NaspPanel extends Page
 		for (Packing.Line line : packing.getTodo())
 		{
 			int amount = packing.amount(line);
-			card.add(withIcon(row(Format.number(amount) + " x " + line.need.getName(), packing.isNoted(line) ? "swap your note" : taking && line.noted ? "as notes" : null,
+			card.add(withIcon(row(Format.number(amount) + " x " + line.need.getName(), taking && line.isSwap() ? "swap your note" : taking && line.noted ? "as notes" : null,
 				packing.getStep() == Packing.Step.BUY ? Format.gp(amount * line.price) : "", look().dim), line.need.getItemId()));
 		}
 		card.add(button("Go anyway", nextStop));

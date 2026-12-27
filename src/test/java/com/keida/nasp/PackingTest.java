@@ -64,16 +64,23 @@ public class PackingTest
 		Packing noted = packing(spines, Map.of(SAPLING, 10, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 10));
 		assertEquals("they're not ready to plant", Packing.Step.TAKE, noted.getStep());
 		assertEquals("Use the noted saplings on a banker", noted.getTodoText());
-		assertTrue(noted.isNoted(noted.getTodo().get(0)));
+		assertTrue(noted.getTodo().get(0).isSwap());
 
 		Packing both = packing(Map.of(), Map.of(SAPLING, 10, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 10));
 		assertEquals("the spines still have to come out", "Take these out", both.getTodoText());
-		assertTrue(both.isNoted(both.getTodo().get(0)));
-		assertFalse("notes are fine for a gardener", both.isNoted(both.getTodo().get(1)));
+		assertTrue(both.getTodo().get(0).isSwap());
+		assertFalse("notes are fine for a gardener", both.getTodo().get(1).isSwap());
+
+		assertEquals("Yew sapling</br>Yours are noted. Deposit them, then take 2", BankLabels.hover(noted.getTodo().get(0), false));
+
+		Packing banked = packing(spines, Map.of(SAPLING, 13, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 10));
+		assertEquals("the bank has three real ones", "Take these out", banked.getTodoText());
+		assertFalse(banked.getTodo().get(0).isSwap());
+		assertTrue("one isn't enough", packing(spines, Map.of(SAPLING, 11, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 10)).getTodo().get(0).isSwap());
 
 		Packing swapped = packing(Map.of(SAPLING, 2, SPINE, 20), Map.of(SAPLING, 10, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 8));
 		assertEquals(Packing.Step.READY, swapped.getStep());
-		assertFalse(swapped.isNoted(swapped.getLines().get(0)));
+		assertFalse(swapped.getLines().get(0).isSwap());
 	}
 
 	@Test

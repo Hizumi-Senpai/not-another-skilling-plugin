@@ -29,11 +29,16 @@ final class BankLabels
 	{
 		int y = item.y + item.height;
 		graphics.setFont(FontManager.getRunescapeSmallFont());
-		for (String part : wrap(graphics.getFontMetrics(), line.need.getName(), line.getTakeNow() > 0 && line.noted ? 1 : 2))
+		for (String part : wrap(graphics.getFontMetrics(), line.need.getName(), line.isSwap() || (line.getTakeNow() > 0 && line.noted) ? 1 : 2))
 		{
 			y = centered(graphics, FontManager.getRunescapeSmallFont(), part, NAME, item, y);
 		}
-		if (line.getTakeNow() > 0)
+		if (line.isSwap())
+		{
+			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Deposit note", NOTED, item, y);
+			centered(graphics, FontManager.getRunescapeFont(), "then take " + Format.number(line.getTakeNow()), TAKE, item, y);
+		}
+		else if (line.getTakeNow() > 0)
 		{
 			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Take " + Format.number(line.getTakeNow()), TAKE, item, y);
 			if (line.noted)
@@ -78,6 +83,10 @@ final class BankLabels
 	/** What to say about something that isn't in the bank to point at, or null if it is. The game has nothing to say about those. */
 	static String hover(Packing.Line line, boolean ironman)
 	{
+		if (line.isSwap())
+		{
+			return line.need.getName() + "</br>Yours are noted. Deposit them, then take " + Format.number(line.getTakeNow());
+		}
 		if (line.getTakeNow() > 0)
 		{
 			return null;
@@ -89,7 +98,7 @@ final class BankLabels
 	/** In the normal bank, where items are packed tight: a dark strip along the bottom of the icon. */
 	static void badge(Graphics2D graphics, Rectangle item, Packing.Line line)
 	{
-		if (line.getTakeNow() <= 0)
+		if (line.getTakeNow() <= 0 || line.isSwap())
 		{
 			return;
 		}
