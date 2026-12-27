@@ -8,6 +8,7 @@ import com.keida.nasp.core.Account;
 import com.keida.nasp.core.Need;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.Teleport;
@@ -51,15 +52,18 @@ public class TeleportTest
 	public void ownedTabsBeatBuyingSomethingCloser()
 	{
 		Map<Integer, Integer> bank = Map.of(ItemID.POH_TABLET_FALADORTELEPORT, 5);
-		// One tab for each of the two places.
-		assertEquals(List.of("2 Falador teleport"), names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), bank, ANYTHING)));
+		// Taverley is a short run from there, so it doesn't take a second one.
+		assertEquals(List.of("1 Falador teleport"), names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), bank, ANYTHING)));
 	}
 
 	@Test
 	public void withNothingOwnedTheClosestIsBought()
 	{
-		assertEquals(List.of("1 Ring of wealth", "1 Taverley teleport"),
-			names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), Map.of(), ANYTHING)));
+		assertEquals(List.of("1 Ring of wealth"), names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), Map.of(), ANYTHING)));
+		assertEquals(List.of("1 Taverley teleport"), names(Teleport.pack(places("Taverley"), newcomer, Map.of(), Map.of(), ANYTHING)));
+		Map<Integer, Integer> tab = Map.of(ItemID.NZONE_TELETAB_TAVERLEY, 1);
+		assertEquals("one that's lying around is still used", List.of("1 Ring of wealth", "1 Taverley teleport"),
+			names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), tab, ANYTHING)));
 		assertTrue("ironmen can't buy", Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), Map.of(), id -> false).isEmpty());
 	}
 
@@ -122,7 +126,7 @@ public class TeleportTest
 		Map<String, String> settings = new java.util.HashMap<>(Map.of("usePoh", "true", "usePohSpiritTree", "true",
 			"pohNexusPortals", "[\"VARROCK\", \"LUMBRIDGE\", \"FALADOR\",\"CAMELOT\"]", "pohJewelleryBoxTier", "FANCY"));
 		String[] run = {"Farming Guild", "Varrock", "Lumbridge", "Falador", "Taverley", "Gnome Stronghold", "Catherby", "Fossil Island east", "Brimhaven"};
-		assertEquals("mounted items count unless they're turned off", List.of("8 Teleport to house", "1 Brimhaven teleport"),
+		assertEquals("mounted items count unless they're turned off", List.of("7 Teleport to house", "1 Brimhaven teleport"),
 			names(Teleport.pack(places(run), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get))));
 		assertEquals(List.of("1 Construction cape", "1 Brimhaven teleport"), names(Teleport.pack(places(run), newcomer, Map.of(),
 			Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), ANYTHING, House.read(settings::get))));
@@ -144,5 +148,22 @@ public class TeleportTest
 		List<String> order = Teleport.inOrder(places("Catherby", "Tree Gnome Village", "Taverley", "Fossil Island east", "Falador", "Farming Guild")).stream()
 			.map(Slot::getPlace).distinct().collect(Collectors.toList());
 		assertEquals(List.of("Farming Guild", "Falador", "Taverley", "Catherby", "Fossil Island east", "Tree Gnome Village"), order);
+	}
+
+	private List<String> next(String area, String... left)
+	{
+		return Teleport.nearby(places(left), area).stream().map(Slot::getPlace).collect(Collectors.toList());
+	}
+
+	@Test
+	public void whatsCloseByIsFinishedFirst()
+	{
+		assertEquals(List.of("Taverley"), next("Falador", "Varrock", "Taverley", "Lumbridge"));
+		assertEquals(List.of("Falador"), next("Taverley", "Varrock", "Falador"));
+		assertEquals(List.of("Tai Bwo Wannai"), next("Brimhaven", "Varrock", "Tai Bwo Wannai"));
+		assertEquals("same area before next door", List.of("Falador"), next("Falador", "Taverley", "Falador"));
+		assertEquals("a mountain in between", List.of(), next("Catherby", "Taverley", "Varrock"));
+		assertEquals(List.of(), next("", "Taverley", "Varrock"));
+		assertEquals("Farming Guild", Teleport.areaOf(CropPack.JANE));
 	}
 }

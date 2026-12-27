@@ -27,8 +27,10 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -120,6 +122,8 @@ public class NaspPlugin extends Plugin
 	private static final int SAVE_TICKS = 5;
 	/** Close enough to a patch to be working on it. */
 	private static final int NEAR_TILES = 15;
+	/** How far from a patch still counts as being in its area. */
+	private static final int AROUND_TILES = 60;
 	/** Teleports can land a few tiles from where they're listed. */
 	private static final int LANDING_TILES = 8;
 	/** How long a look in the bank stays good for: five minutes. */
@@ -236,6 +240,8 @@ public class NaspPlugin extends Plugin
 	/** How many of the jumps on the way have been made. */
 	private int hopsDone;
 	private volatile RunView run;
+	/** Whether the last question was only about the stops around here. */
+	private boolean onlyNearby;
 	/** Trees that can go with the fruit still on, on this run. */
 	private final Set<Slot> leaving = new HashSet<>();
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
@@ -987,6 +993,24 @@ public class NaspPlugin extends Plugin
 		return left;
 	}
 
+	/** Asks for the quickest stop, but finishes what's around here first. */
+	private void askWhereNext()
+	{
+		List<Slot> left = stopsLeft();
+		List<Slot> nearby = Teleport.nearby(left, areaAround());
+		onlyNearby = !nearby.isEmpty() && nearby.size() < left.size();
+		wayFinder.ask(onlyNearby ? nearby : left);
+	}
+
+	/** The area the player is in by the patch that's closest, or an empty name if there isn't one around. */
+	private String areaAround()
+	{
+		WorldPoint here = realTile();
+		return here == null ? "" : Stream.of(pack.slots(), CropPack.slots(), BirdHouses.slots()).flatMap(Collection::stream)
+			.filter(s -> WayFinder.tile(s).distanceTo2D(here) <= AROUND_TILES)
+			.min(Comparator.comparingInt(s -> WayFinder.tile(s).distanceTo2D(here))).map(Teleport::areaOf).orElse("");
+	}
+
 	/** Checks what's still needed before the first patch, and which bank to be at. */
 	private void followPacking()
 	{
@@ -1080,7 +1104,7 @@ public class NaspPlugin extends Plugin
 		later = later.stream().filter(s -> now != null && now.patches.containsKey(s) && now.patches.get(s).isDue()).collect(Collectors.toList());
 		if (guide.isActive())
 		{
-			wayFinder.ask(stopsLeft());
+			askWhereNext();
 		}
 		else if (!later.isEmpty())
 		{
@@ -1160,6 +1184,13 @@ public class NaspPlugin extends Plugin
 		}
 		if (!guide.isActive() || (guide.getCurrent() != null && guide.hasArrived()))
 		{
+			return;
+		}
+		if (onlyNearby && !next.found && !next.late)
+		{
+			// Can't get to those from here after all.
+			onlyNearby = false;
+			wayFinder.ask(stopsLeft());
 			return;
 		}
 		way = next;
@@ -1504,7 +1535,7 @@ public class NaspPlugin extends Plugin
 		}
 		else
 		{
-			wayFinder.ask(stopsLeft());
+			askWhereNext();
 		}
 	}
 

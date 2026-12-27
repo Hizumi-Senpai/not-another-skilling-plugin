@@ -5,6 +5,7 @@ import com.keida.nasp.core.Need;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntPredicate;
+import java.util.stream.Collectors;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 
@@ -91,6 +93,12 @@ public enum Teleport
 		NEAR.put("Tai Bwo Wannai", new Teleport[]{TAI_BWO_SCROLL, BRIMHAVEN_TAB});
 	}
 
+	/** Places a short run apart, so going from one to the other doesn't take a teleport. */
+	private static final Map<String, String> NEXT_DOOR = Map.of("Falador", "Taverley", "Taverley", "Falador",
+		"Brimhaven", "Tai Bwo Wannai", "Tai Bwo Wannai", "Brimhaven");
+	/** The one of each pair that has the teleports, so the other is run to from there. */
+	private static final Set<String> RUN_TO = Set.of("Taverley", "Tai Bwo Wannai");
+
 	private final String label;
 	private final String pathName;
 	private final boolean buy;
@@ -122,13 +130,24 @@ public enum Teleport
 	/** The place a patch is at by the name used here, or null if there's no teleport to it. */
 	private static String placeOf(Slot patch)
 	{
-		return NEAR.keySet().stream().filter(patch.getPlace()::startsWith).findFirst().orElse(null);
+		// The guildmaster goes by her own name.
+		return patch.getKind().equals(CropPack.CONTRACT) ? "Farming Guild" : NEAR.keySet().stream().filter(patch.getPlace()::startsWith).findFirst().orElse(null);
 	}
 
 	/** The name of the area a patch is in, the same for all of the ones on Fossil Island. */
 	public static String areaOf(Slot patch)
 	{
 		return placeOf(patch) == null ? patch.getPlace() : placeOf(patch);
+	}
+
+	/**
+	 * The stops to finish before teleporting away: the ones in this area, or else the ones in the area next door.
+	 * What's quickest to reach from here is often a teleport away, and coming back for these would take another.
+	 */
+	public static List<Slot> nearby(Collection<Slot> left, String area)
+	{
+		List<Slot> here = left.stream().filter(s -> areaOf(s).equals(area)).collect(Collectors.toList());
+		return here.isEmpty() ? left.stream().filter(s -> areaOf(s).equals(NEXT_DOOR.get(area))).collect(Collectors.toList()) : here;
 	}
 
 	/** Puts patches that are close to each other, or that share a teleport, side by side. */
@@ -142,7 +161,8 @@ public enum Teleport
 
 	/**
 	 * What to bring to get to these patches: for each place the closest teleport already owned, or failing that
-	 * the closest one that can be bought. Places the player's house goes to only take a teleport to the house.
+	 * the closest one that can be bought. Places the player's house goes to only take a teleport to the house, and a place
+	 * that's a short run from another one on the list only gets a teleport of its own if there's one lying around.
 	 *
 	 * @param carried inventory and worn items, so what's on hand is used before what's in the bank
 	 * @param canBuy whether an item can be bought by this player
@@ -167,7 +187,8 @@ public enum Teleport
 		int visits = 0;
 		for (String place : places)
 		{
-			if (visits < homeward && house.goesTo(place))
+			String neighbour = RUN_TO.contains(place) && places.contains(NEXT_DOOR.get(place)) ? NEXT_DOOR.get(place) : null;
+			if (neighbour == null && visits < homeward && house.goesTo(place))
 			{
 				visits++;
 				continue;
@@ -176,6 +197,10 @@ public enum Teleport
 			boolean housed = false;
 			for (Teleport teleport : NEAR.get(place))
 			{
+				if (neighbour != null && Arrays.asList(NEAR.get(neighbour)).contains(teleport))
+				{
+					continue;
+				}
 				if (teleport == CIVITAS_TAB && visits < homeward && house.goesToCivitas())
 				{
 					housed = true;
@@ -187,7 +212,7 @@ public enum Teleport
 					found = new Supply(item, teleport.label, 1);
 					break;
 				}
-				if (found == null && teleport.buy && teleport.isUsable(account) && canBuy.test(teleport.items[0]))
+				if (found == null && neighbour == null && teleport.buy && teleport.isUsable(account) && canBuy.test(teleport.items[0]))
 				{
 					found = new Supply(teleport.items[0], teleport.label, 1);
 				}

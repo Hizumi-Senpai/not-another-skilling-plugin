@@ -37,7 +37,7 @@ Below that are your patches with the time each will be ready, and the road to yo
 **On a run**, press **Start run** and it goes:
 
 1. Check your bank, buy what's missing, take it all out. If it won't fit in one inventory, the run is split into trips, and each trip only lists what it needs.
-2. Go to the quickest patch first. The patch is outlined with a sign showing what to plant, and only that item is outlined in your inventory.
+2. Go to the quickest patch first. Stops close to each other, such as Falador and Taverley, are done together to save teleports. The patch is outlined with a sign showing what to plant, and only that item is outlined in your inventory.
 3. Pay the gardener, then on to the next one.
 
 A herb sack you own is packed for the herbs, with a reminder to open it.
