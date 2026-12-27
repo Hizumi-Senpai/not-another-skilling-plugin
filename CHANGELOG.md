@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1
+
+- With a boat that capsized or is far away, it points at the shipwright to talk to instead of the gangplank, and at the gangplank once the boat is back.
+- The fee it mentions counts the extra for a capsized boat.
+- **Next for your boat** says where to build it.
+
 ## 0.21.0
 
 - **Boat health warning.** At half health or less, a red box says so and your repair kit is outlined. Turn it off with **Boat health warning**.

@@ -21,19 +21,22 @@ public final class Boat
 	private final int type;
 	private final Dock dock;
 	private final boolean summonable;
+	private final boolean capsized;
 
 	/**
 	 * @param slot which of the player's boats, counting from 1
 	 * @param type how the game numbers kinds of boats
 	 * @param dock where it's moored, or null if it's lost, capsized or in a bottle
 	 * @param summonable whether it has a teleport focus, so a spell can bring it over
+	 * @param capsized whether it went down, which costs half as much again to put right
 	 */
-	public Boat(int slot, int type, Dock dock, boolean summonable)
+	public Boat(int slot, int type, Dock dock, boolean summonable, boolean capsized)
 	{
 		this.slot = slot;
 		this.type = type;
 		this.dock = dock;
 		this.summonable = summonable;
+		this.capsized = capsized;
 	}
 
 	/** One way to get aboard: a dock to go to, and which boat is or can be there. */
@@ -114,6 +117,11 @@ public final class Boat
 		return summonable;
 	}
 
+	public boolean isCapsized()
+	{
+		return capsized;
+	}
+
 	/** "raft", "skiff" or "sloop". */
 	public String getKind()
 	{
@@ -122,6 +130,7 @@ public final class Boat
 
 	public int getRecoveryCost()
 	{
-		return RECOVERY[Math.min(Math.max(type, 0), RECOVERY.length - 1)];
+		int cost = RECOVERY[Math.min(Math.max(type, 0), RECOVERY.length - 1)];
+		return capsized ? cost + cost / 2 : cost;
 	}
 }

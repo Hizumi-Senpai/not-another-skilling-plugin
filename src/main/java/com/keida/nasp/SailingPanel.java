@@ -215,6 +215,7 @@ class SailingPanel extends Page
 		card.add(text(refit.getWhy() + ".", Color.WHITE, FontManager.getRunescapeSmallFont()));
 		card.add(row("Needs", null, refit.getSailing() + " Sailing" + (refit.getConstruction() > 1 ? ", " + refit.getConstruction() + " Construction" : ""),
 			view.level >= refit.getSailing() ? GREEN : DIM));
+		card.add(text("Pick Customise-boat on any shipwright to build it.", DIM, FontManager.getRunescapeSmallFont()));
 		for (Map.Entry<Supply, Integer> material : view.have.entrySet())
 		{
 			int all = material.getKey().getQuantity();

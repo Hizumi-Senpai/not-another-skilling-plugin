@@ -76,6 +76,8 @@ final class SailingView
 		Dock dock;
 		/** Whether this is about getting on the boat. */
 		boolean boarding;
+		/** Whether to talk to the shipwright here. */
+		boolean shipwright;
 
 		Stop(String title, List<String> todo, int x, int y, int object)
 		{

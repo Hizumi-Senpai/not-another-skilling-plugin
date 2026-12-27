@@ -67,6 +67,8 @@ class SailingGuide
 	private static final double SPEED_UNIT = 128;
 	private static final double FIRST_BOAT_SPEED = 1.5;
 	private static final int BOATS = 5;
+	/** What the game puts for the dock of a boat that went down. */
+	private static final int CAPSIZED = 254;
 	/** From one boat's variables to the next one's. */
 	private static final int NEXT_BOAT = VarbitID.SAILING_BOAT_2_OWNED - VarbitID.SAILING_BOAT_1_OWNED;
 
@@ -663,8 +665,9 @@ class SailingGuide
 			int offset = i * NEXT_BOAT;
 			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0)
 			{
+				int port = client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT + offset);
 				boats.add(new Boat(i + 1, client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset),
-					Dock.of(client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT + offset)), client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS + offset) != 0));
+					Dock.of(port), client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS + offset) != 0, port == CAPSIZED));
 			}
 		}
 		return boats;
@@ -692,6 +695,7 @@ class SailingGuide
 			List<Stop> bank = coins(SKIFF_PRICE, SKIFF_PRICE);
 			return bank != null ? bank : Dock.all().stream().filter(d -> d.hasShipwright() && d.getLevel() <= level())
 				.map(d -> new Stop("Shipwright, " + d.getName(), List.of("Buy a skiff for 15,000 coins. The trials don't allow any other boat."), d.getX(), d.getY(), -1))
+				.peek(s -> s.shipwright = true)
 				.collect(Collectors.toList());
 		}
 		boolean summon = !loaded && client.getRealSkillLevel(Skill.MAGIC) >= SUMMON_LEVEL;
@@ -718,12 +722,17 @@ class SailingGuide
 			List<String> todo = new ArrayList<>();
 			if (way.isRecovery())
 			{
-				todo.add("Ask the shipwright to bring your " + boat.getKind() + " here. It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.");
+				todo.add((boat.isCapsized() ? "Your " + boat.getKind() + " capsized. Ask the shipwright to recover it."
+					: "Ask the shipwright to bring your " + boat.getKind() + " here.") + " It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.");
+				Stop stop = new Stop("Shipwright, " + way.getDock().getName(), todo, way.getDock().getX(), way.getDock().getY(), -1);
+				stop.shipwright = true;
+				stops.add(stop);
+				continue;
 			}
 			todo.add(getHoldTools() != null ? "Board it and take a " + getHoldTools() + " from the cargo hold."
 				: isStowing() ? "Board it and put the crate in the cargo hold."
 				: !carrying && isUnloading(portHere(here)) ? hands() + "Board it and take a crate out of the cargo hold." : "Board it and take the helm.");
-			if (health.isHurt() && boat.getSlot() == last && !way.isRecovery())
+			if (health.isHurt() && boat.getSlot() == last)
 			{
 				todo.add("Its health is " + health.getLabel() + ". " + (health.getKit() != null ? "Mend it with your " + health.getKit().getName() + " once you're aboard."
 					: "Get a few repair kits before you go far."));

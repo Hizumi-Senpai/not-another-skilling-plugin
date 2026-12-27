@@ -20,6 +20,7 @@ final class Scenery
 {
 	/** How far people wander. */
 	private static final int PERSON_TILES = 15;
+	private static final int PORT_TILES = 40;
 
 	private Scenery()
 	{
@@ -114,6 +115,23 @@ final class Scenery
 			}
 		}
 		return null;
+	}
+
+	/** The shipwright at a dock, or null if they aren't in sight. */
+	static NPC findShipwright(Client client, WorldPoint dock)
+	{
+		NPC best = null;
+		for (NPC npc : client.getTopLevelWorldView().npcs())
+		{
+			String name = npc == null ? null : npc.getName();
+			// The one at the Pandemonium is still learning.
+			if (name != null && (name.startsWith("Shipwright ") || name.equals("Junior Jim")) && npc.getWorldLocation().distanceTo(dock) <= PORT_TILES
+				&& (best == null || npc.getWorldLocation().distanceTo(dock) < best.getWorldLocation().distanceTo(dock)))
+			{
+				best = npc;
+			}
+		}
+		return best;
 	}
 
 	/** Every matching object around a tile. */

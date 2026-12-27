@@ -10,6 +10,7 @@ import java.util.List;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
+import net.runelite.api.NPC;
 import net.runelite.api.Perspective;
 import net.runelite.api.Point;
 import net.runelite.api.coords.LocalPoint;
@@ -29,6 +30,7 @@ class SailingOverlay extends Overlay
 	private final Deck deck;
 	private final NaspConfig config;
 	private GameObject object;
+	private NPC shipwright;
 	/** Caves, stairs and people on the way. */
 	private final NextClick between;
 	private WorldPoint arrow;
@@ -52,6 +54,7 @@ class SailingOverlay extends Overlay
 		Stop stop = view == null || !guide.isGuiding() || !config.highlightPatch() ? null : view.stop;
 		WorldPoint target = null;
 		object = null;
+		shipwright = null;
 		// Once at the spot, whatever comes after it can wait.
 		between.refresh(stop == null || deck.getStep() != null ? List.of() : guide.getClicks());
 		if (between.getPlace() != null)
@@ -61,8 +64,9 @@ class SailingOverlay extends Overlay
 		else if (stop != null)
 		{
 			object = deck.getTarget();
+			shipwright = stop.shipwright ? Scenery.findShipwright(client, new WorldPoint(stop.x, stop.y, 0)) : null;
 			// On the way to something on land, the dock is what to look out for.
-			target = object != null ? object.getWorldLocation() : guide.isAboard() && stop.dock != null
+			target = shipwright != null ? shipwright.getWorldLocation() : object != null ? object.getWorldLocation() : guide.isAboard() && stop.dock != null
 				? new WorldPoint(stop.dock.getX(), stop.dock.getY(), 0) : new WorldPoint(stop.spotX, stop.spotY, 0);
 		}
 		if (target == null ? arrow == null : target.equals(arrow))
@@ -95,6 +99,18 @@ class SailingOverlay extends Overlay
 		}
 		if (view == null || view.stop == null || arrow == null || !guide.isGuiding())
 		{
+			return null;
+		}
+		NPC someone = shipwright;
+		if (someone != null)
+		{
+			Shape hull = someone.getConvexHull();
+			if (hull != null)
+			{
+				OverlayUtil.renderPolygon(graphics, hull, Sign.GOLD);
+				Rectangle bounds = hull.getBounds();
+				Sign.drawAt(graphics, "Talk to " + someone.getName(), (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
+			}
 			return null;
 		}
 		LocalPoint middle = object == null ? LocalPoint.fromWorld(client, arrow) : object.getLocalLocation();

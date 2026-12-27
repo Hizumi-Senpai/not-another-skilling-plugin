@@ -283,7 +283,7 @@ public class SailingTest
 		Dock sarim = Dock.of(0);
 		assertEquals("Port Sarim", sarim.getName());
 		assertNull("lost at sea", Dock.of(253));
-		Boat raft = new Boat(1, 0, sarim, false);
+		Boat raft = new Boat(1, 0, sarim, false, false);
 		// From the Grand Exchange.
 		List<Boat.Way> ways = Boat.ways(List.of(raft), 5, false, 3165, 3487);
 		assertEquals(1, ways.size());
@@ -295,16 +295,16 @@ public class SailingTest
 	@Test
 	public void aLostOrFarawayRaftCanBeBroughtOver()
 	{
-		List<Boat.Way> lost = Boat.ways(List.of(new Boat(1, 0, null, false)), 5, false, 3165, 3487);
+		List<Boat.Way> lost = Boat.ways(List.of(new Boat(1, 0, null, false, false)), 5, false, 3165, 3487);
 		assertFalse(lost.isEmpty());
 		assertTrue(lost.stream().allMatch(w -> w.isRecovery() && w.getDock().hasShipwright() && w.getDock().getLevel() <= 5));
 
 		Dock lands = Dock.of(2);
-		List<Boat.Way> far = Boat.ways(List.of(new Boat(1, 0, lands, false)), 5, false, 3165, 3487);
+		List<Boat.Way> far = Boat.ways(List.of(new Boat(1, 0, lands, false, false)), 5, false, 3165, 3487);
 		assertTrue("go there", far.stream().anyMatch(w -> !w.isRecovery() && w.getDock() == lands));
 		assertTrue("or pay a little", far.stream().anyMatch(w -> w.isRecovery() && w.getDock().getName().equals("Port Sarim")));
-		assertEquals("crates would be lost", 1, Boat.ways(List.of(new Boat(1, 0, lands, false)), 5, true, 3165, 3487).size());
-		assertEquals("a sloop costs too much to move", 1, Boat.ways(List.of(new Boat(1, 2, lands, false)), 5, false, 3165, 3487).size());
+		assertEquals("crates would be lost", 1, Boat.ways(List.of(new Boat(1, 0, lands, false, false)), 5, true, 3165, 3487).size());
+		assertEquals("a sloop costs too much to move", 1, Boat.ways(List.of(new Boat(1, 2, lands, false, false)), 5, false, 3165, 3487).size());
 		assertTrue(Boat.ways(List.of(), 5, false, 0, 0).isEmpty());
 	}
 
