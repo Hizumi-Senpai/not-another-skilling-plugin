@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ScheduledExecutorService;
@@ -702,7 +703,35 @@ public class NaspPlugin extends Plugin
 		return tiles == null ? 0 : tiles;
 	}
 
-	/** The tools a run needs unless the tool leprechaun already has them, and coins to have trees cut down. */
+	/** Whether to have a tool on the list: always, except when the only one is with the tool leprechaun, where it's fetched on the way. */
+	private boolean isPacked(int tool, Map<Integer, Integer> owned)
+	{
+		return owned.getOrDefault(tool, 0) > 0 || !isStored(tool);
+	}
+
+	/** Whether the tool leprechaun has one of these. Every one of them has the same things. */
+	private boolean isStored(int tool)
+	{
+		int few = tool == ItemID.SPADE ? VarbitID.FARMING_TOOLS_SPADE : tool == ItemID.RAKE ? VarbitID.FARMING_TOOLS_RAKE : VarbitID.FARMING_TOOLS_DIBBER;
+		int many = tool == ItemID.SPADE ? VarbitID.FARMING_TOOLS_EXTRASPADES : tool == ItemID.RAKE ? VarbitID.FARMING_TOOLS_EXTRARAKES : VarbitID.FARMING_TOOLS_EXTRADIBBERS;
+		return client.getVarbitValue(few) != 0 || client.getVarbitValue(many) != 0;
+	}
+
+	/** "spade" or "seed dibber" if the next thing to do here takes one that the player doesn't have on them, or null. */
+	private String missingTool(Slot stop)
+	{
+		RunGuide.Step step = guide.getStep();
+		boolean seeds = CropPack.isComposted(stop.getKind());
+		boolean digging = step == RunGuide.Step.BURY || (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds);
+		if (digging)
+		{
+			return stock.total(BAG).containsKey(ItemID.SPADE) ? null : "spade";
+		}
+		return step == RunGuide.Step.PLANT && !stock.total(BAG).containsKey(ItemID.DIBBER)
+			&& client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED ? "seed dibber" : null;
+	}
+
+	/** The tools a run needs, and coins to have trees cut down. */
 	private List<Supply> extras(List<Slot> patches, Map<Integer, Integer> owned)
 	{
 		List<Supply> extras = new ArrayList<>();
@@ -713,8 +742,7 @@ public class NaspPlugin extends Plugin
 		int composted = (int) patches.stream().filter(s -> CropPack.isComposted(s.getKind())).count();
 		if (composted > 0)
 		{
-			if (client.getVarbitValue(VarbitID.FARMING_TOOLS_DIBBER) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRADIBBERS) == 0
-				&& client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED)
+			if (isPacked(ItemID.DIBBER, owned) && client.getVarbitValue(VarbitID.BRUT_FARMING_PLANTING) != BARE_HANDED)
 			{
 				extras.add(new Supply(ItemID.DIBBER, "Seed dibber", 1));
 			}
@@ -731,12 +759,11 @@ public class NaspPlugin extends Plugin
 				extras.add(new Supply(ItemID.FAIRY_ENCHANTED_SECATEURS, "Magic secateurs", 1));
 			}
 		}
-		if (client.getVarbitValue(VarbitID.FARMING_TOOLS_SPADE) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRASPADES) == 0)
+		if (isPacked(ItemID.SPADE, owned))
 		{
 			extras.add(new Supply(ItemID.SPADE, "Spade", 1));
 		}
-		if (client.getVarbitValue(VarbitID.FARMING_TOOLS_RAKE) == 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_EXTRARAKES) == 0
-			&& client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS) != AUTOWEED_ON)
+		if (isPacked(ItemID.RAKE, owned) && client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS) != AUTOWEED_ON)
 		{
 			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
 		}
@@ -786,10 +813,11 @@ public class NaspPlugin extends Plugin
 			findNextStop();
 			return;
 		}
-		if (changed || run == null)
+		String tool = guide.hasArrived() ? missingTool(stop) : null;
+		if (changed || run == null || !Objects.equals(tool, run.tool))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found);
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool);
 			showPanel();
 		}
 		guideOverlay.refresh();

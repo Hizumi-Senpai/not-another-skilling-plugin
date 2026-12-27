@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.1
+
+- Your spade, rake and seed dibber are on the packing list even if the tool leprechaun has one too.
+- If the only one you have is with the leprechaun, it points at him and says to get it before you plant.
+
 ## 0.23.0
 
 - **Trips that fit.** A run is split by everything it needs, teleports and potions included, so a trip never lists more than one inventory. Patches that are close together stay on the same trip.

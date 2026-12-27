@@ -123,6 +123,10 @@ class GuideOverlay extends Overlay
 	/** Whoever to talk to for this step, or null if it isn't that kind of step. */
 	private NPC findPerson(RunView run)
 	{
+		if (run.tool != null)
+		{
+			return Scenery.findNamed(client, WayFinder.tile(run.stop), n -> n.equalsIgnoreCase("Tool leprechaun"));
+		}
 		if (run.step == RunGuide.Step.PAY || (run.step == RunGuide.Step.CLEAR && run.use != null))
 		{
 			return Scenery.findNpc(client, FarmingPack.gardener(run.stop), null);
@@ -208,8 +212,9 @@ class GuideOverlay extends Overlay
 		{
 			return;
 		}
-		BufferedImage icon = run.use == null ? null : itemManager.getImage(run.use.getItemId());
-		Sign.draw(graphics, icon, run.getUseName(), run.getSign(), spot.getX(), spot.getY());
+		boolean using = run.use != null && run.tool == null;
+		BufferedImage icon = using ? itemManager.getImage(run.use.getItemId()) : null;
+		Sign.draw(graphics, icon, using ? run.getUseName() : null, run.getSign(), spot.getX(), spot.getY());
 	}
 
 	private static void outline(Graphics2D graphics, Shape shape)

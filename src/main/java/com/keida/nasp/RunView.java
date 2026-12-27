@@ -29,6 +29,8 @@ final class RunView
 	/** The jump to make next, or null when the rest is on foot. */
 	final Hop next;
 	final boolean arrived;
+	/** A tool to get from the tool leprechaun before anything else, or null. */
+	final String tool;
 	/** Whether Shortest Path answered. */
 	final boolean pathFound;
 
@@ -40,6 +42,13 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound)
 	{
+		this(guide, plant, care, travel, pathFound, null);
+	}
+
+	/** @param tool what the player has to get from the tool leprechaun first, or null */
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool)
+	{
+		this.tool = tool;
 		stop = guide.getCurrent();
 		number = guide.getStopNumber();
 		total = guide.getTotal();
@@ -49,7 +58,7 @@ final class RunView
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = todo(step, use);
+		todo = tool == null ? todo(step, use) : "Get a " + tool + " from the tool leprechaun first";
 		this.travel = travel.stream().map(h -> h.label).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
@@ -58,6 +67,7 @@ final class RunView
 	/** Getting ready, at or on the way to a bank. */
 	RunView(Slot bank, Packing packing, int slotsToClear, String trip, boolean arrived, List<Hop> travel, boolean pathFound)
 	{
+		tool = null;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -82,13 +92,13 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+		return tool != null ? "Get a " + tool + " here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return arrived && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
+		return arrived && tool == null && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 
 	private static boolean isCaring(RunGuide.Step step)

@@ -141,6 +141,20 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void aMissingToolComesFirst()
+	{
+		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), false, true);
+		RunView view = new RunView(guide, yew, null, List.of(), true, "spade");
+		assertEquals("Get a spade from the tool leprechaun first", view.todo);
+		assertEquals("Get a spade here", view.getSign());
+		assertFalse("the sapling can wait", view.isUsing());
+	}
+
+	@Test
 	public void theSignShowsWhatToUse()
 	{
 		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();

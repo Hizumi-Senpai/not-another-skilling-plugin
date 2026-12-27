@@ -143,16 +143,21 @@ final class Scenery
 		return null;
 	}
 
-	/** The shipwright at a dock, or null if they aren't in sight. */
+	/** The shipwright at a dock, or null if they aren't in sight. The one at the Pandemonium is still learning. */
 	static NPC findShipwright(Client client, WorldPoint dock)
+	{
+		return findNamed(client, dock, n -> n.startsWith("Shipwright ") || n.equals("Junior Jim"));
+	}
+
+	/** The closest person to a tile whose name fits, or null if they aren't in sight. */
+	static NPC findNamed(Client client, WorldPoint around, Predicate<String> fits)
 	{
 		NPC best = null;
 		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{
 			String name = npc == null ? null : npc.getName();
-			// The one at the Pandemonium is still learning.
-			if (name != null && (name.startsWith("Shipwright ") || name.equals("Junior Jim")) && npc.getWorldLocation().distanceTo(dock) <= PORT_TILES
-				&& (best == null || npc.getWorldLocation().distanceTo(dock) < best.getWorldLocation().distanceTo(dock)))
+			if (name != null && fits.test(name) && npc.getWorldLocation().distanceTo(around) <= PORT_TILES
+				&& (best == null || npc.getWorldLocation().distanceTo(around) < best.getWorldLocation().distanceTo(around)))
 			{
 				best = npc;
 			}
