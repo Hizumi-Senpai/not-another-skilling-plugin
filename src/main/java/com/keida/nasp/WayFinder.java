@@ -18,7 +18,12 @@ import net.runelite.client.events.PluginMessage;
 final class WayFinder
 {
 	private static final String SHORTEST_PATH = "shortestpath";
-	/** How many tiles a spell has to save over a tab or walking. */
+	/**
+	 * How many tiles a tab or a charge has to save over walking. Less than what a Taverley tab saves on the way there from the
+	 * Falador tree (67), and more than another trip to Falador does (25 with a tab, 9 with a ring).
+	 */
+	private static final int WORTH_A_CHARGE = 40;
+	/** How many more a spell has to save, so tabs and jewellery come first. */
 	private static final int SPELL_PENALTY = 30;
 	/** Ticks to wait for an answer before carrying on without one. */
 	static final int PATIENCE = 10;
@@ -89,15 +94,15 @@ final class WayFinder
 		adjust(itemSettings(minigames));
 	}
 
-	/** Shortest Path settings that put tabs and jewellery first. */
+	/** Shortest Path settings that put tabs and jewellery first, but not for a few steps. */
 	static Map<String, Object> itemSettings(boolean minigames)
 	{
 		Map<String, Object> settings = new HashMap<>();
 		settings.put("teleportationItemsEnabled", true);
 		settings.put("useTeleportationItems", "Inventory");
 		settings.put("useTeleportationTablets", true);
-		settings.put("costConsumableTeleportationItems", 0);
-		settings.put("costTeleportationSpells", SPELL_PENALTY);
+		settings.put("costConsumableTeleportationItems", WORTH_A_CHARGE);
+		settings.put("costTeleportationSpells", WORTH_A_CHARGE + SPELL_PENALTY);
 		settings.put("highlightInventoryItems", true);
 		if (!minigames)
 		{

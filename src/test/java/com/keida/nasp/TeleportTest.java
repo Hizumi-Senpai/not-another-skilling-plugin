@@ -111,6 +111,10 @@ public class TeleportTest
 		});
 		finder.preferItems(false);
 		Map<?, ?> settings = (Map<?, ?>) sent.get(0).getData().get("config");
+		int charge = (Integer) settings.get("costConsumableTeleportationItems");
+		assertTrue("a ring back to where you are saves 9 tiles, a tab 25", charge > 25);
+		assertTrue("a Taverley tab saves 67", charge < 67);
+		assertTrue("tabs before spells", (Integer) settings.get("costTeleportationSpells") > charge);
 		assertEquals("Inventory", settings.get("useTeleportationItems"));
 		assertEquals(false, settings.get("useTeleportationMinigames"));
 		assertEquals("only settings, so no line is drawn", 1, sent.get(0).getData().size());
