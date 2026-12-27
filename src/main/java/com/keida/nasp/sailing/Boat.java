@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 /** One of the player's boats and where it is. */
 public final class Boat
 {
+	public static final int RAFT = 0;
 	public static final int SKIFF = 1;
 	private static final String[] KINDS = {"raft", "skiff", "sloop"};
 	/** About what a shipwright asks to bring one over, before extras for better hulls. */

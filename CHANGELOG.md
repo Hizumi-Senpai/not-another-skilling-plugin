@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0
+
+- **Next for your boat** now suggests the iron helm for a goal of 17 or more, on a raft too, so gentle rapids stop damaging your boat.
+
 ## 0.19.0
 
 - **Rapids are marked.** The tiles they cover are red if they would damage your boat, and green once your helm can take them, which also gives you some speed. It works whether or not you're being guided and can be switched off.

@@ -240,15 +240,22 @@ public class SailingTest
 	@Test
 	public void theBoatGetsWhatTheNextTrialNeeds()
 	{
-		assertNull("a raft is fine for now", Refit.next(null, 12));
-		assertNull("a raft will do until the trials", Refit.next(null, 30));
-		assertEquals("Skiff", Refit.next(null, 31).getName());
+		assertNull("a raft is fine for now", Refit.next(null, null, 12));
+		assertNull("a raft will do until the trials", Refit.next(null, null, 30));
+		assertEquals("Skiff", Refit.next(null, null, 31).getName());
+		int[] raft = new int[6];
+		assertNull("not before it can be built", Refit.next(raft, null, 16));
+		assertEquals("Iron helm", Refit.next(raft, null, 22).getName());
+		assertEquals("a raft takes less", 4, Refit.next(raft, null, 22).getMaterials().get(1).getQuantity());
+		assertEquals("a skiff's, if there is one", 6, Refit.next(raft, new int[6], 22).getMaterials().get(1).getQuantity());
+		raft[Refit.Part.HELM.ordinal()] = 1;
+		assertNull(Refit.next(raft, null, 22));
 		int[] skiff = new int[Refit.Part.values().length];
-		assertEquals("Iron helm", Refit.next(skiff, 31).getName());
+		assertEquals("Iron helm", Refit.next(null, skiff, 31).getName());
 		skiff[Refit.Part.HELM.ordinal()] = 2;
-		assertEquals("Oak mast and linen sails", Refit.next(skiff, 31).getName());
+		assertEquals("Oak mast and linen sails", Refit.next(null, skiff, 31).getName());
 		skiff[Refit.Part.SAILS.ordinal()] = 1;
-		assertEquals("Teak hull", Refit.next(skiff, 40).getName());
+		assertEquals("Teak hull", Refit.next(null, skiff, 40).getName());
 	}
 
 	@Test

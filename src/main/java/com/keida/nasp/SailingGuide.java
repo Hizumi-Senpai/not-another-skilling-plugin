@@ -989,14 +989,14 @@ class SailingGuide
 		return rank;
 	}
 
-	/** What the best skiff has, in part order, or null without a skiff. */
-	private int[] skiff()
+	/** What the best boat of a kind has, in part order, or null without one. */
+	private int[] parts(int kind)
 	{
 		int[] best = null;
 		for (int i = 0; i < BOATS; i++)
 		{
 			int offset = i * NEXT_BOAT;
-			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0 && client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset) == Boat.SKIFF)
+			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0 && client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset) == kind)
 			{
 				int[] parts = {0, client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_SAIL + offset),
 					client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL + offset), 0};
@@ -1059,7 +1059,7 @@ class SailingGuide
 			next.next = hopsDone < way.travel.size() ? way.travel.get(hopsDone) : null;
 			next.pathFound = way.found;
 		}
-		next.refit = Refit.next(skiff(), goal);
+		next.refit = Refit.next(parts(Boat.RAFT), parts(Boat.SKIFF), goal);
 		if (next.refit != null)
 		{
 			Map<Integer, Integer> owned = stock.total();

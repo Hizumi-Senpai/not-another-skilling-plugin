@@ -15,7 +15,7 @@ import net.runelite.api.gameval.ItemID;
  */
 public final class Refit
 {
-	/** Nothing here is needed before the first trial opens. A raft does fine for charting and couriers. */
+	/** Before the first trial opens a raft does fine, as long as its helm can take the gentle rapids. */
 	private static final int FIRST_TRIAL = 30;
 
 	/** What kind of part it is, which is also the order the plugin reads them off a boat in. */
@@ -41,6 +41,12 @@ public final class Refit
 		new Refit("Adamant keel", Part.KEEL, 4, 66, 62, "Needed for the Gwenith Glide", new Supply(ItemID.SAILING_BOAT_KEEL_PART_ADAMANT, "Adamant keel parts", 10),
 			new Supply(ItemID.LEAD_BAR, "Lead bar", 5))));
 
+	private static final String RAPIDS = "Gentle rapids damage your boat without it";
+	private static final Refit RAFT_HELM = new Refit("Iron helm", Part.HELM, 1, 17, 14, RAPIDS, new Supply(ItemID.PLANK_OAK, "Oak plank", 2),
+		new Supply(ItemID.IRON_BAR, "Iron bar", 4));
+	private static final Refit SKIFF_HELM = new Refit("Iron helm", Part.HELM, 1, 17, 14, RAPIDS, new Supply(ItemID.PLANK_OAK, "Oak plank", 3),
+		new Supply(ItemID.IRON_BAR, "Iron bar", 6));
+
 	private final String name;
 	private final Part part;
 	private final int tier;
@@ -64,15 +70,22 @@ public final class Refit
 	/**
 	 * The next thing to get for the boat, or null if there's nothing more to do before the goal.
 	 *
-	 * @param skiff what the skiff has in {@link Part} order, or null without a skiff
+	 * @param raft what the raft has in {@link Part} order, or null without a raft
+	 * @param skiff the same for the skiff
 	 */
-	public static Refit next(int[] skiff, int goal)
+	public static Refit next(int[] raft, int[] skiff, int goal)
 	{
+		if (goal <= FIRST_TRIAL)
+		{
+			Refit helm = skiff != null ? SKIFF_HELM : RAFT_HELM;
+			int[] boat = skiff != null ? skiff : raft;
+			return boat != null && boat[Part.HELM.ordinal()] < helm.tier && goal >= helm.sailing ? helm : null;
+		}
 		for (Refit refit : ALL)
 		{
 			boolean has = skiff != null && (refit.part == Part.BOAT || skiff[refit.part.ordinal()] >= refit.tier);
 			// A better version of the same part makes this one pointless, so only the cheapest missing one is suggested.
-			if (!has && refit.sailing <= goal && goal > FIRST_TRIAL)
+			if (!has && refit.sailing <= goal)
 			{
 				return refit;
 			}
