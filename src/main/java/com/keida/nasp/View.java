@@ -32,6 +32,8 @@ final class View
 	Map<Slot, PatchReading> patches;
 	List<Slot> skipped;
 	int due;
+	/** The XP that what goes in the ground on this run gives once it has grown. */
+	double worth;
 	/** Grand Exchange prices the plan used, by item. */
 	Map<Integer, Long> prices;
 	/** What the plan would put in each patch right now, by slot key. */

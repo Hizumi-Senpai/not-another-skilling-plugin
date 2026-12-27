@@ -44,6 +44,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.GameState;
@@ -114,6 +115,8 @@ public class NaspPlugin extends Plugin
 	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
 	private static final int REPLAN_TICKS = 5;
 	private static final int REREAD_TICKS = 100;
+	/** How long the bank has to stay the same before it's saved. */
+	private static final int SAVE_TICKS = 5;
 	/** Close enough to a patch to be working on it. */
 	private static final int NEAR_TILES = 15;
 	/** Teleports can land a few tiles from where they're listed. */
@@ -243,6 +246,14 @@ public class NaspPlugin extends Plugin
 	private int emptySlots = Packing.INVENTORY;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
+	/** Places that have changed since they were saved. */
+	private final Set<String> unsaved = new HashSet<>();
+	private int unsavedSince;
+	/** The Farming XP and time when this run started, or 0 if it was put aside or the player was away. */
+	private int startXp;
+	private long startedAt;
+	/** How the last run went, to show until the next one. */
+	private String lastRun = "";
 	private final ReadyWatch readyWatch = new ReadyWatch();
 	private final AutoRun autoRun = new AutoRun();
 	private volatile String prompt;
@@ -337,6 +348,11 @@ public class NaspPlugin extends Plugin
 		});
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
+		if (account != null && account.equals(configManager.getRSProfileKey()))
+		{
+			saveStock();
+		}
+		unsaved.clear();
 		stock.clear();
 		quests.clear();
 	}
@@ -372,6 +388,7 @@ public class NaspPlugin extends Plugin
 				boolean away = now() - loggedOutAt >= AWAY_SECONDS;
 				loggedOutAt = 0;
 				loggedInAt = ticks;
+				startedAt = 0;
 				if (away)
 				{
 					endGuide();
@@ -454,10 +471,15 @@ public class NaspPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		boolean ours = event.getGroup().equals(NaspConfig.GROUP);
+		// What's saved for an account is our own bookkeeping, and nothing the player changed.
+		boolean ours = event.getGroup().equals(NaspConfig.GROUP) && event.getProfile() == null;
 		if (ours && event.getKey().equals(LOOK))
 		{
 			SwingUtilities.invokeLater(() -> pages.setLook(config.look()));
+		}
+		if (ours && event.getKey().startsWith("sail"))
+		{
+			clientThread.invokeLater(sailing::refresh);
 		}
 		// Those are about how the panel looks and about Sailing, so the farming plan stays the same.
 		ours &= !event.getKey().equals(LOOK) && !event.getKey().equals("page") && !event.getKey().startsWith("sail");
@@ -512,7 +534,8 @@ public class NaspPlugin extends Plugin
 			dirty = true;
 			if (!onPlayer)
 			{
-				configManager.setRSProfileConfiguration(NaspConfig.GROUP, place, stock.save(place));
+				unsaved.add(place);
+				unsavedSince = ticks;
 			}
 		}
 	}
@@ -525,6 +548,10 @@ public class NaspPlugin extends Plugin
 		{
 			readQuests();
 			dirty = true;
+		}
+		if (ticks - unsavedSince >= SAVE_TICKS)
+		{
+			saveStock();
 		}
 		if (dirty && ticks - plannedAt >= REPLAN_TICKS)
 		{
@@ -552,13 +579,20 @@ public class NaspPlugin extends Plugin
 		startByItself();
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
-			sailing.onTick();
+			sailing.onTick(SAILING_PAGE.equals(config.page()));
 			deck.refresh();
 			speedBoost.onTick();
 			rapids.refresh();
 		}
 		refreshBankTab();
 		sailingOverlay.refresh();
+	}
+
+	/** Saves what's in the bank and seed vault. That's a lot of text, so it waits until the player is done moving things. */
+	private void saveStock()
+	{
+		unsaved.forEach(place -> configManager.setRSProfileConfiguration(NaspConfig.GROUP, place, stock.save(place)));
+		unsaved.clear();
 	}
 
 	@Subscribe
@@ -1013,6 +1047,7 @@ public class NaspPlugin extends Plugin
 			{
 				autoRun.runOver(now.patches, planned);
 			}
+			sumUp();
 			dirty = true;
 			forgetRun();
 			if (sailing.isOn())
@@ -1022,6 +1057,19 @@ public class NaspPlugin extends Plugin
 			}
 		}
 		showPanel();
+	}
+
+	/** Says how the run went. */
+	private void sumUp()
+	{
+		long now = now();
+		long done = planned.stream().filter(s -> !readPatch(s, now).isDue()).count();
+		lastRun = done == 0 ? "" : done + (done == 1 ? " stop" : " stops") + (startedAt == 0 ? "" : ", "
+			+ Format.number(client.getSkillExperience(pack.skill()) - startXp) + " Farming XP in " + Format.time((now - startedAt + 59) / 60)) + ".";
+		if (!lastRun.isEmpty())
+		{
+			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Farming run done: " + lastRun, null);
+		}
 	}
 
 	/** Packs for as many of these patches as fit and keeps the rest for another trip. */
@@ -1101,6 +1149,10 @@ public class NaspPlugin extends Plugin
 	/** Goes on with the skill whose page was opened, if the player had started it. The other one waits. */
 	private void swapTo(String page)
 	{
+		if (page.equals(SAILING_PAGE))
+		{
+			sailing.refresh();
+		}
 		View now = view;
 		if (page.equals(SAILING_PAGE) && guide.isActive() && sailing.isOn())
 		{
@@ -1202,6 +1254,7 @@ public class NaspPlugin extends Plugin
 		planned = new HashSet<>(left);
 		planned.addAll(rest);
 		trip = 0;
+		startedAt = 0;
 		boolean unpacked = saved.packed && isUnpacked(now, left, saved.paused);
 		if (!saved.packed || unpacked || (left.isEmpty() && working == null))
 		{
@@ -1307,7 +1360,6 @@ public class NaspPlugin extends Plugin
 	private void changeSailing(String setting, Object value)
 	{
 		configManager.setConfiguration(NaspConfig.GROUP, setting, value);
-		clientThread.invokeLater(sailing::refresh);
 	}
 
 	/** Shows what's new about Sailing. Called on the client thread. */
@@ -1334,6 +1386,8 @@ public class NaspPlugin extends Plugin
 			trip = 0;
 			List<Slot> due = dueTrips(now).stream().flatMap(List::stream).collect(Collectors.toList());
 			planned = new HashSet<>(due);
+			startXp = client.getSkillExperience(pack.skill());
+			startedAt = now();
 			startTrip(due);
 		}
 	}
@@ -1539,8 +1593,8 @@ public class NaspPlugin extends Plugin
 		{
 			return "Snoozed until " + Format.clock(LocalDateTime.now(), (autoRun.getSnoozedUntil() - now + 59) / 60) + ".";
 		}
-		return autoRun.isOn() ? "The next run starts by itself when it's ready."
-			: "Start one and from then on they start by themselves when your trees are ready.";
+		return (lastRun.isEmpty() ? "" : "Last run: " + lastRun + " ") + (autoRun.isOn() ? "The next run starts by itself when it's ready."
+			: "Start one and from then on they start by themselves when your trees are ready.");
 	}
 
 	private void startOver()
@@ -1555,10 +1609,12 @@ public class NaspPlugin extends Plugin
 		readyWatch.reset();
 		bankSeenAt = ticks - BANK_TICKS;
 		quests.clear();
+		unsaved.clear();
 		stock.clear();
 		sailing.reset();
 		deck.reset();
 		savedRun = "";
+		lastRun = "";
 		comeBack = true;
 		wasSailing = sailing.isOn();
 		stock.load(BANK, configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK));
@@ -1741,8 +1797,10 @@ public class NaspPlugin extends Plugin
 		view.plan.getSteps().stream().filter(s -> s.getDay() == 0).forEach(s -> view.planting.put(s.getSlot().getKey(), s.getOption()));
 		extras.addTo(view, account, prices, atHand, skipped);
 		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
-		view.now = new BuyList(view.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(e -> view.planting.get(e.getKey().getKey()))
-			.filter(o -> o != null).collect(Collectors.toList()), atHand, prices);
+		List<Option> planting = view.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(e -> view.planting.get(e.getKey().getKey()))
+			.filter(o -> o != null).collect(Collectors.toList());
+		view.worth = planting.stream().mapToDouble(Option::getXp).sum();
+		view.now = new BuyList(planting, atHand, prices);
 		// Herbs and bird houses come round every day, but a contract only needs its seeds once.
 		view.buy = new BuyList(view.plan, buyDays, owned, prices, true, view.extras.stream().filter(s -> view.planting.containsKey(s.getKey()))
 			.flatMap(s -> Collections.nCopies(s.equals(view.contract) ? 1 : buyDays * runs, view.planting.get(s.getKey())).stream()).collect(Collectors.toList()));

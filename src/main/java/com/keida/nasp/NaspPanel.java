@@ -286,6 +286,10 @@ class NaspPanel extends Page
 		card.add(text(view.detail));
 		if (view.due > 0)
 		{
+			if (view.worth > 0)
+			{
+				card.add(row("XP once grown", null, Format.xp(view.worth), look().text));
+			}
 			card.add(Ui.mainButton("Start run", startRun));
 		}
 		if (view.due > 0 || auto)

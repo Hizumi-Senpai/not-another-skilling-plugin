@@ -65,6 +65,7 @@ public class AdvisorTest
 		View view = view(60, "3:" + NOW, false, owned, false);
 		assertEquals("Do a tree run", view.headline);
 		assertEquals(0, view.now.getMissingItems());
+		assertTrue("says what the run is worth", view.worth > 0);
 	}
 
 	@Test
@@ -72,6 +73,7 @@ public class AdvisorTest
 	{
 		View view = view(60, "35:" + NOW, true, Map.of(), false);
 		assertEquals(0, view.due);
+		assertEquals("nothing to plant", 0, view.worth, 0);
 		assertTrue(view.headline, view.headline.startsWith("While you wait: "));
 		assertTrue(view.detail, view.detail.contains("Next up: "));
 	}

@@ -84,6 +84,8 @@ class SailingGuide
 	private static final int WEAPON = 3;
 	private static final int SHIELD = 5;
 	private static final int REFRESH_TICKS = 5;
+	/** The same while the player is doing something else, so there's next to nothing to keep up with. */
+	private static final int IDLE_TICKS = 100;
 	/** XP in one go that's too much to be training, as part of an hour's worth. */
 	private static final double LUMP = 0.3;
 	private static final int SMALL_LUMP = 1500;
@@ -390,8 +392,8 @@ class SailingGuide
 		}
 	}
 
-	/** Call once a tick while logged in. */
-	void onTick()
+	/** Call once a tick while logged in. @param watched whether the Sailing page is open */
+	void onTick(boolean watched)
 	{
 		ticks++;
 		if (!loaded)
@@ -413,7 +415,7 @@ class SailingGuide
 		{
 			follow();
 		}
-		if (ticks % REFRESH_TICKS == 0)
+		if (ticks % (view == null || guiding || watched || isAboard() ? REFRESH_TICKS : IDLE_TICKS) == 0)
 		{
 			refresh();
 		}

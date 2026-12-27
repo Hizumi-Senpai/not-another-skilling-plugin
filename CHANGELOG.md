@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0
+
+- Before a run you see how much XP it gives once it has grown.
+- After a run, the chat and the Farming page say how it went: how many stops, how much Farming XP and how long it took.
+- **Quieter in the background.** Sailing is only looked at closely while you're doing it, your bank is saved once when you're done with it and not on every click, and saving no longer makes a new farming plan.
+
 ## 0.24.1
 
 - The skill menu shows the skills that are still on their way, chained up. Hover one for its name.
