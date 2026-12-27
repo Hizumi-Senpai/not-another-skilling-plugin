@@ -5,6 +5,7 @@
 - **Pick the fruit**, off by default: a switch under *On your runs* that has you pick what's on a fruit tree or calquat before it's cleared. A message at the tree counts what's left, with buttons to leave it, skip it for this run, or turn it off.
 - **Fewer teleports.** Stops close to each other are done one after the other: Falador then Taverley, Brimhaven then Tai Bwo Wannai, and everything in the same area before leaving it. The run between them doesn't get a teleport packed any more, unless you already own one that lands closer.
 - In your house, the portal to take is outlined and not the way out. The signs on the way no longer say a name twice.
+- Skipping a patch while packing takes it out of the run again.
 - Without coins for the gardener you're told to pick the fruit first, since the tree can't be cut down before that.
 
 ## 0.27.1

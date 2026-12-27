@@ -1968,6 +1968,7 @@ public class NaspPlugin extends Plugin
 				way = new WayFinder.Way(slot, List.of(), true);
 				hopsDone = 0;
 				run = null;
+				onlyNearby = false;
 				wayFinder.ask(List.of(slot));
 			}
 			else
@@ -2029,7 +2030,9 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		boolean hadNext = stops.contains(guide.getCurrent());
+		// There's none yet while packing, and these lists don't take that for an answer.
+		Slot next = guide.getCurrent();
+		boolean hadNext = next != null && stops.contains(next);
 		stops.forEach(guide::drop);
 		if (hadNext || !guide.isActive())
 		{
