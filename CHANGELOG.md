@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.22.0
+
+- **What to plant.** Use - and + on the Farming page to plant a cheaper or better tree. The buy list, bank tab, time and cost follow along. A pick of yours is shown in gold, and going back up to the best tree hands the choice back to the plan.
+- The bank tab writes each item's name under it, and hovering over something you don't have says what it is, how many to buy and about what it costs.
+
 ## 0.21.2
 
 - After you check a tree's health, it points at the gardener and says to pay 200 coins to clear the old tree. If you don't have the coins, it says to chop it down and dig up the stump.

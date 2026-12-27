@@ -2,6 +2,7 @@ package com.keida.nasp;
 
 import com.keida.nasp.core.BuyList;
 import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Picks;
 import com.keida.nasp.core.Plan;
 import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.Slot;
@@ -35,6 +36,9 @@ final class View
 	Map<Integer, Long> prices;
 	/** What the plan would put in each patch right now, by slot key. */
 	Map<String, Option> planting;
+
+	/** What the player can choose to plant, for each kind of tree they have a patch for. */
+	List<Picks.Choice> choices = List.of();
 
 	Plan plan;
 	BuyList now;

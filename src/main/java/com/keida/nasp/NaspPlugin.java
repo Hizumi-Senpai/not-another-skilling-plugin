@@ -5,6 +5,7 @@ import com.keida.nasp.core.Account;
 import com.keida.nasp.core.BuyList;
 import com.keida.nasp.core.Growing;
 import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Picks;
 import com.keida.nasp.core.Planner;
 import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.SkillPack;
@@ -101,6 +102,7 @@ public class NaspPlugin extends Plugin
 	/** Saplings in the inventory as notes. Owned, but no use at a patch. */
 	private static final String NOTES = "notes";
 	private static final String SKIPPED = "skipped";
+	private static final String PICKS = "picks";
 	private static final String TILES = "tiles.";
 	private static final String AUTO = "startByItself";
 	private static final String RUN = "run";
@@ -259,7 +261,7 @@ public class NaspPlugin extends Plugin
 	protected void startUp()
 	{
 		panel = new NaspPanel((label, id) -> itemManager.getImage(id).addTo(label),
-			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal);
+			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal, this::pick);
 		wayFinder = new WayFinder("farming", eventBus::post, this::go);
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
@@ -1525,6 +1527,7 @@ public class NaspPlugin extends Plugin
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, BANK);
 		boolean bankSeen = stock.hasSeen(BANK);
 		Set<String> skipped = skipped();
+		Picks picks = picks();
 		SpendStyle style = config.spendStyle();
 		int runs = config.runsPerDay();
 		int goal = config.goalLevel();
@@ -1533,7 +1536,11 @@ public class NaspPlugin extends Plugin
 		int mine = ++request;
 		executor.submit(() ->
 		{
-			View next = build(pack, account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
+			int level = account.level(pack.skill());
+			View next = build(picks.narrow(pack, level), account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
+			Planner free = new Planner(pack, prices, style, runs, goal);
+			next.choices = next.patches.keySet().stream().map(Slot::getKind).distinct().map(k -> picks.choice(pack, free, k, level)).filter(c -> c != null)
+				.collect(Collectors.toList());
 			clientThread.invokeLater(() ->
 			{
 				if (mine == request)
@@ -1698,6 +1705,23 @@ public class NaspPlugin extends Plugin
 	{
 		String saved = configManager.getRSProfileConfiguration(NaspConfig.GROUP, SKIPPED);
 		return saved == null || saved.isEmpty() ? Set.of() : new HashSet<>(Arrays.asList(saved.split(",")));
+	}
+
+	private Picks picks()
+	{
+		return new Picks(configManager.getRSProfileConfiguration(NaspConfig.GROUP, PICKS));
+	}
+
+	/** @param option what to plant from now on, or null to leave it to the plan */
+	private void pick(String kind, Option option)
+	{
+		clientThread.invokeLater(() ->
+		{
+			Picks picks = picks();
+			picks.set(kind, option);
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, PICKS, picks.save());
+			dirty = true;
+		});
 	}
 
 	private void setSkipped(Slot slot, boolean skip)

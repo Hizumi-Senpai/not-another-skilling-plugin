@@ -9,6 +9,7 @@ import com.keida.nasp.core.BuyList;
 import com.keida.nasp.core.Growing;
 import com.keida.nasp.core.Need;
 import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Picks;
 import com.keida.nasp.core.Plan;
 import com.keida.nasp.core.Planner;
 import com.keida.nasp.core.RankedUnlock;
@@ -189,6 +190,40 @@ public class PlannerTest
 		Set<String> all = new HashSet<>();
 		pack.slots().forEach(s -> all.add(s.getKey()));
 		assertFalse(planner(SpendStyle.FASTEST, 3, 99, Map.of()).plan(account(50), xp(50), Map.of(), all).isReached());
+	}
+
+	@Test
+	public void aCheaperTreeCanBePicked()
+	{
+		Planner free = planner(SpendStyle.FASTEST, 1, 99, Map.of());
+		Picks picks = new Picks(null);
+		Picks.Choice choice = picks.choice(pack, free, FarmingPack.FRUIT, 85);
+		assertEquals("DRAGONFRUIT", choice.getNow().getKey());
+		assertFalse(choice.isPicked());
+		assertEquals(null, choice.getBetter());
+
+		picks.set(FarmingPack.FRUIT, choice.asPick(choice.getCheaper()));
+		picks = new Picks(picks.save());
+		choice = picks.choice(pack, free, FarmingPack.FRUIT, 85);
+		assertEquals("PALM", choice.getNow().getKey());
+		assertTrue(choice.isPicked());
+		assertEquals("PAPAYA", choice.getCheaper().getKey());
+		Planner planner = new Planner(picks.narrow(pack, 85), Map.of(), SpendStyle.FASTEST, 1, 99);
+		assertEquals("PALM", planner.best(FarmingPack.FRUIT, 85).getKey());
+		assertEquals("other trees are left alone", "MAGIC", planner.best(FarmingPack.TREE, 85).getKey());
+		assertTrue(planner.plan(account(85), xp(85), Map.of(), Set.of()).getSteps().stream().noneMatch(s -> s.getOption().getKey().equals("DRAGONFRUIT")));
+
+		picks.set(FarmingPack.FRUIT, choice.asPick(choice.getBetter()));
+		assertEquals("back to what the plan says", "", picks.save());
+	}
+
+	@Test
+	public void aPickThatCantBePlantedYetIsIgnored()
+	{
+		Picks picks = new Picks("FRUIT_TREE:PALM,nonsense");
+		Planner planner = new Planner(picks.narrow(pack, 50), Map.of(), SpendStyle.FASTEST, 1, 99);
+		assertEquals("CURRY", planner.best(FarmingPack.FRUIT, 50).getKey());
+		assertEquals(null, new Picks(null).choice(pack, planner, FarmingPack.TREE, 20));
 	}
 
 	@Test

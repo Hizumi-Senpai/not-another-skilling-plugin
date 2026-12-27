@@ -42,6 +42,8 @@ Teleports that land near your patches and stamina potions are on the packing lis
 
 You only press the button once. From then on, a message tells you when a run is ready and the plugin starts showing the way. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
 
+**What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
+
 **Add to your runs** has switches for herb patches, bird houses and farming contracts, and for whether those can start a run on their own. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
 
 ## Sailing

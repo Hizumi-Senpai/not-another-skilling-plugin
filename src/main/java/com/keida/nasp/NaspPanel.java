@@ -12,10 +12,14 @@ import static com.keida.nasp.Ui.row;
 import static com.keida.nasp.Ui.text;
 
 import com.keida.nasp.core.BuyList;
+import com.keida.nasp.core.Option;
+import com.keida.nasp.core.Picks;
 import com.keida.nasp.core.Plan;
 import com.keida.nasp.core.RankedUnlock;
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
+import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.awt.BorderLayout;
@@ -35,6 +39,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
@@ -45,7 +50,7 @@ import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.FontManager;
 
-/** The Farming page: next step, patches, buy list, unlocks, then the road to the goal. */
+/** The Farming page: next step, what to plant, patches, buy list, unlocks, then the road to the goal. */
 class NaspPanel extends Page
 {
 	private static final int SWITCH_TEXT_WIDTH = 160;
@@ -59,6 +64,7 @@ class NaspPanel extends Page
 	private final Runnable nextStop;
 	private final Runnable snooze;
 	private final Runnable turnOff;
+	private final BiConsumer<String, Option> pick;
 	/** Whether runs start by themselves, what to say about it, and what the snooze button says. */
 	private boolean auto;
 	private String autoNote = "";
@@ -74,9 +80,10 @@ class NaspPanel extends Page
 	 * @param showTheWay called with a patch the player clicked
 	 * @param setSkipped called when the player skips a patch (true) or brings it back (false)
 	 * @param setExtra called when the player flips one of the switches
+	 * @param pick called with a kind of tree and which one to plant, or null for whatever the plan says
 	 */
 	NaspPanel(BiConsumer<JLabel, Integer> icons, Consumer<Slot> showTheWay, BiConsumer<Slot, Boolean> setSkipped, BiConsumer<Extra, Boolean> setExtra,
-		Runnable startRun, Runnable nextStop, Runnable snooze, Runnable turnOff, IntConsumer setGoal)
+		Runnable startRun, Runnable nextStop, Runnable snooze, Runnable turnOff, IntConsumer setGoal, BiConsumer<String, Option> pick)
 	{
 		this.icons = icons;
 		this.showTheWay = showTheWay;
@@ -86,6 +93,7 @@ class NaspPanel extends Page
 		this.nextStop = nextStop;
 		this.snooze = snooze;
 		this.turnOff = turnOff;
+		this.pick = pick;
 		goal = new GoalPicker(setGoal, () ->
 		{
 			Runnable redraw = waiting;
@@ -147,6 +155,7 @@ class NaspPanel extends Page
 		{
 			add(Ui.progress("Farming " + view.level + " / " + view.goalLevel, view.progress));
 			add(running ? runCard(run) : nextStep(view));
+			choices(view);
 			extras(view);
 			patches(view, run);
 			buyList(view);
@@ -364,6 +373,53 @@ class NaspPanel extends Page
 		}
 		boolean ready = reading.getState() == PatchReading.State.READY;
 		return ready && slot.getKind().equals(BirdHouses.KIND) ? "full" : ready && CropPack.isPicked(slot.getKind()) ? "ready to pick" : reading.getState().getLabel();
+	}
+
+	/** What to plant, with a way to go for something cheaper. */
+	private void choices(View view)
+	{
+		if (view.choices.isEmpty())
+		{
+			return;
+		}
+		add(heading("What to plant", ""));
+		JPanel card = card();
+		for (Picks.Choice choice : view.choices)
+		{
+			Option now = choice.getNow();
+			long price = price(view, now.getPlant()) + price(view, now.getPayment());
+			JPanel row = new JPanel(new BorderLayout(4, 0));
+			row.setOpaque(false);
+			JPanel left = new JPanel(new DynamicGridLayout(0, 1, 0, 0));
+			left.setOpaque(false);
+			left.add(label(now.getName() + (now.getKind().equals(FarmingPack.HARDWOOD) ? "" : " tree"), choice.isPicked() ? GOLD : Color.WHITE));
+			left.add(label(Format.number((long) now.getXp()) + " xp" + (view.ironman || price <= 0 ? "" : ", " + Format.gp(price) + " each"), DIM));
+			JPanel steps = new JPanel(new GridLayout(1, 2, 2, 0));
+			steps.setOpaque(false);
+			steps.add(step("-", choice, choice.getCheaper()));
+			steps.add(step("+", choice, choice.getBetter()));
+			row.add(left, BorderLayout.CENTER);
+			row.add(steps, BorderLayout.EAST);
+			card.add(row);
+		}
+		add(card);
+	}
+
+	private JComponent step(String text, Picks.Choice choice, Option to)
+	{
+		JButton button = GoalPicker.small(text);
+		button.setEnabled(to != null);
+		if (to != null)
+		{
+			button.setToolTipText("Plant " + to.getName().toLowerCase(Locale.ENGLISH) + " instead");
+			button.addActionListener(e -> pick.accept(to.getKind(), choice.asPick(to)));
+		}
+		return button;
+	}
+
+	private static long price(View view, Supply supply)
+	{
+		return supply == null ? 0 : view.prices.getOrDefault(supply.getItemId(), 0L) * supply.getQuantity();
 	}
 
 	private void buyList(View view)

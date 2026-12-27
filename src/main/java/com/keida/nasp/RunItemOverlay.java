@@ -13,10 +13,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import net.runelite.api.Client;
+import net.runelite.api.Point;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 
 /** Outlines what the next run needs in the bank and inventory. */
 class RunItemOverlay extends WidgetItemOverlay
@@ -25,13 +29,17 @@ class RunItemOverlay extends WidgetItemOverlay
 	private final ItemManager itemManager;
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
+	private final Client client;
+	private final TooltipManager tooltips;
 	private Set<Integer> items = Set.of();
 	/** The packing list by item, while there's packing to do. */
 	private Map<Integer, Packing.Line> lines = Map.of();
 
 	@Inject
-	RunItemOverlay(ItemManager itemManager, NaspPlugin plugin, NaspConfig config)
+	RunItemOverlay(ItemManager itemManager, NaspPlugin plugin, NaspConfig config, Client client, TooltipManager tooltips)
 	{
+		this.client = client;
+		this.tooltips = tooltips;
 		this.itemManager = itemManager;
 		this.plugin = plugin;
 		this.config = config;
@@ -105,6 +113,12 @@ class RunItemOverlay extends WidgetItemOverlay
 		if (plugin.isBankTabShowing())
 		{
 			BankLabels.under(graphics, spot, line);
+			Point mouse = client.getMouseCanvasPosition();
+			String hover = mouse != null && spot.contains(mouse.getX(), mouse.getY()) ? BankLabels.hover(line, plugin.getView().ironman) : null;
+			if (hover != null)
+			{
+				tooltips.add(new Tooltip(hover));
+			}
 		}
 		else if (config.highlightItems())
 		{

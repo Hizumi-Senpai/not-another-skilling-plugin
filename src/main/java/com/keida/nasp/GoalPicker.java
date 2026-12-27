@@ -76,13 +76,20 @@ class GoalPicker extends JPanel
 		add(nudge("+", 1));
 	}
 
-	private JButton nudge(String text, int by)
+	/** A small square button. */
+	static JButton small(String text)
 	{
 		JButton button = new JButton(text);
 		button.setFont(FontManager.getRunescapeBoldFont().deriveFont(Font.PLAIN));
 		button.setMargin(new Insets(0, 0, 0, 0));
 		button.setPreferredSize(new Dimension(20, 20));
 		button.setFocusable(false);
+		return button;
+	}
+
+	private JButton nudge(String text, int by)
+	{
+		JButton button = small(text);
 		button.addActionListener(e -> change(goal + by));
 		return button;
 	}

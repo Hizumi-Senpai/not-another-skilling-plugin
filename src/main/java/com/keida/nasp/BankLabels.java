@@ -5,12 +5,17 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
 import net.runelite.client.ui.FontManager;
 
 /** Writes what to do with an item in the bank, so it can be read at a glance. */
 final class BankLabels
 {
 	private static final Color TAKE = Color.WHITE;
+	private static final Color NAME = new Color(255, 200, 120);
+	/** Every other column is empty, so a name can be this wide. */
+	private static final int NAME_WIDTH = 90;
 	private static final Color NOTED = new Color(255, 170, 60);
 	private static final Color BUY = new Color(255, 120, 100);
 	private static final Color BADGE = new Color(0, 0, 0, 190);
@@ -23,6 +28,11 @@ final class BankLabels
 	static void under(Graphics2D graphics, Rectangle item, Packing.Line line)
 	{
 		int y = item.y + item.height;
+		graphics.setFont(FontManager.getRunescapeSmallFont());
+		for (String part : wrap(graphics.getFontMetrics(), line.need.getName(), line.getTakeNow() > 0 && line.noted ? 1 : 2))
+		{
+			y = centered(graphics, FontManager.getRunescapeSmallFont(), part, NAME, item, y);
+		}
 		if (line.getTakeNow() > 0)
 		{
 			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Take " + Format.number(line.getTakeNow()), TAKE, item, y);
@@ -39,6 +49,41 @@ final class BankLabels
 		{
 			centered(graphics, FontManager.getRunescapeBoldFont(), "Packed", Ui.GREEN, item, y);
 		}
+	}
+
+	/** Breaks a name between words to fit under an item. What doesn't fit is cut off. */
+	static List<String> wrap(FontMetrics metrics, String name, int most)
+	{
+		List<String> lines = new ArrayList<>();
+		String line = "";
+		for (String word : name.split(" "))
+		{
+			String longer = line.isEmpty() ? word : line + " " + word;
+			if (!line.isEmpty() && metrics.stringWidth(longer) > NAME_WIDTH)
+			{
+				if (lines.size() == most - 1)
+				{
+					line += "..";
+					break;
+				}
+				lines.add(line);
+				longer = word;
+			}
+			line = longer;
+		}
+		lines.add(line);
+		return lines;
+	}
+
+	/** What to say about something that isn't in the bank to point at, or null if it is. The game has nothing to say about those. */
+	static String hover(Packing.Line line, boolean ironman)
+	{
+		if (line.getTakeNow() > 0)
+		{
+			return null;
+		}
+		return line.need.getName() + "</br>" + (line.toBuy <= 0 ? "Already packed" : ironman ? "You still need " + Format.number(line.toBuy)
+			: "Buy " + Format.number(line.toBuy) + (line.price > 0 ? ", about " + Format.gp(line.price) + " each" : ""));
 	}
 
 	/** In the normal bank, where items are packed tight: a dark strip along the bottom of the icon. */

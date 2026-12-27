@@ -2,6 +2,7 @@ package com.keida.nasp;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.keida.nasp.core.Option;
@@ -177,5 +178,15 @@ public class PackingTest
 	{
 		assertEquals(Banks.ALL.size(), Banks.ALL.stream().map(WayFinder::tile).distinct().count());
 		assertFalse(Banks.ALL.stream().anyMatch(b -> pack.slots().contains(b)));
+	}
+
+	@Test
+	public void missingThingsSayWhatTheyAre()
+	{
+		Supply palm = new Supply(SAPLING, "Palm sapling", 4);
+		assertEquals("Palm sapling</br>Buy 4, about 47k each", BankLabels.hover(new Packing.Line(palm, 0, 0, 47_773, false, false), false));
+		assertEquals("Palm sapling</br>You still need 1", BankLabels.hover(new Packing.Line(palm, 3, 3, 47_773, false, false), true));
+		assertEquals("Palm sapling</br>Already packed", BankLabels.hover(new Packing.Line(palm, 4, 4, 0, false, false), false));
+		assertNull("the game names what's in the bank", BankLabels.hover(new Packing.Line(palm, 0, 4, 0, false, false), false));
 	}
 }
