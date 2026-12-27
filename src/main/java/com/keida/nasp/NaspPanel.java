@@ -318,7 +318,7 @@ class NaspPanel extends Page
 	private void extras()
 	{
 		String on = view.on.stream().filter(e -> e.hasStops() && !view.locked.contains(e)).map(e -> e.label).collect(Collectors.joining(", "));
-		JPanel card = section("On your runs", on.length() > 20 ? "several" : on.isEmpty() ? "nothing" : on.toLowerCase(Locale.ENGLISH), on.isEmpty());
+		JPanel card = section("On your runs", on.length() > 20 ? on.split(", ").length + " on" : on.isEmpty() ? "nothing" : on.toLowerCase(Locale.ENGLISH), on.isEmpty());
 		if (card == null)
 		{
 			return;

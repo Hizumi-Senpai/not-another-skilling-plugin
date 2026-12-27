@@ -3,16 +3,16 @@ package com.keida.nasp;
 /** What a run can cover. Trees are where the XP is, so only those start switched on. */
 enum Extra
 {
-	TREES("Trees", "trees", "Off: runs are for the rest"),
+	TREES("Trees", "trees", "Left out of your runs"),
 	/** Only means anything along with trees. */
-	FRUIT("Pick the fruit", "pickFruit", "Off: lost when the tree goes"),
+	FRUIT("Pick the fruit", "pickFruit", "Lost when the tree is cleared"),
 	/** Only shown at the levels where it opens something. */
-	PIE("Garden pie", "gardenPie", "Into the guild 3 levels early"),
+	PIE("Garden pie", "gardenPie", "Use guild patches 3 levels early"),
 	HERBS("Herb patches", "herbs", "Money, every 80 minutes"),
 	BIRD_HOUSES("Bird houses", "birdHouses", "Hunter XP, every 50 minutes"),
 	CONTRACTS("Farming contracts", "contracts", "Seed packs from the guild"),
 	/** Only means anything along with one of the others. */
-	SHORT_RUNS("Runs in between", "shortRuns", "Off: they wait for a tree run");
+	SHORT_RUNS("Don't wait for trees", "shortRuns", "Go only when trees are ready");
 
 	final String label;
 	/** The setting it's saved as. */

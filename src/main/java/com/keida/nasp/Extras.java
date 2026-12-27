@@ -56,18 +56,18 @@ final class Extras
 		}
 		if (hasTrees())
 		{
-			view.notes.put(Extra.TREES, "Most of your Farming XP");
+			view.notes.put(Extra.TREES, "Your main Farming XP");
 		}
 		if (on.contains(Extra.FRUIT))
 		{
-			view.notes.put(Extra.FRUIT, "Before the tree is cleared");
+			view.notes.put(Extra.FRUIT, "Pick it before clearing the tree");
 		}
 		herbs(view, account, prices, owned, skipped);
 		birdHouses(view, account, prices, owned, skipped);
 		contract(view, account, skipped);
 		if (on.contains(Extra.SHORT_RUNS))
 		{
-			view.notes.put(Extra.SHORT_RUNS, "On: runs for just these too");
+			view.notes.put(Extra.SHORT_RUNS, "Go as soon as anything's ready");
 		}
 	}
 
@@ -96,7 +96,7 @@ final class Extras
 				added.add(slot);
 			}
 		}
-		view.notes.put(Extra.HERBS, when(view, added) + ", " + herb.getName().toLowerCase(Locale.ENGLISH) + " pays best");
+		view.notes.put(Extra.HERBS, when(view, added) + ", plant " + herb.getName().toLowerCase(Locale.ENGLISH));
 	}
 
 	private void birdHouses(View view, Account account, Map<Integer, Long> prices, Map<Integer, Integer> owned, Set<String> skipped)
@@ -172,7 +172,7 @@ final class Extras
 			add(view, CropPack.JANE, free, null, skipped);
 		}
 		view.notes.put(Extra.CONTRACTS, contract.getName() + ": " + (done ? "ready" : reading.isDue() ? "time to plant it"
-			: (ours ? "growing until " : "patch in use until ") + Format.clock(LocalDateTime.now(), reading.getMinutesLeft())));
+			: (ours ? "ready at " : "patch in use until ") + Format.clock(LocalDateTime.now(), reading.getMinutesLeft())));
 	}
 
 	/** The guild patch the contract is already growing in, or else the first one that's free, or else any. */

@@ -87,8 +87,8 @@ public interface NaspConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "shortRuns", name = "Runs in between",
-		description = "Start a run for just herbs, bird houses or a contract. When off, they wait for your next tree run.", position = 11, section = FARMING)
+	@ConfigItem(keyName = "shortRuns", name = "Don't wait for trees",
+		description = "On: when only herbs, bird houses or a contract are ready, you get a run for just those. Off: they wait and join your next tree run.", position = 11, section = FARMING)
 	default boolean shortRuns()
 	{
 		return true;

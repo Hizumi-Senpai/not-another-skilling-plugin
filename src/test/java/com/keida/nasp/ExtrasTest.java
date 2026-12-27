@@ -175,7 +175,7 @@ public class ExtrasTest
 		// The guild, Ardougne, Catherby, Falador, Hosidius, Morytania and Harmony. The other three need quests.
 		assertEquals(7, view.extras.size());
 		view.extras.forEach(s -> assertEquals("RANARR", view.planting.get(s.getKey()).getKey()));
-		assertTrue(view.notes.get(Extra.HERBS), view.notes.get(Extra.HERBS).endsWith("ranarr pays best"));
+		assertTrue(view.notes.get(Extra.HERBS), view.notes.get(Extra.HERBS).endsWith("plant ranarr"));
 	}
 
 	@Test
