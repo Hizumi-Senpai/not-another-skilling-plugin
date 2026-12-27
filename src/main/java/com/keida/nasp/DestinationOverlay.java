@@ -25,8 +25,9 @@ class DestinationOverlay extends Overlay
 		{InterfaceID.QuetzalMenu.ICONS, InterfaceID.QuetzalMenu.CONTENTS},
 		{InterfaceID.QuetzalwhistleMenu.ICONS, InterfaceID.QuetzalwhistleMenu.CONTENTS}
 	};
-	/** Where the game lists destinations to choose from: the chatbox, and the bigger menu for longer lists. */
-	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1};
+	/** Where the game lists destinations to choose from: the chatbox, the bigger menu for longer lists, and what's in a house. */
+	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1, InterfaceID.TelenexusTeleport.TEXT1, InterfaceID.TelenexusTeleport.EXTRAS,
+		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
 	private static final int MARGIN = 4;
 
 	private final Client client;

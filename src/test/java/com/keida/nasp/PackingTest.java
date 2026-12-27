@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
@@ -109,14 +110,31 @@ public class PackingTest
 	@Test
 	public void aRunThatDoesNotFitIsSplit()
 	{
-		List<Slot> trees = pack.slots();
-		List<List<Slot>> trips = Packing.trips(trees, s -> pack.options().stream()
-			.filter(o -> o.getKind().equals(s.getKind())).reduce((a, b) -> b).get(), 3, false);
-		assertEquals(2, trips.size());
-		assertEquals(trees.size(), trips.stream().mapToInt(List::size).sum());
-		assertEquals(1, Packing.trips(trees.subList(0, 7), s -> yew, 3, false).size());
-		assertTrue(Packing.trips(List.of(), s -> yew, 3, false).isEmpty());
-		assertEquals("patches with nothing to plant take no room", 1, Packing.trips(trees, s -> null, 3, false).size());
+		List<Slot> all = pack.slots();
+		List<List<Slot>> trips = Packing.trips(all, Slot::getKey, t -> t.size() <= 10);
+		assertEquals(List.of(10, 10, 4), trips.stream().map(List::size).collect(java.util.stream.Collectors.toList()));
+		assertEquals("a patch that never fits still gets a trip", all.size(), Packing.trips(all, Slot::getKey, t -> false).size());
+		assertTrue(Packing.trips(List.of(), Slot::getKey, t -> true).isEmpty());
+	}
+
+	@Test
+	public void onePlaceStaysOnOneTrip()
+	{
+		List<Slot> five = pack.slots().subList(0, 5);
+		List<String> keys = five.stream().map(Slot::getKey).collect(java.util.stream.Collectors.toList());
+		List<List<Slot>> trips = Packing.trips(five, s -> keys.indexOf(s.getKey()) < 2 ? "home" : "island", t -> t.size() <= 3);
+		assertEquals(List.of(2, 3), trips.stream().map(List::size).collect(java.util.stream.Collectors.toList()));
+		assertEquals("too much for one trip", 2, Packing.trips(five, s -> "island", t -> t.size() <= 3).size());
+	}
+
+	@Test
+	public void whatIsWornTakesNoRoom()
+	{
+		Packing p = new Packing(List.of(), List.of(), Map.of(), Map.of(), true, true, Map.of());
+		assertTrue(p.isFitting());
+		Packing gear = Packing.gear(List.of(new Supply(1, "Sapling", 26), new Supply(2, "Ring", 1)), Map.of(2, 1), Map.of(), true);
+		assertFalse(gear.isFitting());
+		assertTrue(gear.with(null, null, Set.of(2)).isFitting());
 	}
 
 	@Test

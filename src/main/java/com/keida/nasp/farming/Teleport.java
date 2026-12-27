@@ -6,6 +6,7 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -23,6 +24,8 @@ import net.runelite.api.gameval.ItemID;
  */
 public enum Teleport
 {
+	CONSTRUCTION_CAPE("Construction cape", "Construction cape", false, null, ItemID.SKILLCAPE_CONSTRUCTION, ItemID.SKILLCAPE_CONSTRUCTION_TRIMMED),
+	HOUSE_TAB("Teleport to house", "Teleport to House tablet", true, null, ItemID.POH_TABLET_TELEPORTTOHOUSE),
 	VARROCK_TAB("Varrock teleport", "Varrock tablet", true, null, ItemID.POH_TABLET_VARROCKTELEPORT),
 	LUMBRIDGE_TAB("Lumbridge teleport", "Lumbridge tablet", true, null, ItemID.POH_TABLET_LUMBRIDGETELEPORT),
 	FALADOR_TAB("Falador teleport", "Falador tablet", true, null, ItemID.POH_TABLET_FALADORTELEPORT),
@@ -109,28 +112,75 @@ public enum Teleport
 		this.items = items;
 	}
 
+	/** Without a house to go through. */
+	public static List<Supply> pack(Collection<Slot> patches, Account account, Map<Integer, Integer> carried, Map<Integer, Integer> owned,
+		IntPredicate canBuy)
+	{
+		return pack(patches, account, carried, owned, canBuy, House.NONE);
+	}
+
+	/** The place a patch is at by the name used here, or null if there's no teleport to it. */
+	private static String placeOf(Slot patch)
+	{
+		return NEAR.keySet().stream().filter(patch.getPlace()::startsWith).findFirst().orElse(null);
+	}
+
+	/** The name of the area a patch is in, the same for all of the ones on Fossil Island. */
+	public static String areaOf(Slot patch)
+	{
+		return placeOf(patch) == null ? patch.getPlace() : placeOf(patch);
+	}
+
+	/** Puts patches that are close to each other, or that share a teleport, side by side. */
+	public static List<Slot> inOrder(Collection<Slot> patches)
+	{
+		List<String> places = new ArrayList<>(NEAR.keySet());
+		List<Slot> ordered = new ArrayList<>(patches);
+		ordered.sort(Comparator.comparingInt(p -> placeOf(p) == null ? places.size() : places.indexOf(placeOf(p))));
+		return ordered;
+	}
+
 	/**
 	 * What to bring to get to these patches: for each place the closest teleport already owned, or failing that
-	 * the closest one that can be bought.
+	 * the closest one that can be bought. Places the player's house goes to only take a teleport to the house.
 	 *
 	 * @param carried inventory and worn items, so what's on hand is used before what's in the bank
 	 * @param canBuy whether an item can be bought by this player
 	 */
 	public static List<Supply> pack(Collection<Slot> patches, Account account, Map<Integer, Integer> carried, Map<Integer, Integer> owned,
-		IntPredicate canBuy)
+		IntPredicate canBuy, House house)
 	{
 		Set<String> places = new LinkedHashSet<>();
 		for (Slot patch : patches)
 		{
-			NEAR.keySet().stream().filter(patch.getPlace()::startsWith).findFirst().ifPresent(places::add);
+			if (placeOf(patch) != null)
+			{
+				places.add(placeOf(patch));
+			}
 		}
 
 		Map<Integer, Supply> packed = new LinkedHashMap<>();
+		int cape = CONSTRUCTION_CAPE.ownedVersion(carried, owned);
+		int tab = HOUSE_TAB.items[0];
+		boolean cheap = canBuy.test(tab);
+		int homeward = cape != -1 || cheap ? Integer.MAX_VALUE : owned.getOrDefault(tab, 0);
+		int visits = 0;
 		for (String place : places)
 		{
+			if (visits < homeward && house.goesTo(place))
+			{
+				visits++;
+				continue;
+			}
 			Supply found = null;
+			boolean housed = false;
 			for (Teleport teleport : NEAR.get(place))
 			{
+				if (teleport == CIVITAS_TAB && visits < homeward && house.goesToCivitas())
+				{
+					housed = true;
+					break;
+				}
 				int item = teleport.isUsable(account) ? teleport.ownedVersion(carried, owned) : -1;
 				if (item != -1)
 				{
@@ -142,6 +192,11 @@ public enum Teleport
 					found = new Supply(teleport.items[0], teleport.label, 1);
 				}
 			}
+			if (housed)
+			{
+				visits++;
+				continue;
+			}
 			if (found == null || (place.equals("Gnome Stronghold") && hasSpiritTrees(account) && !owned.containsKey(found.getItemId())))
 			{
 				continue;
@@ -151,7 +206,12 @@ public enum Teleport
 			packed.merge(found.getItemId(), found,
 				(a, b) -> single ? a : new Supply(a.getItemId(), a.getName(), a.getQuantity() + b.getQuantity()));
 		}
-		return new ArrayList<>(packed.values());
+		List<Supply> all = new ArrayList<>(packed.values());
+		if (visits > 0)
+		{
+			all.add(0, cape != -1 ? new Supply(cape, CONSTRUCTION_CAPE.label, 1) : new Supply(tab, HOUSE_TAB.label, visits));
+		}
+		return all;
 	}
 
 	/** The items for a route, from the names Shortest Path gives its steps. */
@@ -197,6 +257,11 @@ public enum Teleport
 	private static boolean hasSpiritTrees(Account account)
 	{
 		return Need.quest(Quest.TREE_GNOME_VILLAGE).isMet(account) && Need.quest(Quest.THE_GRAND_TREE).isMet(account);
+	}
+
+	public static String nameOf(int item)
+	{
+		return teleportFor(item).label;
 	}
 
 	private static Teleport teleportFor(int item)

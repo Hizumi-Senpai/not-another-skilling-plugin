@@ -14,6 +14,7 @@ import com.keida.nasp.core.SpendStyle;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.farming.Stamina;
@@ -124,8 +125,8 @@ public class NaspPlugin extends Plugin
 	private static final int SETTLE_TICKS = 8;
 	/** How long the "run ready" message stays up: a minute. */
 	private static final int PROMPT_TICKS = 100;
-	/** Slots for a spade, a rake and coins. */
-	private static final int TOOL_SLOTS = 3;
+	/** From this many kinds of teleports on, going through a house saves room. */
+	private static final int MANY_TELEPORTS = 4;
 	/** What a gardener charges to cut a tree down. */
 	private static final int CUTTING_COST = 200;
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
@@ -614,20 +615,13 @@ public class NaspPlugin extends Plugin
 
 	private List<List<Slot>> dueTrips(View now)
 	{
-		return Packing.trips(now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey)
-			.collect(Collectors.toList()), s -> now.planting.get(s.getKey()), toolSlots(now), needsBuckets());
+		return tripsFor(now, now.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(Map.Entry::getKey).collect(Collectors.toList()));
 	}
 
-	/** Seeds need a dibber, and the best secateurs and a bucket that refills take up a slot each too. */
-	private int toolSlots(View now)
+	/** Splits patches into trips that each fit in one inventory, teleports and all. */
+	private List<List<Slot>> tripsFor(View now, List<Slot> patches)
 	{
-		return TOOL_SLOTS + (now.extras.stream().anyMatch(s -> CropPack.isComposted(s.getKind())) ? 3 : 0);
-	}
-
-	/** Whether compost has to come along as a bucket for each patch. */
-	private boolean needsBuckets()
-	{
-		return !hasBottomlessBucket() && !storesCompost(1);
+		return Packing.trips(Teleport.inOrder(patches), Teleport::areaOf, t -> packingFor(now, t, true).isFitting());
 	}
 
 	private boolean hasBottomlessBucket()
@@ -647,10 +641,17 @@ public class NaspPlugin extends Plugin
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, WORN, BANK);
 		Map<Integer, Integer> carried = stock.total(BAG, WORN);
 		List<Supply> extras = extras(patches, atHand);
+		String tip = null;
 		if (config.packTeleports())
 		{
+			House house = house();
+			int tools = extras.size();
 			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand,
-				id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable()));
+				id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable(), house));
+			if (!house.isUsed() && extras.size() - tools >= MANY_TELEPORTS && client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION) != 0)
+			{
+				tip = "Have portals in your house? Tick them in Shortest Path's settings under Player-Owned House, and I'll pack house teleports instead.";
+			}
 		}
 		String note = null;
 		Stamina stamina = config.stamina();
@@ -671,7 +672,27 @@ public class NaspPlugin extends Plugin
 				extras.add(potion);
 			}
 		}
-		return new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note);
+		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note);
+		Map<Integer, Integer> bag = stock.total(BAG);
+		return list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
+	}
+
+	/** The player's house teleports, as set up in Shortest Path. */
+	private House house()
+	{
+		return House.read(key -> configManager.getConfiguration("shortestpath", key));
+	}
+
+	/** Saplings for another trip and teleports for nothing on this one, which can stay behind to make room. */
+	private static String spare(View now, Packing list, Map<Integer, Integer> bag)
+	{
+		Map<Integer, Integer> needed = list.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l.need.getQuantity()));
+		List<String> spare = now.planting.values().stream().map(Option::getPlant).filter(p -> !p.isStacking())
+			.collect(Collectors.toMap(Supply::getItemId, Supply::getName, (a, b) -> a, LinkedHashMap::new)).entrySet().stream()
+			.filter(e -> bag.getOrDefault(e.getKey(), 0) > needed.getOrDefault(e.getKey(), 0))
+			.map(e -> bag.get(e.getKey()) - needed.getOrDefault(e.getKey(), 0) + " x " + e.getValue()).collect(Collectors.toList());
+		Teleport.allItems().stream().filter(id -> bag.containsKey(id) && !needed.containsKey(id)).map(Teleport::nameOf).distinct().sorted().forEach(spare::add);
+		return spare.isEmpty() ? null : String.join(", ", spare);
 	}
 
 	/** Tiles on foot the last time Shortest Path worked out the way to this patch, or 0. */
@@ -885,13 +906,21 @@ public class NaspPlugin extends Plugin
 		return player != null && tile != null && player.getWorldLocation().distanceTo(tile) <= tiles;
 	}
 
+	/** Where the player is, or for a copy of a place such as a house, which place it was copied from. */
+	private WorldPoint realTile()
+	{
+		Player player = client.getLocalPlayer();
+		return player == null ? null : client.getTopLevelWorldView().isInstance() ? WorldPoint.fromLocalInstance(client, player.getLocalLocation()) : player.getWorldLocation();
+	}
+
 	/** Ticks off the jumps the player has made, by where they've landed. @return whether that changed */
 	private boolean countHops()
 	{
 		int before = hopsDone;
 		for (int i = hopsDone; way != null && i < way.travel.size(); i++)
 		{
-			if (isNear(way.travel.get(i).to, LANDING_TILES))
+			WorldPoint to = way.travel.get(i).to;
+			if (isNear(to, LANDING_TILES) || (Scenery.isHouse(to) && Scenery.isHouse(realTile())))
 			{
 				hopsDone = i + 1;
 			}
@@ -940,8 +969,8 @@ public class NaspPlugin extends Plugin
 	private void startTrip(List<Slot> patches)
 	{
 		View now = view;
-		List<List<Slot>> split = Packing.trips(patches, s -> now == null ? null : now.planting.get(s.getKey()), now == null ? TOOL_SLOTS : toolSlots(now), needsBuckets());
-		if (split.isEmpty())
+		List<List<Slot>> split = now == null ? List.of(patches) : tripsFor(now, patches);
+		if (patches.isEmpty())
 		{
 			return;
 		}

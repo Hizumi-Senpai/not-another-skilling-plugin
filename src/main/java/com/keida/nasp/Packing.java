@@ -13,14 +13,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /** Getting ready for a run: look in the bank, buy what's missing, take it all out, and make it fit. */
 final class Packing
 {
 	static final int INVENTORY = 28;
-	/** Slots left alone for teleports, food and whatever else the player likes to carry. */
-	private static final int SPARE = 5;
+	/** Slots left alone for whatever else the player likes to carry. */
+	private static final int SPARE = 2;
 
 	enum Step
 	{
@@ -88,6 +89,10 @@ final class Packing
 	private final Step step;
 	/** Something to add under the list, or null. */
 	private String note;
+	/** What the player has on them that this trip doesn't need, in words, or null. */
+	private String spare;
+	private String tip;
+	private Set<Integer> worn = Set.of();
 
 	/**
 	 * @param planting what goes in each patch on this run
@@ -171,6 +176,31 @@ final class Packing
 		return this;
 	}
 
+	/** @param spare what's in the inventory for no reason, in words, or null @param tip a way to bring less, or null @param worn items that don't take up a slot */
+	Packing with(String spare, String tip, Set<Integer> worn)
+	{
+		this.tip = tip;
+		this.spare = spare;
+		this.worn = worn;
+		return this;
+	}
+
+	String getTip()
+	{
+		return tip;
+	}
+
+	String getSpare()
+	{
+		return spare;
+	}
+
+	/** Whether all of it goes in one inventory with a little room left. */
+	boolean isFitting()
+	{
+		return getSlots() <= INVENTORY - SPARE;
+	}
+
 	String getNote()
 	{
 		return note;
@@ -217,7 +247,7 @@ final class Packing
 	/** Inventory slots for the whole list. */
 	int getSlots()
 	{
-		return lines.stream().mapToInt(Line::getSlots).sum();
+		return lines.stream().filter(l -> !worn.contains(l.need.getItemId())).mapToInt(Line::getSlots).sum();
 	}
 
 	/** How many slots the player has to clear before the rest of it fits. */
@@ -227,47 +257,31 @@ final class Packing
 	}
 
 	/**
-	 * Splits the patches into trips that each fit in one inventory.
+	 * Splits the patches into trips, keeping each place to one trip if it can.
 	 *
-	 * @param planting what goes in a patch, or null if nothing does
-	 * @param tools slots for the tools and coins every trip needs
-	 * @param buckets whether every composted patch needs a bucket of its own
+	 * @param patches in the order to do them
+	 * @param place the name of where a patch is
+	 * @param fits whether everything for these patches goes in one inventory
 	 */
-	static List<List<Slot>> trips(List<Slot> patches, Function<Slot, Option> planting, int tools, boolean buckets)
+	static List<List<Slot>> trips(List<Slot> patches, Function<Slot, String> place, Predicate<List<Slot>> fits)
 	{
 		List<List<Slot>> trips = new ArrayList<>();
 		List<Slot> trip = new ArrayList<>();
-		// Saplings take a slot each. Payments and seeds take one per kind.
-		Set<Integer> piles = new HashSet<>();
-		int singles = 0;
 		for (Slot patch : patches)
 		{
-			Option option = planting.apply(patch);
-			Set<Integer> newPiles = new HashSet<>();
-			int newSingles = 0;
-			if (option != null)
-			{
-				newSingles = (option.getPlant().isStacking() ? 0 : 1) + (buckets && CropPack.isComposted(patch.getKind()) ? 1 : 0);
-				if (option.getPlant().isStacking())
-				{
-					newPiles.add(option.getPlant().getItemId());
-				}
-				if (option.getPayment() != null)
-				{
-					newPiles.add(option.getPayment().getItemId());
-				}
-			}
-			long added = newSingles + newPiles.stream().filter(p -> !piles.contains(p)).count();
-			if (!trip.isEmpty() && singles + piles.size() + tools + added > INVENTORY - SPARE)
-			{
-				trips.add(trip);
-				trip = new ArrayList<>();
-				piles.clear();
-				singles = 0;
-			}
 			trip.add(patch);
-			singles += newSingles;
-			piles.addAll(newPiles);
+			if (trip.size() > 1 && !fits.test(trip))
+			{
+				int start = trip.size() - 1;
+				while (start > 0 && place.apply(trip.get(start - 1)).equals(place.apply(patch)))
+				{
+					start--;
+				}
+				// A place too big for one trip has to be split after all.
+				start = start == 0 ? trip.size() - 1 : start;
+				trips.add(new ArrayList<>(trip.subList(0, start)));
+				trip = new ArrayList<>(trip.subList(start, trip.size()));
+			}
 		}
 		if (!trip.isEmpty())
 		{

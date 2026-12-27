@@ -3,6 +3,7 @@ package com.keida.nasp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
@@ -24,6 +25,31 @@ final class Scenery
 
 	private Scenery()
 	{
+	}
+
+	/** Whether a tile is in a player's house, where every house is a copy of the same stretch of the map. */
+	static boolean isHouse(WorldPoint tile)
+	{
+		return tile != null && tile.getX() >= 1856 && tile.getX() < 2048 && tile.getY() >= 7040 && tile.getY() < 7112;
+	}
+
+	/** What to click in a house for a teleport: the portal by its name, or whatever else in there goes to the same place. */
+	static GameObject inHouse(Client client, Hop hop)
+	{
+		String wanted = hop.label.toLowerCase(Locale.ENGLISH);
+		GameObject nexus = null;
+		for (GameObject object : all(client.getTopLevelWorldView(), o -> true))
+		{
+			ObjectComposition shape = client.getObjectDefinition(object.getId());
+			String name = shape == null || shape.getName() == null ? "" : shape.getName().toLowerCase(Locale.ENGLISH);
+			// Any jewellery box will do, since a better one goes everywhere the others do.
+			if (name.length() > 4 && (wanted.contains(name) || (name.contains("jewellery box") && wanted.contains("jewellery box"))))
+			{
+				return object;
+			}
+			nexus = name.contains("portal nexus") && wanted.contains(" portal") ? object : nexus;
+		}
+		return nexus;
 	}
 
 	/** Every matching object in a part of the world, such as the player's boat. */

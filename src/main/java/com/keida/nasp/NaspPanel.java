@@ -230,10 +230,15 @@ class NaspPanel extends Page
 				{
 					card.add(text(packing.getNote(), DIM, FontManager.getRunescapeSmallFont()));
 				}
+				if (packing.getTip() != null)
+				{
+					card.add(text(packing.getTip(), GOLD, FontManager.getRunescapeSmallFont()));
+				}
 				if (run.slotsToClear > 0)
 				{
-					card.add(text("Put " + run.slotsToClear + (run.slotsToClear == 1 ? " thing" : " things") + " away first so it all fits.",
-						RED, FontManager.getRunescapeSmallFont()));
+					String spare = packing.getSpare();
+					card.add(text("Make room by putting " + run.slotsToClear + (run.slotsToClear == 1 ? " thing" : " things") + " in the bank."
+						+ (spare == null ? "" : " This trip doesn't need: " + spare + "."), RED, FontManager.getRunescapeSmallFont()));
 				}
 		}
 		for (Packing.Line line : packing.getTodo())

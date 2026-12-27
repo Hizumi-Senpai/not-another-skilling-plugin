@@ -312,15 +312,4 @@ public class ExtrasTest
 		}
 		assertEquals(CropPack.options().stream().map(Option::getKey).collect(Collectors.toSet()), seen);
 	}
-
-	@Test
-	public void bucketsAreCountedWhenSplittingTrips()
-	{
-		View view = view(null, Extra.HERBS, Extra.BIRD_HOUSES);
-		List<Slot> stops = new ArrayList<>(view.extras);
-		assertEquals(11, stops.size());
-		assertEquals(1, Packing.trips(stops, s -> view.planting.get(s.getKey()), 6, false).size());
-		// Seven buckets, four houses and two piles of seeds don't fit beside ten slots of tools.
-		assertTrue(Packing.trips(stops, s -> view.planting.get(s.getKey()), 11, true).size() > 1);
-	}
 }

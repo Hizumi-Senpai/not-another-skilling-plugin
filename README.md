@@ -34,11 +34,11 @@ Below that are your patches with the time each will be ready, and the road to yo
 
 **On a run**, press **Guide me round** and it goes:
 
-1. Check your bank, buy what's missing, take it all out. If it won't fit in one inventory, the run is split into trips.
+1. Check your bank, buy what's missing, take it all out. If it won't fit in one inventory, the run is split into trips, and each trip only lists what it needs.
 2. Go to the quickest patch first. The patch is outlined with a sign showing what to plant, and only that item is outlined in your inventory.
 3. Pay the gardener, then on to the next one.
 
-Teleports that land near your patches and stamina potions are on the packing list too, and both can be turned off. Shortest Path is told to use the teleports you carry for as long as the run lasts. Your saved settings for it aren't changed.
+Teleports that land near your patches and stamina potions are on the packing list too, and both can be turned off. Have portals, a jewellery box or a spirit tree in your house? Tick them in Shortest Path's settings under **Player-Owned House**, and it packs house teleports in place of the tabs they replace. Shortest Path is told to use the teleports you carry for as long as the run lasts. Your saved settings for it aren't changed.
 
 You only press the button once. From then on, a message tells you when a run is ready and the plugin starts showing the way. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
 

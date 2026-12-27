@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.0
+
+- **Trips that fit.** A run is split by everything it needs, teleports and potions included, so a trip never lists more than one inventory. Patches that are close together stay on the same trip.
+- **House teleports.** What you've ticked in Shortest Path's settings under Player-Owned House counts: portals, jewellery box, spirit tree and mounted items. One stack of house teleports, or a Construction cape, takes the place of those tabs and jewellery.
+- In your house, it points out the portal or jewellery box to use.
+- When you're short on room, it names what this trip doesn't need.
+
 ## 0.22.0
 
 - **What to plant.** Use - and + on the Farming page to plant a cheaper or better tree. The buy list, bank tab, time and cost follow along. A pick of yours is shown in gold, and going back up to the best tree hands the choice back to the plan.

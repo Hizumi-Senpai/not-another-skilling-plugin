@@ -53,7 +53,7 @@ final class Hop
 			if (colon >= 0)
 			{
 				// Some are numbered, such as "6. Nemus Retreat".
-				choices.add(way.substring(colon + 2).replaceFirst("^\\w{1,2}\\. ", "").trim().toLowerCase(Locale.ENGLISH));
+				choices.add(way.substring(colon + 2).replaceFirst("^\\w{1,2}\\. ", "").replaceFirst(" Portal$", "").trim().toLowerCase(Locale.ENGLISH));
 			}
 		}
 		return choices;

@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.keida.nasp.core.Account;
@@ -8,6 +9,7 @@ import com.keida.nasp.core.Need;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.Teleport;
 import java.util.ArrayList;
 import java.util.List;
@@ -112,5 +114,35 @@ public class TeleportTest
 		assertEquals("clear", sent.get(1).getName());
 		finder.preferItems(true);
 		assertTrue(!((Map<?, ?>) sent.get(2).getData().get("config")).containsKey("useTeleportationMinigames"));
+	}
+
+	@Test
+	public void aHouseReplacesTabs()
+	{
+		Map<String, String> settings = new java.util.HashMap<>(Map.of("usePoh", "true", "usePohSpiritTree", "true",
+			"pohNexusPortals", "[\"VARROCK\", \"LUMBRIDGE\", \"FALADOR\",\"CAMELOT\"]", "pohJewelleryBoxTier", "FANCY"));
+		String[] run = {"Farming Guild", "Varrock", "Lumbridge", "Falador", "Taverley", "Gnome Stronghold", "Catherby", "Fossil Island east", "Brimhaven"};
+		assertEquals("mounted items count unless they're turned off", List.of("8 Teleport to house", "1 Brimhaven teleport"),
+			names(Teleport.pack(places(run), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get))));
+		assertEquals(List.of("1 Construction cape", "1 Brimhaven teleport"), names(Teleport.pack(places(run), newcomer, Map.of(),
+			Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), ANYTHING, House.read(settings::get))));
+		assertEquals("only as often as there are tabs for", List.of("1 Teleport to house"), names(Teleport.pack(places("Varrock", "Lumbridge"), newcomer, Map.of(),
+			Map.of(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), id -> false, House.read(settings::get))));
+
+		settings.put("pohJewelleryBoxTier", "NONE");
+		settings.put("pohMountedItems", "[]");
+		assertEquals(List.of("1 Skills necklace"), names(Teleport.pack(places("Farming Guild", "Fossil Island east"), newcomer, Map.of(), Map.of(), ANYTHING,
+			House.read(settings::get))));
+		settings.put("usePoh", "false");
+		assertFalse(House.read(settings::get).isUsed());
+		assertEquals(List.of("1 Varrock teleport"), names(Teleport.pack(places("Varrock"), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get))));
+	}
+
+	@Test
+	public void patchesThatShareATeleportGoTogether()
+	{
+		List<String> order = Teleport.inOrder(places("Catherby", "Tree Gnome Village", "Taverley", "Fossil Island east", "Falador", "Farming Guild")).stream()
+			.map(Slot::getPlace).distinct().collect(Collectors.toList());
+		assertEquals(List.of("Farming Guild", "Falador", "Taverley", "Catherby", "Fossil Island east", "Tree Gnome Village"), order);
 	}
 }

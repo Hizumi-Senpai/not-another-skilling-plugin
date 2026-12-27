@@ -77,6 +77,10 @@ class GuideOverlay extends Overlay
 		boolean clickable = next != null && next.id > 0 && next.from != null;
 		guide = clickable ? Scenery.findNpc(client, next.id, next.from) : null;
 		door = clickable && guide == null ? Scenery.find(client, next.from, DOOR_TILES, o -> Scenery.isObject(client, o, next.id)) : null;
+		if (next != null && Scenery.isHouse(next.from) && client.getTopLevelWorldView().isInstance())
+		{
+			door = Scenery.inHouse(client, next);
+		}
 		patch = run.packing == null ? findPatch(run.stop) : null;
 		gardener = run.packing == null ? findPerson(run) : null;
 		if (run.packing != null && run.arrived)
