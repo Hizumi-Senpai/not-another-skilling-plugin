@@ -114,7 +114,11 @@ final class Ui
 	/** @param action what a click does, or null if it can't be used now */
 	static JLabel pressable(String text, Color color, Runnable action)
 	{
-		JLabel button = label(text, action == null ? look.line : Color.WHITE);
+		return asButton(label(text, action == null ? look.line : Color.WHITE), color, action);
+	}
+
+	static JLabel asButton(JLabel button, Color color, Runnable action)
+	{
 		button.setHorizontalAlignment(JLabel.CENTER);
 		button.setBorder(new EmptyBorder(4, 6, 4, 6));
 		button.setBackground(action == null ? look.card : color);
@@ -171,7 +175,7 @@ final class Ui
 		JPanel card = stack(4);
 		card.setOpaque(true);
 		card.setBackground(look.card);
-		card.setBorder(look == Look.MINIMAL ? new EmptyBorder(2, 2, 6, 2) : new EmptyBorder(7, 7, 7, 7));
+		card.setBorder(look == Look.CLEAN ? new EmptyBorder(4, 2, 6, 2) : new EmptyBorder(7, 7, 7, 7));
 		return card;
 	}
 
@@ -179,7 +183,7 @@ final class Ui
 	static JPanel hero()
 	{
 		JPanel card = card();
-		if (look != Look.MINIMAL)
+		if (look != Look.CLEAN)
 		{
 			card.setBorder(BorderFactory.createCompoundBorder(look == Look.ALMANAC ? BorderFactory.createLineBorder(look.line, 2)
 				: BorderFactory.createMatteBorder(2, 0, 0, 0, accent()), card.getBorder()));

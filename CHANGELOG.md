@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.0
+
+- Minimalist and Tidy are now one look, **Clean**: no boxes, some colour, and tabs for Run, Shop and Plan.
+- **Tell us when something's off.** At the bottom of the panel, *Report on GitHub* opens a page with the details filled in, and *Copy for Discord* copies them so you can paste them with your message. Nothing is sent until you send it yourself.
+
 ## 0.25.0
 
 - Before a run you see how much XP it gives once it has grown.

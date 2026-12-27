@@ -339,31 +339,7 @@ class NaspPanel extends Page
 			.sorted(Comparator.comparingLong(s -> isNext(s) ? -2 : view.patches.get(s).isDue() ? -1 : view.patches.get(s).getMinutesLeft()))
 			.collect(Collectors.toList());
 		String name = view.extras.isEmpty() ? "Patches" : "Stops";
-		String ready = view.due + " to visit";
-		if (look() == Look.TIDY)
-		{
-			List<Slot> due = stops.subList(0, (int) stops.stream().filter(s -> view.patches.get(s).isDue()).count());
-			if (!due.isEmpty())
-			{
-				JPanel card = section("Up next", ready, true);
-				if (card != null)
-				{
-					due.stream().limit(STOPS_SHOWN).forEach(s -> card.add(patch(s)));
-					if (due.size() > STOPS_SHOWN && fold(card, due.size() - STOPS_SHOWN + " more", look().dim, "", look().dim, false) != null)
-					{
-						due.stream().skip(STOPS_SHOWN).forEach(s -> card.add(patch(s)));
-					}
-				}
-			}
-			stops = stops.subList(due.size(), stops.size());
-			name = "Growing";
-			ready = stops.isEmpty() ? "" : "next in " + Format.time(view.patches.get(stops.get(0)).getMinutesLeft());
-			if (stops.isEmpty() && view.skipped.isEmpty())
-			{
-				return;
-			}
-		}
-		JPanel card = section(name, ready, true);
+		JPanel card = section(name, view.due + " to visit", true);
 		if (card == null)
 		{
 			return;
@@ -379,7 +355,15 @@ class NaspPanel extends Page
 		}
 		else
 		{
-			stops.forEach(s -> card.add(patch(s)));
+			stops.stream().limit(STOPS_SHOWN).forEach(s -> card.add(patch(s)));
+			if (stops.size() > STOPS_SHOWN)
+			{
+				if (fold(card, stops.size() - STOPS_SHOWN + " more", look().dim, "", look().dim, false) == null)
+				{
+					return;
+				}
+				stops.stream().skip(STOPS_SHOWN).forEach(s -> card.add(patch(s)));
+			}
 		}
 		view.skipped.forEach(s -> card.add(prepare(row(s.getPlace(), kind(s), "skipped", look().dim), s)));
 	}

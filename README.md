@@ -32,7 +32,7 @@ The page answers three questions:
 
 Below that are your patches with the time each will be ready, and the road to your goal: when you'll get there, what it costs, and when to switch trees. Click a patch to go there next, or right-click it to skip it.
 
-**Four looks.** Click *Look* at the top of the panel to go through them: Minimalist, Tidy (with tabs), Patch board (a tile for every patch) and Almanac (wood and paper). Click a heading to open or close what's under it.
+**Three looks.** Click *Look* at the top of the panel to go through them: Clean (with tabs), Patch board (a tile for every patch) and Almanac (wood and paper). Click a heading to open or close what's under it.
 
 **On a run**, press **Start run** and it goes:
 
@@ -72,6 +72,10 @@ If a farming run is ready while you're sailing, you're asked whether to go now.
 - Farming plans assume you pay the gardeners, so trees don't die.
 - Quests are only checked for their Farming level. Use Quest Helper for the rest.
 - It never clicks or types for you, and makes no network requests of its own.
+
+## Something off?
+
+Use *Report on GitHub* or *Copy for Discord* at the bottom of the panel. Both fill in your levels, what the plugin was doing and its version, and nothing is sent until you send it yourself.
 
 ## Building
 

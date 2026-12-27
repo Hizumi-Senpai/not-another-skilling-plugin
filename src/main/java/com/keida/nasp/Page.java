@@ -148,7 +148,7 @@ abstract class Page extends JPanel
 	/** Tabs to choose what's on the page, in the look that has them. */
 	void tabs(String... names)
 	{
-		if (look != Look.TIDY)
+		if (look != Look.CLEAN)
 		{
 			return;
 		}
@@ -173,7 +173,7 @@ abstract class Page extends JPanel
 	/** Whether what's on this tab shows. Without tabs, everything does. */
 	boolean isOn(int number)
 	{
-		return look != Look.TIDY || tab == number;
+		return look != Look.CLEAN || tab == number;
 	}
 
 	/**
@@ -184,7 +184,7 @@ abstract class Page extends JPanel
 	 */
 	JPanel section(String name, String about, boolean open)
 	{
-		JPanel inside = fold(this, name, look.title, about, look.dim, (open && look != Look.MINIMAL) || (look == Look.TIDY && tab > 0));
+		JPanel inside = fold(this, name, look.title, about, look.dim, open || (look == Look.CLEAN && tab > 0));
 		if (inside == null)
 		{
 			return null;
@@ -201,8 +201,9 @@ abstract class Page extends JPanel
 		JLabel title = label((open ? "- " : "+ ") + name, nameColor);
 		JPanel row = line(title, null, label(about, aboutColor));
 		row.setOpaque(true);
-		row.setBackground(look == Look.MINIMAL || in != this ? in.getBackground() : look.card);
-		row.setBorder(new EmptyBorder(5, in == this ? 7 : 0, 5, in == this ? 7 : 0));
+		int side = in != this ? 0 : look == Look.CLEAN ? 2 : 7;
+		row.setBackground(look.card);
+		row.setBorder(new EmptyBorder(5, side, 5, side));
 		Ui.clickable(row, () ->
 		{
 			if (!flipped.remove(name))

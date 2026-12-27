@@ -15,6 +15,7 @@ import java.awt.image.BufferedImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
@@ -48,18 +49,21 @@ class Pages extends PluginPanel
 	private final BufferedImage chains = ImageUtil.loadImageResource(Pages.class, "chains.png");
 	private final Consumer<String> opened;
 	private final Consumer<Look> picked;
+	private final Supplier<String> details;
 	private Look look;
 	private String open = "";
 
 	/**
 	 * @param opened called with the page the player goes to, or "" for the menu
 	 * @param picked called when the player picks another look
+	 * @param details what the plugin is up to, for a report
 	 */
-	Pages(Look look, Consumer<String> opened, Consumer<Look> picked)
+	Pages(Look look, Consumer<String> opened, Consumer<Look> picked, Supplier<String> details)
 	{
 		this.look = look;
 		this.opened = opened;
 		this.picked = picked;
+		this.details = details;
 	}
 
 	void add(String name, Page page, BufferedImage icon)
@@ -122,6 +126,7 @@ class Pages extends PluginPanel
 		{
 			add(shown.page);
 		}
+		add(Feedback.row(() -> details.get() + "\n" + (open.isEmpty() ? "Skill menu" : open + " page") + ", " + look + " look"));
 		revalidate();
 		repaint();
 	}
@@ -165,10 +170,7 @@ class Pages extends PluginPanel
 				graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.6f));
 				super.paintChildren(graphics);
 				graphics.dispose();
-				if (look != Look.MINIMAL)
-				{
-					g.drawImage(chains, (getWidth() - chains.getWidth()) / 2, (getHeight() - chains.getHeight()) / 2, null);
-				}
+				g.drawImage(chains, (getWidth() - chains.getWidth()) / 2, (getHeight() - chains.getHeight()) / 2, null);
 			}
 		};
 		block.setBackground(look.card);
@@ -197,16 +199,13 @@ class Pages extends PluginPanel
 		title.setFont(Ui.bold());
 		words.add(title);
 		words.add(label(skill.status, look.dim));
-		if (skill.page.getPart() > 0 && look != Look.MINIMAL)
+		if (skill.page.getPart() > 0)
 		{
 			words.add(Ui.bar(skill.page.getPart(), 1, 6, color));
 		}
 		JPanel tile = card();
 		tile.add(line(icon, words, label(">", look.dim)));
-		if (look != Look.MINIMAL)
-		{
-			tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, color), tile.getBorder()));
-		}
+		tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, color), new EmptyBorder(7, 7, 7, 7)));
 		Ui.clickable(tile, () -> go(name));
 		return tile;
 	}

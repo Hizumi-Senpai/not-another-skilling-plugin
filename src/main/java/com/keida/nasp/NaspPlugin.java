@@ -67,6 +67,7 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.Notifier;
+import net.runelite.client.RuneLiteProperties;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
@@ -295,7 +296,7 @@ public class NaspPlugin extends Plugin
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "page", name);
 			clientThread.invokeLater(() -> swapTo(name));
-		}, look -> configManager.setConfiguration(NaspConfig.GROUP, LOOK, look));
+		}, look -> configManager.setConfiguration(NaspConfig.GROUP, LOOK, look), this::details);
 		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
 		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
 		SOON.forEach(s -> pages.addSoon(s.getName(), skillIcons.getSkillImage(s)));
@@ -1583,6 +1584,19 @@ public class NaspPlugin extends Plugin
 			panel.show(now, stop, running);
 			pages.setStatus(FARMING_PAGE, now == null ? "" : "Level " + now.level + ", " + (now.due == 0 ? "everything's growing" : now.due + (now.due == 1 ? " stop" : " stops") + " ready"));
 		});
+	}
+
+	/** What the plugin is up to, for a report. Leaves out who the player is. */
+	private String details()
+	{
+		View now = view;
+		RunView stop = run;
+		SailingView sail = sailing.getView();
+		return "Not Another Skilling Plugin " + Feedback.VERSION + ", RuneLite " + RuneLiteProperties.getVersion()
+			+ (now == null ? "\nNot logged in" : "\nFarming " + now.level + " to " + now.goalLevel + ", " + now.due + " ready, bank " + (now.bankSeen ? "seen" : "not seen"))
+			+ (stop == null ? "" : "\nStop: " + stop.stop.getPlace() + (stop.arrived ? ", there" : ", on the way") + ", " + stop.todo)
+			+ (sail == null ? "" : "\nSailing " + sail.level + " to " + sail.goal + (sail.guiding && sail.stop != null ? ", " + sail.stop.title + " " + sail.stop.todo : ""))
+			+ "\nShortest Path " + stateOf(Helpers.SHORTEST_PATH) + ", Time Tracking " + stateOf(Helpers.TIME_TRACKING);
 	}
 
 	/** Tells the player what will happen by itself next. */
