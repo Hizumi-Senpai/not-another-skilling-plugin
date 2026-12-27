@@ -77,6 +77,4 @@ If a farming run is ready while you're sailing, you're asked whether to go now.
 
 `./gradlew build` compiles and runs the tests, and `./gradlew run` starts RuneLite with the plugin loaded. Gradle needs Java 17 to 23 here. If yours is newer, `scripts/play-test.sh` finds a suitable one.
 
-On Windows, `scripts/windows-icon.ps1` puts an icon on the desktop that gets the newest version and starts it each time.
-
 Data and ideas from other projects are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
