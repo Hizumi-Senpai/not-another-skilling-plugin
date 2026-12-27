@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -29,10 +31,20 @@ final class Ui
 
 	static JComponent progress(String text, double part)
 	{
-		JProgressBar bar = new JProgressBar(0, 1000);
+		// Paints its own text, since the usual one turns dark where the bar is filled.
+		JProgressBar bar = new JProgressBar(0, 1000)
+		{
+			@Override
+			protected void paintComponent(Graphics graphics)
+			{
+				super.paintComponent(graphics);
+				FontMetrics metrics = graphics.getFontMetrics(getFont());
+				graphics.setFont(getFont());
+				graphics.setColor(Color.WHITE);
+				graphics.drawString(text, (getWidth() - metrics.stringWidth(text)) / 2, (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent());
+			}
+		};
 		bar.setValue((int) (part * 1000));
-		bar.setStringPainted(true);
-		bar.setString(text);
 		bar.setFont(FontManager.getRunescapeSmallFont());
 		bar.setForeground(new Color(70, 120, 50));
 		bar.setBackground(ColorScheme.DARKER_GRAY_COLOR);

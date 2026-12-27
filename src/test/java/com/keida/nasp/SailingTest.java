@@ -306,7 +306,9 @@ public class SailingTest
 		assertTrue("a quest teaches it", crate.getQuest() != null);
 		assertFalse("not without the quest", crate.closed().isOpen(99));
 		assertEquals(crate.getVarbit(), crate.closed().getVarbit());
-		assertEquals("those, two parts of diving gear and what replaces it", 6, Chart.toolItems().size());
+		long crates = Chart.all().stream().filter(c -> c.getBottle() != null).count();
+		assertEquals("those, two parts of diving gear, what replaces it, and what's in the crates", 6 + crates, Chart.toolItems().size());
+		assertTrue(Chart.all().stream().allMatch(c -> c.getType().equals("CRATE") == (c.getBottle() != null)));
 		Chart dive = Chart.all().stream().filter(Chart::isDive).findFirst().get();
 		assertEquals(2, dive.getTools().size());
 		assertTrue("a quest gives those", dive.getQuest() != null);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.1
+
+- **Sealed crates: drink what's in them.** Once you have the bottle, the step changes from clicking the crate to drinking it, with the bottle outlined in your inventory. A bottle left in your bank is fetched.
+- More crates say what their drink does to you before you take a sip.
+- The level on the progress bar can be read where the bar is filled.
+
 ## 0.17.0
 
 - **Port tasks you've taken come first**, even when something else is faster. After that it goes back to what it was doing.

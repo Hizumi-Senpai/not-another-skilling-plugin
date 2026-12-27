@@ -74,6 +74,7 @@ class SailingGuide
 	private static final int IN_PORT = 40;
 	private static final int LEFT_PORT = 70;
 	private static final int NEAR_TRIAL = 60;
+	private static final int AT_CRATE = 20;
 	private static final int SUMMON_LEVEL = 56;
 	private static final int SKIFF_PRICE = 15_000;
 	/** Where the game keeps these among what's worn. */
@@ -710,6 +711,17 @@ class SailingGuide
 			open = Chart.bestSea(chartsLeft, level, dock == null ? here.getX() : dock.getX(), dock == null ? here.getY() : dock.getY());
 			setSea(open.isEmpty() ? "" : open.get(0).getSea());
 		}
+		// A bottle can be drunk anywhere, so there's no going back for one that was kept for later, unless it's all that's left.
+		List<Chart> opened = open.stream().filter(this::hasBottle).collect(Collectors.toList());
+		List<Chart> atHand = opened.stream().filter(c -> isAboard() && distance(here, c.getStopX(), c.getStopY()) <= AT_CRATE).collect(Collectors.toList());
+		if (!atHand.isEmpty())
+		{
+			open = atHand;
+		}
+		else if (opened.size() < open.size())
+		{
+			open = open.stream().filter(c -> !opened.contains(c)).collect(Collectors.toList());
+		}
 		// The cargo hold only gives out a tool that isn't in the bank, so the bank comes first.
 		List<Supply> fetch = open.stream().flatMap(c -> missing(c).stream()).filter(t -> !bankRead || isBanked(t)).distinct().collect(Collectors.toList());
 		if (!fetch.isEmpty() && !isAboard())
@@ -788,12 +800,23 @@ class SailingGuide
 		return !missing(chart).isEmpty();
 	}
 
+	/** Whether the player has already opened the crate here and only has to drink what was in it. */
+	boolean hasBottle(Chart chart)
+	{
+		return chart.getBottle() != null && stock.total(NaspPlugin.BAG).containsKey(chart.getBottle().getItemId());
+	}
+
 	/** What a spot takes that the player doesn't have on them. */
 	private List<Supply> missing(Chart chart)
 	{
-		if (chart.getTools().isEmpty() || !stock.hasSeen(NaspPlugin.BAG))
+		if (chart.getTools().isEmpty() || !stock.hasSeen(NaspPlugin.BAG) || hasBottle(chart))
 		{
 			return List.of();
+		}
+		if (chart.getBottle() != null && isBanked(chart.getBottle()))
+		{
+			// The crate won't give another one.
+			return List.of(chart.getBottle());
 		}
 		Set<Integer> carried = stock.total(NaspPlugin.BAG, NaspPlugin.WORN).keySet();
 		if (chart.isDive() && carried.contains(Chart.MEDALLION.getItemId()))

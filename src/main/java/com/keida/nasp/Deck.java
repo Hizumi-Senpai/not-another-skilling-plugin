@@ -37,6 +37,7 @@ class Deck
 		STEER("Follow the line"),
 		STAND("Stand on the glowing spot"),
 		CHART("Close enough! Click it to chart"),
+		DRINK("Drink the bottle in your inventory"),
 		DOCK("Close enough! Click the gangplank");
 
 		final String label;
@@ -81,6 +82,7 @@ class Deck
 	private volatile GameObject sails;
 	private volatile GameObject hold;
 	private volatile String holdTodo;
+	private volatile boolean steering;
 
 	/** Where the boat can dock from by dock, as far as we know. */
 	private final Map<Integer, int[]> docks = new HashMap<>();
@@ -126,7 +128,7 @@ class Deck
 	/** Whether the boat is where it has to be. */
 	boolean isClose()
 	{
-		return step == Step.CHART || step == Step.DOCK;
+		return step == Step.CHART || step == Step.DRINK || step == Step.DOCK;
 	}
 
 	Zone getZone()
@@ -163,7 +165,7 @@ class Deck
 		{
 			return holdTodo;
 		}
-		if (now == Step.CHART)
+		if (now == Step.CHART || now == Step.DRINK)
 		{
 			return getClose();
 		}
@@ -173,8 +175,12 @@ class Deck
 	/** What to click now that it's close enough. */
 	String getClose()
 	{
-		Supply tool = getTool();
 		Step now = step;
+		if (now == Step.DRINK)
+		{
+			return steering ? "Let go of the helm, then drink the bottle" : now.label;
+		}
+		Supply tool = getTool();
 		return tool != null ? "Click your " + tool.getName() : now == null ? "" : now.label;
 	}
 
@@ -182,6 +188,10 @@ class Deck
 	Supply getTool()
 	{
 		Stop stop = watched;
+		if (step == Step.DRINK && stop != null && stop.chart != null)
+		{
+			return stop.chart.getBottle();
+		}
 		return step == Step.CHART && stop != null && stop.chart != null && stop.chart.isUsingTool() ? stop.chart.getTools().get(0) : null;
 	}
 
@@ -189,7 +199,7 @@ class Deck
 	Chart getReady()
 	{
 		Stop stop = watched;
-		return step == Step.CHART && stop != null ? stop.chart : null;
+		return (step == Step.CHART || step == Step.DRINK) && stop != null ? stop.chart : null;
 	}
 
 	static Step next(boolean steering, boolean sailsSet, boolean close, boolean docking)
@@ -275,7 +285,16 @@ class Deck
 			step = Step.HOLD;
 			return;
 		}
-		step = next(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_HELM_STATUS) == STEERING,
+		steering = client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_HELM_STATUS) == STEERING;
+		if (stop.chart != null && guide.hasBottle(stop.chart))
+		{
+			// The crate is done with. What's in it has to be drunk on board, but not at the helm.
+			step = Step.DRINK;
+			target = null;
+			zone = null;
+			return;
+		}
+		step = next(steering,
 			client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_MOVE_MODE) != 0, close, dock != null);
 	}
 
@@ -364,7 +383,7 @@ class Deck
 		String type = watched.chart.getType();
 		Reach reach = reach(type);
 		String before = reach.save();
-		if (client.getVarbitValue(watched.chart.getVarbit()) != 0)
+		if (client.getVarbitValue(watched.chart.getVarbit()) != 0 || guide.hasBottle(watched.chart))
 		{
 			// While clicking on the way in, it's hard to say which one worked, so go by the closest.
 			reach.worked(clicks.stream().mapToInt(c -> c[1]).min().getAsInt());

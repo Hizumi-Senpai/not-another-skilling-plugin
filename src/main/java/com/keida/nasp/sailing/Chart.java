@@ -50,16 +50,19 @@ public final class Chart
 	private final int varbit;
 	/** Whether it's out of reach whatever the level, as in water that takes special boat parts. */
 	private final boolean special;
+	/** What's in the crate here, or null if this isn't one. Drinking it is what counts. */
+	private final Supply bottle;
 	/** Whether it can be reached without a boat from the mainland. */
 	private final boolean ashore;
 	/** Which stretch of land it's on, as docks are numbered, or -1 out at sea. */
 	private final int land;
 	private final String todo;
 
-	Chart(String sea, String kind, int level, int x, int y, int stopX, int stopY, int varbit, boolean special, boolean ashore, int land, String todo)
+	Chart(String sea, String kind, Supply bottle, int level, int x, int y, int stopX, int stopY, int varbit, boolean special, boolean ashore, int land, String todo)
 	{
 		this.sea = sea;
 		this.kind = kind;
+		this.bottle = bottle;
 		this.level = level;
 		this.x = x;
 		this.y = y;
@@ -96,7 +99,9 @@ public final class Chart
 						boolean ashore = parts[7].charAt(1) == 'W';
 						// On an island, docking takes a level of its own.
 						int level = Math.max(Integer.parseInt(parts[1]), land < 0 || ashore ? 1 : Dock.levelFor(land));
-						charts.add(new Chart(sea, parts[0], level, Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
+						String[] kind = parts[0].split(":");
+						Supply bottle = kind.length > 1 ? new Supply(Integer.parseInt(kind[1]), "bottle", 1) : null;
+						charts.add(new Chart(sea, kind[0], bottle, level, Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
 							Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', ashore, land, parts[8]));
 					}
 				}
@@ -189,7 +194,7 @@ public final class Chart
 	/** The same spot, for someone who hasn't done the quest it takes. */
 	public Chart closed()
 	{
-		return new Chart(sea, kind, level, x, y, stopX, stopY, varbit, true, ashore, land, todo);
+		return new Chart(sea, kind, bottle, level, x, y, stopX, stopY, varbit, true, ashore, land, todo);
 	}
 
 	/** The quest that teaches how to chart this kind of spot, or null. */
@@ -210,6 +215,11 @@ public final class Chart
 		return kind.equals("SPYGLASS") || kind.equals("CURRENT");
 	}
 
+	public Supply getBottle()
+	{
+		return bottle;
+	}
+
 	/** What to have for it. The cargo hold gives out new ones if they're lost. */
 	public List<Supply> getTools()
 	{
@@ -218,7 +228,8 @@ public final class Chart
 
 	public static Set<Integer> toolItems()
 	{
-		return Stream.concat(TOOLS.values().stream().flatMap(List::stream), Stream.of(MEDALLION)).map(Supply::getItemId).collect(Collectors.toSet());
+		return Stream.of(TOOLS.values().stream().flatMap(List::stream), Stream.of(MEDALLION), ALL.stream().map(Chart::getBottle).filter(b -> b != null))
+			.flatMap(s -> s).map(Supply::getItemId).collect(Collectors.toSet());
 	}
 
 	public String getSea()

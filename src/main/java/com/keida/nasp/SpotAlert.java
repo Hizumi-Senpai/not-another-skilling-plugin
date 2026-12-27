@@ -54,7 +54,8 @@ class SpotAlert extends Overlay
 			since = now;
 		}
 		Supply tool = deck.getTool();
-		draw(graphics, client.getCanvasWidth(), client.getCanvasHeight(), strength(now - since), tool == null ? null : itemManager.getImage(tool.getItemId()), deck.getClose());
+		draw(graphics, client.getCanvasWidth(), client.getCanvasHeight(), strength(now - since),
+			deck.getStep() == Deck.Step.DRINK ? "You've got the bottle!" : "You're at the spot!", tool == null ? null : itemManager.getImage(tool.getItemId()), deck.getClose());
 		return null;
 	}
 
@@ -64,13 +65,13 @@ class SpotAlert extends Overlay
 		return millis < 0 || millis >= FADE_MILLIS ? 0 : (int) (STRONGEST * (FADE_MILLIS - millis) / FADE_MILLIS);
 	}
 
-	static void draw(Graphics2D graphics, int width, int height, int strength, BufferedImage icon, String todo)
+	static void draw(Graphics2D graphics, int width, int height, int strength, String title, BufferedImage icon, String todo)
 	{
 		if (strength > 0)
 		{
 			graphics.setColor(new Color(Sign.GOLD.getRed(), Sign.GOLD.getGreen(), Sign.GOLD.getBlue(), strength));
 			graphics.fillRect(0, 0, width, height);
 		}
-		Sign.draw(graphics, icon, "You're at the spot!", todo, width / 2, height / 3);
+		Sign.draw(graphics, icon, title, todo, width / 2, height / 3);
 	}
 }
