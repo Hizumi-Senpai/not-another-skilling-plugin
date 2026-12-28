@@ -22,6 +22,7 @@ final class RunGuide
 		CLEAR("Clear the patch"),
 		CURE("Cure it, or clear it"),
 		BURY("Clear what died"),
+		REVIVE("Cast Resurrect Crops on it"),
 		FIGHT("Use your spade on it to start the fight"),
 		LOOT("Clear the patch for your loot"),
 		PLANT("Rake if needed, then plant"),
@@ -58,6 +59,8 @@ final class RunGuide
 	private int mostHeld;
 	/** Whether compost went on here, for the one tree that also has a gardener to pay. */
 	private boolean composted;
+	/** Whether the player can try to bring back something that died. */
+	private boolean reviving;
 	/** Planted before the run was put aside, so there's still something to do there although it's growing. */
 	private Slot halfDone;
 
@@ -141,6 +144,12 @@ final class RunGuide
 		composted = false;
 	}
 
+	/** Call before looking at the patch. */
+	void setReviving(boolean reviving)
+	{
+		this.reviving = reviving;
+	}
+
 	boolean isComposted()
 	{
 		return composted;
@@ -196,6 +205,10 @@ final class RunGuide
 		if (step == Step.CLEAR && picking && reading.getFruit() > 0)
 		{
 			step = current != null && current.getKind().equals(FarmingPack.CELASTRUS) ? Step.BARK : Step.FRUIT;
+		}
+		if (step == Step.BURY && reviving)
+		{
+			step = Step.REVIVE;
 		}
 		if (composting && worked && reading.getState() == PatchReading.State.GROWING)
 		{

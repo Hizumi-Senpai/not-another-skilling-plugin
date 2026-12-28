@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0
+
+- **Bird houses in one click.** With *Left-click the next step* on, *Reset* is the left click on a full bird house. *Contract* is the left click on Guildmaster Jane when it's time for the next one.
+- **Fairy rings.** The left click is *Configure*, or *Last-destination* if that's already where you're going. The code is shown and outlined in the travel log, and so is the teleport button once it's dialled. If your dramen or lunar staff is still in your inventory, you're told to wield it.
+- **Magic mushtrees.** The place to pick is outlined in the window.
+- **Saving dead crops.** If you can cast Resurrect Crops, have the runes on you and the crop is worth more than they are, you're told to try that before clearing the patch, and the spell is outlined. It counts runes in a rune pouch, and a pouch that has what it takes is packed if there's room.
+
 ## 0.35.2
 
 - **The right gardener.** At Locus Oasis, Marcellus is outlined when it's time to pay, and no longer the patch. If a gardener anywhere else isn't who was expected, whoever takes payments by the patch is pointed out.

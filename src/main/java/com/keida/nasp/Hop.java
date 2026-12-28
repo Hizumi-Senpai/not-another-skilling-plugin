@@ -70,6 +70,13 @@ final class Hop
 		return place.substring(place.lastIndexOf(": ") + 1).trim();
 	}
 
+	/** The code to dial, such as "AJR", or null if this isn't a fairy ring or if it takes several. */
+	String getFairyCode()
+	{
+		String code = place == null || !label.toLowerCase(Locale.ENGLISH).contains("fairy") ? "" : place.replace("Fairy Ring", "").replace(" ", "");
+		return code.matches("[ABCD][IJKL][PQRS]") ? code : null;
+	}
+
 	/** The destinations to look for in the menu this opens, such as "Farming Guild". Empty if there's nothing to pick. */
 	Set<String> getChoices()
 	{

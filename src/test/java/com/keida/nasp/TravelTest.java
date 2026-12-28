@@ -202,4 +202,33 @@ public class TravelTest
 		assertEquals("at the cave", 2, NextClick.passed(clicks, 2, new WorldPoint(3046, 2996, 0)));
 		assertEquals("inside, however it was done", 3, NextClick.passed(clicks, 0, new WorldPoint(3043, 9398, 0)));
 	}
+
+	@Test
+	public void fairyRingsAreDialled()
+	{
+		Hop ring = Hop.read(List.of(transport(3000, 3000, 2780, 3613, "Configure Fairy ring 29495", "A J R"))).get(0);
+		assertEquals("AJR", ring.getFairyCode());
+		assertEquals("from the house", "AJR", new Hop("Configure Fairy ring: Fairy Ring A J R", "Fairy Ring A J R", -1, null, null).getFairyCode());
+		assertNull("Zanaris is already the left click", new Hop("Configure Fairy ring: ZANARIS", "ZANARIS", -1, null, null).getFairyCode());
+		assertNull("several in a row", new Hop("Configure Fairy ring: A I R - D L R", "A I R - D L R", -1, null, null).getFairyCode());
+		assertNull(new Hop("Varrock tablet", null, -1, null, null).getFairyCode());
+		assertTrue(TeleportClick.isLast("Last-destination (AJR)", "AJR"));
+		assertTrue(TeleportClick.isLast("Ring-last-destination (<col=ffffff>AJR</col>)", "AJR"));
+		assertFalse("somewhere else", TeleportClick.isLast("Last-destination (CKS)", "AJR"));
+		assertFalse(TeleportClick.isLast("Configure", "AJR"));
+		assertFalse(TeleportClick.isLast(null, "AJR"));
+		assertTrue(DestinationOverlay.isRow("A J R", "AJR"));
+		assertTrue(DestinationOverlay.isRow("(Shortest Path) A J R", "AJR"));
+		assertTrue(DestinationOverlay.isRow("(Shortest Path) Dial: A J R", "AJR"));
+		assertFalse("the hideout ends in one too", DestinationOverlay.isRow("A I R - D L R - D J Q - A J S", "AJS"));
+		assertFalse(DestinationOverlay.isRow("(Shortest Path) A I R - D L R - D J Q - A J S", "AJS"));
+		assertEquals("AIP", DestinationOverlay.dialled(0, 0, 0));
+		assertEquals("BKS", DestinationOverlay.dialled(3, 2, 1));
+	}
+
+	@Test
+	public void theMushtreeWindowIsRead()
+	{
+		assertEquals(Set.of("sticky swamp"), Hop.read(List.of(transport(3764, 3879, 3676, 3755, "Use Magic Mushtree 30924", "3. Sticky Swamp"))).get(0).getChoices());
+	}
 }

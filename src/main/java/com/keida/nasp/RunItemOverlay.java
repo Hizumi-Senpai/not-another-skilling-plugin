@@ -59,6 +59,12 @@ class RunItemOverlay extends WidgetItemOverlay
 		Set<Integer> teleports = next == null ? Set.of() : Teleport.itemsFor(next.getWays());
 		noting = run != null && run.isNoting();
 		other = next != null && next.id <= 0 && teleports.isEmpty() && (run == null || run.first == null) ? next : null;
+		Supply staff = plugin.getStaffToWield();
+		if (staff != null)
+		{
+			teleports = new HashSet<>(teleports);
+			teleports.add(staff.getItemId());
+		}
 		if (plugin.shouldDrink())
 		{
 			teleports = new HashSet<>(teleports);

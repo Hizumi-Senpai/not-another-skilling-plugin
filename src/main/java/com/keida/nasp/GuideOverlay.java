@@ -213,7 +213,7 @@ class GuideOverlay extends Overlay
 			Point spot = Perspective.localToCanvas(client, door.getLocalLocation(), 0);
 			if (spot != null)
 			{
-				Sign.draw(graphics, null, null, doorSign != null ? doorSign : run.next.getText(), spot.getX(), spot.getY());
+				Sign.draw(graphics, null, null, plugin.getStaffToWield() != null ? "Wield your staff first" : doorSign != null ? doorSign : run.next.getText(), spot.getX(), spot.getY());
 			}
 			return null;
 		}

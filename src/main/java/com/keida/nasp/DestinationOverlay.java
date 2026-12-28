@@ -32,6 +32,12 @@ class DestinationOverlay extends Overlay
 	/** Where the game lists destinations to choose from: the chatbox, the bigger menu for longer lists, and what's in a house. */
 	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1, InterfaceID.TelenexusTeleport.TEXT1, InterfaceID.TelenexusTeleport.EXTRAS,
 		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
+	/** The magic mushtree's four places, in the order they're numbered in its window. */
+	private static final List<String> MUSHTREES = List.of("house on the hill", "verdant valley", "sticky swamp", "mushroom meadow");
+	private static final int[] MUSHTREE_SPOTS = {InterfaceID.FossilMushtrees.TREE_LAYER_1, InterfaceID.FossilMushtrees.TREE_LAYER_2, InterfaceID.FossilMushtrees.TREE_LAYER_3,
+		InterfaceID.FossilMushtrees.TREE_LAYER_4};
+	/** The fairy rings the player has been to, and their favourites. */
+	private static final int[] RINGS = {InterfaceID.FairyringsLog.CONTENTS, InterfaceID.FairyringsLog.FAVES};
 	private static final int MARGIN = 4;
 	private static final int SIGN_HEIGHT = 34;
 
@@ -56,12 +62,26 @@ class DestinationOverlay extends Overlay
 			leprechaun(graphics, run);
 			return null;
 		}
+		if (run != null && run.arrived && run.step == RunGuide.Step.REVIVE)
+		{
+			Rectangle spell = outline(graphics, InterfaceID.MagicSpellbook.RESURRECT_CROPS);
+			if (spell != null)
+			{
+				Sign.drawAt(graphics, "Cast this on the patch", (int) spell.getCenterX(), spell.y - SIGN_HEIGHT);
+			}
+			return null;
+		}
 		Hop next = plugin.getNextHop();
 		if (next == null)
 		{
 			return null;
 		}
 		outlineChoice(graphics, next.getChoices());
+		mushtree(graphics, next.getChoices());
+		if (next.getFairyCode() != null)
+		{
+			fairyRing(graphics, next.getFairyCode());
+		}
 		String stop = next.getQuetzalStop();
 		if (stop == null)
 		{
@@ -115,13 +135,88 @@ class DestinationOverlay extends Overlay
 		return tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE : tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER : InterfaceID.FarmingTools.SECATEURS;
 	}
 
-	private void outline(Graphics2D graphics, int id)
+	/** @return where it is, or null if it isn't on screen */
+	private Rectangle outline(Graphics2D graphics, int id)
 	{
 		Widget spot = client.getWidget(id);
-		if (spot != null && !spot.isHidden())
+		if (spot == null || spot.isHidden())
 		{
-			outline(graphics, spot.getBounds());
+			return null;
 		}
+		outline(graphics, spot.getBounds());
+		return spot.getBounds();
+	}
+
+	private void mushtree(Graphics2D graphics, Set<String> choices)
+	{
+		for (int i = 0; i < MUSHTREE_SPOTS.length; i++)
+		{
+			if (choices.contains(MUSHTREES.get(i)))
+			{
+				outline(graphics, MUSHTREE_SPOTS[i]);
+			}
+		}
+	}
+
+	/** Points out the code in the list, and the button once it's dialled. */
+	private void fairyRing(Graphics2D graphics, String code)
+	{
+		Widget button = client.getWidget(InterfaceID.Fairyrings.CONFIRM);
+		if (button == null || button.isHidden())
+		{
+			return;
+		}
+		if (code.equals(dialled(client.getVarbitValue(VarbitID.FAIRYRING_1), client.getVarbitValue(VarbitID.FAIRYRING_2), client.getVarbitValue(VarbitID.FAIRYRING_3))))
+		{
+			outline(graphics, button.getBounds());
+			return;
+		}
+		for (int id : RINGS)
+		{
+			Widget list = client.getWidget(id);
+			for (Widget row : list == null || list.isHidden() ? List.<Widget>of() : children(list))
+			{
+				if (!row.isHidden() && row.getText() != null && isRow(row.getText(), code))
+				{
+					Rectangle spot = row.getBounds().intersection(list.getBounds());
+					if (!spot.isEmpty())
+					{
+						outline(graphics, spot);
+					}
+				}
+			}
+		}
+		Rectangle spot = button.getBounds();
+		Sign.drawAt(graphics, "Dial " + code, (int) spot.getCenterX(), spot.y - SIGN_HEIGHT);
+	}
+
+	/** Whether a line of the list is this code. Shortest Path puts its own name in front of the one it wants. */
+	static boolean isRow(String text, String code)
+	{
+		String shown = Text.removeTags(text).replace(" ", "");
+		return shown.equals(code) || shown.startsWith("(ShortestPath)") && shown.endsWith(")" + code) || shown.endsWith("Dial:" + code);
+	}
+
+	/** What the three dials are at. The game counts them against the clock. */
+	static String dialled(int left, int middle, int right)
+	{
+		return "" + "ADCB".charAt(left & 3) + "ILKJ".charAt(middle & 3) + "PSRQ".charAt(right & 3);
+	}
+
+	private static List<Widget> children(Widget parent)
+	{
+		List<Widget> all = new ArrayList<>();
+		for (Widget[] children : new Widget[][]{parent.getStaticChildren(), parent.getDynamicChildren(), parent.getNestedChildren()})
+		{
+			for (Widget child : children == null ? new Widget[0] : children)
+			{
+				if (child != null)
+				{
+					all.add(child);
+				}
+			}
+		}
+		return all;
 	}
 
 	private static void outline(Graphics2D graphics, Rectangle spot)
@@ -161,14 +256,10 @@ class DestinationOverlay extends Overlay
 	{
 		List<Rectangle> spots = new ArrayList<>();
 		List<QuetzalMap.Icon> icons = new ArrayList<>();
-		for (Widget[] children : new Widget[][]{parent.getStaticChildren(), parent.getDynamicChildren(), parent.getNestedChildren()})
+		for (Widget child : children(parent))
 		{
-			for (Widget child : children == null ? new Widget[0] : children)
+			if (!child.isHidden())
 			{
-				if (child == null || child.isHidden())
-				{
-					continue;
-				}
 				Rectangle spot = child.getBounds();
 				spots.add(spot);
 				icons.add(new QuetzalMap.Icon(child.getModelId(), child.getName(), (int) spot.getCenterX(), (int) spot.getCenterY()));

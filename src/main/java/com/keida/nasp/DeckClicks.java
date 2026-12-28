@@ -23,7 +23,7 @@ class DeckClicks
 {
 	private static final Set<String> LETTING_GO = Set.of("Stop-navigating", "Escape");
 	/** Without Examine, which should never be a left click. */
-	private static final Set<MenuAction> USING = EnumSet.of(MenuAction.GAME_OBJECT_FIRST_OPTION, MenuAction.GAME_OBJECT_SECOND_OPTION,
+	static final Set<MenuAction> USING = EnumSet.of(MenuAction.GAME_OBJECT_FIRST_OPTION, MenuAction.GAME_OBJECT_SECOND_OPTION,
 		MenuAction.GAME_OBJECT_THIRD_OPTION, MenuAction.GAME_OBJECT_FOURTH_OPTION, MenuAction.GAME_OBJECT_FIFTH_OPTION);
 
 	private final Client client;

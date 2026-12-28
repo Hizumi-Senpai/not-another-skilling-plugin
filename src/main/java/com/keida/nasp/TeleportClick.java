@@ -126,6 +126,44 @@ class TeleportClick
 		}
 	}
 
+	/** Makes a left click do something else with an object. @param name what its name ends with @param option which one of its options */
+	void object(String name, Predicate<String> option)
+	{
+		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
+		{
+			return;
+		}
+		Menu menu = client.getMenu();
+		MenuEntry[] entries = menu.getMenuEntries();
+		for (int i = entries.length - 1; i >= 0; i--)
+		{
+			MenuEntry entry = entries[i];
+			if (DeckClicks.USING.contains(entry.getType()) && entry.getOption() != null && entry.getTarget() != null
+				&& Text.removeTags(entry.getTarget()).toLowerCase(Locale.ENGLISH).endsWith(name) && option.test(entry.getOption()))
+			{
+				first(menu, entries, i);
+				return;
+			}
+		}
+	}
+
+	/** For a fairy ring: straight there if it was the last place the player went, or else the dials. */
+	void fairyRing(String code)
+	{
+		Menu menu = client.getMenu();
+		boolean last = Arrays.stream(menu.getMenuEntries()).anyMatch(e -> isLast(e.getOption(), code));
+		Predicate<String> option = o -> last ? isLast(o, code) : o.toLowerCase(Locale.ENGLISH).endsWith("configure");
+		object("fairy ring", option);
+		object("fairy tree", option);
+	}
+
+	/** Whether an option goes back to this code, such as "Last-destination (AJR)". */
+	static boolean isLast(String option, String code)
+	{
+		String shown = option == null ? "" : Text.removeTags(option).toLowerCase(Locale.ENGLISH);
+		return shown.contains("last-destination") && shown.replaceAll("[^a-z]", "").endsWith("destination" + code.toLowerCase(Locale.ENGLISH));
+	}
+
 	/** Some gardeners say which patch it's for: "Pay (tree patch)". */
 	static boolean isAction(String option, String action)
 	{

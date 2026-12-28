@@ -19,6 +19,7 @@ import com.keida.nasp.farming.Hespori;
 import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.farming.Revival;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
@@ -53,6 +54,8 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
+import net.runelite.api.EnumComposition;
+import net.runelite.api.EnumID;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.Player;
@@ -151,6 +154,12 @@ public class NaspPlugin extends Plugin
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
+	/** What's in each slot of a rune pouch, and how many. */
+	private static final int[][] POUCH = {{VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_QUANTITY_1}, {VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_QUANTITY_2},
+		{VarbitID.RUNE_POUCH_TYPE_3, VarbitID.RUNE_POUCH_QUANTITY_3}, {VarbitID.RUNE_POUCH_TYPE_4, VarbitID.RUNE_POUCH_QUANTITY_4},
+		{VarbitID.RUNE_POUCH_TYPE_5, VarbitID.RUNE_POUCH_QUANTITY_5}, {VarbitID.RUNE_POUCH_TYPE_6, VarbitID.RUNE_POUCH_QUANTITY_6}};
+	/** Either of these makes fairy rings work. */
+	private static final List<Integer> STAVES = List.of(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF);
 	/** What grows on fruit trees and calquats. */
 	private static final Set<Integer> FRUIT = Set.of(ItemID.COOKING_APPLE, ItemID.BANANA, ItemID.ORANGE, ItemID.CURRY_LEAF, ItemID.PINEAPPLE, ItemID.PAPAYA,
 		ItemID.COCONUT, ItemID.DRAGONFRUIT, ItemID.CALQUAT_FRUIT);
@@ -263,6 +272,8 @@ public class NaspPlugin extends Plugin
 	private boolean onDeck;
 	/** Whether a pie has got the player into this part of the guild. */
 	private boolean letIn;
+	/** Where something died that has been brought back once already, so that's it. */
+	private Slot gone;
 	/** Trees that can go with the fruit still on, on this run. */
 	private final Set<Slot> leaving = ConcurrentHashMap.newKeySet();
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
@@ -691,6 +702,10 @@ public class NaspPlugin extends Plugin
 	{
 		speedBoost.onChat(event, this);
 		sailing.onChat(event);
+		if ((event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM) && event.getMessage().contains("already resurrected these crops"))
+		{
+			gone = guide.getCurrent();
+		}
 		raceLine.onChat(event);
 	}
 
@@ -737,6 +752,19 @@ public class NaspPlugin extends Plugin
 				int id = FarmingPack.gardener(now.stop);
 				NPC gardener = guideOverlay.getGardener();
 				teleportClick.swap(n -> gardener != null ? n == gardener : id > 0 && Scenery.isNpc(n, id), "Pay");
+			}
+			else if (now != null && now.arrived && now.step == RunGuide.Step.TALK)
+			{
+				teleportClick.swap(n -> CropPack.JANE_IDS.stream().anyMatch(id -> Scenery.isNpc(n, id)), "Contract");
+			}
+			else if (now != null && now.arrived && now.step == RunGuide.Step.RESET)
+			{
+				teleportClick.object("birdhouse", "Reset"::equals);
+			}
+			Hop next = getNextHop();
+			if (next != null && next.getFairyCode() != null)
+			{
+				teleportClick.fairyRing(next.getFairyCode());
 			}
 		}
 	}
@@ -926,6 +954,15 @@ public class NaspPlugin extends Plugin
 			}
 		}
 		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
+		Supply pouch = pouchFor(patches, atHand);
+		if (pouch != null && list.isFitting())
+		{
+			// Nice to have, but not worth a trip of its own.
+			List<Supply> more = new ArrayList<>(extras);
+			more.add(pouch);
+			Packing full = new Packing(planting, more, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
+			list = full.isFitting() ? full : list;
+		}
 		Map<Integer, Integer> bag = stock.total(BAG);
 		return list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
 	}
@@ -1120,6 +1157,11 @@ public class NaspPlugin extends Plugin
 		boolean composting = compost != null && !guide.isComposted() && configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") == null;
 		// By hand, a tree can only be cut down once its fruit is off.
 		boolean picking = cuttingFee(stop) == null || (config.pickFruit() && !leaving.contains(stop));
+		guide.setReviving(reading.getState() == PatchReading.State.DEAD && canRevive(stop, reading.getCrop() == null ? plant : reading.getCrop()));
+		if (stop.equals(gone) && reading.getState() != PatchReading.State.DEAD)
+		{
+			gone = null;
+		}
 		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Errand errand = guide.hasArrived() ? errandAt(stop, tool) : null;
@@ -1154,6 +1196,60 @@ public class NaspPlugin extends Plugin
 			showPanel();
 		}
 		guideOverlay.refresh();
+	}
+
+	/** Whether Resurrect Crops can be tried on what died here, and is worth the runes. It only works once on the same crop. */
+	private boolean canRevive(Slot stop, Option crop)
+	{
+		int magic = client.getBoostedSkillLevel(Skill.MAGIC);
+		if (stop.equals(gone) || stop.equals(Hespori.SLOT) || magic < Revival.LEVEL || client.getVarbitValue(VarbitID.SPELLBOOK) != Revival.SPELLBOOK
+			|| !Revival.hasRunes(runes(Revival.POUCHES.stream().anyMatch(stock.total(BAG)::containsKey)), stock.total(WORN).keySet()))
+		{
+			return false;
+		}
+		// An ironman can't just buy another seed.
+		return client.getVarbitValue(VarbitID.IRONMAN) != 0
+			|| Revival.isWorthIt(crop, magic, Revival.priced(crop).stream().distinct().collect(Collectors.toMap(id -> id, id -> (long) itemManager.getItemPrice(id))));
+	}
+
+	/** Runes in the inventory, and in the rune pouch if that counts. */
+	private Map<Integer, Integer> runes(boolean pouch)
+	{
+		Map<Integer, Integer> runes = new HashMap<>(stock.total(BAG));
+		EnumComposition kinds = pouch ? client.getEnum(EnumID.RUNEPOUCH_RUNE) : null;
+		for (int[] slot : kinds == null ? new int[0][] : POUCH)
+		{
+			int kind = client.getVarbitValue(slot[0]);
+			if (kind != 0)
+			{
+				runes.merge(kinds.getIntValue(kind), client.getVarbitValue(slot[1]), Integer::sum);
+			}
+		}
+		return runes;
+	}
+
+	/** The rune pouch to pack for bringing crops back, or null if there's none or it couldn't be used for that. */
+	private Supply pouchFor(List<Slot> patches, Map<Integer, Integer> owned)
+	{
+		if (client.getRealSkillLevel(Skill.MAGIC) < Revival.LEVEL || client.getVarbitValue(VarbitID.SPELLBOOK) != Revival.SPELLBOOK
+			|| patches.stream().noneMatch(s -> CropPack.isComposted(s.getKind())))
+		{
+			return null;
+		}
+		Integer pouch = Revival.POUCHES.stream().filter(id -> owned.getOrDefault(id, 0) > 0).findFirst().orElse(null);
+		return pouch == null || !Revival.hasRunes(runes(true), stock.total(WORN).keySet()) ? null : new Supply(pouch, "Rune pouch", 1);
+	}
+
+	/** A staff in the inventory that has to be wielded for the fairy ring that's next, or null. */
+	Supply getStaffToWield()
+	{
+		Hop next = getNextHop();
+		if (next == null || !next.label.toLowerCase(Locale.ENGLISH).contains("fairy") || client.getVarbitValue(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE) != 0
+			|| STAVES.stream().anyMatch(stock.total(WORN)::containsKey))
+		{
+			return null;
+		}
+		return STAVES.stream().filter(stock.total(BAG)::containsKey).findFirst().map(id -> new Supply(id, "staff", 1)).orElse(null);
 	}
 
 	/** A herb sack that has to be opened before the herbs here go in by themselves, or null. */
@@ -2374,6 +2470,8 @@ public class NaspPlugin extends Plugin
 		ids.addAll(Chart.toolItems());
 		ids.addAll(Teleport.allItems());
 		ids.addAll(Stamina.allItems());
+		ids.addAll(Revival.items());
+		ids.addAll(STAVES);
 		return ids;
 	}
 }

@@ -37,7 +37,7 @@ public final class CropPack
 	/** Level for the first contract. */
 	public static final int CONTRACT_LEVEL = 45;
 	/** What a composted herb patch gives on average, close enough to compare herbs with. */
-	private static final int HERBS_PER_PATCH = 8;
+	static final int HERBS_PER_PATCH = 8;
 	private static final int GUILD = 4922;
 
 	public static final Slot JANE = new Slot("guildmaster.jane", "Guildmaster Jane", CONTRACT, CONTRACT_LEVEL, 1247, 3727);
@@ -222,6 +222,12 @@ public final class CropPack
 	public static String contractKey(String saved)
 	{
 		return saved == null || !saved.matches("\\d{1,9}") ? null : PRODUCE.get(Integer.parseInt(saved));
+	}
+
+	/** The herb this gives, or null if it isn't one. */
+	static Integer produceOf(Option crop)
+	{
+		return crop.getKind().equals(HERB) ? PRODUCE_OF.get(crop.getKey()) : null;
 	}
 
 	/** Seeds to buy and herbs to price. */
