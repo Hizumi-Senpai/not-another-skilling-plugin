@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0
+
+- **The right runes in your rune pouch.** If you can cast Resurrect Crops, the bank step ends with your pouch when it's short of runes. You're shown where to configure it, and which of your saved loadouts to load. Without a loadout that has them, the runes to take out are marked, with how many. If other runes are in the way, you're told to bank those first.
+- A normal rune pouch only holds three kinds and the spell takes four, so one kind is packed next to it.
+- *Configure* is the left click on the pouch at that point, with *Left-click the next step* on.
+- **Save dead crops** in the settings turns all of this off, the pouch and the reminder to cast it.
+
 ## 0.36.0
 
 - **Bird houses in one click.** With *Left-click the next step* on, *Reset* is the left click on a full bird house. *Contract* is the left click on Guildmaster Jane when it's time for the next one.

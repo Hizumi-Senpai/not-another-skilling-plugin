@@ -554,4 +554,20 @@ public class RunGuideTest
 		assertTrue(Revival.isWorthIt(oak, 78, prices));
 		assertTrue("nobody knows what it was", Revival.isWorthIt(null, 78, prices));
 	}
+
+	@Test
+	public void whatToAddToThePouch()
+	{
+		Map<Integer, Integer> all = Map.of(ItemID.DUSTRUNE, 40, ItemID.BLOODRUNE, 100, ItemID.NATURERUNE, 100, ItemID.SOULRUNE, 100);
+		List<Supply> missing = Revival.missing(Map.of(ItemID.NATURERUNE, 5), all, java.util.Set.of());
+		assertEquals("dust runes when there's no earth", ItemID.DUSTRUNE, missing.get(0).getItemId());
+		assertEquals(4, missing.size());
+		assertEquals("with the 5 already there", 12, missing.get(2).getQuantity());
+		assertEquals("a staff saves the earth runes", 3, Revival.missing(Map.of(), all, java.util.Set.of(ItemID.STAFF_OF_EARTH)).size());
+		assertEquals(ItemID.DUSTRUNE, Revival.loose(Map.of(), Map.of(), all, java.util.Set.of()).getItemId());
+		assertEquals("the one the pouch doesn't have", ItemID.SOULRUNE,
+			Revival.loose(Map.of(), Map.of(ItemID.DUSTRUNE, 1, ItemID.BLOODRUNE, 1, ItemID.NATURERUNE, 1), all, java.util.Set.of()).getItemId());
+		assertEquals("the one that's loose already", ItemID.BLOODRUNE, Revival.loose(Map.of(ItemID.BLOODRUNE, 9), Map.of(), all, java.util.Set.of()).getItemId());
+		assertNull(Revival.loose(Map.of(), Map.of(), all, java.util.Set.of(ItemID.STAFF_OF_EARTH)));
+	}
 }

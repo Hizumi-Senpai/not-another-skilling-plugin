@@ -106,8 +106,8 @@ class TeleportClick
 		}
 	}
 
-	/** Makes a left click use an item, for things that are cleaned or eaten otherwise. @param item which ones, by what's in the inventory */
-	void use(IntPredicate item)
+	/** Makes a left click do something else with an item. @param window where the item is @param item which ones */
+	void item(int window, String option, IntPredicate item)
 	{
 		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
 		{
@@ -118,7 +118,7 @@ class TeleportClick
 		for (int i = entries.length - 1; i >= 0; i--)
 		{
 			Widget spot = entries[i].getWidget();
-			if (spot != null && WidgetUtil.componentToInterface(spot.getId()) == InterfaceID.INVENTORY && "Use".equals(entries[i].getOption()) && item.test(spot.getItemId()))
+			if (spot != null && WidgetUtil.componentToInterface(spot.getId()) == window && option.equals(entries[i].getOption()) && item.test(spot.getItemId()))
 			{
 				first(menu, entries, i);
 				return;

@@ -2,6 +2,7 @@ package com.keida.nasp;
 
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.sailing.RepairKit;
+import com.keida.nasp.farming.Revival;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.awt.Graphics2D;
@@ -64,6 +65,11 @@ class RunItemOverlay extends WidgetItemOverlay
 		{
 			teleports = new HashSet<>(teleports);
 			teleports.add(staff.getItemId());
+		}
+		if (plugin.getPouch() != null && plugin.getPouch().getStep() == PouchGuide.Step.OPEN)
+		{
+			teleports = new HashSet<>(teleports);
+			teleports.addAll(Revival.POUCHES);
 		}
 		if (plugin.shouldDrink())
 		{

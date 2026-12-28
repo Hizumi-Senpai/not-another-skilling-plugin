@@ -54,8 +54,6 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
-import net.runelite.api.EnumComposition;
-import net.runelite.api.EnumID;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.Player;
@@ -154,10 +152,6 @@ public class NaspPlugin extends Plugin
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
-	/** What's in each slot of a rune pouch, and how many. */
-	private static final int[][] POUCH = {{VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_QUANTITY_1}, {VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_QUANTITY_2},
-		{VarbitID.RUNE_POUCH_TYPE_3, VarbitID.RUNE_POUCH_QUANTITY_3}, {VarbitID.RUNE_POUCH_TYPE_4, VarbitID.RUNE_POUCH_QUANTITY_4},
-		{VarbitID.RUNE_POUCH_TYPE_5, VarbitID.RUNE_POUCH_QUANTITY_5}, {VarbitID.RUNE_POUCH_TYPE_6, VarbitID.RUNE_POUCH_QUANTITY_6}};
 	/** Either of these makes fairy rings work. */
 	private static final List<Integer> STAVES = List.of(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF);
 	/** What grows on fruit trees and calquats. */
@@ -233,6 +227,7 @@ public class NaspPlugin extends Plugin
 	private MouseManager mouseManager;
 	@Inject
 	private BankTab bankTab;
+	private PouchGuide pouch;
 	@Inject
 	private TeleportClick teleportClick;
 
@@ -335,6 +330,7 @@ public class NaspPlugin extends Plugin
 			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal, this::pick);
 		panel.setHespori(this::startHespori);
 		wayFinder = new WayFinder("farming", eventBus::post, this::go);
+		pouch = new PouchGuide(client);
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
 			level -> changeSailing("sailingGoal", level));
@@ -737,13 +733,17 @@ public class NaspPlugin extends Plugin
 		if (config.leftClickTeleports())
 		{
 			teleportClick.swap(getNextHop());
+			if (pouch.getStep() == PouchGuide.Step.OPEN)
+			{
+				teleportClick.item(InterfaceID.BANKSIDE, "Configure", Revival.POUCHES::contains);
+			}
 			RunView now = run;
 			if (now != null && now.isAtLeprechaun())
 			{
 				teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
 				if (now.isNoting())
 				{
-					teleportClick.use(this::isNotable);
+					teleportClick.item(InterfaceID.INVENTORY, "Use", this::isNotable);
 				}
 			}
 			else if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
@@ -814,6 +814,7 @@ public class NaspPlugin extends Plugin
 	{
 		if (sailing.isGuiding())
 		{
+			pouch.stop();
 			boolean open = bankTab.isBankOpen();
 			packingList = open ? sailing.getPacking() : null;
 			itemOverlay.refresh();
@@ -825,15 +826,18 @@ public class NaspPlugin extends Plugin
 		if (now == null || !(packing || bankTab.isBankOpen()))
 		{
 			packingList = null;
+			pouch.stop();
 			itemOverlay.refresh();
 			bankTab.refresh(List.of(), false);
 			return;
 		}
 		List<Slot> patches = guide.isActive() ? guide.getLeft() : dueTrips(now).stream().findFirst().orElse(List.of());
 		packingList = packingFor(now, patches, !packing || bankChecked);
+		Packing fill = followPouch(now, patches);
+		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
 		bankTab.refresh(patches.isEmpty() ? List.of() : packingList.getItems(),
-			packing && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
+			(packing || fill != null) && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
 	}
 
 	private List<List<Slot>> dueTrips(View now)
@@ -954,12 +958,12 @@ public class NaspPlugin extends Plugin
 			}
 		}
 		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
-		Supply pouch = pouchFor(patches, atHand);
-		if (pouch != null && list.isFitting())
+		List<Supply> runes = isReviving(now, patches) ? pouch.pack(stock.total(BAG), stock.total(BAG, BANK), stock.total(WORN).keySet()) : List.of();
+		if (!runes.isEmpty() && list.isFitting())
 		{
 			// Nice to have, but not worth a trip of its own.
 			List<Supply> more = new ArrayList<>(extras);
-			more.add(pouch);
+			more.addAll(runes);
 			Packing full = new Packing(planting, more, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
 			list = full.isFitting() ? full : list;
 		}
@@ -1202,42 +1206,52 @@ public class NaspPlugin extends Plugin
 	private boolean canRevive(Slot stop, Option crop)
 	{
 		int magic = client.getBoostedSkillLevel(Skill.MAGIC);
-		if (stop.equals(gone) || stop.equals(Hespori.SLOT) || magic < Revival.LEVEL || client.getVarbitValue(VarbitID.SPELLBOOK) != Revival.SPELLBOOK
-			|| !Revival.hasRunes(runes(Revival.POUCHES.stream().anyMatch(stock.total(BAG)::containsKey)), stock.total(WORN).keySet()))
-		{
-			return false;
-		}
+		return config.saveCrops() && !stop.equals(gone) && !stop.equals(Hespori.SLOT) && magic >= Revival.LEVEL && client.getVarbitValue(VarbitID.SPELLBOOK) == Revival.SPELLBOOK
+			&& Revival.hasRunes(runes(), stock.total(WORN).keySet()) && isWorthReviving(crop, magic);
+	}
+
+	/** Runes that can be used now: in the inventory, and in the rune pouch if that's there. */
+	private Map<Integer, Integer> runes()
+	{
+		Map<Integer, Integer> bag = stock.total(BAG);
+		return Revival.POUCHES.stream().anyMatch(bag::containsKey) ? PouchGuide.plus(bag, pouch.contents()) : bag;
+	}
+
+	/** Whether there's anything on this run that would be brought back if it died. */
+	private boolean isReviving(View now, List<Slot> patches)
+	{
+		int magic = client.getRealSkillLevel(Skill.MAGIC);
+		return config.saveCrops() && magic >= Revival.LEVEL && client.getVarbitValue(VarbitID.SPELLBOOK) == Revival.SPELLBOOK
+			&& patches.stream().filter(s -> CropPack.isComposted(s.getKind())).anyMatch(s -> isWorthReviving(now.planting.get(s.getKey()), magic));
+	}
+
+	private boolean isWorthReviving(Option crop, int magic)
+	{
 		// An ironman can't just buy another seed.
 		return client.getVarbitValue(VarbitID.IRONMAN) != 0
 			|| Revival.isWorthIt(crop, magic, Revival.priced(crop).stream().distinct().collect(Collectors.toMap(id -> id, id -> (long) itemManager.getItemPrice(id))));
 	}
 
-	/** Runes in the inventory, and in the rune pouch if that counts. */
-	private Map<Integer, Integer> runes(boolean pouch)
+	/** Helps with the rune pouch at the bank, once everything else is out. @return the runes to take out, or null if it isn't time for that */
+	private Packing followPouch(View now, List<Slot> patches)
 	{
-		Map<Integer, Integer> runes = new HashMap<>(stock.total(BAG));
-		EnumComposition kinds = pouch ? client.getEnum(EnumID.RUNEPOUCH_RUNE) : null;
-		for (int[] slot : kinds == null ? new int[0][] : POUCH)
+		Packing before = pouch.getFill();
+		if (!guide.isActive() || !bankTab.isBankOpen() || !packingList.getToTake().isEmpty() || !isReviving(now, patches))
 		{
-			int kind = client.getVarbitValue(slot[0]);
-			if (kind != 0)
-			{
-				runes.merge(kinds.getIntValue(kind), client.getVarbitValue(slot[1]), Integer::sum);
-			}
-		}
-		return runes;
-	}
-
-	/** The rune pouch to pack for bringing crops back, or null if there's none or it couldn't be used for that. */
-	private Supply pouchFor(List<Slot> patches, Map<Integer, Integer> owned)
-	{
-		if (client.getRealSkillLevel(Skill.MAGIC) < Revival.LEVEL || client.getVarbitValue(VarbitID.SPELLBOOK) != Revival.SPELLBOOK
-			|| patches.stream().noneMatch(s -> CropPack.isComposted(s.getKind())))
-		{
+			pouch.stop();
 			return null;
 		}
-		Integer pouch = Revival.POUCHES.stream().filter(id -> owned.getOrDefault(id, 0) > 0).findFirst().orElse(null);
-		return pouch == null || !Revival.hasRunes(runes(true), stock.total(WORN).keySet()) ? null : new Supply(pouch, "Rune pouch", 1);
+		pouch.refresh(stock.total(BAG), stock.total(BAG, BANK), stock.total(WORN).keySet());
+		if (before == null && pouch.getFill() != null)
+		{
+			bankTab.offerAgain();
+		}
+		return pouch.getFill();
+	}
+
+	PouchGuide getPouch()
+	{
+		return pouch;
 	}
 
 	/** A staff in the inventory that has to be wielded for the fairy ring that's next, or null. */

@@ -116,6 +116,13 @@ public interface NaspConfig extends Config
 		return 30;
 	}
 
+	@ConfigItem(keyName = "saveCrops", name = "Save dead crops",
+		description = "On the Arceuus spellbook at 78 Magic: pack your rune pouch, help you get the runes for Resurrect Crops into it, and tell you when to cast it. Only for crops worth more than the runes.", position = 16, section = FARMING)
+	default boolean saveCrops()
+	{
+		return true;
+	}
+
 	@ConfigSection(name = "Sailing", description = "What to train Sailing with", position = 100)
 	String SAILING = "sailing";
 
