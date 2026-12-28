@@ -149,6 +149,9 @@ public class NaspPlugin extends Plugin
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
+	/** What grows on fruit trees and calquats. */
+	private static final Set<Integer> FRUIT = Set.of(ItemID.COOKING_APPLE, ItemID.BANANA, ItemID.ORANGE, ItemID.CURRY_LEAF, ItemID.PINEAPPLE, ItemID.PAPAYA,
+		ItemID.COCONUT, ItemID.DRAGONFRUIT, ItemID.CALQUAT_FRUIT);
 	/** Skills that will get a page of their own later. */
 	private static final List<Skill> SOON = List.of(Skill.AGILITY, Skill.CONSTRUCTION, Skill.COOKING, Skill.CRAFTING, Skill.FIREMAKING, Skill.FISHING,
 		Skill.FLETCHING, Skill.HERBLORE, Skill.HUNTER, Skill.MINING, Skill.RUNECRAFT, Skill.SMITHING, Skill.THIEVING, Skill.WOODCUTTING);
@@ -601,6 +604,12 @@ public class NaspPlugin extends Plugin
 		return herbs.entrySet().stream().mapToInt(e -> e.getValue() - (piles.contains(e.getKey()) ? 0 : 1)).sum();
 	}
 
+	/** Whether this was picked and can be used on the tool leprechaun. Notes of it already have been. */
+	boolean isNotable(int item)
+	{
+		return item > 0 && itemManager.canonicalize(item) == item && (FRUIT.contains(item) || isGrimy(item));
+	}
+
 	boolean isGrimy(int item)
 	{
 		String name = itemManager.getItemComposition(item).getName();
@@ -685,6 +694,10 @@ public class NaspPlugin extends Plugin
 			if (now != null && now.isAtLeprechaun())
 			{
 				teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
+				if (now.isNoting())
+				{
+					teleportClick.use(this::isNotable);
+				}
 			}
 			else if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
 				&& (now.step == RunGuide.Step.PAY || now.step == RunGuide.Step.CLEAR))
