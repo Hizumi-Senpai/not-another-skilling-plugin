@@ -101,6 +101,17 @@ public class TeleportTest
 		assertEquals(Set.of(ItemID.POH_TABLET_VARROCKTELEPORT), Teleport.itemsFor(List.of("Varrock tablet")));
 		assertTrue(Teleport.itemsFor(List.of("Ring of wealth: Falador Park")).contains(ItemID.RING_OF_WEALTH_1));
 		assertTrue(Teleport.itemsFor(List.of("Varrock Teleport", "Barbarian Assault Minigame Teleport")).isEmpty());
+		List<String> glory = List.of("Amulet of glory: Draynor Village");
+		for (String name : List.of("Amulet of glory(4)", "Amulet of glory (t4)", "Amulet of eternal glory"))
+		{
+			assertTrue(name, Teleport.isFor(name, glory));
+		}
+		assertTrue(Teleport.isFor("Explorer's ring 3", List.of("Varrock Teleport", "Explorer's ring: Teleport")));
+		for (String name : List.of("Amulet of strength", "Ring of wealth (3)", "Spade", "null", ""))
+		{
+			assertFalse(name, Teleport.isFor(name, glory));
+		}
+		assertFalse(Teleport.isFor(null, glory));
 	}
 
 	@Test
@@ -112,6 +123,7 @@ public class TeleportTest
 		});
 		finder.preferItems(false);
 		Map<?, ?> settings = (Map<?, ?>) sent.get(0).getData().get("config");
+		assertEquals("no trip to the bank halfway through a run", false, settings.get("includeBankPath"));
 		int charge = (Integer) settings.get("costConsumableTeleportationItems");
 		assertTrue("a ring back to where you are saves 9 tiles, a tab 25", charge > 25);
 		assertTrue("a Taverley tab saves 67", charge < 67);

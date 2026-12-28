@@ -75,6 +75,9 @@ public class TravelTest
 		assertFalse(leadsTo("Teleport", "Slayer ring: Stronghold"));
 		assertTrue(leadsTo("Ralos' Rise", "Pendant of ates: 3. Ralos' Rise"));
 		assertTrue(leadsTo("Tele to POH", "Construction cape: Tele to POH"));
+		assertTrue(leadsTo("Draynor Village", "Amulet of glory: Draynor Village"));
+		assertFalse(leadsTo("Edgeville", "Amulet of glory: Draynor Village"));
+		assertTrue(leadsTo("Teleport", "Explorer's ring: Teleport"));
 		for (String other : List.of("Wear", "Remove", "Use", "Drop", "Destroy", "Examine", "Rub", "Check", ""))
 		{
 			assertFalse(other, leadsTo(other, "Farming cape: Farming Guild"));

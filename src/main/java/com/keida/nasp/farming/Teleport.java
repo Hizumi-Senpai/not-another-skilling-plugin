@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntPredicate;
@@ -254,6 +255,16 @@ public enum Teleport
 			}
 		}
 		return ids;
+	}
+
+	/**
+	 * Whether an item is what a step of the route uses, going by its name. For teleports that are never packed but are
+	 * used when the player has one, such as an amulet of glory: "Amulet of glory(4)" is for "Amulet of glory: Draynor Village".
+	 */
+	public static boolean isFor(String item, Collection<String> travel)
+	{
+		String name = item == null ? "" : item.replaceFirst(" ?\\([^)]*\\)$", "").replace(" eternal ", " ").toLowerCase(Locale.ENGLISH);
+		return name.length() > 2 && travel.stream().map(t -> t.split(": ")[0].toLowerCase(Locale.ENGLISH)).anyMatch(t -> name.equals(t) || name.startsWith(t + " "));
 	}
 
 	public static Set<Integer> allItems()

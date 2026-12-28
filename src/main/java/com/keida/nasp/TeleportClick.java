@@ -54,22 +54,18 @@ class TeleportClick
 		if (next != hop)
 		{
 			hop = next;
-			items = Teleport.itemsFor(List.of(next.label.split(" or ")));
+			items = Teleport.itemsFor(next.getWays());
 			places = places(next);
 		}
 		if (next.id > 0)
 		{
 			swap(n -> Scenery.isWith(n, next), next.label);
 		}
-		if (items.isEmpty())
-		{
-			return;
-		}
 		Menu menu = client.getMenu();
 		MenuEntry[] entries = menu.getMenuEntries();
 		for (int i = entries.length - 1; i >= 0; i--)
 		{
-			if (!items.contains(itemOf(entries[i].getWidget())))
+			if (!isFor(itemOf(entries[i].getWidget()), next))
 			{
 				continue;
 			}
@@ -116,6 +112,11 @@ class TeleportClick
 		return !shown.isEmpty() && (shown.equals(action) || action.startsWith(shown + " ") || shown.startsWith(action + " ("));
 	}
 
+	private boolean isFor(int item, Hop next)
+	{
+		return item > 0 && (items.contains(item) || next.id <= 0 && Teleport.isFor(itemManager.getItemComposition(item).getName(), next.getWays()));
+	}
+
 	/** What's worn or carried there, or -1 for anything else. */
 	private int itemOf(Widget spot)
 	{
@@ -157,8 +158,8 @@ class TeleportClick
 		Set<String> words = words(option);
 		if (words.isEmpty())
 		{
-			// Only this cape has a single place to go to and says no more than "Teleport".
-			return option != null && option.contains("Teleport") && hop.label.startsWith("Farming cape");
+			// Some have a single place to go to and say no more than "Teleport".
+			return option != null && option.contains("Teleport") && (hop.label.startsWith("Farming cape") || hop.getChoices().contains("teleport"));
 		}
 		return places.stream().anyMatch(place -> place.containsAll(words) || words.containsAll(place));
 	}
