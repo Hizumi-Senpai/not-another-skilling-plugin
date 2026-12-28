@@ -559,8 +559,6 @@ public class SailingTest
 		assertEquals(RaceSpot.DELIVERY, progress.ahead().get(0).getSpot().getKind());
 		progress.finish(s -> s.getKind() == RaceSpot.DELIVERY);
 		assertTrue("all done", progress.ahead().isEmpty());
-		progress.restart();
-		assertFalse(progress.isStarted());
 	}
 
 	@Test

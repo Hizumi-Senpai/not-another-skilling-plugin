@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.5
+
+- A patch you left empty could still drop out of the run right after a teleport. Now it doesn't.
+- Fixed while going over all of the code since the last RuneLite update. Nothing else changed in how it works.
+
 ## 0.38.4
 
 - **No more skipped patches after a teleport.** For a moment the game still shows what the last patch looked like, so a tree that was ready could count as planted and drop out of the run. It now looks twice before it moves on.

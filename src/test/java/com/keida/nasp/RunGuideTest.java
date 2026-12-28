@@ -629,5 +629,12 @@ public class RunGuideTest
 			ticks++;
 		}
 		assertEquals("really growing, so on to the next", 8, ticks);
+
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), true, false);
+		guide.update(tree(3), true, true);
+		guide.update(tree(48), true, true);
+		assertFalse("an empty patch can look planted too", guide.isDone());
 	}
 }

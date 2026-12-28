@@ -1381,7 +1381,6 @@ public class NaspPlugin extends Plugin
 		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
 	}
 
-	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
 	/** What the player has on them to cure this crop with, or null. */
 	private Supply cureAtHand(Slot stop)
 	{
@@ -1403,6 +1402,7 @@ public class NaspPlugin extends Plugin
 		return farmer == null ? null : farmer.getName();
 	}
 
+	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
 	private Supply careFor(Slot stop, PatchReading reading, Option plant)
 	{
 		if (stop.getKind().equals(BirdHouses.KIND))
@@ -1438,7 +1438,6 @@ public class NaspPlugin extends Plugin
 		return !wanted && contract() == null;
 	}
 
-	/** The key of the crop the farming contract asks for, or null without one. */
 	/**
 	 * Puts what the guildmaster just asked for on this run, if there's a patch free and the player has the seeds.
 	 *
@@ -1471,6 +1470,7 @@ public class NaspPlugin extends Plugin
 		return stock.total(places).getOrDefault(crop.getPlant().getItemId(), 0) >= crop.getPlant().getQuantity();
 	}
 
+	/** The key of the crop the farming contract asks for, or null without one. */
 	private String contract()
 	{
 		// Time Tracking takes a moment to see that it's done, and by then the player would be sent on.

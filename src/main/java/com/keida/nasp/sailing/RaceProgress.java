@@ -63,11 +63,6 @@ public final class RaceProgress
 		return !done.isEmpty();
 	}
 
-	public void restart()
-	{
-		done.clear();
-	}
-
 	/** Marks the first one left of a kind as done, and what only helped to get there. */
 	public void finish(Predicate<RaceSpot> which)
 	{
