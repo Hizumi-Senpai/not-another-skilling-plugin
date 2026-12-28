@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.7
+
+- **Dropping empty plant pots.** While you're told to drop them, *Drop* is the left click on them, with *Left-click the next step* on. Everything else in your inventory keeps its usual click.
+- The pop-up at a fruit tree says to drop them too. It used to tell you to note the fruit at the same time.
+- It keeps asking until all of them are gone, and not just the first.
+
 ## 0.38.6
 
 - **Full of empty plant pots?** When there's no room to pick and pots take up most of it, they're outlined and you're told to drop them first. Before, you were sent to note a herb or two, which hardly made any room.

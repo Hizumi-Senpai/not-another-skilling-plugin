@@ -752,6 +752,10 @@ public class NaspPlugin extends Plugin
 				teleportClick.item(InterfaceID.BANKSIDE, "Wield", wear::contains);
 			}
 			RunView now = run;
+			if (now != null && now.isDropping())
+			{
+				teleportClick.item(InterfaceID.INVENTORY, "Drop", i -> i == ItemID.PLANTPOT_EMPTY);
+			}
 			if (now != null && now.isAtLeprechaun())
 			{
 				teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
@@ -910,6 +914,7 @@ public class NaspPlugin extends Plugin
 		bag.empty = emptySlots;
 		bag.notable = guide.getStep() == RunGuide.Step.FRUIT ? notableFruit : notable;
 		bag.pots = carried.getOrDefault(ItemID.PLANTPOT_EMPTY, 0);
+		bag.dropping = run != null && run.isDropping();
 		bag.compost = CropPack.COMPOST.stream().mapToInt(c -> carried.getOrDefault(c, 0)).sum();
 		bag.notedCompost = stock.total(NOTES).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
 		bag.emptyBuckets = carried.getOrDefault(ItemID.BUCKET_EMPTY, 0);
@@ -2115,7 +2120,7 @@ public class NaspPlugin extends Plugin
 	String getFruitPrompt()
 	{
 		RunView now = run;
-		return now != null && now.arrived && config.pickFruit() && !leaving.contains(now.stop) ? now.fruit : null;
+		return now != null && now.arrived && config.pickFruit() && !leaving.contains(now.stop) ? now.isDropping() && now.fruit != null ? now.todo : now.fruit : null;
 	}
 
 	/** Clears this tree with the fruit still on it. */

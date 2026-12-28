@@ -35,6 +35,8 @@ final class Errand
 		int emptyBuckets;
 		/** Empty plant pots, which are what's left of saplings. */
 		int pots;
+		/** Whether the player is dropping those now. One gone makes room, but the rest should go too. */
+		boolean dropping;
 		/** Whether herbs go in a sack and not in the inventory. */
 		boolean sack;
 		/** Ultracompost he has, and whether he has a bottomless bucket with some in it. */
@@ -80,10 +82,13 @@ final class Errand
 		{
 			return tight ? note(picked, "Before you go: ") : null;
 		}
+		if (moment == Moment.PICKING && (full && bag.pots > Math.max(1, bag.notable) || bag.dropping && bag.pots > 0))
+		{
+			return new Errand(Kind.POTS, why + "Drop your empty plant pots", "Drop these first", "");
+		}
 		if (moment == Moment.PICKING && full)
 		{
-			return bag.pots > Math.max(1, bag.notable) ? new Errand(Kind.POTS, why + "Drop your empty plant pots", "Drop these first", "")
-				: !herbs || bag.notable > 1 ? note(picked, why) : bag.compost > 1 || bag.notedCompost > 0 ? store(why)
+			return !herbs || bag.notable > 1 ? note(picked, why) : bag.compost > 1 || bag.notedCompost > 0 ? store(why)
 				: bag.emptyBuckets > 0 ? new Errand(Kind.BUCKETS, why + "Give your empty buckets to the tool leprechaun", "Leave your buckets here", "Store your empty buckets")
 				: bag.notable > 0 ? note(picked, why) : new Errand(Kind.DROP, why + "Drop something you don't need", "Make some room first", "");
 		}

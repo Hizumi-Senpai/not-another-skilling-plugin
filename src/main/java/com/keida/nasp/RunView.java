@@ -157,10 +157,16 @@ final class RunView
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
+	/** Whether to make room by dropping empty plant pots. */
+	boolean isDropping()
+	{
+		return errand != null && errand.kind == Errand.Kind.POTS;
+	}
+
 	/** Whether the tool leprechaun is who to go to now. */
 	boolean isAtLeprechaun()
 	{
-		return arrived && first == null && (tool != null || errand != null && errand.kind != Errand.Kind.DROP && errand.kind != Errand.Kind.POTS);
+		return arrived && first == null && (tool != null || errand != null && errand.kind != Errand.Kind.DROP && !isDropping());
 	}
 
 	/** Whether what's been picked has to be used on him, as opposed to something to store or take out. */

@@ -657,6 +657,18 @@ public class RunGuideTest
 		assertEquals("the pots are outlined, not the seed", ItemID.PLANTPOT_EMPTY, full.use.getItemId());
 		assertTrue(full.isUsing());
 		assertFalse("he doesn't take those", full.isAtLeprechaun());
+		assertTrue(full.isDropping());
+		bag.empty = 1;
+		bag.notable = 2;
+		assertNull("there is room, so no need to ask", errand(bag, Errand.Moment.PICKING, 3, false));
+		bag.dropping = true;
+		bag.pots = 1;
+		assertEquals("the rest of them too", "Drop your empty plant pots", errand(bag, Errand.Moment.PICKING, 3, false).todo);
+		bag.pots = 0;
+		assertNull(errand(bag, Errand.Moment.PICKING, 3, false));
+		bag.empty = 0;
+		bag.pots = 8;
+		bag.dropping = false;
 		bag.notable = 9;
 		assertEquals("more room for less work", Errand.Kind.NOTE, errand(bag, Errand.Moment.PICKING, 3, false).kind);
 		assertEquals("pots and no fruit yet", Errand.Kind.POTS, fruitErrand(8, 0).kind);
