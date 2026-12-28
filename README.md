@@ -32,7 +32,7 @@ The page answers three questions:
 
 Below that are your patches with the time each will be ready, and the road to your goal: when you'll get there, what it costs, and when to switch trees. Click a patch to go there next, or right-click it to skip it.
 
-**Three looks.** Click *Look* at the top of the panel to go through them: Clean (with tabs), Patch board (a tile for every patch) and Almanac (wood and paper). Click a heading to open or close what's under it.
+Every patch is a tile: green when it's ready, with a bar while it grows. Point at one to see what's in it. Click a heading to open or close what's under it.
 
 **On a run**, press **Start run** and it goes:
 

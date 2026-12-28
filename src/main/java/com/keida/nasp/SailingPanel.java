@@ -1,10 +1,14 @@
 package com.keida.nasp;
 
+import static com.keida.nasp.Ui.BACK;
+import static com.keida.nasp.Ui.DIM;
+import static com.keida.nasp.Ui.GOLD;
 import static com.keida.nasp.Ui.GREEN;
+import static com.keida.nasp.Ui.LINE;
 import static com.keida.nasp.Ui.RED;
+import static com.keida.nasp.Ui.TEXT;
 import static com.keida.nasp.Ui.TEXT_WIDTH;
 import static com.keida.nasp.Ui.label;
-import static com.keida.nasp.Ui.look;
 import static com.keida.nasp.Ui.note;
 import static com.keida.nasp.Ui.row;
 import static com.keida.nasp.Ui.small;
@@ -31,7 +35,6 @@ class SailingPanel extends Page
 {
 	private static final Color SKILL = new Color(90, 170, 215);
 	private static final Color ON_BACK = new Color(28, 58, 76);
-	private static final int SWITCH_TEXT_WIDTH = 160;
 
 	private final BiConsumer<String, Boolean> flip;
 	private final Runnable start;
@@ -44,7 +47,7 @@ class SailingPanel extends Page
 	 */
 	SailingPanel(BiConsumer<JLabel, Integer> icons, BiConsumer<String, Boolean> flip, Runnable start, Runnable stop, IntConsumer setGoal)
 	{
-		super(icons, SKILL, "sea.png", setGoal);
+		super(icons, SKILL, setGoal);
 		this.flip = flip;
 		this.start = start;
 		this.stop = stop;
@@ -64,18 +67,14 @@ class SailingPanel extends Page
 		{
 			JPanel card = Ui.hero();
 			card.add(note("Log in and I'll work out the fastest way to your next Sailing level."));
-			add(Ui.finish(card));
+			add(card);
 			return;
 		}
 		header(view.level, view.goal, view.progress);
-		tabs("Sail", "Boat", "Plan");
-		if (isOn(0))
-		{
-			JPanel card = Ui.hero();
-			now(card);
-			add(Ui.finish(card));
-			switches();
-		}
+		JPanel card = Ui.hero();
+		now(card);
+		add(card);
+		switches();
 		if (view.health != null)
 		{
 			JPanel mend = section("Your boat is damaged", view.health, true);
@@ -84,14 +83,8 @@ class SailingPanel extends Page
 				mend.add(text("Use repair kits while you're aboard. Shipwright Seb at the Shipyard can also fix it, for 50 coins a point."));
 			}
 		}
-		if (isOn(1))
-		{
-			boat();
-		}
-		if (isOn(2))
-		{
-			road();
-		}
+		boat();
+		road();
 	}
 
 	private void now(JPanel card)
@@ -109,10 +102,10 @@ class SailingPanel extends Page
 			return;
 		}
 		card.add(title(view.method.getLabel()));
-		card.add(row("Suggested", null, Format.xp(view.suggested) + " xp/h", look().text));
+		card.add(row("Suggested", null, Format.xp(view.suggested) + " xp/h", TEXT));
 		card.add(row("You", null, view.actual == 0 ? "not measured yet" : Format.xp(view.actual) + " xp/h",
-			view.actual == 0 ? look().dim : view.actual >= view.suggested * 0.9 ? GREEN : look().now));
-		card.add(row("To level " + view.goal, null, Format.number(view.xpLeft) + " xp", look().text));
+			view.actual == 0 ? DIM : view.actual >= view.suggested * 0.9 ? GREEN : GOLD));
+		card.add(row("To level " + view.goal, null, Format.number(view.xpLeft) + " xp", TEXT));
 		if (view.finishing)
 		{
 			card.add(note("Finishing the tasks you've taken first."));
@@ -180,33 +173,22 @@ class SailingPanel extends Page
 			String name = method == trial ? "Barracuda Trials" : method.getLabel();
 			String about = view.notes.getOrDefault(method, "");
 			Runnable change = locked ? null : () -> flip.accept(setting, !on);
-			if (look() == Look.BOARD)
+			JPanel tile = stack(2);
+			tile.add(new ItemTile(icons, Pictures.of(method), 38, on && !locked ? ON_BACK : BACK,
+				method == view.method ? GOLD : on && !locked ? SKILL : LINE, locked || !on, 0));
+			JLabel word = label(locked ? "Lvl " + method.getLevel() : method == trial ? "Trials" : method == Method.CHARTING ? "Charts"
+				: method == Method.COURIERS ? "Tasks" : "Wrecks", on && !locked ? TEXT : DIM);
+			word.setHorizontalAlignment(JLabel.CENTER);
+			tile.add(word);
+			tile.setToolTipText(name + (about.isEmpty() ? "" : ": " + about));
+			if (change != null)
 			{
-				JPanel tile = stack(2);
-				tile.add(new ItemTile(icons, Pictures.of(method), 38, on && !locked ? ON_BACK : look().back,
-					method == view.method ? look().now : on && !locked ? SKILL : look().line, locked || !on, 0));
-				JLabel word = label(locked ? "Lvl " + method.getLevel() : method == trial ? "Trials" : method == Method.CHARTING ? "Charts"
-					: method == Method.COURIERS ? "Tasks" : "Wrecks", on && !locked ? look().text : look().dim);
-				word.setHorizontalAlignment(JLabel.CENTER);
-				tile.add(word);
-				tile.setToolTipText(name + (about.isEmpty() ? "" : ": " + about));
-				if (change != null)
-				{
-					Ui.clickable(tile, change);
-				}
-				tiles.add(tile);
-				return;
+				Ui.clickable(tile, change);
 			}
-			JPanel text = stack(0);
-			text.add(label(name, locked ? look().dim : look().text));
-			text.add(wrap(about, look().dim, small(), SWITCH_TEXT_WIDTH));
-			card.add(new SwitchRow(text, on, change));
+			tiles.add(tile);
 		});
-		if (look() == Look.BOARD)
-		{
-			card.add(tiles);
-			card.add(note("Click one to turn it on or off."));
-		}
+		card.add(tiles);
+		card.add(note("Click one to turn it on or off."));
 	}
 
 	private void boat()
@@ -217,16 +199,16 @@ class SailingPanel extends Page
 		{
 			return;
 		}
-		card.add(label(refit.getName(), look().now));
+		card.add(label(refit.getName(), GOLD));
 		card.add(text(refit.getWhy() + "."));
 		card.add(row("Needs", null, refit.getSailing() + " Sailing" + (refit.getConstruction() > 1 ? ", " + refit.getConstruction() + " Construction" : ""),
-			view.level >= refit.getSailing() ? GREEN : look().dim));
+			view.level >= refit.getSailing() ? GREEN : DIM));
 		card.add(note("Pick Customise-boat on any shipwright to build it."));
 		for (Map.Entry<Supply, Integer> material : view.have.entrySet())
 		{
 			int all = material.getKey().getQuantity();
 			card.add(withIcon(row(material.getKey().getName(), null, Format.number(material.getValue()) + " / " + Format.number(all),
-				material.getValue() >= all ? GREEN : look().dim), material.getKey().getItemId()));
+				material.getValue() >= all ? GREEN : DIM), material.getKey().getItemId()));
 		}
 	}
 
@@ -241,7 +223,7 @@ class SailingPanel extends Page
 		}
 		for (Voyage.Leg leg : view.road.getLegs())
 		{
-			card.add(row(leg.getFrom() + " to " + leg.getTo(), leg.getMethod().getLabel(), Format.hours(leg.getHours()), look().text));
+			card.add(row(leg.getFrom() + " to " + leg.getTo(), leg.getMethod().getLabel(), Format.hours(leg.getHours()), TEXT));
 		}
 		if (!view.road.isReached())
 		{

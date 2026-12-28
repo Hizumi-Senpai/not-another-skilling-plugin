@@ -1,14 +1,17 @@
 package com.keida.nasp;
 
+import static com.keida.nasp.Ui.BACK;
+import static com.keida.nasp.Ui.DIM;
+import static com.keida.nasp.Ui.GOLD;
 import static com.keida.nasp.Ui.GREEN;
+import static com.keida.nasp.Ui.LINE;
 import static com.keida.nasp.Ui.RED;
+import static com.keida.nasp.Ui.TEXT;
 import static com.keida.nasp.Ui.TEXT_WIDTH;
 import static com.keida.nasp.Ui.button;
 import static com.keida.nasp.Ui.card;
 import static com.keida.nasp.Ui.label;
 import static com.keida.nasp.Ui.line;
-import static com.keida.nasp.Ui.look;
-import static com.keida.nasp.Ui.names;
 import static com.keida.nasp.Ui.note;
 import static com.keida.nasp.Ui.row;
 import static com.keida.nasp.Ui.small;
@@ -32,8 +35,6 @@ import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -42,10 +43,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -63,8 +62,6 @@ class NaspPanel extends Page
 	private static final Color READY_BACK = new Color(44, 74, 32);
 	private static final int SWITCH_TEXT_WIDTH = 160;
 	private static final int UNLOCKS_SHOWN = 6;
-	/** How many stops the list shows before it's folded. */
-	private static final int STOPS_SHOWN = 5;
 	private static final int BOARD_COLUMNS = 6;
 	private static final int BAG_COLUMNS = 7;
 
@@ -97,7 +94,7 @@ class NaspPanel extends Page
 	NaspPanel(BiConsumer<JLabel, Integer> icons, Consumer<Slot> showTheWay, BiConsumer<Slot, Boolean> setSkipped, BiConsumer<Extra, Boolean> setExtra,
 		Runnable startRun, Runnable nextStop, Runnable snooze, Runnable turnOff, IntConsumer setGoal, BiConsumer<String, Option> pick)
 	{
-		super(icons, SKILL, "farm.png", setGoal);
+		super(icons, SKILL, setGoal);
 		this.showTheWay = showTheWay;
 		this.setSkipped = setSkipped;
 		this.setExtra = setExtra;
@@ -144,40 +141,25 @@ class NaspPanel extends Page
 			JPanel card = Ui.hero();
 			card.add(title("Yes, another one."));
 			card.add(note("Log in and I'll work out what to do next, what to buy and what to unlock on the way to 99 Farming."));
-			add(Ui.finish(card));
+			add(card);
 			return;
 		}
 		header(view.level, view.goalLevel, view.progress);
-		tabs("Run", "Shop", "Plan");
 		if (running)
 		{
-			add(Ui.finish(runCard()));
+			add(runCard());
 		}
-		if (isOn(0))
+		else
 		{
-			if (!running)
-			{
-				add(Ui.finish(nextStep()));
-				hespori();
-			}
-			patches();
-			if (view.on.stream().noneMatch(Extra::hasStops) && !isOn(2))
-			{
-				// The switches are on another tab, but there's nothing else to do here.
-				extras();
-			}
+			add(nextStep());
+			hespori();
 		}
-		if (isOn(1))
-		{
-			choices();
-			buyList();
-		}
-		if (isOn(2))
-		{
-			extras();
-			unlocks();
-			road();
-		}
+		patches();
+		choices();
+		buyList();
+		extras();
+		unlocks();
+		road();
 	}
 
 	private JPanel runCard()
@@ -201,7 +183,7 @@ class NaspPanel extends Page
 		{
 			travel(card);
 		}
-		card.add(wrap(run.todo, run.arrived ? look().now : look().text, small(), TEXT_WIDTH));
+		card.add(wrap(run.todo, run.arrived ? GOLD : TEXT, small(), TEXT_WIDTH));
 		run.after.forEach(step -> card.add(note("then " + step.toLowerCase(Locale.ENGLISH))));
 		card.add(Ui.mainButton("Next stop", nextStop));
 		card.add(quietButtons());
@@ -243,14 +225,11 @@ class NaspPanel extends Page
 				card.add(note("About " + Format.gp(packing.getCost()) + ". Collect saplings as items and not as notes, or to your bank and then open it, so I see them arrive."));
 				break;
 			default:
-				if (look() == Look.BOARD || look() == Look.ALMANAC)
-				{
-					card.add(bag(packing));
-				}
+				card.add(bag(packing));
 				card.add(note("Uses " + packing.getSlots() + " of " + Packing.INVENTORY + " slots. Take payments as notes, but not the saplings."));
 				if (packing.getToTake().stream().anyMatch(Packing.Line::isSwap))
 				{
-					card.add(wrap("Noted saplings can't be planted. Deposit them and take them out as items, or use the note on a banker.", look().now, small(), TEXT_WIDTH));
+					card.add(wrap("Noted saplings can't be planted. Deposit them and take them out as items, or use the note on a banker.", GOLD, small(), TEXT_WIDTH));
 				}
 				if (packing.getNote() != null)
 				{
@@ -258,7 +237,7 @@ class NaspPanel extends Page
 				}
 				if (packing.getTip() != null)
 				{
-					card.add(wrap(packing.getTip(), look().now, small(), TEXT_WIDTH));
+					card.add(wrap(packing.getTip(), GOLD, small(), TEXT_WIDTH));
 				}
 				if (run.slotsToClear > 0)
 				{
@@ -271,7 +250,7 @@ class NaspPanel extends Page
 		{
 			int amount = packing.amount(line);
 			card.add(withIcon(row(Format.number(amount) + " x " + line.need.getName(), taking && line.isSwap() ? "swap your note" : taking && line.noted ? "as notes" : null,
-				packing.getStep() == Packing.Step.BUY ? Format.gp(amount * line.price) : "", look().dim), line.need.getItemId()));
+				packing.getStep() == Packing.Step.BUY ? Format.gp(amount * line.price) : "", DIM), line.need.getItemId()));
 		}
 		card.add(button("Go anyway", nextStop));
 		card.add(quietButtons());
@@ -286,7 +265,7 @@ class NaspPanel extends Page
 		{
 			for (int i = line.getSlots(); i > 0; i--)
 			{
-				bag.add(new ItemTile(icons, line.need.getItemId(), 28, look().back, look().line, i <= line.slotsStillNeeded(), 0));
+				bag.add(new ItemTile(icons, line.need.getItemId(), 28, BACK, LINE, i <= line.slotsStillNeeded(), 0));
 			}
 		}
 		return bag;
@@ -311,7 +290,7 @@ class NaspPanel extends Page
 		}
 		boolean fight = view.hespori.getState() == PatchReading.State.READY;
 		JPanel card = card();
-		card.add(label("Hespori", look().title));
+		card.add(label("Hespori", TEXT));
 		card.add(text(fight ? "Ready to fight." : view.notes.get(Extra.HESPORI) + "."));
 		if (fight)
 		{
@@ -330,7 +309,7 @@ class NaspPanel extends Page
 		{
 			if (view.worth > 0)
 			{
-				card.add(row("XP once grown", null, Format.xp(view.worth), look().text));
+				card.add(row("XP once grown", null, Format.xp(view.worth), TEXT));
 			}
 			card.add(Ui.mainButton("Start run", startRun));
 		}
@@ -366,8 +345,8 @@ class NaspPanel extends Page
 			boolean flipped = view.on.contains(extra);
 			any |= extra != Extra.TREES && extra.hasStops() && flipped && !locked;
 			JPanel text = stack(0);
-			text.add(label(extra.label, locked ? look().dim : look().text));
-			text.add(wrap(view.notes.getOrDefault(extra, extra.pitch), look().dim, small(), SWITCH_TEXT_WIDTH));
+			text.add(label(extra.label, locked ? DIM : TEXT));
+			text.add(wrap(view.notes.getOrDefault(extra, extra.pitch), DIM, small(), SWITCH_TEXT_WIDTH));
 			card.add(new SwitchRow(text, flipped, locked ? null : () -> setExtra.accept(extra, !flipped)));
 		}
 	}
@@ -392,28 +371,7 @@ class NaspPanel extends Page
 		{
 			return;
 		}
-		if (look() == Look.BOARD)
-		{
-			board(card, stops);
-			return;
-		}
-		if (look() == Look.ALMANAC)
-		{
-			kinds(card, stops);
-		}
-		else
-		{
-			stops.stream().limit(STOPS_SHOWN).forEach(s -> card.add(patch(s)));
-			if (stops.size() > STOPS_SHOWN)
-			{
-				if (fold(card, stops.size() - STOPS_SHOWN + " more", look().dim, "", look().dim, false) == null)
-				{
-					return;
-				}
-				stops.stream().skip(STOPS_SHOWN).forEach(s -> card.add(patch(s)));
-			}
-		}
-		view.skipped.forEach(s -> card.add(prepare(row(s.getPlace(), kind(s), "skipped", look().dim), s)));
+		board(card, stops);
 	}
 
 	private boolean isNext(Slot slot)
@@ -436,8 +394,8 @@ class NaspPanel extends Page
 			Option crop = reading == null || reading.getCrop() == null ? view.planting.get(slot.getKey()) : reading.getCrop();
 			double part = reading == null || due || crop == null || crop.getMinutes() == 0 ? 0
 				: Math.max(0.05, Math.min(1, 1 - (double) reading.getMinutesLeft() / crop.getMinutes()));
-			ItemTile tile = new ItemTile(icons, Pictures.of(slot.getKind(), crop), 36, due ? READY_BACK : look().back,
-				isNext(slot) ? look().now : isBad(reading) ? RED : due ? SKILL : look().line, !due, part);
+			ItemTile tile = new ItemTile(icons, Pictures.of(slot.getKind(), crop), 36, due ? READY_BACK : BACK,
+				isNext(slot) ? GOLD : isBad(reading) ? RED : due ? SKILL : LINE, !due, part);
 			tile.addMouseListener(new MouseAdapter()
 			{
 				@Override
@@ -456,44 +414,9 @@ class NaspPanel extends Page
 	private void tell(JPanel detail, Slot slot)
 	{
 		detail.removeAll();
-		detail.add(view.patches.containsKey(slot) ? describe(slot) : row(slot.getPlace(), kind(slot), "skipped", look().dim));
+		detail.add(view.patches.containsKey(slot) ? describe(slot) : row(slot.getPlace(), kind(slot), "skipped", DIM));
 		detail.revalidate();
 		detail.repaint();
-	}
-
-	/** One line for each kind of patch, with a pip for each. Clicking it shows them all. */
-	private void kinds(JPanel card, List<Slot> stops)
-	{
-		Map<String, List<Slot>> kinds = new LinkedHashMap<>();
-		view.patches.keySet().forEach(s -> kinds.computeIfAbsent(kind(s), k -> new ArrayList<>()));
-		stops.forEach(s -> kinds.get(kind(s)).add(s));
-		kinds.forEach((name, slots) ->
-		{
-			long ready = slots.stream().filter(s -> view.patches.get(s).isDue()).count();
-			boolean open = fold(card, name, look().title, ready > 0 ? ready + " ready" : Format.time(view.patches.get(slots.get(0)).getMinutesLeft()),
-				ready > 0 ? GREEN : look().dim, false) != null;
-			JPanel pips = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
-			pips.setOpaque(false);
-			for (Slot slot : slots)
-			{
-				PatchReading reading = view.patches.get(slot);
-				JPanel pip = new JPanel();
-				pip.setPreferredSize(new Dimension(14, 7));
-				pip.setBackground(isNext(slot) ? look().now : isBad(reading) ? RED : reading.isDue() ? SKILL : Ui.BLUE.darker());
-				pip.setToolTipText(slot.getPlace());
-				pips.add(pip);
-			}
-			card.add(pips);
-			if (open)
-			{
-				slots.forEach(s -> card.add(patch(s)));
-			}
-		});
-	}
-
-	private JPanel patch(Slot slot)
-	{
-		return prepare(describe(slot), slot);
 	}
 
 	private JPanel describe(Slot slot)
@@ -510,7 +433,7 @@ class NaspPanel extends Page
 			crop += ", " + Format.clock(LocalDateTime.now(), reading.getMinutesLeft());
 		}
 		return row(slot.getPlace(), crop, isNext(slot) ? "next stop" : growing ? Format.time(reading.getMinutesLeft()) : status(slot, reading),
-			isNext(slot) ? look().now : growing ? look().dim : isBad(reading) ? RED : GREEN);
+			isNext(slot) ? GOLD : growing ? DIM : isBad(reading) ? RED : GREEN);
 	}
 
 	private static boolean isBad(PatchReading reading)
@@ -564,7 +487,6 @@ class NaspPanel extends Page
 		{
 			return;
 		}
-		boolean tiles = look() == Look.BOARD;
 		JPanel grid = new JPanel(new GridLayout(0, 3, 4, 6));
 		grid.setOpaque(false);
 		for (Picks.Choice choice : view.choices)
@@ -577,30 +499,21 @@ class NaspPanel extends Page
 			steps.setOpaque(false);
 			steps.add(step("-", choice, choice.getCheaper()));
 			steps.add(step("+", choice, choice.getBetter()));
-			Color color = choice.isPicked() ? look().now : look().text;
-			if (tiles)
-			{
-				JPanel tile = stack(2);
-				tile.add(new ItemTile(icons, Pictures.of(now.getKind(), now), 34, look().back, choice.isPicked() ? look().now : look().line, false, 0));
-				tile.add(label(now.getName(), color));
-				tile.add(label(cost.isEmpty() ? xp : cost, look().dim));
-				tile.add(steps);
-				tile.setToolTipText(xp + (cost.isEmpty() ? "" : ", " + cost + " each"));
-				grid.add(tile);
-				continue;
-			}
-			card.add(withIcon(line(null, names(now.getName(), color, xp + (cost.isEmpty() ? "" : ", " + cost)), steps),
-				Pictures.of(now.getKind(), now)));
+			Color color = choice.isPicked() ? GOLD : TEXT;
+			JPanel tile = stack(2);
+			tile.add(new ItemTile(icons, Pictures.of(now.getKind(), now), 34, BACK, choice.isPicked() ? GOLD : LINE, false, 0));
+			tile.add(label(now.getName(), color));
+			tile.add(label(cost.isEmpty() ? xp : cost, DIM));
+			tile.add(steps);
+			tile.setToolTipText(xp + (cost.isEmpty() ? "" : ", " + cost + " each"));
+			grid.add(tile);
 		}
-		if (tiles)
-		{
-			card.add(grid);
-		}
+		card.add(grid);
 	}
 
 	private JComponent step(String text, Picks.Choice choice, Option to)
 	{
-		JLabel button = Ui.pressable(text, look().line, to == null ? null : () -> pick.accept(to.getKind(), choice.asPick(to)));
+		JLabel button = Ui.pressable(text, LINE, to == null ? null : () -> pick.accept(to.getKind(), choice.asPick(to)));
 		if (to != null)
 		{
 			button.setToolTipText("Plant " + to.getName().toLowerCase(Locale.ENGLISH) + " instead");
@@ -628,7 +541,7 @@ class NaspPanel extends Page
 		}
 		if (!view.bankSeen)
 		{
-			card.add(wrap("Open your bank once and I'll take off what you already own.", look().now, small(), TEXT_WIDTH));
+			card.add(wrap("Open your bank once and I'll take off what you already own.", GOLD, small(), TEXT_WIDTH));
 		}
 		if (missing.isEmpty())
 		{
@@ -638,7 +551,7 @@ class NaspPanel extends Page
 		{
 			card.add(withIcon(row(line.getMissing() + " x " + line.getNeed().getName(),
 				line.getHave() > 0 ? "have " + line.getHave() + " of " + line.getNeed().getQuantity() : null,
-				view.ironman ? "" : Format.gp(line.getCost()), look().dim), line.getNeed().getItemId()));
+				view.ironman ? "" : Format.gp(line.getCost()), DIM), line.getNeed().getItemId()));
 		}
 	}
 
@@ -659,10 +572,10 @@ class NaspPanel extends Page
 				why = "At " + ranked.getUnlock().getLevel() + " Farming: " + why;
 			}
 			JPanel left = stack(0);
-			left.add(wrap(ranked.getUnlock().getNeed().getLabel(), look().text, small(), TEXT_WIDTH - 30));
-			left.add(wrap(why, look().dim, small(), TEXT_WIDTH - 30));
+			left.add(wrap(ranked.getUnlock().getNeed().getLabel(), TEXT, small(), TEXT_WIDTH - 30));
+			left.add(wrap(why, DIM, small(), TEXT_WIDTH - 30));
 			long days = Math.round(ranked.getDaysSaved());
-			JLabel right = label(days == 0 ? "<1" : Long.toString(days), days == 0 ? look().dim : GREEN);
+			JLabel right = label(days == 0 ? "<1" : Long.toString(days), days == 0 ? DIM : GREEN);
 			right.setVerticalAlignment(JLabel.TOP);
 			JPanel row = line(null, left, right);
 			row.setToolTipText("Only the Farming level is checked here. Quest Helper lists everything else it needs.");
@@ -696,16 +609,16 @@ class NaspPanel extends Page
 		else
 		{
 			String date = LocalDate.now().plusDays((long) Math.ceil(plan.getDays())).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH));
-			card.add(row("Done around", null, date, look().text));
+			card.add(row("Done around", null, date, TEXT));
 			if (!view.ironman)
 			{
-				card.add(row("Supplies cost", null, Format.gp(plan.getCost()), look().text));
+				card.add(row("Supplies cost", null, Format.gp(plan.getCost()), TEXT));
 			}
 		}
 		for (Plan.Milestone milestone : plan.getMilestones())
 		{
 			card.add(row(milestone.getLevel() + "  " + milestone.getOption().getName(), null,
-				milestone.getDay() < 1 ? "now" : "day " + Math.round(milestone.getDay()), look().dim));
+				milestone.getDay() < 1 ? "now" : "day " + Math.round(milestone.getDay()), DIM));
 		}
 	}
 

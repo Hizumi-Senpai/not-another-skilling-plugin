@@ -9,6 +9,7 @@ import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
 import java.util.ArrayList;
@@ -393,5 +394,17 @@ public class RunGuideTest
 		guide.goTo(lumbridge);
 		guide.update(tree(48), false, true);
 		assertEquals("this one was growing all along", RunGuide.Step.DONE, guide.getStep());
+	}
+
+	@Test
+	public void aPieIsNamedEvenWithNothingPlannedForThePatch()
+	{
+		Slot slot = new FarmingPack().slots().get(0);
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(slot));
+		guide.goTo(slot);
+		guide.update(PatchReading.of(PatchReading.State.EMPTY, 0), false, true);
+		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(GardenPie.ITEMS.get(0), "Garden pie", 1), null);
+		assertEquals("Eat a garden pie, then go in", view.todo);
 	}
 }

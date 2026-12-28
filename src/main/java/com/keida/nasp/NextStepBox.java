@@ -54,8 +54,10 @@ class NextStepBox extends OverlayPanel
 			}
 			if (run.packing != null)
 			{
+				boolean taking = run.packing.getStep() == Packing.Step.TAKE;
 				run.packing.getTodo().forEach(l -> panelComponent.getChildren().add(LineComponent.builder()
-					.left(l.need.getName() + (l.isSwap() && run.packing.getStep() == Packing.Step.TAKE ? ", swap the note" : l.noted && run.packing.getStep() == Packing.Step.TAKE ? ", noted" : "")).right(Format.number(run.packing.amount(l))).build()));
+					.left(l.need.getName() + (!taking ? "" : l.isSwap() ? ", swap the note" : l.noted ? ", noted" : ""))
+					.right(Format.number(run.packing.amount(l))).build()));
 			}
 			return super.render(graphics);
 		}

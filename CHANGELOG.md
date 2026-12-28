@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.0
+
+- **One look for the panel.** Patch board stays. Clean and Almanac are gone for now, which makes the plugin smaller.
+- *Skip this run* on the fruit message is forgotten once the run is over, so the next run asks again.
+- *Leave it* closes the fruit message when you're short of coins to have the tree cut down.
+- The line stays hidden on deck after the next stop is worked out.
+
 ## 0.31.1
 
 - People who look different after a quest, such as Veos, are found by their name too, and not mistaken for being on their ship.

@@ -75,7 +75,7 @@ final class RunView
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = first != null ? (isPie() ? "Eat a garden pie, then " + (step == RunGuide.Step.PLANT && arrived ? "plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH) : "go in") : "Open your herb sack, then pick the herbs") : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+		todo = first != null ? firstThing() : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -103,6 +103,13 @@ final class RunView
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
+	}
+
+	private String firstThing()
+	{
+		boolean planting = step == RunGuide.Step.PLANT && arrived && plant != null;
+		return !isPie() ? "Open your herb sack, then pick the herbs"
+			: "Eat a garden pie, then " + (planting ? "plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH) : "go in");
 	}
 
 	private boolean isPie()
@@ -133,13 +140,15 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? (isPie() ? "Eat a garden pie first" : "Open it, then pick") : tool != null ? "Get " + tool + " here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : tool != null ? "Get " + tool + " here"
+			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return first != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
+		return first != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR
+			&& (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 
 	private static boolean isCaring(RunGuide.Step step)

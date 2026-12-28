@@ -154,7 +154,7 @@ public class AdvisorTest
 	}
 
 	@Test
-	public void everyLookDrawsAndNothingIsDrawnUnseen()
+	public void nothingIsDrawnUnseen()
 	{
 		SailingPanel page = new SailingPanel((label, item) ->
 		{
@@ -169,16 +169,7 @@ public class AdvisorTest
 		});
 		page.show(null);
 		assertEquals("nobody is looking", 0, page.getComponentCount());
-		Look look = Look.CLEAN;
-		for (int i = 0; i < Look.values().length; i++)
-		{
-			page.setLook(look);
-			page.draw();
-			assertEquals(1, page.getComponentCount());
-			assertEquals(look.back, page.getBackground());
-			look = look.next();
-		}
-		assertEquals("back where it started", Look.CLEAN, look);
-		assertTrue(Page.class.getResource("farm.png") != null && Page.class.getResource("sea.png") != null);
+		page.draw();
+		assertEquals(1, page.getComponentCount());
 	}
 }

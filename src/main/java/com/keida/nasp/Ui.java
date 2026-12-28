@@ -2,8 +2,6 @@ package com.keida.nasp;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
-import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -24,7 +22,7 @@ import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.FontManager;
 
-/** The pieces every page is made of, in the colours of the look that's on. Only for the Swing thread. */
+/** The pieces every page is made of, and their colours. Only for the Swing thread. */
 final class Ui
 {
 	static final Color GOLD = new Color(240, 200, 90);
@@ -32,31 +30,28 @@ final class Ui
 	static final Color BLUE = new Color(111, 168, 220);
 	static final Color RED = new Color(235, 110, 90);
 	static final int TEXT_WIDTH = 196;
-	private static final Color PAPER = new Color(232, 220, 184);
+	static final Color BACK = new Color(0x282828);
+	static final Color CARD = new Color(0x1e1e1e);
+	static final Color LINE = new Color(0x3f3f3f);
+	static final Color TEXT = Color.WHITE;
+	static final Color DIM = new Color(0xa5a5a5);
 
-	private static Look look = Look.BOARD;
-	/** The skill's own colour, for looks that use it. */
-	private static Color skill = GREEN;
+	/** The colour of the skill whose page is being drawn. */
+	private static Color accent = GOLD;
 
 	private Ui()
 	{
 	}
 
-	/** Everything made after this is in these colours. */
-	static void use(Look newLook, Color newSkill)
+	/** Bars and main buttons made after this are in this colour. */
+	static void use(Color skill)
 	{
-		look = newLook;
-		skill = newSkill;
-	}
-
-	static Look look()
-	{
-		return look;
+		accent = skill;
 	}
 
 	static Color accent()
 	{
-		return look == Look.BOARD ? skill : look.bar;
+		return accent;
 	}
 
 	static Font small()
@@ -72,8 +67,6 @@ final class Ui
 	/** A bar that's filled up so far, in one piece or several. */
 	static JComponent bar(double part, int pieces, int height, Color color)
 	{
-		Color empty = look.line;
-		Color gap = look.card;
 		JComponent bar = new JComponent()
 		{
 			@Override
@@ -81,11 +74,11 @@ final class Ui
 			{
 				int filled = (int) Math.round(getWidth() * part);
 				int top = (getHeight() - height) / 2;
-				graphics.setColor(empty);
+				graphics.setColor(LINE);
 				graphics.fillRect(0, top, getWidth(), height);
 				graphics.setColor(color);
 				graphics.fillRect(0, top, filled, height);
-				graphics.setColor(gap);
+				graphics.setColor(CARD);
 				for (int i = 1; i < pieces; i++)
 				{
 					graphics.fillRect(getWidth() * i / pieces - 1, top, 2, height);
@@ -99,8 +92,7 @@ final class Ui
 	/** The one thing to press on a page. */
 	static JComponent mainButton(String text, Runnable action)
 	{
-		Color color = look == Look.BOARD ? new Color(skill.getRed() / 2, skill.getGreen() / 2, skill.getBlue() / 2) : look.button;
-		JLabel button = pressable(text, color, action);
+		JLabel button = pressable(text, new Color(accent.getRed() / 2, accent.getGreen() / 2, accent.getBlue() / 2), action);
 		button.setFont(bold());
 		button.setBorder(new EmptyBorder(6, 4, 6, 4));
 		return button;
@@ -108,16 +100,16 @@ final class Ui
 
 	static JComponent button(String text, Runnable action)
 	{
-		return pressable(text, look.line, action);
+		return pressable(text, LINE, action);
 	}
 
 	/** @param action what a click does, or null if it can't be used now */
 	static JLabel pressable(String text, Color color, Runnable action)
 	{
-		JLabel button = label(text, action == null ? look.line : Color.WHITE);
+		JLabel button = label(text, action == null ? LINE : Color.WHITE);
 		button.setHorizontalAlignment(JLabel.CENTER);
 		button.setBorder(new EmptyBorder(4, 6, 4, 6));
-		button.setBackground(action == null ? look.card : color);
+		button.setBackground(action == null ? CARD : color);
 		button.setOpaque(true);
 		if (action != null)
 		{
@@ -170,8 +162,8 @@ final class Ui
 	{
 		JPanel card = stack(4);
 		card.setOpaque(true);
-		card.setBackground(look.card);
-		card.setBorder(look == Look.CLEAN ? new EmptyBorder(4, 2, 6, 2) : new EmptyBorder(7, 7, 7, 7));
+		card.setBackground(CARD);
+		card.setBorder(new EmptyBorder(7, 7, 7, 7));
 		return card;
 	}
 
@@ -179,37 +171,8 @@ final class Ui
 	static JPanel hero()
 	{
 		JPanel card = card();
-		if (look != Look.CLEAN)
-		{
-			card.setBorder(BorderFactory.createCompoundBorder(look == Look.ALMANAC ? BorderFactory.createLineBorder(look.line, 2)
-				: BorderFactory.createMatteBorder(2, 0, 0, 0, accent()), card.getBorder()));
-		}
+		card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, accent), card.getBorder()));
 		return card;
-	}
-
-	/** Finishes a card from {@link #hero}. In the Almanac that's dark ink on a sheet of paper. */
-	static JPanel finish(JPanel hero)
-	{
-		if (look == Look.ALMANAC)
-		{
-			hero.setBackground(PAPER);
-			ink(hero);
-		}
-		return hero;
-	}
-
-	private static void ink(Container card)
-	{
-		for (Component part : card.getComponents())
-		{
-			if (!part.isOpaque())
-			{
-				Color color = part.getForeground();
-				float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
-				part.setForeground(Color.getHSBColor(hsb[0], hsb[1], hsb[1] > 0.5f ? 0.33f : 0.2f));
-				ink((Container) part);
-			}
-		}
 	}
 
 	/** Something on the left, something in the middle that takes what's left, and something on the right. Any can be null. */
@@ -235,7 +198,7 @@ final class Ui
 	/** A line with a name, an optional second line under it, and a value on the right. */
 	static JPanel row(String name, String under, String value, Color valueColor)
 	{
-		return line(null, names(name, look.text, under), label(value, valueColor));
+		return line(null, names(name, TEXT, under), label(value, valueColor));
 	}
 
 	/** A name with an optional smaller line under it. */
@@ -245,7 +208,7 @@ final class Ui
 		names.add(label(name, color));
 		if (under != null)
 		{
-			names.add(label(under, look.dim));
+			names.add(label(under, DIM));
 		}
 		return names;
 	}
@@ -260,17 +223,17 @@ final class Ui
 
 	static JComponent title(String text)
 	{
-		return wrap(text, look.now, bold(), TEXT_WIDTH);
+		return wrap(text, GOLD, bold(), TEXT_WIDTH);
 	}
 
 	static JComponent text(String text)
 	{
-		return wrap(text, look.text, small(), TEXT_WIDTH);
+		return wrap(text, TEXT, small(), TEXT_WIDTH);
 	}
 
 	static JComponent note(String text)
 	{
-		return wrap(text, look.dim, small(), TEXT_WIDTH);
+		return wrap(text, DIM, small(), TEXT_WIDTH);
 	}
 
 	/** Text that goes on on the next line. Labels do that too with HTML, but those take many times longer to make. */

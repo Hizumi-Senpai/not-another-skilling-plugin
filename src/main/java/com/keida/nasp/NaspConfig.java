@@ -14,12 +14,6 @@ public interface NaspConfig extends Config
 {
 	String GROUP = "notanotherskillingplugin";
 
-	@ConfigItem(keyName = "look", name = "Panel look", description = "How the side panel looks. You can also click through them at the top of the panel.", position = -1)
-	default Look look()
-	{
-		return Look.BOARD;
-	}
-
 	@ConfigSection(name = "Farming", description = "What a farming run covers and what it may cost", position = 0)
 	String FARMING = "farming";
 

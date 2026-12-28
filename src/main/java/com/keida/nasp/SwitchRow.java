@@ -49,7 +49,6 @@ class SwitchRow extends JPanel
 	{
 		private final boolean on;
 		private final boolean usable;
-		private final Color off = Ui.look().line;
 
 		Knob(boolean on, boolean usable)
 		{
@@ -64,7 +63,7 @@ class SwitchRow extends JPanel
 			Graphics2D graphics = (Graphics2D) g.create();
 			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			int top = (getHeight() - TRACK_HEIGHT) / 2;
-			graphics.setColor(on ? ON : off);
+			graphics.setColor(on ? ON : Ui.LINE);
 			graphics.fillRoundRect(0, top, TRACK_WIDTH, TRACK_HEIGHT, TRACK_HEIGHT, TRACK_HEIGHT);
 			graphics.setColor(on ? Color.WHITE : usable ? ColorScheme.LIGHT_GRAY_COLOR : ColorScheme.MEDIUM_GRAY_COLOR);
 			graphics.fillOval(on ? TRACK_WIDTH - TRACK_HEIGHT + 2 : 2, top + 2, TRACK_HEIGHT - 4, TRACK_HEIGHT - 4);

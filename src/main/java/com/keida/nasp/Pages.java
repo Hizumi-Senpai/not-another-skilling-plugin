@@ -47,24 +47,17 @@ class Pages extends PluginPanel
 	private final Map<String, BufferedImage> soon = new LinkedHashMap<>();
 	private final BufferedImage chains = ImageUtil.loadImageResource(Pages.class, "chains.png");
 	private final Consumer<String> opened;
-	private final Consumer<Look> picked;
-	private Look look;
 	private String open = "";
 
-	/**
-	 * @param opened called with the page the player goes to, or "" for the menu
-	 * @param picked called when the player picks another look
-	 */
-	Pages(Look look, Consumer<String> opened, Consumer<Look> picked)
+	/** @param opened called with the page the player goes to, or "" for the menu */
+	Pages(Consumer<String> opened)
 	{
-		this.look = look;
 		this.opened = opened;
-		this.picked = picked;
+		setBackground(Ui.BACK);
 	}
 
 	void add(String name, Page page, BufferedImage icon)
 	{
-		page.setLook(look);
 		skills.put(name, new Skill(page, icon));
 	}
 
@@ -85,16 +78,6 @@ class Pages extends PluginPanel
 		}
 	}
 
-	void setLook(Look newLook)
-	{
-		if (newLook != look)
-		{
-			look = newLook;
-			skills.values().forEach(s -> s.page.setLook(newLook));
-			open(open);
-		}
-	}
-
 	/** @param name anything that isn't a page opens the menu */
 	final void open(String name)
 	{
@@ -105,12 +88,10 @@ class Pages extends PluginPanel
 		{
 			shown.page.drawIfNew();
 		}
-		Ui.use(look, shown == null ? Ui.GOLD : shown.page.color);
-		setBackground(look.back);
 		if (getParent() != null)
 		{
 			// What's below the page when it's a short one.
-			getParent().setBackground(look.back);
+			getParent().setBackground(Ui.BACK);
 		}
 		add(top(shown != null));
 		if (shown == null)
@@ -132,23 +113,15 @@ class Pages extends PluginPanel
 		opened.accept(name);
 	}
 
-	/** The way back to the menu, and the look to change with a click. */
+	/** The way back to the menu. */
 	private JComponent top(boolean onPage)
 	{
-		JLabel back = label(onPage ? "< All skills" : "Pick a skill", onPage ? look.dim : look.title);
+		JLabel back = label(onPage ? "< All skills" : "Pick a skill", onPage ? Ui.DIM : Ui.TEXT);
 		if (onPage)
 		{
 			Ui.clickable(back, () -> go(""));
 		}
-		JLabel looks = label("Look: " + look + " >", look.now);
-		looks.setToolTipText("Click for the next one: " + look.next());
-		Ui.clickable(looks, () ->
-		{
-			Look next = look.next();
-			setLook(next);
-			picked.accept(next);
-		});
-		JPanel top = line(back, null, looks);
+		JPanel top = line(back, null, null);
 		top.setBorder(new EmptyBorder(0, 2, 3, 2));
 		return top;
 	}
@@ -168,7 +141,7 @@ class Pages extends PluginPanel
 				g.drawImage(chains, (getWidth() - chains.getWidth()) / 2, (getHeight() - chains.getHeight()) / 2, null);
 			}
 		};
-		block.setBackground(look.card);
+		block.setBackground(Ui.CARD);
 		soon.forEach((name, picture) ->
 		{
 			JLabel icon = new JLabel(new ImageIcon(picture));
@@ -177,7 +150,7 @@ class Pages extends PluginPanel
 			block.add(icon);
 		});
 		JPanel all = stack(4);
-		JLabel title = label("On their way", look.dim);
+		JLabel title = label("On their way", Ui.DIM);
 		title.setBorder(new EmptyBorder(6, 2, 0, 2));
 		all.add(title);
 		all.add(block);
@@ -188,18 +161,18 @@ class Pages extends PluginPanel
 	{
 		JLabel icon = new JLabel(new ImageIcon(skill.icon));
 		icon.setPreferredSize(new Dimension(32, 32));
-		Color color = look == Look.BOARD ? skill.page.color : Ui.accent();
+		Color color = skill.page.color;
 		JPanel words = stack(1);
-		JLabel title = label(name, look.title);
+		JLabel title = label(name, Ui.TEXT);
 		title.setFont(Ui.bold());
 		words.add(title);
-		words.add(label(skill.status, look.dim));
+		words.add(label(skill.status, Ui.DIM));
 		if (skill.page.getPart() > 0)
 		{
 			words.add(Ui.bar(skill.page.getPart(), 1, 6, color));
 		}
 		JPanel tile = card();
-		tile.add(line(icon, words, label(">", look.dim)));
+		tile.add(line(icon, words, label(">", Ui.DIM)));
 		tile.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, color), new EmptyBorder(7, 7, 7, 7)));
 		Ui.clickable(tile, () -> go(name));
 		return tile;

@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -144,15 +145,12 @@ public class NaspPlugin extends Plugin
 	private static final int PROMPT_TICKS = 100;
 	/** From this many kinds of teleports on, going through a house saves room. */
 	private static final int MANY_TELEPORTS = 4;
-	/** What a gardener charges to cut a tree down. */
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
 	/** Skills that will get a page of their own later. */
 	private static final List<Skill> SOON = List.of(Skill.AGILITY, Skill.CONSTRUCTION, Skill.COOKING, Skill.CRAFTING, Skill.FIREMAKING, Skill.FISHING,
 		Skill.FLETCHING, Skill.HERBLORE, Skill.HUNTER, Skill.MINING, Skill.RUNECRAFT, Skill.SMITHING, Skill.THIEVING, Skill.WOODCUTTING);
-	/** The setting for how the panel looks. */
-	private static final String LOOK = "look";
 	/** How long worked-out trips are good for, in case something at the tool leprechaun changes. */
 	private static final int TRIPS_TICKS = 25;
 	/** The varbit value for weeds switched off, bought from the Tithe Farm. */
@@ -254,7 +252,7 @@ public class NaspPlugin extends Plugin
 	/** Whether a pie has got the player into this part of the guild. */
 	private boolean letIn;
 	/** Trees that can go with the fruit still on, on this run. */
-	private final Set<Slot> leaving = new HashSet<>();
+	private final Set<Slot> leaving = ConcurrentHashMap.newKeySet();
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
 	private boolean packing;
 	private Packing.Step packingStep;
@@ -315,11 +313,11 @@ public class NaspPlugin extends Plugin
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
 			level -> changeSailing("sailingGoal", level));
-		pages = new Pages(config.look(), name ->
+		pages = new Pages(name ->
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "page", name);
 			clientThread.invokeLater(() -> swapTo(name));
-		}, look -> configManager.setConfiguration(NaspConfig.GROUP, LOOK, look));
+		});
 		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
 		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
 		SOON.forEach(s -> pages.addSoon(s.getName(), skillIcons.getSkillImage(s)));
@@ -372,13 +370,16 @@ public class NaspPlugin extends Plugin
 		});
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
-		if (account != null && account.equals(configManager.getRSProfileKey()))
+		clientThread.invokeLater(() ->
 		{
-			saveStock();
-		}
-		unsaved.clear();
-		stock.clear();
-		quests.clear();
+			if (account != null && account.equals(configManager.getRSProfileKey()))
+			{
+				saveStock();
+			}
+			unsaved.clear();
+			stock.clear();
+			quests.clear();
+		});
 	}
 
 	View getView()
@@ -497,16 +498,12 @@ public class NaspPlugin extends Plugin
 	{
 		// What's saved for an account is our own bookkeeping, and nothing the player changed.
 		boolean setting = event.getGroup().equals(NaspConfig.GROUP) && event.getProfile() == null;
-		if (setting && event.getKey().equals(LOOK))
-		{
-			SwingUtilities.invokeLater(() -> pages.setLook(config.look()));
-		}
 		if (setting && event.getKey().startsWith("sail"))
 		{
 			clientThread.invokeLater(sailing::refresh);
 		}
-		// Those are about how the panel looks and about Sailing, so the farming plan stays the same.
-		boolean ours = setting && !event.getKey().equals(LOOK) && !event.getKey().equals("page") && !event.getKey().startsWith("sail");
+		// Those are about which page is open and about Sailing, so the farming plan stays the same.
+		boolean ours = setting && !event.getKey().equals("page") && !event.getKey().startsWith("sail");
 		if (ours || event.getGroup().equals(TIME_TRACKING))
 		{
 			clientThread.invokeLater(() ->
@@ -859,7 +856,8 @@ public class NaspPlugin extends Plugin
 		{
 			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
 		}
-		boolean digging = step == RunGuide.Step.BURY || step == RunGuide.Step.FIGHT || step == RunGuide.Step.LOOT || (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds && !stop.equals(Hespori.SLOT));
+		boolean digging = step == RunGuide.Step.BURY || step == RunGuide.Step.FIGHT || step == RunGuide.Step.LOOT
+			|| (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds && !stop.equals(Hespori.SLOT));
 		if (digging)
 		{
 			return stock.total(BAG).containsKey(ItemID.SPADE) ? null : "a spade";
@@ -1259,6 +1257,7 @@ public class NaspPlugin extends Plugin
 		{
 			wayFinder.clear();
 			prompt = null;
+			leaving.clear();
 			if (now != null)
 			{
 				autoRun.runOver(now.patches, planned);
@@ -1344,6 +1343,7 @@ public class NaspPlugin extends Plugin
 			configManager.setRSProfileConfiguration(NaspConfig.GROUP, TILES + next.slot.getKey(), next.tiles);
 		}
 		guide.goTo(next.slot);
+		onDeck = false;
 		if (config.drawPath())
 		{
 			wayFinder.draw(next.slot);
@@ -1734,7 +1734,7 @@ public class NaspPlugin extends Plugin
 	String getFruitPrompt()
 	{
 		RunView now = run;
-		return now != null && now.arrived && config.pickFruit() ? now.fruit : null;
+		return now != null && now.arrived && config.pickFruit() && !leaving.contains(now.stop) ? now.fruit : null;
 	}
 
 	/** Clears this tree with the fruit still on it. */
@@ -1742,8 +1742,12 @@ public class NaspPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
-			leaving.add(guide.getCurrent());
-			followRun();
+			Slot here = guide.getCurrent();
+			if (here != null)
+			{
+				leaving.add(here);
+				followRun();
+			}
 		});
 	}
 
@@ -1888,7 +1892,7 @@ public class NaspPlugin extends Plugin
 		loggedInAt = ticks;
 		endGuide();
 		readyWatch.reset();
-			hesporiWatch.reset();
+		hesporiWatch.reset();
 		bankSeenAt = ticks - BANK_TICKS;
 		quests.clear();
 		unsaved.clear();

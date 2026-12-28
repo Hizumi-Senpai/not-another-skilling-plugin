@@ -25,7 +25,6 @@ import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 /** Outlines what the next run needs in the bank and inventory. */
 class RunItemOverlay extends WidgetItemOverlay
 {
-
 	private final ItemManager itemManager;
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
@@ -73,7 +72,8 @@ class RunItemOverlay extends WidgetItemOverlay
 		{
 			Supply tool = plugin.getChartingTool();
 			RepairKit kit = plugin.getRepairKit();
-			items = tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId()) : sailing.arrived || sailing.travel.isEmpty() ? Set.of() : Teleport.itemsFor(List.of(sailing.travel.get(0).split(" or ")));
+			items = tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId())
+				: sailing.arrived || sailing.travel.isEmpty() ? Set.of() : Teleport.itemsFor(List.of(sailing.travel.get(0).split(" or ")));
 			return;
 		}
 		if (run != null && run.packing == null)
