@@ -22,6 +22,8 @@ final class Scenery
 	/** How far people wander. */
 	private static final int PERSON_TILES = 15;
 	private static final int PORT_TILES = 40;
+	/** How far from their patch gardeners can be. */
+	private static final int GARDENER_TILES = 20;
 
 	private Scenery()
 	{
@@ -157,6 +159,36 @@ final class Scenery
 	static NPC findNpc(Client client, int id, WorldPoint near)
 	{
 		return findNpc(client, n -> isNpc(n, id), near);
+	}
+
+	/**
+	 * Who to pay at a patch. Some have several IDs, and the listed one isn't always who's standing there, so then it's the closest
+	 * person who takes payments.
+	 */
+	static NPC findGardener(Client client, int id, WorldPoint patch)
+	{
+		NPC listed = findNpc(client, id, null);
+		if (listed != null)
+		{
+			return listed;
+		}
+		NPC best = null;
+		for (NPC npc : client.getTopLevelWorldView().npcs())
+		{
+			if (npc != null && npc.getWorldLocation().distanceTo(patch) <= GARDENER_TILES && isPaid(npc)
+				&& (best == null || npc.getWorldLocation().distanceTo(patch) < best.getWorldLocation().distanceTo(patch)))
+			{
+				best = npc;
+			}
+		}
+		return best;
+	}
+
+	private static boolean isPaid(NPC npc)
+	{
+		NPCComposition now = npc.getTransformedComposition();
+		String[] actions = now == null ? null : now.getActions();
+		return actions != null && Arrays.stream(actions).anyMatch(a -> a != null && (a.equals("Pay") || a.startsWith("Pay (")));
 	}
 
 	/** Whoever to click for a jump, around where it leaves from. */
