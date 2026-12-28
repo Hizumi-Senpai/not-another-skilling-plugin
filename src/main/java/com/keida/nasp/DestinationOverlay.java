@@ -86,36 +86,38 @@ class DestinationOverlay extends Overlay
 		{
 			return;
 		}
-		boolean buckets = run.isNoting() && plugin.hasEmptyBuckets();
-		if (run.isNoting())
+		Errand errand = run.errand;
+		if (plugin.hasEmptyBuckets())
 		{
-			outline(graphics, buckets ? InterfaceID.FarmingToolsSide.BUCKET : -1);
+			outline(graphics, InterfaceID.FarmingToolsSide.BUCKET);
 		}
-		else if (run.noRoom != null)
+		if (errand == null)
+		{
+			outline(graphics, slotFor(run.tool));
+		}
+		else if (errand.kind == Errand.Kind.STORE)
 		{
 			outline(graphics, InterfaceID.FarmingTools.QUANTITY_ALL);
 			outline(graphics, InterfaceID.FarmingToolsSide.ULTRACOMPOST);
 		}
-		else
+		else if (errand.kind == Errand.Kind.TAKE)
 		{
-			outline(graphics, slotFor(run.tool, client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) > 0));
+			outline(graphics, client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) > 0 ? InterfaceID.FarmingTools.ULTRACOMPOST : InterfaceID.FarmingTools.BOTTOMLESS_BUCKET);
 		}
-		String todo = run.isNoting() ? (buckets ? "Store your buckets, then close this and " : "Close this and ") + run.getSign().toLowerCase(Locale.ENGLISH)
-			: run.noRoom != null ? "Click All, then your ultracompost" : "Take " + run.tool;
+		String todo = errand == null ? "Take " + run.tool : errand.inside;
 		Rectangle window = store.getBounds();
 		Sign.drawAt(graphics, todo, (int) window.getCenterX(), Math.max(0, window.y - SIGN_HEIGHT));
 	}
 
-	/** Where in his window something is. @param ultra whether there's any ultracompost, or else it's in the bottomless bucket */
-	static int slotFor(String tool, boolean ultra)
+	/** Where in his window a tool is. */
+	static int slotFor(String tool)
 	{
-		return tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE : tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER
-			: tool.endsWith("secateurs") ? InterfaceID.FarmingTools.SECATEURS : ultra ? InterfaceID.FarmingTools.ULTRACOMPOST : InterfaceID.FarmingTools.BOTTOMLESS_BUCKET;
+		return tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE : tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER : InterfaceID.FarmingTools.SECATEURS;
 	}
 
 	private void outline(Graphics2D graphics, int id)
 	{
-		Widget spot = id == -1 ? null : client.getWidget(id);
+		Widget spot = client.getWidget(id);
 		if (spot != null && !spot.isHidden())
 		{
 			outline(graphics, spot.getBounds());

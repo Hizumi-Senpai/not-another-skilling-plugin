@@ -112,7 +112,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		Packing.Line line = lines.get(id);
 		// With the saplings noted, the bank only has an empty spot for them, so the note is what to click.
 		boolean empty = line != null && line.isSwap() && item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
-		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id) || (noting && itemId == id && itemManager.getItemComposition(id).getName().startsWith("Grimy "))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
+		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id) || (noting && itemId == id && plugin.isGrimy(id))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);
