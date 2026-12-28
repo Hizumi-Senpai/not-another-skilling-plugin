@@ -102,16 +102,26 @@ final class BankLabels
 		{
 			return;
 		}
+		strip(graphics, item, Format.number(line.getTakeNow()) + (line.noted ? " noted" : ""), line.noted ? NOTED : TAKE);
+	}
+
+	/** On something in the inventory that's better off worn. */
+	static void wear(Graphics2D graphics, Rectangle item)
+	{
+		strip(graphics, item, "Wear", Ui.GREEN);
+	}
+
+	private static void strip(Graphics2D graphics, Rectangle item, String text, Color color)
+	{
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics metrics = graphics.getFontMetrics();
-		String text = Format.number(line.getTakeNow()) + (line.noted ? " noted" : "");
 		int width = Math.max(item.width, metrics.stringWidth(text) + 4);
 		int height = metrics.getAscent();
 		int x = item.x + (item.width - width) / 2;
 		int y = item.y + item.height - height;
 		graphics.setColor(BADGE);
 		graphics.fillRect(x, y, width, height + 2);
-		graphics.setColor(line.noted ? NOTED : TAKE);
+		graphics.setColor(color);
 		graphics.drawString(text, x + (width - metrics.stringWidth(text)) / 2, y + height);
 	}
 

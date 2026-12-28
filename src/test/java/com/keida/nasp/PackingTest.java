@@ -246,4 +246,16 @@ public class PackingTest
 			assertEquals(buckets > 2 ? 1 : 2, compost.getSlots());
 		}
 	}
+
+	@Test
+	public void wearingThingsSavesRoom()
+	{
+		int secateurs = ItemID.FAIRY_ENCHANTED_SECATEURS;
+		java.util.Map<Integer, Integer> slots = java.util.Map.of(secateurs, 3, 10, 2, 11, 2, 12, 12);
+		List<Integer> carried = List.of(ItemID.SPADE, secateurs, 10, 11, 12);
+		java.util.function.IntUnaryOperator slot = id -> slots.getOrDefault(id, -1);
+		assertEquals("teleports are quicker from the inventory", java.util.Set.of(secateurs), Wardrobe.toWear(carried, slot, java.util.Set.of(), false));
+		assertEquals("one necklace at a time", java.util.Set.of(secateurs, 10, 12), Wardrobe.toWear(carried, slot, java.util.Set.of(), true));
+		assertEquals("a weapon would only swap places", java.util.Set.of(10, 12), Wardrobe.toWear(carried, slot, java.util.Set.of(3), true));
+	}
 }

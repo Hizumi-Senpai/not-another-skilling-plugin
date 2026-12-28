@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0
+
+- **Wear it to save a slot.** Magic secateurs work just as well worn, so at the bank they say *Wear* if you don't have a weapon on. When you're short on room, or the run takes more than one trip, your teleport jewellery says so too. With *Left-click the next step* on, putting it on is the left click.
+- Teleport items you're wearing are outlined in your worn equipment when it's time to use them.
+
 ## 0.37.1
 
 - **Something diseased?** You're now shown how to cure it. If you don't have plant cure, you're sent to the tool leprechaun if he has yours, or else to the farmer by the patch, who sells it. It's marked in his shop, and then on you. With *Left-click the next step* on, *Trade* is the left click on him.

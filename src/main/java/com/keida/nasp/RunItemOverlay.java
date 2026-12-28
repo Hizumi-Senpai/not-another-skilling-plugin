@@ -18,6 +18,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.WidgetItem;
+import net.runelite.api.widgets.WidgetUtil;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
 import net.runelite.client.ui.overlay.tooltip.Tooltip;
@@ -49,6 +50,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		this.config = config;
 		showOnBank();
 		showOnInventory();
+		showOnEquipment();
 	}
 
 	void refresh()
@@ -115,6 +117,10 @@ class RunItemOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
+		if (config.highlightItems() && plugin.getWear().contains(itemId) && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.BANKSIDE)
+		{
+			BankLabels.wear(graphics, item.getCanvasBounds());
+		}
 		if ((items.isEmpty() && lines.isEmpty() && other == null && !noting) || plugin.getView() == null)
 		{
 			return;

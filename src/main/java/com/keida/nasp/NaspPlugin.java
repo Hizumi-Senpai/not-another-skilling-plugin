@@ -56,6 +56,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.NPC;
 import net.runelite.api.Quest;
@@ -87,6 +88,7 @@ import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.ItemStats;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
@@ -228,6 +230,7 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private BankTab bankTab;
 	private PouchGuide pouch;
+	private Set<Integer> wear = Set.of();
 	@Inject
 	private TeleportClick teleportClick;
 
@@ -737,6 +740,11 @@ public class NaspPlugin extends Plugin
 			{
 				teleportClick.item(InterfaceID.BANKSIDE, "Configure", Revival.POUCHES::contains);
 			}
+			if (!wear.isEmpty())
+			{
+				teleportClick.item(InterfaceID.BANKSIDE, "Wear", wear::contains);
+				teleportClick.item(InterfaceID.BANKSIDE, "Wield", wear::contains);
+			}
 			RunView now = run;
 			if (now != null && now.isAtLeprechaun())
 			{
@@ -820,6 +828,7 @@ public class NaspPlugin extends Plugin
 		if (sailing.isGuiding())
 		{
 			pouch.stop();
+			wear = Set.of();
 			boolean open = bankTab.isBankOpen();
 			packingList = open ? sailing.getPacking() : null;
 			itemOverlay.refresh();
@@ -832,12 +841,14 @@ public class NaspPlugin extends Plugin
 		{
 			packingList = null;
 			pouch.stop();
+			wear = Set.of();
 			itemOverlay.refresh();
 			bankTab.refresh(List.of(), false);
 			return;
 		}
 		List<Slot> patches = guide.isActive() ? guide.getLeft() : dueTrips(now).stream().findFirst().orElse(List.of());
 		packingList = packingFor(now, patches, !packing || bankChecked);
+		wear = guide.isActive() && bankTab.isBankOpen() ? toWear(packingList) : Set.of();
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
@@ -1262,6 +1273,32 @@ public class NaspPlugin extends Plugin
 			bankTab.offerAgain();
 		}
 		return pouch.getFill();
+	}
+
+	/** Items in the inventory to put on while the bank is open, because that saves a slot. */
+	Set<Integer> getWear()
+	{
+		return wear;
+	}
+
+	private Set<Integer> toWear(Packing list)
+	{
+		Map<Integer, Integer> bag = stock.total(BAG);
+		Set<Integer> taken = new HashSet<>();
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		Item[] items = worn == null ? new Item[0] : worn.getItems();
+		for (int i = 0; i < items.length; i++)
+		{
+			if (items[i].getId() > 0)
+			{
+				taken.add(i);
+			}
+		}
+		return Wardrobe.toWear(list.getItems().stream().filter(bag::containsKey).collect(Collectors.toList()), id ->
+		{
+			ItemStats stats = itemManager.getItemStats(id);
+			return stats == null || !stats.isEquipable() || stats.getEquipment() == null ? -1 : stats.getEquipment().getSlot();
+		}, taken, trips > 1 || list.getSlotsToClear(emptySlots) > 0);
 	}
 
 	PouchGuide getPouch()
