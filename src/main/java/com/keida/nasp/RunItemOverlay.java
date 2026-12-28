@@ -35,7 +35,7 @@ class RunItemOverlay extends WidgetItemOverlay
 	private Map<Integer, Packing.Line> lines = Map.of();
 	/** The jump to make next when what it takes isn't one of the teleports we pack, or null. */
 	private Hop other;
-	/** Whether herbs have to go to the tool leprechaun to be noted. */
+	/** Whether herbs or fruit have to go to the tool leprechaun to be noted. */
 	private boolean noting;
 
 	@Inject
@@ -112,7 +112,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		Packing.Line line = lines.get(id);
 		// With the saplings noted, the bank only has an empty spot for them, so the note is what to click.
 		boolean empty = line != null && line.isSwap() && item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
-		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id) || (noting && itemId == id && plugin.isGrimy(id))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
+		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id) || (noting && plugin.isNotable(itemId))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);

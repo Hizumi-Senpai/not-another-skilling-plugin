@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.35.1
+
+- **No more cleaning herbs by accident.** When it's time to have herbs noted, *Use* is the left click on them, with *Left-click the next step* on. Fruit works the same way, where it used to be *Eat*. At any other time they're as they were.
+- Fruit to use on the tool leprechaun is outlined, like herbs.
+
 ## 0.35.0
 
 - **The racing line.** In all three Barracuda Trials, at every rank, a green line shows where to sail: from crate to crate in a good order, around rocks and storm clouds, and over rapids your helm can take. Miss a crate and the line takes you back for it. You don't need another plugin for this any more.
