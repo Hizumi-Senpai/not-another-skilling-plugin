@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.0
+
+- **The racing line.** In all three Barracuda Trials, at every rank, a green line shows where to sail: from crate to crate in a good order, around rocks and storm clouds, and over rapids your helm can take. Miss a crate and the line takes you back for it. You don't need another plugin for this any more.
+- Rum is now really marked in The Tempor Tantrum. It's on ships of its own, where 0.34.0 didn't look.
+- Before a trial, you're told what your skiff needs for it, such as an iron helm and an oak mast.
+
 ## 0.34.0
 
 Sailing now does the main things the separate Sailing plugin is used for.

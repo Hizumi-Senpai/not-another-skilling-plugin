@@ -208,6 +208,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private CrateLabels crateLabels;
 	@Inject
+	private RaceLine raceLine;
+	@Inject
 	private DeckClicks deckClicks;
 	@Inject
 	private BoatHealthBox healthBox;
@@ -349,6 +351,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(spotAlert);
 		overlayManager.add(sea);
 		overlayManager.add(crateLabels);
+		overlayManager.add(raceLine);
 		overlayManager.add(healthBox);
 		mouseManager.registerMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(bankTab::start);
@@ -370,6 +373,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(spotAlert);
 		overlayManager.remove(sea);
 		overlayManager.remove(crateLabels);
+		overlayManager.remove(raceLine);
 		overlayManager.remove(healthBox);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
@@ -378,6 +382,7 @@ public class NaspPlugin extends Plugin
 			sailing.pause();
 			sailingOverlay.refresh();
 			speedBoost.stop();
+			raceLine.stop();
 		});
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
@@ -413,6 +418,7 @@ public class NaspPlugin extends Plugin
 			view = null;
 			loggedOutAt = loggedOutAt == 0 ? now() : loggedOutAt;
 			sailing.onLogout();
+			raceLine.stop();
 			showPanel();
 		}
 		else if (event.getGameState() == GameState.LOGGED_IN)
@@ -658,6 +664,7 @@ public class NaspPlugin extends Plugin
 			deck.refresh();
 			speedBoost.onTick();
 			sea.refresh();
+			raceLine.refresh();
 		}
 		refreshBankTab();
 		sailingOverlay.refresh();
@@ -675,6 +682,7 @@ public class NaspPlugin extends Plugin
 	{
 		speedBoost.onChat(event, this);
 		sailing.onChat(event);
+		raceLine.onChat(event);
 	}
 
 	/** Everyone on a boat who isn't a player is crew. */

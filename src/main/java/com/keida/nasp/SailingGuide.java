@@ -675,7 +675,7 @@ class SailingGuide
 				{
 					return List.of();
 				}
-				Stop start = new Stop(method.getLabel(), List.of("Talk to " + master(method) + " to start. Dismiss your crew first."), method.getX(), method.getY(), -1);
+				Stop start = new Stop(method.getLabel(), List.of("Talk to " + master(method) + " to start. Dismiss your crew first.", method.getNeeds()), method.getX(), method.getY(), -1);
 				start.sail = true;
 				return List.of(start);
 		}

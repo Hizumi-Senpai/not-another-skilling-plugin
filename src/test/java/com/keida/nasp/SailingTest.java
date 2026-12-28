@@ -14,6 +14,9 @@ import com.keida.nasp.sailing.Delivery;
 import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
 import com.keida.nasp.sailing.Port;
+import com.keida.nasp.sailing.RaceProgress;
+import com.keida.nasp.sailing.RaceSearch;
+import com.keida.nasp.sailing.RaceSpot;
 import com.keida.nasp.sailing.RateMeter;
 import com.keida.nasp.sailing.Reach;
 import com.keida.nasp.sailing.Refit;
@@ -21,6 +24,7 @@ import com.keida.nasp.sailing.RepairKit;
 import com.keida.nasp.sailing.Voyage;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -519,6 +523,103 @@ public class SailingTest
 		assertEquals("Cancel stays at the bottom", "Cancel Trim Set Walk Open", options(DeckClicks.last(menu, e -> !Set.of("Walk", "Open").contains(e.getOption()))));
 		assertEquals("Cancel Walk Open Trim Set", options(DeckClicks.last(menu, e -> false)));
 		assertEquals(0, DeckClicks.last(new MenuEntry[0], e -> true).length);
+	}
+
+	@Test
+	public void everyTrialHasARouteForEveryRank()
+	{
+		int[][] crates = {{14, 25, 36}, {20, 38, 56}, {30, 59, 96}};
+		Method[] trials = {Method.TEMPOR, Method.JUBBLY, Method.GWENITH};
+		for (int t = 0; t < trials.length; t++)
+		{
+			for (int rank = 1; rank <= 3; rank++)
+			{
+				List<RaceSpot> route = RaceSpot.route(trials[t], rank);
+				assertEquals(trials[t] + " " + rank, crates[t][rank - 1], route.stream().filter(s -> s.getKind() == RaceSpot.CRATE).count());
+				for (int i = 0; i < route.size() - 1; i++)
+				{
+					assertTrue("a way out of every portal", route.get(i).getKind() != RaceSpot.PORTAL || route.get(i + 1).getKind() == RaceSpot.EXIT);
+				}
+			}
+		}
+		assertTrue(RaceSpot.route(Method.TEMPOR, 4).isEmpty());
+	}
+
+	@Test
+	public void whatWasMissedStaysNext()
+	{
+		List<RaceSpot> route = RaceSpot.route(Method.TEMPOR, 1);
+		RaceProgress progress = new RaceProgress(route);
+		assertEquals("three crates ahead", 3, progress.ahead().size());
+		progress.collect(s -> s == route.get(1));
+		assertEquals("the first one was missed", route.get(0), progress.ahead().get(0).getSpot());
+		progress.collect(s -> true);
+		assertEquals(RaceSpot.RUM, progress.ahead().get(0).getSpot().getKind());
+		progress.finish(s -> s.getKind() == RaceSpot.RUM);
+		assertEquals(RaceSpot.DELIVERY, progress.ahead().get(0).getSpot().getKind());
+		progress.finish(s -> s.getKind() == RaceSpot.DELIVERY);
+		assertTrue("all done", progress.ahead().isEmpty());
+		progress.restart();
+		assertFalse(progress.isStarted());
+	}
+
+	@Test
+	public void portalsStopTheLineUntilTheBoatIsThrough()
+	{
+		List<RaceSpot> route = RaceSpot.route(Method.GWENITH, 1);
+		RaceProgress progress = new RaceProgress(route);
+		int portal = route.indexOf(route.stream().filter(s -> s.getKind() == RaceSpot.PORTAL).findFirst().get());
+		progress.collect(s -> route.indexOf(s) < portal);
+		assertEquals("nothing past it", RaceSpot.PORTAL, progress.ahead().get(progress.ahead().size() - 1).getSpot().getKind());
+		progress.finish(s -> s.getKind() == RaceSpot.PORTAL);
+		assertTrue(progress.ahead().isEmpty());
+		RaceSpot out = route.get(portal + 1);
+		progress.pass(out.getX() + 40, out.getY());
+		assertTrue("not there yet", progress.ahead().isEmpty());
+		progress.pass(out.getX() + 3, out.getY());
+		assertFalse(progress.ahead().isEmpty());
+	}
+
+	@Test
+	public void linesGoAroundRocksAndOverRapids()
+	{
+		RaceProgress progress = new RaceProgress(RaceSpot.route(Method.TEMPOR, 1));
+		RaceSpot first = progress.ahead().get(0).getSpot();
+		int x = first.getX();
+		int y = first.getY() + 30;
+		List<RaceProgress.Goal> goals = progress.ahead().subList(0, 1);
+		BitSet bad = new BitSet();
+		for (int wall = x - 6; wall <= x + 6; wall++)
+		{
+			bad.set(RaceSearch.key(wall, y - 15));
+		}
+		List<int[]> around = new RaceSearch(bad, Set.of()).find(x, y, RaceSearch.heading(0), goals);
+		assertTrue(around.stream().noneMatch(t -> bad.get(RaceSearch.key(t[0], t[1]))));
+		assertTrue("got there", first.distanceTo(around.get(around.size() - 1)[0], around.get(around.size() - 1)[1]) <= first.getReach());
+		for (int i = 1; i < around.size(); i++)
+		{
+			assertTrue("one tile at a time", Math.max(Math.abs(around.get(i)[0] - around.get(i - 1)[0]), Math.abs(around.get(i)[1] - around.get(i - 1)[1])) == 1);
+		}
+		int rapid = RaceSearch.key(x + 1, y - 12);
+		assertTrue(new RaceSearch(new BitSet(), Set.of(rapid)).find(x, y, -1, goals).stream().anyMatch(t -> RaceSearch.key(t[0], t[1]) == rapid));
+	}
+
+	@Test
+	public void readsTheTrial()
+	{
+		assertEquals("south", 18, RaceSearch.heading(0));
+		assertEquals("west", 12, RaceSearch.heading(512));
+		assertEquals("north", 6, RaceSearch.heading(1024));
+		assertEquals("east", 0, RaceSearch.heading(1536));
+		assertEquals(108, RaceLine.seconds("1:48.60"));
+		assertEquals(5, RaceLine.seconds("<col=ffffff>0:05</col>"));
+		assertEquals(0, RaceLine.seconds(null));
+		assertEquals(RaceSpot.RUM, RaceLine.told("You collect the rum shipment."));
+		assertEquals(0, RaceLine.told("You catch some shrimps."));
+		List<int[]> line = List.of(new int[]{10, 10}, new int[]{11, 10}, new int[]{12, 10}, new int[]{13, 10});
+		assertEquals(2, RaceLine.closest(line, new WorldPoint(12, 11, 0), 0));
+		assertEquals("never back", 3, RaceLine.closest(line, new WorldPoint(10, 10, 0), 3));
+		assertEquals(0, RaceLine.closest(List.of(), new WorldPoint(10, 10, 0), 3));
 	}
 
 	@Test

@@ -117,7 +117,7 @@ class SailingPanel extends Page
 		}
 		if (view.racing)
 		{
-			card.add(note("Good luck! For the racing line, use the Barracuda Trials Pathfinder plugin."));
+			card.add(note("Good luck! Follow the green line."));
 		}
 		else if (view.stop != null)
 		{

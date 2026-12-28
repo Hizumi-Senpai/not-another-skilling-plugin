@@ -18,6 +18,8 @@ import net.runelite.api.NPC;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Perspective;
 import net.runelite.api.Skill;
+import net.runelite.api.WorldEntity;
+import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.AnimationID;
@@ -122,7 +124,7 @@ class SeaOverlay extends Overlay
 			}
 			else if (config.sailTrialMarks() && racing)
 			{
-				Mark mark = isCrate(id) ? isThere(object) ? new Mark(object, Ui.GOLD, CRATE_TILES, null) : null : target(object);
+				Mark mark = isCrate(id) ? isThere(client, object) ? new Mark(object, Ui.GOLD, CRATE_TILES, null) : null : target(object);
 				if (mark != null)
 				{
 					found.add(mark);
@@ -133,11 +135,28 @@ class SeaOverlay extends Overlay
 				found.add(new Mark(object, isEmpty(id) ? GONE : Ui.GREEN, WRECK_TILES, null));
 			}
 		}
+		if (racing && config.sailTrialMarks())
+		{
+			// The rum is on ships of its own.
+			for (WorldEntity ship : client.getTopLevelWorldView().worldEntities())
+			{
+				WorldView deck = ship == null ? null : ship.getWorldView();
+				if (deck != null && deck.getScene() != null)
+				{
+					Scenery.all(deck, o -> isRum(o.getId())).stream().map(this::target).filter(m -> m != null).forEach(found::add);
+				}
+			}
+		}
 		marks = found;
 		// The one the player is being led to has a sign of its own.
 		Stop stop = guide.isGuiding() && guide.getView() != null ? guide.getView().stop : null;
 		charts = racing || !config.sailCharting() ? List.of() : guide.getOpenCharts().stream()
 			.filter(c -> (stop == null || stop.chart == null || c.getVarbit() != stop.chart.getVarbit()) && new WorldPoint(c.getX(), c.getY(), 0).distanceTo(here) <= IN_SIGHT).collect(Collectors.toList());
+	}
+
+	private static boolean isRum(int id)
+	{
+		return id == ObjectID.SAILING_BT_TEMPOR_TANTRUM_SOUTH_LOC_PARENT || id == ObjectID.SAILING_BT_TEMPOR_TANTRUM_NORTH_LOC_PARENT;
 	}
 
 	private static boolean isOurs(int id)
@@ -186,11 +205,13 @@ class SeaOverlay extends Overlay
 			|| (id >= ObjectID.SAILING_BT_TEMPOR_TANTRUM_COLLECTABLE_1 && id <= ObjectID.SAILING_BT_TEMPOR_TANTRUM_COLLECTABLE_36);
 	}
 
-	/** Crates that have been picked up turn into nothing. */
-	private boolean isThere(GameObject object)
+	/** Crates that have been picked up turn into nothing, or into something other than supplies. */
+	static boolean isThere(Client client, GameObject object)
 	{
 		ObjectComposition shape = client.getObjectDefinition(object.getId());
-		return shape != null && (shape.getImpostorIds() == null || shape.getImpostor() != null);
+		ObjectComposition now = shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
+		return now != null && (now.getId() == ObjectID.SAILING_BT_TEMPOR_TANTRUM_COLLECTABLE_SUPPLIES || now.getId() == ObjectID.SAILING_BT_JUBBLY_JIVE_COLLECTABLE_SUPPLIES
+			|| now.getId() == ObjectID.SAILING_BT_GWENITH_GLIDE_COLLECTABLE_SUPPLIES);
 	}
 
 	/** The level a wreck takes, or more than anyone has if it isn't one. */
@@ -209,7 +230,7 @@ class SeaOverlay extends Overlay
 	private Mark target(GameObject object)
 	{
 		int id = object.getId();
-		if (id == ObjectID.SAILING_BT_TEMPOR_TANTRUM_SOUTH_LOC_PARENT || id == ObjectID.SAILING_BT_TEMPOR_TANTRUM_NORTH_LOC_PARENT)
+		if (isRum(id))
 		{
 			Widget panel = client.getWidget(InterfaceID.SailingBtHud.BT_PARTIAL_GFX);
 			boolean rum = panel != null && panel.getSpriteId() == RUM;

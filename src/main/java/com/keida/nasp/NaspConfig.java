@@ -174,7 +174,7 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailTrialMarks", name = "Mark trial crates", description = "Show the crates to pick up in the Barracuda Trials, where to take the rum, and which rocks need a toad", position = 110, section = SAILING)
+	@ConfigItem(keyName = "sailTrialMarks", name = "Trial line and crates", description = "In the Barracuda Trials, draw the line to sail and mark the crates, the rum, and the rocks that need a toad", position = 110, section = SAILING)
 	default boolean sailTrialMarks()
 	{
 		return true;

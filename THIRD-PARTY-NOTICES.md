@@ -110,7 +110,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Boat Upgrades
 
-How `Refit.java` numbers boat parts comes from the [Boat Upgrades](https://github.com/IEarnSolo/boat-upgrades) plugin, BSD 2-Clause License, Copyright (c) 2025, IEarnSolo. The starts of the trials in `Method.java` are from [Barracuda Trials Pathfinder](https://github.com/NathanVegetable/barracuda-trial).
+How `Refit.java` numbers boat parts comes from the [Boat Upgrades](https://github.com/IEarnSolo/boat-upgrades) plugin, BSD 2-Clause License, Copyright (c) 2025, IEarnSolo.
 
 ## Sailing
 
@@ -120,6 +120,38 @@ Where ducks and weather trolls lead in `charts.txt`, and how `SeaOverlay.java`, 
 BSD 2-Clause License
 
 Copyright (c) 2025, LlemonDuck
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Barracuda Trials Pathfinder
+
+The routes in `trials.txt`, the starts of the trials in `Method.java`, the costs in `RaceSearch.java`, and how `RaceLine.java` tells from the game what is in the way and what is done, are from the [Barracuda Trials Pathfinder](https://github.com/NathanVegetable/barracuda-trial) plugin, used under this license:
+
+```
+BSD 2-Clause License
+
+Copyright (c) 2025, NathanVegetable <https://github.com/NathanVegetable>
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
