@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.2
+
+- **No room left?** When your inventory fills up while you're picking, the tool leprechaun is outlined and you're told what to give him: your ultracompost to keep, or a herb to have them noted.
+- When your compost is with the tool leprechaun, he's outlined when it's time to get some.
+- The packing list says when leaving ultracompost with him would save you a few slots.
+
 ## 0.32.1
 
 - With *Include Path To Bank* on in Shortest Path, a run no longer goes back to a bank to fetch another teleport.

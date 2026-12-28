@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.farming.PatchReader;
@@ -406,5 +407,27 @@ public class RunGuideTest
 		guide.update(PatchReading.of(PatchReading.State.EMPTY, 0), false, true);
 		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(GardenPie.ITEMS.get(0), "Garden pie", 1), null);
 		assertEquals("Eat a garden pie, then go in", view.todo);
+	}
+
+	@Test
+	public void aFullInventoryGoesToTheLeprechaun()
+	{
+		Slot herbs = CropPack.herbPatches().get(1);
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(herbs));
+		guide.goTo(herbs);
+		guide.update(PatchReading.of(PatchReading.State.READY, 0), false, true);
+		Option ranarr = CropPack.options().stream().filter(o -> o.getKey().equals("RANARR")).findFirst().get();
+		Supply compost = new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 6);
+		RunView storing = new RunView(guide, ranarr, null, List.of(), true, "your magic secateurs", null, null, "No room left.", compost);
+		assertEquals("No room left.", storing.todo);
+		assertEquals("Store it here", storing.getSign());
+		assertEquals(compost, storing.use);
+		assertTrue(storing.isUsing());
+		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, "No room left.", null);
+		assertEquals("Note your herbs here", noting.getSign());
+		assertFalse("the seed stays out of it", noting.isUsing());
+		RunView room = new RunView(guide, ranarr, null, List.of(), true);
+		assertEquals("Pick it", room.getSign());
 	}
 }
