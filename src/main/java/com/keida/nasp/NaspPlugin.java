@@ -654,7 +654,11 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.swap(getNextHop());
 			RunView now = run;
-			if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
+			if (now != null && now.isAtLeprechaun())
+			{
+				teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
+			}
+			else if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
 				&& (now.step == RunGuide.Step.PAY || now.step == RunGuide.Step.CLEAR))
 			{
 				int gardener = FarmingPack.gardener(now.stop);
@@ -1039,7 +1043,8 @@ public class NaspPlugin extends Plugin
 		Supply store = full && buckets > 1 ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", buckets) : null;
 		String noRoom = !full ? null : store != null ? "No room left. Give your ultracompost to the tool leprechaun. You can take one out at every patch"
 			: guide.getStep() == RunGuide.Step.FRUIT ? "No room left. Use the fruit on the tool leprechaun to note it"
-			: "No room left. Use a herb on the tool leprechaun to note them. He takes empty buckets too";
+			: "No room left. Click " + (stop.getKind().equals(CropPack.HERB) ? "a herb" : "what you picked") + ", then the tool leprechaun, to note them"
+				+ (hasEmptyBuckets() ? ". He takes empty buckets too" : "");
 		if (changed || run == null || plant != run.plant || !Objects.equals(noRoom, run.noRoom) || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : composting ? compost : care,
@@ -1595,6 +1600,12 @@ public class NaspPlugin extends Plugin
 		RunView now = run;
 		SailingView sail = getSailing();
 		return now != null ? now.arrived ? null : now.next : sail == null || sail.arrived ? null : sail.next;
+	}
+
+	/** Whether there are empty buckets in the inventory. */
+	boolean hasEmptyBuckets()
+	{
+		return stock.total(BAG).containsKey(ItemID.BUCKET_EMPTY);
 	}
 
 	boolean isOffering()
@@ -2249,7 +2260,7 @@ public class NaspPlugin extends Plugin
 		Set<Integer> ids = pack.options().stream()
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
-		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS));
+		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.BUCKET_EMPTY));
 		ids.addAll(GardenPie.ITEMS);
 		ids.add(ItemID.HESPORI_SEED);
 		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));
