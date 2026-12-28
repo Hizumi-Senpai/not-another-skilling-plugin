@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import net.runelite.api.gameval.ItemID;
 
 /** Getting ready for a run: look in the bank, buy what's missing, take it all out, and make it fit. */
 final class Packing
@@ -22,6 +23,8 @@ final class Packing
 	static final int INVENTORY = 28;
 	/** Slots left alone for whatever else the player likes to carry. */
 	private static final int SPARE = 2;
+	/** From this many buckets of compost on, they go along as notes. */
+	private static final int MANY_BUCKETS = 3;
 
 	enum Step
 	{
@@ -50,7 +53,7 @@ final class Packing
 		final int toTake;
 		final int toBuy;
 		final long price;
-		/** Payments are taken as notes, which gardeners accept, so a pile of them fits in one slot. */
+		/** Payments are taken as notes, which gardeners accept, so a pile of them fits in one slot. A lot of compost too. */
 		final boolean noted;
 		private final boolean stacks;
 		private final boolean carrying;
@@ -61,7 +64,9 @@ final class Packing
 		Line(Supply need, int carried, int owned, long price, boolean payment, boolean extra)
 		{
 			this.need = need;
-			noted = payment && need.getQuantity() > 1 && !need.isStacking();
+			// The tool leprechaun takes notes too, and hands out buckets at every patch.
+			boolean bulk = need.getItemId() == ItemID.BUCKET_ULTRACOMPOST && need.getQuantity() >= MANY_BUCKETS;
+			noted = (payment || bulk) && need.getQuantity() > 1 && !need.isStacking();
 			// Tools come one at a time, and coins and tabs stack. Potions and buckets don't.
 			stacks = noted || need.isStacking() || (extra && !Stamina.allItems().contains(need.getItemId()) && !CropPack.COMPOST.contains(need.getItemId()));
 			carrying = carried > 0;

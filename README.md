@@ -40,7 +40,7 @@ Every patch is a tile: green when it's ready, with a bar while it grows. Point a
 2. Go to the quickest patch first. Stops close to each other, such as Falador and Taverley, are done together to save teleports. The patch is outlined with a sign showing what to plant, and only that item is outlined in your inventory.
 3. Pay the gardener, then on to the next one.
 
-A herb sack you own is packed for the herbs, with a reminder to open it.
+A herb sack you own is packed for the herbs, with a reminder to open it. Without one, the tool leprechaun is pointed out when your herbs need noting, and ultracompost goes along as notes to leave with him.
 
 Teleports that land near your patches and stamina potions are on the packing list too, and both can be turned off. Have portals, a jewellery box or a spirit tree in your house? Tick them in Shortest Path's settings under **Player-Owned House**, and it packs house teleports in place of the tabs they replace. Shortest Path is told to use the teleports you carry for as long as the run lasts. Your saved settings for it aren't changed.
 

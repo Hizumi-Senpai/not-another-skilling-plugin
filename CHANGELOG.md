@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0
+
+- **Faster herb patches.** One visit to the tool leprechaun is enough at each patch. You pick, plant, and then get everything he's needed for in one go: note your herbs, hand over compost, and take what the next patches need too.
+- He's only pointed out when it helps, such as when the next harvest wouldn't fit.
+- From three buckets on, ultracompost is packed as notes, so it takes one slot. He takes those, and hands out buckets at every patch.
+
 ## 0.32.3
 
 - **At the tool leprechaun**, *Exchange* is the left click when you need something from him, with *Left-click the next step* on. In his window, what to take out or store is outlined.

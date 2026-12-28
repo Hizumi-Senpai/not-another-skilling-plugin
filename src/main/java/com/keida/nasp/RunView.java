@@ -3,12 +3,12 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
-import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.GardenPie;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import net.runelite.api.gameval.ItemID;
 
 /** What the panel, box and highlights show about the run in progress. */
 final class RunView
@@ -40,8 +40,8 @@ final class RunView
 	final Supply first;
 	/** What's left to pick on this tree, in words, or null if there's nothing or it can go. */
 	final String fruit;
-	/** What to do about a full inventory while there's still something to pick, in words, or null when there's room. */
-	final String noRoom;
+	/** What the tool leprechaun is needed for now, or null. Goes before anything else here. */
+	final Errand errand;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -65,16 +65,15 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
 	{
-		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, null);
+		this(guide, plant, care, travel, pathFound, tool, first, fruit, null);
 	}
 
 	/**
-	 * @param noRoom what to do about a full inventory, or null when there's room
-	 * @param store what to leave with the tool leprechaun to make room, or null
+	 * @param errand what the tool leprechaun is needed for, or null
 	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, String noRoom, Supply store)
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, Errand errand)
 	{
-		this.noRoom = first == null ? noRoom : null;
+		this.errand = first == null ? errand : null;
 		this.plant = plant;
 		this.tool = tool;
 		this.first = first;
@@ -84,11 +83,13 @@ final class RunView
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
-		use = first != null ? first : noRoom != null ? store : isCaring(step) ? care : plant == null ? null : plant.getPlant();
+		Supply store = errand != null && errand.kind == Errand.Kind.STORE ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 1) : null;
+		use = first != null ? first : errand != null ? store : isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = first != null ? firstThing() : noRoom != null ? noRoom : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+		todo = first != null ? firstThing() : errand != null ? errand.todo : fruit != null ? "Pick the fruit. " + fruit
+			: tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -102,7 +103,7 @@ final class RunView
 		tool = null;
 		first = null;
 		fruit = null;
-		noRoom = null;
+		errand = null;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -154,26 +155,26 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : noRoom != null ? use != null ? "Store it here" : "Use " + (stop.getKind().equals(CropPack.HERB) ? "a herb" : "what you picked") + " on him" : tool != null ? "Get " + tool + " here"
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : tool != null ? "Get " + tool + " here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether the tool leprechaun is who to go to now. */
 	boolean isAtLeprechaun()
 	{
-		return arrived && first == null && (tool != null || noRoom != null);
+		return arrived && first == null && (tool != null || errand != null && errand.kind != Errand.Kind.DROP);
 	}
 
 	/** Whether what's been picked has to be used on him, as opposed to something to store or take out. */
 	boolean isNoting()
 	{
-		return isAtLeprechaun() && noRoom != null && use == null;
+		return errand != null && errand.kind == Errand.Kind.NOTE;
 	}
 
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return first != null || noRoom != null && use != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR
+		return first != null || errand != null && use != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR
 			&& (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 

@@ -419,24 +419,95 @@ public class RunGuideTest
 		guide.goTo(herbs);
 		guide.update(PatchReading.of(PatchReading.State.READY, 0), false, true);
 		Option ranarr = CropPack.options().stream().filter(o -> o.getKey().equals("RANARR")).findFirst().get();
-		Supply compost = new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 6);
-		RunView storing = new RunView(guide, ranarr, null, List.of(), true, "your magic secateurs", null, null, "No room left.", compost);
-		assertEquals("No room left.", storing.todo);
-		assertEquals("Store it here", storing.getSign());
-		assertEquals(compost, storing.use);
-		assertTrue(storing.isUsing());
-		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, "No room left.", null);
+		Errand.Bag bag = new Errand.Bag();
+		bag.compost = 6;
+		RunView storing = new RunView(guide, ranarr, null, List.of(), true, "your magic secateurs", null, null, errand(bag, Errand.Moment.PICKING, 3, false));
+		assertEquals("No room left. Give your ultracompost to the tool leprechaun. He has it at every patch", storing.todo);
+		assertTrue("the compost is outlined", storing.isUsing());
+		assertTrue(storing.isAtLeprechaun() && !storing.isNoting());
+		bag.notable = 5;
+		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, errand(bag, Errand.Moment.PICKING, 3, false));
 		assertEquals("Use a herb on him", noting.getSign());
 		assertTrue(noting.isNoting() && noting.isAtLeprechaun());
-		assertTrue(storing.isAtLeprechaun() && !storing.isNoting());
-		assertEquals(InterfaceID.FarmingTools.SPADE, DestinationOverlay.slotFor("a spade", true));
-		assertEquals(InterfaceID.FarmingTools.DIBBER, DestinationOverlay.slotFor("a seed dibber", true));
-		assertEquals(InterfaceID.FarmingTools.SECATEURS, DestinationOverlay.slotFor("your magic secateurs", true));
-		assertEquals(InterfaceID.FarmingTools.ULTRACOMPOST, DestinationOverlay.slotFor("compost", true));
-		assertEquals(InterfaceID.FarmingTools.BOTTOMLESS_BUCKET, DestinationOverlay.slotFor("compost", false));
 		assertFalse("the seed stays out of it", noting.isUsing());
+		assertEquals(InterfaceID.FarmingTools.SPADE, DestinationOverlay.slotFor("a spade"));
+		assertEquals(InterfaceID.FarmingTools.DIBBER, DestinationOverlay.slotFor("a seed dibber"));
+		assertEquals(InterfaceID.FarmingTools.SECATEURS, DestinationOverlay.slotFor("your magic secateurs"));
 		RunView room = new RunView(guide, ranarr, null, List.of(), true);
 		assertEquals("Pick it", room.getSign());
 		assertFalse(room.isAtLeprechaun());
+	}
+
+	private static Errand errand(Errand.Bag bag, Errand.Moment moment, int next, boolean open)
+	{
+		return Errand.next(bag, moment, "a herb", true, next, open);
+	}
+
+	/** One visit does it all: herbs noted, compost handed over, and as much taken out as there's room for. */
+	@Test
+	public void oneVisitToTheLeprechaunIsEnough()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 5;
+		bag.notable = 7;
+		bag.notedCompost = 8;
+		assertNull("room to go on picking", errand(bag, Errand.Moment.PICKING, 3, false));
+		assertEquals(Errand.Kind.NOTE, errand(bag, Errand.Moment.COMPOSTING, 3, false).kind);
+		bag.notable = 0;
+		bag.empty = 12;
+		assertEquals(Errand.Kind.STORE, errand(bag, Errand.Moment.COMPOSTING, 3, false).kind);
+		bag.notedCompost = 0;
+		bag.stored = 8;
+		bag.empty = 13;
+		assertEquals("four fit next to a harvest, and that's all of them", "Get 4 ultracompost from the tool leprechaun", errand(bag, Errand.Moment.COMPOSTING, 3, true).todo);
+		bag.compost = 1;
+		bag.stored = 7;
+		bag.empty = 12;
+		assertEquals("Take 3 ultracompost", errand(bag, Errand.Moment.COMPOSTING, 3, true).inside);
+		assertNull("walked off with one", errand(bag, Errand.Moment.COMPOSTING, 3, false));
+
+		bag.compost = 2;
+		bag.empty = 4;
+		bag.notable = 7;
+		assertEquals("Before you go: click a herb, then the tool leprechaun, to note them", errand(bag, Errand.Moment.LEAVING, 2, false).todo);
+		assertNull("nothing else to pick", errand(bag, Errand.Moment.LEAVING, 0, false));
+		bag.empty = 9;
+		assertNull("the next lot fits", errand(bag, Errand.Moment.LEAVING, 2, false));
+		bag.empty = 2;
+		bag.sack = true;
+		assertNull("herbs go in the sack", errand(bag, Errand.Moment.LEAVING, 2, false));
+	}
+
+	@Test
+	public void compostNeverTakesTheRoomForTheHerbs()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.stored = 50;
+		bag.empty = 6;
+		assertEquals("always one for here", 1, Errand.wanted(bag, true, 5));
+		assertEquals(0, Errand.wanted(bag, false, 5));
+		bag.empty = 12;
+		assertEquals(3, Errand.wanted(bag, true, 5));
+		bag.emptyBuckets = 2;
+		assertEquals(5, Errand.wanted(bag, true, 5));
+		bag.empty = 28;
+		assertEquals(6, Errand.wanted(bag, true, 5));
+		bag.stored = 0;
+		bag.bottomless = true;
+		assertEquals("Get your bottomless bucket from the tool leprechaun", errand(bag, Errand.Moment.COMPOSTING, 5, false).todo);
+	}
+
+	@Test
+	public void aFullInventoryAlwaysGetsAnAnswer()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		assertEquals(Errand.Kind.DROP, errand(bag, Errand.Moment.PICKING, 0, false).kind);
+		bag.notable = 1;
+		assertEquals(Errand.Kind.NOTE, errand(bag, Errand.Moment.PICKING, 0, false).kind);
+		bag.emptyBuckets = 1;
+		assertEquals(Errand.Kind.BUCKETS, errand(bag, Errand.Moment.PICKING, 0, false).kind);
+		bag.compost = 2;
+		assertEquals(Errand.Kind.STORE, errand(bag, Errand.Moment.PICKING, 0, false).kind);
+		assertEquals("fruit isn't counted", Errand.Kind.NOTE, Errand.next(bag, Errand.Moment.PICKING, "the fruit", false, 0, false).kind);
 	}
 }

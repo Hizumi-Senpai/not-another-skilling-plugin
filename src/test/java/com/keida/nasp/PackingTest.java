@@ -233,4 +233,17 @@ public class PackingTest
 		assertEquals("Palm sapling</br>Already packed", BankLabels.hover(new Packing.Line(palm, 4, 4, 0, false, false), false));
 		assertNull("the game names what's in the bank", BankLabels.hover(new Packing.Line(palm, 0, 4, 0, false, false), false));
 	}
+
+	@Test
+	public void aLotOfCompostGoesAlongAsNotes()
+	{
+		for (int buckets : new int[]{2, 8})
+		{
+			Packing packing = new Packing(planting, List.of(new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", buckets)), Map.of(),
+				Map.of(SAPLING, 2, SPINE, 20, ItemID.BUCKET_ULTRACOMPOST, 50), true, true, Map.of());
+			Packing.Line compost = packing.getLines().stream().filter(l -> l.need.getItemId() == ItemID.BUCKET_ULTRACOMPOST).findFirst().get();
+			assertEquals(buckets > 2, compost.noted);
+			assertEquals(buckets > 2 ? 1 : 2, compost.getSlots());
+		}
+	}
 }

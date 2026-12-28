@@ -73,6 +73,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -145,8 +146,6 @@ public class NaspPlugin extends Plugin
 	private static final int PROMPT_TICKS = 100;
 	/** From this many kinds of teleports on, going through a house saves room. */
 	private static final int MANY_TELEPORTS = 4;
-	/** From this many buckets of compost on, it's worth leaving them with the tool leprechaun. */
-	private static final int MANY_BUCKETS = 3;
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
@@ -266,6 +265,8 @@ public class NaspPlugin extends Plugin
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
 	private int emptySlots = Packing.INVENTORY;
+	/** Slots that come free by having every herb in the inventory noted. */
+	private int notable;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	/** Places that have changed since they were saved. */
@@ -548,7 +549,7 @@ public class NaspPlugin extends Plugin
 				used++;
 				int real = itemManager.canonicalize(item.getId());
 				boolean uselessNote = place.equals(BAG) && isUselessNote(item.getId());
-				(uselessNote ? notes : items).merge(real, item.getQuantity(), Integer::sum);
+				(uselessNote || place.equals(BAG) && isNotedCompost(item.getId()) ? notes : items).merge(real, item.getQuantity(), Integer::sum);
 			}
 		}
 		boolean onPlayer = place.equals(BAG) || place.equals(WORN);
@@ -567,6 +568,7 @@ public class NaspPlugin extends Plugin
 		{
 			changed |= stock.set(NOTES, notes);
 			emptySlots = Packing.INVENTORY - used;
+			notable = notable(event.getItemContainer().getItems());
 		}
 		if (changed)
 		{
@@ -577,6 +579,32 @@ public class NaspPlugin extends Plugin
 				unsavedSince = ticks;
 			}
 		}
+	}
+
+	/** Herbs of a kind go in one slot as notes, and in none if there's a pile of them already. */
+	private int notable(Item[] items)
+	{
+		Map<Integer, Integer> herbs = new HashMap<>();
+		Set<Integer> piles = new HashSet<>();
+		for (Item item : items)
+		{
+			int real = item.getId() > 0 ? itemManager.canonicalize(item.getId()) : -1;
+			if (real > 0 && real != item.getId())
+			{
+				piles.add(real);
+			}
+			else if (real > 0 && isGrimy(real))
+			{
+				herbs.merge(real, 1, Integer::sum);
+			}
+		}
+		return herbs.entrySet().stream().mapToInt(e -> e.getValue() - (piles.contains(e.getKey()) ? 0 : 1)).sum();
+	}
+
+	boolean isGrimy(int item)
+	{
+		String name = itemManager.getItemComposition(item).getName();
+		return name != null && name.startsWith("Grimy ");
 	}
 
 	@Subscribe
@@ -757,22 +785,64 @@ public class NaspPlugin extends Plugin
 		return Packing.trips(Teleport.inOrder(patches), Teleport::areaOf, t -> packingFor(now, t, true).isFitting());
 	}
 
+	/** Buckets only do something at a patch when they aren't notes, but the tool leprechaun takes those too. */
+	private boolean isNotedCompost(int item)
+	{
+		return item != ItemID.BUCKET_ULTRACOMPOST && itemManager.canonicalize(item) == ItemID.BUCKET_ULTRACOMPOST;
+	}
+
 	private boolean hasBottomlessBucket()
 	{
 		return stock.total(BAG, BANK).getOrDefault(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, 0) > 0;
 	}
 
-	/** Whether the tool leprechaun keeps at least this much compost, or a bottomless bucket with some in it. */
-	private boolean storesCompost(int amount)
+	/** Whether the tool leprechaun keeps a bottomless bucket with some compost in it. */
+	private boolean storesBottomlessBucket()
 	{
-		return client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) >= amount || client.getVarbitValue(VarbitID.FARMING_TOOLS_BOTTOMLESS_BUCKET_QUANTITY) > 0;
+		return client.getVarbitValue(VarbitID.FARMING_TOOLS_BOTTOMLESS_BUCKET_QUANTITY) > 0;
+	}
+
+	/** What matters for a visit to the tool leprechaun. */
+	private Errand.Bag bag()
+	{
+		Map<Integer, Integer> carried = stock.total(BAG);
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = emptySlots;
+		bag.notable = notable;
+		bag.compost = CropPack.COMPOST.stream().mapToInt(c -> carried.getOrDefault(c, 0)).sum();
+		bag.notedCompost = stock.total(NOTES).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
+		bag.emptyBuckets = carried.getOrDefault(ItemID.BUCKET_EMPTY, 0);
+		bag.sack = CropPack.herbSack(carried, Map.of()) != -1;
+		bag.stored = client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST);
+		bag.bottomless = storesBottomlessBucket();
+		return bag;
+	}
+
+	/** What the tool leprechaun is needed for at this stop, or null. */
+	private Errand errandAt(Slot stop, String tool)
+	{
+		RunGuide.Step step = guide.getStep();
+		boolean herbs = stop.getKind().equals(CropPack.HERB);
+		boolean composted = CropPack.isComposted(stop.getKind()) || step == RunGuide.Step.COMPOST;
+		Errand.Moment moment = step == RunGuide.Step.DONE ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
+			: step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
+		if (!isNear(stop) || !(composted || step == RunGuide.Step.FRUIT) || (tool != null && emptySlots > 0))
+		{
+			return null;
+		}
+		int next = (int) guide.getLeft().stream().filter(s -> !s.equals(stop) && CropPack.isComposted(s.getKind())).count();
+		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
+		return Errand.next(bag(), moment, herbs ? "a herb" : step == RunGuide.Step.FRUIT ? "the fruit" : "what you picked", herbs, next, window != null && !window.isHidden());
 	}
 
 	private Packing packingFor(View now, List<Slot> patches, boolean checked)
 	{
 		List<Option> planting = patches.stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, WORN, BANK);
-		Map<Integer, Integer> carried = stock.total(BAG, WORN);
+		Map<Integer, Integer> carried = new HashMap<>(stock.total(BAG, WORN));
+		Map<Integer, Integer> notedSaplings = new HashMap<>(stock.total(NOTES));
+		Integer notedCompost = notedSaplings.remove(ItemID.BUCKET_ULTRACOMPOST);
+		carried.merge(ItemID.BUCKET_ULTRACOMPOST, notedCompost == null ? 0 : notedCompost, Integer::sum);
 		List<Supply> extras = patches.contains(Hespori.SLOT) ? hesporiTools(planting) : extras(patches, atHand);
 		String tip = null;
 		if (config.packTeleports())
@@ -789,11 +859,6 @@ public class NaspPlugin extends Plugin
 		if (patches.contains(Hespori.SLOT))
 		{
 			return Packing.gear(extras, carried, atHand, checked).withNote(Hespori.GEAR);
-		}
-		int buckets = extras.stream().filter(s -> s.getItemId() == ItemID.BUCKET_ULTRACOMPOST).mapToInt(Supply::getQuantity).sum();
-		if (buckets >= MANY_BUCKETS)
-		{
-			tip = "Leave ultracompost with any tool leprechaun once, and it won't take up " + buckets + " slots. He has it at every patch.";
 		}
 		String note = null;
 		Stamina stamina = config.stamina();
@@ -814,7 +879,7 @@ public class NaspPlugin extends Plugin
 				extras.add(potion);
 			}
 		}
-		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(stock.total(NOTES));
+		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
 		Map<Integer, Integer> bag = stock.total(BAG);
 		return list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
 	}
@@ -867,10 +932,6 @@ public class NaspPlugin extends Plugin
 		{
 			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
 		}
-		if (step == RunGuide.Step.COMPOST)
-		{
-			return CropPack.COMPOST.stream().noneMatch(stock.total(BAG)::containsKey) && storesCompost(1) ? "compost" : null;
-		}
 		boolean digging = step == RunGuide.Step.BURY || step == RunGuide.Step.FIGHT || step == RunGuide.Step.LOOT
 			|| (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds && !stop.equals(Hespori.SLOT));
 		if (digging)
@@ -918,9 +979,9 @@ public class NaspPlugin extends Plugin
 			{
 				extras.add(new Supply(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, "Bottomless compost bucket", 1));
 			}
-			else if (!storesCompost(composted))
+			else if (!storesBottomlessBucket() && composted > client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST))
 			{
-				extras.add(new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", composted));
+				extras.add(new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", composted - client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST)));
 			}
 			if (owned.getOrDefault(ItemID.FAIRY_ENCHANTED_SECATEURS, 0) > 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0)
 			{
@@ -998,7 +1059,7 @@ public class NaspPlugin extends Plugin
 		}
 		boolean composted = CropPack.isComposted(stop.getKind());
 		// Without any compost at hand there's nothing left to do.
-		boolean paid = stop.equals(Hespori.SLOT) || (composted ? care == null || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
+		boolean paid = stop.equals(Hespori.SLOT) || (composted ? care == null || guide.isComposted() || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
 			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class)));
 		// A celastrus gives more bark with compost, and still has a gardener to pay after that.
 		Supply compost = stop.getKind().equals(FarmingPack.CELASTRUS) ? compostAtHand() : null;
@@ -1014,7 +1075,9 @@ public class NaspPlugin extends Plugin
 		// By hand, a tree can only be cut down once its fruit is off.
 		boolean picking = cuttingFee(stop) == null || (config.pickFruit() && !leaving.contains(stop));
 		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
-		if (guide.getStep() == RunGuide.Step.DONE || isContractOver(stop))
+		String tool = guide.hasArrived() ? missingTool(stop) : null;
+		Errand errand = guide.hasArrived() ? errandAt(stop, tool) : null;
+		if ((guide.getStep() == RunGuide.Step.DONE && errand == null) || isContractOver(stop))
 		{
 			guide.next();
 			findNextStop();
@@ -1035,20 +1098,13 @@ public class NaspPlugin extends Plugin
 				wayFinder.draw(stop);
 			}
 		}
-		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
-		boolean full = emptySlots == 0 && first == null && guide.hasArrived() && (guide.getStep() == RunGuide.Step.PICK || guide.getStep() == RunGuide.Step.FRUIT);
-		int buckets = stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
-		Supply store = full && buckets > 1 ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", buckets) : null;
-		String noRoom = !full ? null : store != null ? "No room left. Give your ultracompost to the tool leprechaun. You can take one out at every patch"
-			: guide.getStep() == RunGuide.Step.FRUIT ? "No room left. Use the fruit on the tool leprechaun to note it"
-			: "No room left. Click " + (stop.getKind().equals(CropPack.HERB) ? "a herb" : "what you picked") + ", then the tool leprechaun, to note them"
-				+ (hasEmptyBuckets() ? ". He takes empty buckets too" : "");
-		if (changed || run == null || plant != run.plant || !Objects.equals(noRoom, run.noRoom) || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
+		if (changed || run == null || plant != run.plant || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
+			|| !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : composting ? compost : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, noRoom, store);
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand);
 			showPanel();
 		}
 		guideOverlay.refresh();
@@ -1122,7 +1178,8 @@ public class NaspPlugin extends Plugin
 				return new Supply(item, itemManager.getItemComposition(item).getName(), 1);
 			}
 		}
-		return storesCompost(1) ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Compost from the leprechaun", 1) : null;
+		Errand.Bag bag = bag();
+		return bag.stored > 0 || bag.bottomless || bag.notedCompost > 0 ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 1) : null;
 	}
 
 	/** Whether this patch was only here for a contract that has just been completed. */
