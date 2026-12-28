@@ -56,14 +56,14 @@ You only press the button once. From then on, a message tells you when a run is 
 
 It only suggests activities, never quests. You get your first boat in the Pandemonium quest.
 
-- **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing.
+- **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing. It knows where ducks stop, where to use a weather station, and the answers to the mermaids' riddles.
 - **Courier tasks** sends you to the best notice board, outlines the tasks to take together, then goes through each crate: fetch it, load it, take it out again and hand it in. Tasks you've already taken are finished first, even if something else is faster.
-- **Barracuda Trials** takes over from level 30. The [Barracuda Trials Pathfinder](https://runelite.net/plugin-hub/show/barracuda-trials-pathfinder) plugin draws the racing line during a run.
+- **Barracuda Trials** takes over from level 30. The [Barracuda Trials Pathfinder](https://runelite.net/plugin-hub/show/barracuda-trials-pathfinder) plugin draws the racing line during a run. Crates, the rum and the rocks that need a toad are marked.
 - **Shipwreck salvaging** is slower but easy going, so it starts switched off.
 
 **Your boat** comes first when you need it: you're led to the dock it's at, or to a shipwright if it's lost. Charting tools you don't have are fetched from your bank or the boat's cargo hold.
 
-**On board**, it points out the helm, the sails when there's wind to catch, how long the speed boost lasts, which rapids would damage your boat, when your boat needs mending, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
+**On board**, it points out the helm, the sails when there's wind to catch, how long the speed boost lasts, which rapids would damage your boat, storm clouds about to strike, spots you can chart as you pass, when your boat needs mending, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
 
 The page shows the XP an hour to expect next to what you're really getting, which appears after about five minutes. Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates.
 

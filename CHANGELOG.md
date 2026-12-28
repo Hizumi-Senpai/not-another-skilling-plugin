@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.34.0
+
+Sailing now does the main things the separate Sailing plugin is used for.
+
+- **Current ducks.** After you let one go, you're led straight to where it stops, and shown the duck to pick up.
+- **Weather trolls.** With a weather station in your inventory, you're led to the exact spot for the reading, and then back to the right troll. It remembers which one after a restart.
+- Mermaids, weather trolls and ducks are outlined themselves, and not just the tile they're on.
+- **Spots you sail past** that you can chart are marked, whatever you're doing.
+- **In the Barracuda Trials**, the crates, where to take the rum, and the rocks that need a toad are marked.
+- **Storm clouds** turn red when they're about to strike.
+- **Shipwrecks** you can salvage are marked, with *Shipwreck salvaging* on.
+- **Courier crates** say which port they go to, in your inventory and in the cargo hold.
+- **Easier clicks aboard.** The cargo hold comes first when you're not steering, the sails stay out of the way until you are, and you can't let go of the helm by accident in a trial. Hold shift for the usual click.
+- **Quiet crews** hides what crewmates say. It starts switched off.
+
 ## 0.33.0
 
 - **Faster herb patches.** One visit to the tool leprechaun is enough at each patch. You pick, plant, and then get everything he's needed for in one go: note your herbs, hand over compost, and take what the next patches need too.

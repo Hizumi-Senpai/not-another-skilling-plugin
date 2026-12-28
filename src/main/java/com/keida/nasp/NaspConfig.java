@@ -126,7 +126,7 @@ public interface NaspConfig extends Config
 		return 30;
 	}
 
-	@ConfigItem(keyName = "sailCharting", name = "Sea charting", description = "Suggest sea charting", position = 102, section = SAILING)
+	@ConfigItem(keyName = "sailCharting", name = "Sea charting", description = "Suggest sea charting, and mark spots you can chart as you sail past", position = 102, section = SAILING)
 	default boolean sailCharting()
 	{
 		return true;
@@ -144,7 +144,7 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailSalvaging", name = "Shipwreck salvaging", description = "Suggest shipwreck salvaging, which is slower but easy going", position = 105, section = SAILING)
+	@ConfigItem(keyName = "sailSalvaging", name = "Shipwreck salvaging", description = "Suggest shipwreck salvaging, which is slower but easy going, and mark the wrecks you can salvage", position = 105, section = SAILING)
 	default boolean sailSalvaging()
 	{
 		return false;
@@ -162,7 +162,7 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailRapids", name = "Mark rapids", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them", position = 108, section = SAILING)
+	@ConfigItem(keyName = "sailRapids", name = "Mark rapids and lightning", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them. Storm clouds turn red when they're about to strike.", position = 108, section = SAILING)
 	default boolean sailRapids()
 	{
 		return true;
@@ -172,6 +172,26 @@ public interface NaspConfig extends Config
 	default boolean sailHealth()
 	{
 		return true;
+	}
+
+	@ConfigItem(keyName = "sailTrialMarks", name = "Mark trial crates", description = "Show the crates to pick up in the Barracuda Trials, where to take the rum, and which rocks need a toad", position = 110, section = SAILING)
+	default boolean sailTrialMarks()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "sailClicks", name = "Easier clicks aboard",
+		description = "Puts the cargo hold on top when you're not steering, keeps the sails out of the way until you are, and stops you letting go of the helm by accident in a trial. Hold shift for the usual click.",
+		position = 111, section = SAILING)
+	default boolean sailClicks()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "sailQuiet", name = "Quiet crews", description = "Hides what crewmates say above their heads, on your boat and others", position = 112, section = SAILING)
+	default boolean sailQuiet()
+	{
+		return false;
 	}
 
 	@ConfigSection(name = "Showing the way", description = "For every skill", position = 200)

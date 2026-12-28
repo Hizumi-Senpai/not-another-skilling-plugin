@@ -49,6 +49,7 @@ public enum Port
 
 	/** Paths between ports are about this much longer than a straight line. */
 	private static final double DETOUR = 1.45;
+	private static final int SHORT = 5;
 	private static final Map<Integer, Port> BY_ROW = new HashMap<>();
 	private static final Map<String, Integer> DISTANCES = new HashMap<>();
 
@@ -115,6 +116,18 @@ public enum Port
 		}
 		Integer measured = DISTANCES.getOrDefault(name() + " " + other.name(), DISTANCES.get(other.name() + " " + name()));
 		return measured != null ? measured : (int) (Math.hypot(x - other.x, y - other.y) * DETOUR);
+	}
+
+	/** A few letters that fit on an item, such as "Sarim" for Port Sarim. */
+	public String getShortName()
+	{
+		if (this == PORT_PISCARILIUS)
+		{
+			// Piscatoris would look the same.
+			return "P. Pis";
+		}
+		String name = label.replaceFirst("^(The |Port |Ruins of )", "").replace("'", "").split(" ")[0];
+		return name.substring(0, Math.min(SHORT, name.length()));
 	}
 
 	public String getLabel()

@@ -35,6 +35,7 @@ final class CourierReader
 			Object level = field(client, row, DBTableID.PortTask.COL_LEVEL_REQUIRED, 0);
 			Object name = field(client, row, DBTableID.PortTask.COL_NAME, 0);
 			Object crates = field(client, row, DBTableID.PortTask.COL_CARGO, 1);
+			Object item = field(client, row, DBTableID.PortTask.COL_CARGO, 0);
 			// A bounty comes back to where it started, and quests use ports of their own.
 			if (board == null || from == null || to == null || from == to || !xp.containsKey(row)
 				|| !(id instanceof Integer) || !(level instanceof Integer) || !(name instanceof String))
@@ -42,7 +43,7 @@ final class CourierReader
 				continue;
 			}
 			tasks.add(new Courier(row, (Integer) id, (String) name, (Integer) level, board, from, to,
-				crates instanceof Integer && (Integer) crates > 0 ? (Integer) crates : 1, xp.get(row)));
+				crates instanceof Integer && (Integer) crates > 0 ? (Integer) crates : 1, xp.get(row), item instanceof Integer ? (Integer) item : -1));
 		}
 		return tasks;
 	}

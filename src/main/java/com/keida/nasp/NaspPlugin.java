@@ -56,6 +56,7 @@ import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.Player;
+import net.runelite.api.NPC;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
@@ -67,6 +68,7 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.OverheadTextChanged;
 import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
@@ -202,7 +204,11 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private SpeedBoost speedBoost;
 	@Inject
-	private RapidsOverlay rapids;
+	private SeaOverlay sea;
+	@Inject
+	private CrateLabels crateLabels;
+	@Inject
+	private DeckClicks deckClicks;
 	@Inject
 	private BoatHealthBox healthBox;
 	@Inject
@@ -341,7 +347,8 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(sailingOverlay);
 		overlayManager.add(boardOverlay);
 		overlayManager.add(spotAlert);
-		overlayManager.add(rapids);
+		overlayManager.add(sea);
+		overlayManager.add(crateLabels);
 		overlayManager.add(healthBox);
 		mouseManager.registerMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(bankTab::start);
@@ -361,7 +368,8 @@ public class NaspPlugin extends Plugin
 		overlayManager.remove(sailingOverlay);
 		overlayManager.remove(boardOverlay);
 		overlayManager.remove(spotAlert);
-		overlayManager.remove(rapids);
+		overlayManager.remove(sea);
+		overlayManager.remove(crateLabels);
 		overlayManager.remove(healthBox);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
@@ -649,7 +657,7 @@ public class NaspPlugin extends Plugin
 			sailing.onTick(SAILING_PAGE.equals(config.page()));
 			deck.refresh();
 			speedBoost.onTick();
-			rapids.refresh();
+			sea.refresh();
 		}
 		refreshBankTab();
 		sailingOverlay.refresh();
@@ -666,6 +674,18 @@ public class NaspPlugin extends Plugin
 	public void onChatMessage(ChatMessage event)
 	{
 		speedBoost.onChat(event, this);
+		sailing.onChat(event);
+	}
+
+	/** Everyone on a boat who isn't a player is crew. */
+	@Subscribe
+	public void onOverheadTextChanged(OverheadTextChanged event)
+	{
+		if (config.sailQuiet() && event.getActor() instanceof NPC && !event.getActor().getWorldView().isTopLevel())
+		{
+			event.getActor().setOverheadText("");
+			event.getActor().setOverheadCycle(0);
+		}
 	}
 
 	@Subscribe
@@ -678,6 +698,10 @@ public class NaspPlugin extends Plugin
 	@Subscribe(priority = -1)
 	public void onPostMenuSort(PostMenuSort event)
 	{
+		if (config.sailClicks())
+		{
+			deckClicks.sort();
+		}
 		if (config.leftClickTeleports())
 		{
 			teleportClick.swap(getNextHop());

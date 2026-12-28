@@ -170,7 +170,7 @@ final class Scenery
 		return npc != null && (isNpc(npc, hop.id) || hop.isWith(npc.getName()));
 	}
 
-	private static NPC findNpc(Client client, Predicate<NPC> matches, WorldPoint near)
+	static NPC findNpc(Client client, Predicate<NPC> matches, WorldPoint near)
 	{
 		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{

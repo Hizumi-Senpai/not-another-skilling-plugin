@@ -12,13 +12,15 @@ public final class Courier
 	private final Port to;
 	private final int crates;
 	private final int xp;
+	/** What one of its crates is in the inventory. */
+	private final int item;
 
 	/**
 	 * @param row the game's table row for it, which is what a notice board lists
 	 * @param id what the game stores in a task slot
 	 * @param board where it's offered
 	 */
-	public Courier(int row, int id, String name, int level, Port board, Port from, Port to, int crates, int xp)
+	public Courier(int row, int id, String name, int level, Port board, Port from, Port to, int crates, int xp, int item)
 	{
 		this.row = row;
 		this.id = id;
@@ -29,6 +31,7 @@ public final class Courier
 		this.to = to;
 		this.crates = crates;
 		this.xp = xp;
+		this.item = item;
 	}
 
 	public int getRow()
@@ -69,6 +72,11 @@ public final class Courier
 	public int getCrates()
 	{
 		return crates;
+	}
+
+	public int getItem()
+	{
+		return item;
 	}
 
 	public int getXp()
