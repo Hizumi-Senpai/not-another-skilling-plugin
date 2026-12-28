@@ -79,6 +79,6 @@ If a farming run is ready while you're sailing, you're asked whether to go now.
 
 ## Building
 
-`./gradlew build` compiles and runs the tests, and `./gradlew run` starts RuneLite with the plugin loaded. Gradle needs Java 17 to 23 here. If yours is newer, `scripts/play-test.sh` finds a suitable one.
+`./gradlew build` compiles and runs the tests, and `./gradlew run` starts RuneLite with the plugin loaded. Gradle needs Java 17 to 23 here. If yours is newer, `scripts/play-test.sh` finds a suitable one. `scripts/test-client.sh --share` lets that test client use your normal plugins and settings, with one set of farming times for both, and `--unshare` undoes it.
 
 Data and ideas from other projects are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

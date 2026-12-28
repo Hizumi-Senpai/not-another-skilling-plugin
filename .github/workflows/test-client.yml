@@ -2,7 +2,7 @@
 name: Test client
 on:
   push:
-    paths: ['gradle/test-client.gradle', 'scripts/test-client.sh', '**/TestClient.java', '.github/workflows/test-client.yml']
+    paths: ['gradle/test-client.gradle', 'scripts/**', '**/TestClient.java', '.github/workflows/test-client.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+      - run: bash -n scripts/test-client.sh && python3 -m py_compile scripts/share-settings.py
       - run: |
           git clone -q --depth 1 -b release/v1.0 https://github.com/Hizumi-Senpai/become-crab "$RUNNER_TEMP/become-crab"
           git clone -q --depth 1 -b dev/v1.7-engine https://github.com/Hizumi-Senpai/crab-training-lab "$RUNNER_TEMP/crab-training-lab"
-          ./gradlew --no-daemon testClient -PcheckOnly "-PtestClient=$RUNNER_TEMP/become-crab:$RUNNER_TEMP/crab-training-lab"
+          ./gradlew --no-daemon testClient -PcheckOnly "-PtestProfile=Plugin test" "-PtestClient=$RUNNER_TEMP/become-crab:$RUNNER_TEMP/crab-training-lab"
