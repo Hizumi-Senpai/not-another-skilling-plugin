@@ -156,13 +156,29 @@ final class Scenery
 	/** @param near only count one around here, upstairs or on deck too, or null for anywhere in sight */
 	static NPC findNpc(Client client, int id, WorldPoint near)
 	{
+		return findNpc(client, n -> isNpc(n, id), near);
+	}
+
+	/** Whoever to click for a jump, around where it leaves from. */
+	static NPC findNpc(Client client, Hop hop)
+	{
+		return findNpc(client, n -> isWith(n, hop), hop.from);
+	}
+
+	static boolean isWith(NPC npc, Hop hop)
+	{
+		return npc != null && (isNpc(npc, hop.id) || hop.isWith(npc.getName()));
+	}
+
+	private static NPC findNpc(Client client, Predicate<NPC> matches, WorldPoint near)
+	{
 		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{
 			if (npc == null || (near != null && npc.getWorldLocation().distanceTo2D(near) > PERSON_TILES))
 			{
 				continue;
 			}
-			if (isNpc(npc, id))
+			if (matches.test(npc))
 			{
 				return npc;
 			}

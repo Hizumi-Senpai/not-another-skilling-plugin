@@ -658,7 +658,8 @@ public class NaspPlugin extends Plugin
 			if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
 				&& (now.step == RunGuide.Step.PAY || now.step == RunGuide.Step.CLEAR))
 			{
-				teleportClick.swap(FarmingPack.gardener(now.stop), "Pay");
+				int gardener = FarmingPack.gardener(now.stop);
+				teleportClick.swap(n -> gardener > 0 && Scenery.isNpc(n, gardener), "Pay");
 			}
 		}
 	}

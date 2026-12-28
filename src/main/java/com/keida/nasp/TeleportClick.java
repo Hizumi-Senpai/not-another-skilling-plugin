@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
 import net.runelite.api.Client;
@@ -13,6 +14,7 @@ import net.runelite.api.KeyCode;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.NPC;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetUtil;
@@ -57,7 +59,7 @@ class TeleportClick
 		}
 		if (next.id > 0)
 		{
-			swap(next.id, next.label);
+			swap(n -> Scenery.isWith(n, next), next.label);
 		}
 		if (items.isEmpty())
 		{
@@ -89,9 +91,9 @@ class TeleportClick
 	}
 
 	/** @param person who to click @param action what to do with them, or text that starts with it, such as "Travel Cabin Boy Colin" */
-	void swap(int person, String action)
+	void swap(Predicate<NPC> person, String action)
 	{
-		if (person <= 0 || client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
+		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
 		{
 			return;
 		}
@@ -99,7 +101,7 @@ class TeleportClick
 		MenuEntry[] entries = menu.getMenuEntries();
 		for (int i = entries.length - 1; i >= 0; i--)
 		{
-			if (Scenery.isNpc(entries[i].getNpc(), person) && isAction(entries[i].getOption(), action))
+			if (entries[i].getNpc() != null && person.test(entries[i].getNpc()) && isAction(entries[i].getOption(), action))
 			{
 				first(menu, entries, i);
 				return;

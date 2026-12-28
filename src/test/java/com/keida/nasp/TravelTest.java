@@ -100,6 +100,17 @@ public class TravelTest
 	}
 
 	@Test
+	public void peopleGoByTheirNameToo()
+	{
+		Hop veos = Hop.read(List.of(transport(3055, 3245, 1824, 3691, "Port Piscarilius Veos 8630", "Port Piscarilius"))).get(0);
+		assertTrue("he has another ID after some quests", veos.isWith("Veos"));
+		assertFalse(veos.isWith("Captain Tobias"));
+		assertFalse(veos.isWith(null));
+		assertTrue(Hop.read(List.of(transport(2578, 2840, 2909, 3226, "Travel Cabin Boy Colin 7967", null))).get(0).isWith("Cabin Boy Colin"));
+		assertFalse("a teleport isn't a person", new Hop("Varrock tablet", null, -1, null, null).isWith("tablet"));
+	}
+
+	@Test
 	public void nothingIsSaidTwice()
 	{
 		List<Hop> hops = Hop.read(List.of(transport(1858, 7051, 2662, 3305, "Enter Ardougne Portal 13619", "Ardougne Portal"),

@@ -36,6 +36,7 @@ public enum Teleport
 	CATHERBY_TAB("Catherby teleport", "Catherby tablet", true, null, ItemID.LUNAR_TABLET_CATHERBY_TELEPORT),
 	CAMELOT_TAB("Camelot teleport", "Camelot tablet", true, null, ItemID.POH_TABLET_CAMELOTTELEPORT),
 	ARDOUGNE_TAB("Ardougne teleport", "Ardougne tablet", true, Quest.PLAGUE_CITY, ItemID.POH_TABLET_ARDOUGNETELEPORT),
+	KOUREND_TAB("Kourend castle teleport", "Kourend Castle tablet", true, Quest.CLIENT_OF_KOUREND, ItemID.POH_TABLET_KOURENDTELEPORT),
 	CIVITAS_TAB("Civitas illa Fortis teleport", "Civitas illa Fortis tablet", true, Quest.TWILIGHTS_PROMISE,
 		ItemID.POH_TABLET_FORTISTELEPORT),
 	TROLLHEIM_TAB("Trollheim teleport", "Trollheim tablet", true, null, ItemID.NZONE_TELETAB_TROLLHEIM),
@@ -87,7 +88,7 @@ public enum Teleport
 		NEAR.put("Fossil Island", new Teleport[]{DIGSITE_PENDANT});
 		NEAR.put("Ardougne", new Teleport[]{ARDOUGNE_CLOAK, ARDOUGNE_TAB});
 		NEAR.put("Morytania", new Teleport[]{ECTOPHIAL});
-		NEAR.put("Hosidius", new Teleport[]{XERICS_TALISMAN});
+		NEAR.put("Hosidius", new Teleport[]{XERICS_TALISMAN, KOUREND_TAB});
 		NEAR.put("Civitas illa Fortis", new Teleport[]{CIVITAS_TAB});
 		NEAR.put("Troll Stronghold", new Teleport[]{TROLLHEIM_TAB});
 		NEAR.put("Weiss", new Teleport[]{ICY_BASALT});

@@ -59,7 +59,7 @@ final class NextClick
 		}
 		// A door that's already open is a different object, so it isn't found and there's nothing to click.
 		object = Scenery.findAny(client, hop.from, AROUND, hop.id);
-		person = object == null ? Scenery.findNpc(client, hop.id, hop.from) : null;
+		person = object == null ? Scenery.findNpc(client, hop) : null;
 		next = object == null && person == null ? null : hop;
 	}
 

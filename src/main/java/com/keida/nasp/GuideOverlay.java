@@ -84,7 +84,7 @@ class GuideOverlay extends Overlay
 		// On the way, whoever or whatever to use next comes before the patch.
 		Hop next = run.arrived ? null : run.next;
 		boolean clickable = next != null && next.id > 0 && next.from != null;
-		guide = clickable ? Scenery.findNpc(client, next.id, next.from) : null;
+		guide = clickable ? Scenery.findNpc(client, next) : null;
 		door = clickable && guide == null ? Scenery.find(client, next.from, DOOR_TILES, o -> Scenery.isObject(client, o, next.id)) : null;
 		if (next != null && Scenery.isHouse(next.from) && client.getTopLevelWorldView().isInstance())
 		{

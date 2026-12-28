@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.1
+
+- People who look different after a quest, such as Veos, are found by their name too, and not mistaken for being on their ship.
+- A Kourend castle teleport is packed for Hosidius if there's nothing closer.
+
 ## 0.31.0
 
 - **Boats.** When whoever sails it is on deck, you're told to board the ship, then he's outlined. After the trip you're told to leave the ship. The line no longer suggests a teleport while you're on deck.

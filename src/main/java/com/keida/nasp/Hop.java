@@ -33,6 +33,16 @@ final class Hop
 		this.to = to;
 	}
 
+	/**
+	 * Whether this is someone to click for it. Shortest Path only knows one ID for each, and some have another
+	 * depending on the player's quests, so their name counts too.
+	 */
+	boolean isWith(String name)
+	{
+		String click = place != null && label.endsWith(": " + place) ? label.substring(0, label.length() - place.length() - 2) : label;
+		return id > 0 && name != null && name.length() > 2 && click.endsWith(" " + name);
+	}
+
 	/** What to do in words, without saying the same thing twice: "Enter Ardougne Portal" and "Captain Barnaby: Brimhaven". */
 	String getText()
 	{
