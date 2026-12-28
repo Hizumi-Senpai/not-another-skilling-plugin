@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.6
+
+- **Full of empty plant pots?** When there's no room to pick and pots take up most of it, they're outlined and you're told to drop them first. Before, you were sent to note a herb or two, which hardly made any room.
+- At a fruit tree with no room left and no fruit picked yet, you're no longer told to note fruit you don't have.
+
 ## 0.38.5
 
 - A patch you left empty could still drop out of the run right after a teleport. Now it doesn't.

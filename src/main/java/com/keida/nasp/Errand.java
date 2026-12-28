@@ -19,20 +19,22 @@ final class Errand
 		TAKE,
 		/** Leave empty buckets with him. */
 		BUCKETS,
-		/** Nothing he can help with. */
-		DROP
+		/** Nothing he can help with: empty plant pots to drop, or whatever the player can do without. */
+		POTS, DROP
 	}
 
 	/** What's in the inventory and with the leprechaun, as far as it matters here. */
 	static final class Bag
 	{
 		int empty;
-		/** Slots that come free by having every herb noted. */
+		/** Slots that come free by having every herb noted, or all the fruit at a fruit tree. */
 		int notable;
 		/** Buckets of compost to use, and the ones that are notes. */
 		int compost;
 		int notedCompost;
 		int emptyBuckets;
+		/** Empty plant pots, which are what's left of saplings. */
+		int pots;
 		/** Whether herbs go in a sack and not in the inventory. */
 		boolean sack;
 		/** Ultracompost he has, and whether he has a bottomless bucket with some in it. */
@@ -80,9 +82,10 @@ final class Errand
 		}
 		if (moment == Moment.PICKING && full)
 		{
-			return !herbs || bag.notable > 1 ? note(picked, why) : bag.compost > 1 || bag.notedCompost > 0 ? store(why)
+			return bag.pots > Math.max(1, bag.notable) ? new Errand(Kind.POTS, why + "Drop your empty plant pots", "Drop these first", "")
+				: !herbs || bag.notable > 1 ? note(picked, why) : bag.compost > 1 || bag.notedCompost > 0 ? store(why)
 				: bag.emptyBuckets > 0 ? new Errand(Kind.BUCKETS, why + "Give your empty buckets to the tool leprechaun", "Leave your buckets here", "Store your empty buckets")
-				: bag.notable > 0 ? note(picked, why) : new Errand(Kind.DROP, why + "Drop something you don't need, such as empty plant pots", "Make some room first", "");
+				: bag.notable > 0 ? note(picked, why) : new Errand(Kind.DROP, why + "Drop something you don't need", "Make some room first", "");
 		}
 		if (moment == Moment.COMPOSTING && bag.compost == 0 && (has || bag.notedCompost > 0))
 		{

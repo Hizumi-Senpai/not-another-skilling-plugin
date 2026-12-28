@@ -46,6 +46,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -287,8 +288,9 @@ public class NaspPlugin extends Plugin
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
 	private int emptySlots = Packing.INVENTORY;
-	/** Slots that come free by having every herb in the inventory noted. */
+	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
+	private int notableFruit;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	/** Places that have changed since they were saved. */
@@ -598,7 +600,8 @@ public class NaspPlugin extends Plugin
 		{
 			changed |= stock.set(NOTES, notes);
 			emptySlots = Packing.INVENTORY - used;
-			notable = notable(event.getItemContainer().getItems());
+			notable = notable(event.getItemContainer().getItems(), this::isGrimy);
+			notableFruit = notable(event.getItemContainer().getItems(), FRUIT::contains);
 		}
 		if (changed)
 		{
@@ -611,8 +614,8 @@ public class NaspPlugin extends Plugin
 		}
 	}
 
-	/** Herbs of a kind go in one slot as notes, and in none if there's a pile of them already. */
-	private int notable(Item[] items)
+	/** Herbs or fruit of a kind go in one slot as notes, and in none if there's a pile of them already. */
+	private int notable(Item[] items, IntPredicate kind)
 	{
 		Map<Integer, Integer> herbs = new HashMap<>();
 		Set<Integer> piles = new HashSet<>();
@@ -623,7 +626,7 @@ public class NaspPlugin extends Plugin
 			{
 				piles.add(real);
 			}
-			else if (real > 0 && isGrimy(real))
+			else if (real > 0 && kind.test(real))
 			{
 				herbs.merge(real, 1, Integer::sum);
 			}
@@ -905,7 +908,8 @@ public class NaspPlugin extends Plugin
 		Map<Integer, Integer> carried = stock.total(BAG);
 		Errand.Bag bag = new Errand.Bag();
 		bag.empty = emptySlots;
-		bag.notable = notable;
+		bag.notable = guide.getStep() == RunGuide.Step.FRUIT ? notableFruit : notable;
+		bag.pots = carried.getOrDefault(ItemID.PLANTPOT_EMPTY, 0);
 		bag.compost = CropPack.COMPOST.stream().mapToInt(c -> carried.getOrDefault(c, 0)).sum();
 		bag.notedCompost = stock.total(NOTES).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
 		bag.emptyBuckets = carried.getOrDefault(ItemID.BUCKET_EMPTY, 0);
@@ -2602,7 +2606,7 @@ public class NaspPlugin extends Plugin
 		Set<Integer> ids = pack.options().stream()
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
-		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS, ItemID.PLANT_CURE, ItemID.BUCKET_EMPTY));
+		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS, ItemID.PLANT_CURE, ItemID.BUCKET_EMPTY, ItemID.PLANTPOT_EMPTY));
 		ids.addAll(GardenPie.ITEMS);
 		ids.add(ItemID.HESPORI_SEED);
 		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));

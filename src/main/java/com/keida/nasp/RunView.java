@@ -77,7 +77,8 @@ final class RunView
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
-		Supply store = errand != null && errand.kind == Errand.Kind.STORE ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 1) : null;
+		Supply store = errand == null ? null : errand.kind == Errand.Kind.STORE ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 1)
+			: errand.kind == Errand.Kind.POTS ? new Supply(ItemID.PLANTPOT_EMPTY, "Empty plant pots", 1) : null;
 		use = first != null ? first : errand != null ? store : isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
@@ -159,7 +160,7 @@ final class RunView
 	/** Whether the tool leprechaun is who to go to now. */
 	boolean isAtLeprechaun()
 	{
-		return arrived && first == null && (tool != null || errand != null && errand.kind != Errand.Kind.DROP);
+		return arrived && first == null && (tool != null || errand != null && errand.kind != Errand.Kind.DROP && errand.kind != Errand.Kind.POTS);
 	}
 
 	/** Whether what's been picked has to be used on him, as opposed to something to store or take out. */

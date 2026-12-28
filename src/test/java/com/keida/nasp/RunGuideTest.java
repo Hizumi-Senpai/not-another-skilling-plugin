@@ -637,4 +637,37 @@ public class RunGuideTest
 		guide.update(tree(48), true, true);
 		assertFalse("an empty patch can look planted too", guide.isDone());
 	}
+
+	/** Eight empty pots and two herbs, with a contract for something else than what grows there. */
+	@Test
+	public void emptyPotsGoBeforeAFewHerbs()
+	{
+		Slot slot = CropPack.herbPatches().get(0);
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(slot));
+		guide.goTo(slot);
+		guide.update(PatchReading.of(PatchReading.State.READY, 0), false, true);
+		Option snapdragon = CropPack.options().stream().filter(o -> o.getKey().equals("SNAPDRAGON")).findFirst().get();
+		Errand.Bag bag = new Errand.Bag();
+		bag.pots = 8;
+		bag.notable = 1;
+		bag.notedCompost = 8;
+		RunView full = new RunView(guide, snapdragon, null, List.of(), true, null, null, null, errand(bag, Errand.Moment.PICKING, 3, false), null, false);
+		assertEquals("No room left. Drop your empty plant pots", full.todo);
+		assertEquals("the pots are outlined, not the seed", ItemID.PLANTPOT_EMPTY, full.use.getItemId());
+		assertTrue(full.isUsing());
+		assertFalse("he doesn't take those", full.isAtLeprechaun());
+		bag.notable = 9;
+		assertEquals("more room for less work", Errand.Kind.NOTE, errand(bag, Errand.Moment.PICKING, 3, false).kind);
+		assertEquals("pots and no fruit yet", Errand.Kind.POTS, fruitErrand(8, 0).kind);
+		assertEquals(Errand.Kind.NOTE, fruitErrand(1, 0).kind);
+	}
+
+	private static Errand fruitErrand(int pots, int fruit)
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.pots = pots;
+		bag.notable = fruit;
+		return Errand.next(bag, Errand.Moment.PICKING, "the fruit", false, 0, false);
+	}
 }
