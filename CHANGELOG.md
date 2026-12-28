@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.3
+
+- **At the tool leprechaun**, *Exchange* is the left click when you need something from him, with *Left-click the next step* on. In his window, what to take out or store is outlined.
+- When your inventory is full, the herbs to use on him are outlined too.
+
 ## 0.32.2
 
 - **No room left?** When your inventory fills up while you're picking, the tool leprechaun is outlined and you're told what to give him: your ultracompost to keep, or a herb to have them noted.

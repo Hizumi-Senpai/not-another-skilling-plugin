@@ -35,6 +35,8 @@ class RunItemOverlay extends WidgetItemOverlay
 	private Map<Integer, Packing.Line> lines = Map.of();
 	/** The jump to make next when what it takes isn't one of the teleports we pack, or null. */
 	private Hop other;
+	/** Whether herbs have to go to the tool leprechaun to be noted. */
+	private boolean noting;
 
 	@Inject
 	RunItemOverlay(ItemManager itemManager, NaspPlugin plugin, NaspConfig config, Client client, TooltipManager tooltips)
@@ -55,6 +57,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		// On the way somewhere, point out the tab or jewellery to use, and stamina when it's needed.
 		Hop next = plugin.isBankOpen() ? null : plugin.getNextHop();
 		Set<Integer> teleports = next == null ? Set.of() : Teleport.itemsFor(next.getWays());
+		noting = run != null && run.isNoting();
 		other = next != null && next.id <= 0 && teleports.isEmpty() && (run == null || run.first == null) ? next : null;
 		if (plugin.shouldDrink())
 		{
@@ -100,7 +103,7 @@ class RunItemOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
-		if ((items.isEmpty() && lines.isEmpty() && other == null) || plugin.getView() == null)
+		if ((items.isEmpty() && lines.isEmpty() && other == null && !noting) || plugin.getView() == null)
 		{
 			return;
 		}
@@ -109,7 +112,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		Packing.Line line = lines.get(id);
 		// With the saplings noted, the bank only has an empty spot for them, so the note is what to click.
 		boolean empty = line != null && line.isSwap() && item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
-		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id)) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
+		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id) || (noting && itemId == id && itemManager.getItemComposition(id).getName().startsWith("Grimy "))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);

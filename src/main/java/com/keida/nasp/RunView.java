@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.GardenPie;
 import java.util.ArrayList;
 import java.util.List;
@@ -153,8 +154,20 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : noRoom != null ? use != null ? "Store it here" : "Note your herbs here" : tool != null ? "Get " + tool + " here"
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : noRoom != null ? use != null ? "Store it here" : "Use " + (stop.getKind().equals(CropPack.HERB) ? "a herb" : "what you picked") + " on him" : tool != null ? "Get " + tool + " here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+	}
+
+	/** Whether the tool leprechaun is who to go to now. */
+	boolean isAtLeprechaun()
+	{
+		return arrived && first == null && (tool != null || noRoom != null);
+	}
+
+	/** Whether what's been picked has to be used on him, as opposed to something to store or take out. */
+	boolean isNoting()
+	{
+		return isAtLeprechaun() && noRoom != null && use == null;
 	}
 
 	/** Whether it's time to use the item right now. */

@@ -11,13 +11,17 @@ import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.util.Text;
 
-/** Points out which destination to pick during a guided run: on the quetzal map, and in jewellery and spirit tree menus. */
+/**
+ * Points out what to pick in a window during a guided run: a destination on the quetzal map or in jewellery and spirit tree menus,
+ * and what to store or take out at the tool leprechaun.
+ */
 class DestinationOverlay extends Overlay
 {
 	/** The bird's map and the whistle's map: the icons, then the window they're in. */
@@ -29,6 +33,7 @@ class DestinationOverlay extends Overlay
 	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1, InterfaceID.TelenexusTeleport.TEXT1, InterfaceID.TelenexusTeleport.EXTRAS,
 		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
 	private static final int MARGIN = 4;
+	private static final int SIGN_HEIGHT = 34;
 
 	private final Client client;
 	private final NaspPlugin plugin;
@@ -45,6 +50,12 @@ class DestinationOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		RunView run = plugin.getRun();
+		if (run != null && run.isAtLeprechaun())
+		{
+			leprechaun(graphics, run);
+			return null;
+		}
 		Hop next = plugin.getNextHop();
 		if (next == null)
 		{
@@ -68,6 +79,56 @@ class DestinationOverlay extends Overlay
 		return null;
 	}
 
+	private void leprechaun(Graphics2D graphics, RunView run)
+	{
+		Widget store = client.getWidget(InterfaceID.FarmingTools.FRAME);
+		if (store == null || store.isHidden())
+		{
+			return;
+		}
+		boolean buckets = run.isNoting() && plugin.hasEmptyBuckets();
+		if (run.isNoting())
+		{
+			outline(graphics, buckets ? InterfaceID.FarmingToolsSide.BUCKET : -1);
+		}
+		else if (run.noRoom != null)
+		{
+			outline(graphics, InterfaceID.FarmingTools.QUANTITY_ALL);
+			outline(graphics, InterfaceID.FarmingToolsSide.ULTRACOMPOST);
+		}
+		else
+		{
+			outline(graphics, slotFor(run.tool, client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) > 0));
+		}
+		String todo = run.isNoting() ? (buckets ? "Store your buckets, then close this and " : "Close this and ") + run.getSign().toLowerCase(Locale.ENGLISH)
+			: run.noRoom != null ? "Click All, then your ultracompost" : "Take " + run.tool;
+		Rectangle window = store.getBounds();
+		Sign.drawAt(graphics, todo, (int) window.getCenterX(), Math.max(0, window.y - SIGN_HEIGHT));
+	}
+
+	/** Where in his window something is. @param ultra whether there's any ultracompost, or else it's in the bottomless bucket */
+	static int slotFor(String tool, boolean ultra)
+	{
+		return tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE : tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER
+			: tool.endsWith("secateurs") ? InterfaceID.FarmingTools.SECATEURS : ultra ? InterfaceID.FarmingTools.ULTRACOMPOST : InterfaceID.FarmingTools.BOTTOMLESS_BUCKET;
+	}
+
+	private void outline(Graphics2D graphics, int id)
+	{
+		Widget spot = id == -1 ? null : client.getWidget(id);
+		if (spot != null && !spot.isHidden())
+		{
+			outline(graphics, spot.getBounds());
+		}
+	}
+
+	private static void outline(Graphics2D graphics, Rectangle spot)
+	{
+		graphics.setColor(Sign.GOLD);
+		graphics.setStroke(new BasicStroke(2));
+		graphics.drawRect(spot.x, spot.y, spot.width - 1, spot.height - 1);
+	}
+
 	private void outlineChoice(Graphics2D graphics, Set<String> choices)
 	{
 		if (choices.isEmpty())
@@ -87,9 +148,7 @@ class DestinationOverlay extends Overlay
 					Rectangle spot = option.getBounds().intersection(menu.getBounds());
 					if (!spot.isEmpty())
 					{
-						graphics.setColor(Sign.GOLD);
-						graphics.setStroke(new BasicStroke(2));
-						graphics.drawRect(spot.x, spot.y, spot.width - 1, spot.height - 1);
+						outline(graphics, spot);
 					}
 				}
 			}

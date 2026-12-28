@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.events.PluginMessage;
 import org.junit.Test;
@@ -425,9 +426,17 @@ public class RunGuideTest
 		assertEquals(compost, storing.use);
 		assertTrue(storing.isUsing());
 		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, "No room left.", null);
-		assertEquals("Note your herbs here", noting.getSign());
+		assertEquals("Use a herb on him", noting.getSign());
+		assertTrue(noting.isNoting() && noting.isAtLeprechaun());
+		assertTrue(storing.isAtLeprechaun() && !storing.isNoting());
+		assertEquals(InterfaceID.FarmingTools.SPADE, DestinationOverlay.slotFor("a spade", true));
+		assertEquals(InterfaceID.FarmingTools.DIBBER, DestinationOverlay.slotFor("a seed dibber", true));
+		assertEquals(InterfaceID.FarmingTools.SECATEURS, DestinationOverlay.slotFor("your magic secateurs", true));
+		assertEquals(InterfaceID.FarmingTools.ULTRACOMPOST, DestinationOverlay.slotFor("compost", true));
+		assertEquals(InterfaceID.FarmingTools.BOTTOMLESS_BUCKET, DestinationOverlay.slotFor("compost", false));
 		assertFalse("the seed stays out of it", noting.isUsing());
 		RunView room = new RunView(guide, ranarr, null, List.of(), true);
 		assertEquals("Pick it", room.getSign());
+		assertFalse(room.isAtLeprechaun());
 	}
 }
