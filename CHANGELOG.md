@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.3
+
+- **Contracts in one visit to the guild.** The contract crop goes first, then Guildmaster Jane, and then the other patches. What she asks for next joins the run right away if you have the seeds, so you plant it before you leave.
+- If those seeds are in your bank, you're sent to the guild's own bank for them.
+- You're no longer sent away before she's seen that a contract is done.
+
 ## 0.38.2
 
 - **The right amounts in the bank.** The empty slot your bank leaves behind for an item no longer counts as having one. That made it ask for one that wasn't there, buy one too few, and wait forever before it went on to the rune pouch.

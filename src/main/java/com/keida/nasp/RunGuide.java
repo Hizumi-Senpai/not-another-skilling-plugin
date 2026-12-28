@@ -128,14 +128,20 @@ final class RunGuide
 		return total - left.size() + 1;
 	}
 
-	/** Makes a patch the next stop. Adds it to the run if it wasn't in it. */
-	void goTo(Slot slot)
+	/** Puts another stop on the run. */
+	void add(Slot slot)
 	{
 		if (!left.contains(slot))
 		{
 			left.add(slot);
 			total++;
 		}
+	}
+
+	/** Makes a patch the next stop. Adds it to the run if it wasn't in it. */
+	void goTo(Slot slot)
+	{
+		add(slot);
 		current = slot;
 		step = Step.LOOK;
 		worked = slot.equals(halfDone);

@@ -15,6 +15,9 @@ final class Banks
 	/** Has both the Exchange and a bank, so it's the place to go when supplies are short. */
 	static final Slot EXCHANGE = bank("Grand Exchange", 3167, 3489);
 
+	/** Inside, so only for who can get in. */
+	static final Slot GUILD = bank("Farming Guild bank", 1253, 3741);
+
 	/** Common ground-floor banks that need no quest. Shortest Path picks the quickest one. */
 	static final List<Slot> ALL = Collections.unmodifiableList(Arrays.asList(
 		EXCHANGE,
@@ -30,7 +33,8 @@ final class Banks
 		bank("Ardougne south bank", 2655, 3283),
 		bank("Castle Wars bank", 2443, 3083),
 		bank("Ferox Enclave bank", 3130, 3631),
-		bank("Hosidius bank", 1748, 3599)));
+		bank("Hosidius bank", 1748, 3599),
+		GUILD));
 
 	/** Those and one that only sailors get to. */
 	static final List<Slot> SAILOR = Collections.unmodifiableList(Stream.concat(ALL.stream(), Stream.of(bank("The Pandemonium bank", 3038, 3000))).collect(Collectors.toList()));

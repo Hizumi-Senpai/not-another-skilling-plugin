@@ -231,6 +231,8 @@ public class NaspPlugin extends Plugin
 	private BankTab bankTab;
 	private PouchGuide pouch;
 	private Set<Integer> wear = Set.of();
+	/** The plan from before the guildmaster asked for something new, while that's being worked out. */
+	private View viewBefore;
 	@Inject
 	private TeleportClick teleportClick;
 
@@ -854,7 +856,7 @@ public class NaspPlugin extends Plugin
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
 		bankTab.refresh(patches.isEmpty() ? List.of() : packingList.getItems(),
-			(packing || fill != null) && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
+			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
 	}
 
 	private List<List<Slot>> dueTrips(View now)
@@ -1196,6 +1198,10 @@ public class NaspPlugin extends Plugin
 		Errand errand = guide.hasArrived() ? errandAt(stop, tool) : null;
 		if ((guide.getStep() == RunGuide.Step.DONE && errand == null) || isContractOver(stop))
 		{
+			if (stop.equals(CropPack.JANE) && guide.hasArrived() && isPlanningContract())
+			{
+				return;
+			}
 			guide.next();
 			findNextStop();
 			return;
@@ -1220,11 +1226,17 @@ public class NaspPlugin extends Plugin
 		boolean curing = guide.getStep() == RunGuide.Step.CURE;
 		Supply cure = curing ? cureAtHand(stop) : null;
 		String seller = cureSeller(stop, tool);
+		// The guild has a bank of its own, for something that wasn't packed.
+		boolean fetching = guide.getStep() == RunGuide.Step.PLANT && plant != null && Teleport.areaOf(stop).equals(Teleport.areaOf(CropPack.JANE)) && !has(plant, BAG) && has(plant, BANK);
+		if (fetching != (run != null && run.fetching) && config.drawPath())
+		{
+			wayFinder.draw(fetching ? Banks.GUILD : stop);
+		}
 		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller) || (curing && (cure == null) != (run.use == null)) || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
-			|| !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
+			|| fetching != run.fetching || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller);
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller, fetching);
 			showPanel();
 		}
 		guideOverlay.refresh();
@@ -1422,18 +1434,54 @@ public class NaspPlugin extends Plugin
 	}
 
 	/** The key of the crop the farming contract asks for, or null without one. */
+	/**
+	 * Puts what the guildmaster just asked for on this run, if there's a patch free and the player has the seeds.
+	 *
+	 * @return whether that's still being worked out
+	 */
+	private boolean isPlanningContract()
+	{
+		if (viewBefore == null && view != null)
+		{
+			viewBefore = view;
+			plannedAt = ticks;
+			replan();
+		}
+		if (view == viewBefore && ticks - plannedAt < REPLAN_TICKS)
+		{
+			return true;
+		}
+		viewBefore = null;
+		Slot patch = view == null ? null : view.contract;
+		Option crop = patch == null ? null : view.planting.get(patch.getKey());
+		if (crop != null && view.patches.get(patch).isDue() && has(crop, BAG, BANK))
+		{
+			guide.add(patch);
+		}
+		return false;
+	}
+
+	private boolean has(Option crop, String... places)
+	{
+		return stock.total(places).getOrDefault(crop.getPlant().getItemId(), 0) >= crop.getPlant().getQuantity();
+	}
+
 	private String contract()
 	{
-		return CropPack.contractKey(configManager.getRSProfileConfiguration(TIME_TRACKING, "contract"));
+		// Time Tracking takes a moment to see that it's done, and by then the player would be sent on.
+		return client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0 ? null : CropPack.contractKey(configManager.getRSProfileConfiguration(TIME_TRACKING, "contract"));
 	}
 
 	/** Where to go next: anywhere that's left, but the guildmaster only once the contract is done. */
 	private List<Slot> stopsLeft()
 	{
 		List<Slot> left = guide.getLeft();
-		if (left.size() > 1 && contract() != null)
+		if (left.contains(CropPack.JANE))
 		{
-			left.remove(CropPack.JANE);
+			// What she asks for next can go in any of the guild's patches, so those wait until she's been seen, and she waits for what she asked for before.
+			Slot before = view == null || contract() == null ? null : view.contract;
+			Slot first = left.contains(before) ? before : CropPack.JANE;
+			left.removeIf(s -> Teleport.areaOf(s).equals(Teleport.areaOf(CropPack.JANE)) && !s.equals(first));
 		}
 		// Bird houses give more nests than fit next to everything else, so they go last.
 		List<Slot> others = left.stream().filter(s -> !Teleport.areaOf(s).equals(BirdHouses.AREA)).collect(Collectors.toList());
@@ -1624,6 +1672,7 @@ public class NaspPlugin extends Plugin
 		packing = true;
 		packingStep = null;
 		bankChecked = false;
+		viewBefore = null;
 		run = null;
 		followRun();
 	}
