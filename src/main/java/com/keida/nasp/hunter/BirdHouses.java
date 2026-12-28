@@ -20,6 +20,8 @@ import net.runelite.api.gameval.VarPlayerID;
 public final class BirdHouses
 {
 	public static final String KIND = "BIRD_HOUSE";
+	/** Where they are, by the name {@link com.keida.nasp.farming.Teleport} has for it. */
+	public static final String AREA = "Fossil Island";
 	private static final int MINUTES = 50;
 	/** Any cheap seed does, and what goes in doesn't change what comes out. */
 	private static final int SEEDS = 10;

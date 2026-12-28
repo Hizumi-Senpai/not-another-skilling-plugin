@@ -421,12 +421,12 @@ public class RunGuideTest
 		Option ranarr = CropPack.options().stream().filter(o -> o.getKey().equals("RANARR")).findFirst().get();
 		Errand.Bag bag = new Errand.Bag();
 		bag.compost = 6;
-		RunView storing = new RunView(guide, ranarr, null, List.of(), true, "your magic secateurs", null, null, errand(bag, Errand.Moment.PICKING, 3, false));
+		RunView storing = new RunView(guide, ranarr, null, List.of(), true, "your magic secateurs", null, null, errand(bag, Errand.Moment.PICKING, 3, false), false);
 		assertEquals("No room left. Give your ultracompost to the tool leprechaun. He has it at every patch", storing.todo);
 		assertTrue("the compost is outlined", storing.isUsing());
 		assertTrue(storing.isAtLeprechaun() && !storing.isNoting());
 		bag.notable = 5;
-		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, errand(bag, Errand.Moment.PICKING, 3, false));
+		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, errand(bag, Errand.Moment.PICKING, 3, false), false);
 		assertEquals("Use a herb on him", noting.getSign());
 		assertTrue(noting.isNoting() && noting.isAtLeprechaun());
 		assertFalse("the seed stays out of it", noting.isUsing());
@@ -509,5 +509,44 @@ public class RunGuideTest
 		bag.compost = 2;
 		assertEquals(Errand.Kind.STORE, errand(bag, Errand.Moment.PICKING, 0, false).kind);
 		assertEquals("fruit isn't counted", Errand.Kind.NOTE, Errand.next(bag, Errand.Moment.PICKING, "the fruit", false, 0, false).kind);
+	}
+
+	@Test
+	public void theLastTreeIsNotMistakenForThisOne()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock, lumbridge));
+		guide.goTo(varrock);
+		guide.update(tree(45), true, true);
+		assertEquals(RunGuide.Step.CHECK, guide.getStep());
+		for (int i = 0; i < 4; i++)
+		{
+			guide.update(tree(48), true, true);
+			assertFalse("nobody touched it yet", guide.isDone());
+		}
+		guide.update(tree(45), true, true);
+		assertEquals("there it is", RunGuide.Step.CHECK, guide.getStep());
+		guide.update(tree(3), false, true);
+		guide.update(tree(48), false, true);
+		assertEquals(RunGuide.Step.PAY, guide.getStep());
+		guide.update(tree(48), true, true);
+		assertTrue("no waiting after that", guide.isDone());
+
+		guide.next();
+		guide.goTo(lumbridge);
+		int ticks = 0;
+		while (!guide.isDone() && ticks < 50)
+		{
+			guide.update(tree(48), true, true);
+			ticks++;
+		}
+		assertEquals("really growing, so on to the next", 8, ticks);
+
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), true, false);
+		guide.update(tree(3), true, true);
+		guide.update(tree(48), true, true);
+		assertFalse("an empty patch can look planted too", guide.isDone());
 	}
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.1
+
+- **The right amounts in the bank.** The empty slot your bank leaves behind for an item no longer counts as having one, so nothing comes up one short.
+- **No more skipped patches after a teleport.** For a moment the game still shows what the last patch looked like, so a tree that was ready could drop out of the run. It now looks twice before it moves on.
+- **Contracts in one visit to the Farming Guild.** The contract crop goes first, then Guildmaster Jane, and then the other patches. What she asks for next joins the run if you have the seeds, also when they're in the guild's bank.
+- **Bird houses go last** on a run, so there's room for the nests.
+- **No more cleaning herbs by accident.** When it's time to have herbs noted, *Use* is the left click on them, with *Left-click the next step* on. Fruit works the same way.
+- At Locus Oasis, the gardener is outlined when it's time to pay, and no longer the patch.
+- After you cure herbs you're no longer asked to compost them again.
+
 ## 0.33.0
 
 - **Faster herb patches.** One visit to the tool leprechaun is enough at each patch. You pick, plant, and then get everything he's needed for in one go: note your herbs, hand over compost, and take what the next patches need too.

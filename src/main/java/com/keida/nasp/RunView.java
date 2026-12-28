@@ -42,6 +42,8 @@ final class RunView
 	final String fruit;
 	/** What the tool leprechaun is needed for now, or null. Goes before anything else here. */
 	final Errand errand;
+	/** Whether what goes in here has to come out of the guild's bank first. */
+	final boolean fetching;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -65,14 +67,16 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
 	{
-		this(guide, plant, care, travel, pathFound, tool, first, fruit, null);
+		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, false);
 	}
 
 	/**
 	 * @param errand what the tool leprechaun is needed for, or null
+	 * @param fetching whether what goes in here is in the guild's bank and not on the player
 	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, Errand errand)
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, Errand errand, boolean fetching)
 	{
+		this.fetching = fetching;
 		this.errand = first == null ? errand : null;
 		this.plant = plant;
 		this.tool = tool;
@@ -89,7 +93,7 @@ final class RunView
 		trip = null;
 		arrived = guide.hasArrived();
 		todo = first != null ? firstThing() : errand != null ? errand.todo : fruit != null ? "Pick the fruit. " + fruit
-			: tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+			: fetching && tool == null ? "Get " + amount(use) + " from the guild's bank first" : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -104,6 +108,7 @@ final class RunView
 		first = null;
 		fruit = null;
 		errand = null;
+		fetching = false;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -155,7 +160,7 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : tool != null ? "Get " + tool + " here"
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : fetching && tool == null ? "Get this from the bank" : tool != null ? "Get " + tool + " here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
@@ -189,6 +194,13 @@ final class RunView
 		return ("aeiou".indexOf(name.charAt(0)) < 0 ? "a " : "an ") + name;
 	}
 
+	/** "3 x watermelon seed" or "a yew sapling". */
+	private static String amount(Supply use)
+	{
+		String name = use.getName().toLowerCase(Locale.ENGLISH);
+		return use.isStacking() && use.getQuantity() > 1 ? use.getQuantity() + " x " + name : one(name);
+	}
+
 	private static String todo(RunGuide.Step step, Supply use)
 	{
 		if (step == RunGuide.Step.CLEAR)
@@ -203,7 +215,7 @@ final class RunView
 		switch (step)
 		{
 			case PLANT:
-				return step.getLabel() + (use.isStacking() && use.getQuantity() > 1 ? " " + use.getQuantity() + " x " + name : " " + one(name));
+				return step.getLabel() + " " + amount(use);
 			case PAY:
 				return step.getLabel() + " " + use.getQuantity() + " x " + use.getName();
 			case FEED:

@@ -8,7 +8,9 @@ import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.hunter.BirdHouses;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /** Keeps track of one run: which patches are left, which one is next, and what to do there. */
 final class RunGuide
@@ -47,9 +49,21 @@ final class RunGuide
 		}
 	}
 
+	/** What it goes on from when a stop is really done. After anything else, something growing here can still be the last patch. */
+	private static final Set<Step> FINISHING = EnumSet.of(Step.CURE, Step.PLANT, Step.PAY, Step.COMPOST);
+	/** The same, for what has a variable of its own and is right from the start. */
+	private static final Set<Step> CERTAIN = EnumSet.of(Step.RESET, Step.BUILD, Step.FEED, Step.TALK);
+	/** How long to look twice for. */
+	private static final int SURE_TICKS = 8;
+
 	private final List<Slot> left = new ArrayList<>();
 	private Slot current;
 	private Step step = Step.LOOK;
+	/** The last thing there was to do here. */
+	private Step before = Step.LOOK;
+	/** Ticks since it's done, and since the player got here. */
+	private int doneFor;
+	private int hereFor;
 	/** Whether there was work to do here, so a growing tree is one we just planted. */
 	private boolean worked;
 	private boolean arrived;
@@ -114,6 +128,15 @@ final class RunGuide
 		return step;
 	}
 
+	/**
+	 * Whether there's really nothing left to do here. Every tree patch reports through the same variable, so just after a teleport
+	 * it can still say what the last one looked like: growing, because the player just planted it.
+	 */
+	boolean isDone()
+	{
+		return step == Step.DONE && (doneFor >= SURE_TICKS || CERTAIN.contains(before) || (FINISHING.contains(before) && hereFor > SURE_TICKS));
+	}
+
 	int getTotal()
 	{
 		return total;
@@ -125,16 +148,25 @@ final class RunGuide
 		return total - left.size() + 1;
 	}
 
-	/** Makes a patch the next stop. Adds it to the run if it wasn't in it. */
-	void goTo(Slot slot)
+	/** Puts another stop on the run. */
+	void add(Slot slot)
 	{
 		if (!left.contains(slot))
 		{
 			left.add(slot);
 			total++;
 		}
+	}
+
+	/** Makes a patch the next stop. Adds it to the run if it wasn't in it. */
+	void goTo(Slot slot)
+	{
+		add(slot);
 		current = slot;
 		step = Step.LOOK;
+		before = Step.LOOK;
+		doneFor = 0;
+		hereFor = 0;
 		worked = slot.equals(halfDone);
 		arrived = false;
 		mostHeld = 0;
@@ -189,7 +221,7 @@ final class RunGuide
 	 */
 	boolean update(PatchReading reading, boolean paid, boolean near, boolean picking, boolean composting)
 	{
-		Step before = step;
+		Step last = step;
 		boolean arriving = near && !arrived;
 		arrived |= near;
 		step = stepFor(reading, paid);
@@ -201,12 +233,17 @@ final class RunGuide
 		{
 			step = Step.COMPOST;
 		}
-		if (step != before)
+		if (step != last)
 		{
 			mostHeld = 0;
 		}
+		before = step == Step.DONE ? before : step;
+		doneFor = step == Step.DONE ? doneFor + 1 : 0;
+		hereFor += arrived ? 1 : 0;
 		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY && step != Step.COMPOST;
-		return arriving || step != before;
+		// A herb that's cured was planted on an earlier run, so it has had its compost. A tree can still be paid for.
+		worked &= step != Step.CURE || current == null || !CropPack.isComposted(current.getKind());
+		return arriving || step != last;
 	}
 
 	/**
