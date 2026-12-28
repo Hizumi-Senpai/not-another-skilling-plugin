@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
@@ -31,6 +32,7 @@ public final class FarmingPack implements SkillPack
 	public static final String REDWOOD = "REDWOOD";
 
 	/** Who looks after each patch, by slot key. */
+	private static final Set<String> PRUNED = Set.of(TREE, FRUIT, CALQUAT, CropPack.BUSH);
 	private static final Map<String, Integer> GARDENERS = new HashMap<>();
 
 	private static final List<Option> OPTIONS = Collections.unmodifiableList(Arrays.asList(
@@ -161,6 +163,12 @@ public final class FarmingPack implements SkillPack
 	public static int gardener(Slot slot)
 	{
 		return GARDENERS.getOrDefault(slot.getKey(), -1);
+	}
+
+	/** What cures a crop, or null if we don't know. Going by the OSRS Wiki (read 27 December 2026), some trees are pruned and everything else takes plant cure. */
+	public static Supply cure(String kind)
+	{
+		return kind.equals(REDWOOD) ? null : PRUNED.contains(kind) ? new Supply(ItemID.SECATEURS, "Secateurs", 1) : new Supply(ItemID.PLANT_CURE, "Plant cure", 1);
 	}
 
 	private static Option tree(String key, String name, String kind, int level, double xp, int minutes,

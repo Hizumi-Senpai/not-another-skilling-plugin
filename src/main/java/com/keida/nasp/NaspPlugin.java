@@ -753,6 +753,11 @@ public class NaspPlugin extends Plugin
 				NPC gardener = guideOverlay.getGardener();
 				teleportClick.swap(n -> gardener != null ? n == gardener : id > 0 && Scenery.isNpc(n, id), "Pay");
 			}
+			else if (now != null && now.seller != null)
+			{
+				NPC farmer = guideOverlay.getGardener();
+				teleportClick.swap(n -> n == farmer, "Trade");
+			}
 			else if (now != null && now.arrived && now.step == RunGuide.Step.TALK)
 			{
 				teleportClick.swap(n -> CropPack.JANE_IDS.stream().anyMatch(id -> Scenery.isNpc(n, id)), "Contract");
@@ -1019,6 +1024,13 @@ public class NaspPlugin extends Plugin
 		{
 			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
 		}
+		if (step == RunGuide.Step.CURE)
+		{
+			Supply cure = FarmingPack.cure(stop.getKind());
+			boolean pruned = cure != null && cure.getItemId() == ItemID.SECATEURS;
+			return cure == null || cureAtHand(stop) != null ? null : !pruned ? client.getVarbitValue(VarbitID.FARMING_TOOLS_PLANTCURE) > 0 ? "a plant cure" : null
+				: client.getVarbitValue(VarbitID.FARMING_TOOLS_SECATEURS) + client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) > 0 ? "secateurs" : null;
+		}
 		boolean digging = step == RunGuide.Step.BURY || step == RunGuide.Step.FIGHT || step == RunGuide.Step.LOOT
 			|| (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds && !stop.equals(Hespori.SLOT));
 		if (digging)
@@ -1192,11 +1204,14 @@ public class NaspPlugin extends Plugin
 		}
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
-		if (changed || run == null || plant != run.plant || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
+		boolean curing = guide.getStep() == RunGuide.Step.CURE;
+		Supply cure = curing ? cureAtHand(stop) : null;
+		String seller = cureSeller(stop, tool);
+		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller) || (curing && (cure == null) != (run.use == null)) || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
 			|| !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
-			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : composting ? compost : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand);
+			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller);
 			showPanel();
 		}
 		guideOverlay.refresh();
@@ -1310,6 +1325,27 @@ public class NaspPlugin extends Plugin
 	}
 
 	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
+	/** What the player has on them to cure this crop with, or null. */
+	private Supply cureAtHand(Slot stop)
+	{
+		Supply cure = FarmingPack.cure(stop.getKind());
+		Map<Integer, Integer> bag = stock.total(BAG, WORN);
+		return cure != null && cure.getItemId() == ItemID.SECATEURS && bag.containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) ? new Supply(ItemID.FAIRY_ENCHANTED_SECATEURS, "Magic secateurs", 1)
+			: cure != null && bag.containsKey(cure.getItemId()) ? cure : null;
+	}
+
+	/** Who to buy plant cure from for this crop, or null if that isn't needed or there's nobody. */
+	private String cureSeller(Slot stop, String tool)
+	{
+		Supply cure = FarmingPack.cure(stop.getKind());
+		if (guide.getStep() != RunGuide.Step.CURE || !guide.hasArrived() || tool != null || cure == null || cure.getItemId() != ItemID.PLANT_CURE || cureAtHand(stop) != null)
+		{
+			return null;
+		}
+		NPC farmer = Scenery.findFarmer(client, WayFinder.tile(stop));
+		return farmer == null ? null : farmer.getName();
+	}
+
 	private Supply careFor(Slot stop, PatchReading reading, Option plant)
 	{
 		if (stop.getKind().equals(BirdHouses.KIND))
@@ -2473,7 +2509,7 @@ public class NaspPlugin extends Plugin
 		Set<Integer> ids = pack.options().stream()
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
-		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.BUCKET_EMPTY));
+		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS, ItemID.PLANT_CURE, ItemID.BUCKET_EMPTY));
 		ids.addAll(GardenPie.ITEMS);
 		ids.add(ItemID.HESPORI_SEED);
 		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));

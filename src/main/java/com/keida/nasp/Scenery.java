@@ -184,6 +184,12 @@ final class Scenery
 		return best;
 	}
 
+	/** Whoever by a patch looks after crops, and sells plant cure too. */
+	static NPC findFarmer(Client client, WorldPoint patch)
+	{
+		return findGardener(client, -1, patch);
+	}
+
 	private static boolean isPaid(NPC npc)
 	{
 		NPCComposition now = npc.getTransformedComposition();

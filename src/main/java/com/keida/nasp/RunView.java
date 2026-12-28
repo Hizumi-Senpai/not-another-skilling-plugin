@@ -42,6 +42,8 @@ final class RunView
 	final String fruit;
 	/** What the tool leprechaun is needed for now, or null. Goes before anything else here. */
 	final Errand errand;
+	/** Who to buy plant cure from now, or null. */
+	final String seller;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -65,14 +67,16 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
 	{
-		this(guide, plant, care, travel, pathFound, tool, first, fruit, null);
+		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, null);
 	}
 
 	/**
 	 * @param errand what the tool leprechaun is needed for, or null
+	 * @param seller who by the patch sells what cures this crop, or null if there's no need to buy it
 	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, Errand errand)
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, Errand errand, String seller)
 	{
+		this.seller = seller;
 		this.errand = first == null ? errand : null;
 		this.plant = plant;
 		this.tool = tool;
@@ -89,7 +93,7 @@ final class RunView
 		trip = null;
 		arrived = guide.hasArrived();
 		todo = first != null ? firstThing() : errand != null ? errand.todo : fruit != null ? "Pick the fruit. " + fruit
-			: tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+			: seller != null ? "Buy a plant cure from " + seller : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -104,6 +108,7 @@ final class RunView
 		first = null;
 		fruit = null;
 		errand = null;
+		seller = null;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -135,7 +140,7 @@ final class RunView
 	private List<String> after(Option plant)
 	{
 		List<String> after = new ArrayList<>();
-		if (plant != null && plant.getLevel() > 1 && step.ordinal() < RunGuide.Step.PLANT.ordinal() && step != RunGuide.Step.REVIVE)
+		if (plant != null && plant.getLevel() > 1 && step.ordinal() < RunGuide.Step.PLANT.ordinal() && step != RunGuide.Step.REVIVE && step != RunGuide.Step.CURE)
 		{
 			after.add("Plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
 			if (plant.getPayment() != null)
@@ -155,7 +160,8 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : tool != null ? "Get " + tool + " here"
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : seller != null ? "Buy a plant cure here" : tool != null ? "Get " + tool + " here"
+			: step == RunGuide.Step.CURE && use != null ? use.getItemId() == ItemID.PLANT_CURE ? "Use it here" : "Prune it here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
@@ -180,7 +186,7 @@ final class RunView
 
 	private static boolean isCaring(RunGuide.Step step)
 	{
-		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED || step == RunGuide.Step.CLEAR;
+		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED || step == RunGuide.Step.CLEAR || step == RunGuide.Step.CURE;
 	}
 
 	/** "a willow sapling" or "an oak sapling". */
@@ -206,6 +212,8 @@ final class RunView
 				return step.getLabel() + (use.isStacking() && use.getQuantity() > 1 ? " " + use.getQuantity() + " x " + name : " " + one(name));
 			case PAY:
 				return step.getLabel() + " " + use.getQuantity() + " x " + use.getName();
+			case CURE:
+				return use.getItemId() == ItemID.PLANT_CURE ? "Use the plant cure on it" : "Prune it with your secateurs";
 			case FEED:
 				return "Add " + use.getQuantity() + " x " + name;
 			case BUILD:

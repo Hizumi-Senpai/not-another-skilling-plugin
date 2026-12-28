@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.1
+
+- **Something diseased?** You're now shown how to cure it. If you don't have plant cure, you're sent to the tool leprechaun if he has yours, or else to the farmer by the patch, who sells it. It's marked in his shop, and then on you. With *Left-click the next step* on, *Trade* is the left click on him.
+- Trees, fruit trees and calquats are pruned with secateurs, and it says so.
+- After you cure herbs you go straight on to the next stop, and the sign no longer shows a seed.
+
 ## 0.37.0
 
 - **The right runes in your rune pouch.** If you can cast Resurrect Crops, the bank step ends with your pouch when it's short of runes. You're shown where to configure it, and which of your saved loadouts to load. Without a loadout that has them, the runes to take out are marked, with how many. If other runes are in the way, you're told to bank those first.

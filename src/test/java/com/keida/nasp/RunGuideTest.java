@@ -422,12 +422,12 @@ public class RunGuideTest
 		Option ranarr = CropPack.options().stream().filter(o -> o.getKey().equals("RANARR")).findFirst().get();
 		Errand.Bag bag = new Errand.Bag();
 		bag.compost = 6;
-		RunView storing = new RunView(guide, ranarr, null, List.of(), true, "your magic secateurs", null, null, errand(bag, Errand.Moment.PICKING, 3, false));
+		RunView storing = new RunView(guide, ranarr, null, List.of(), true, "your magic secateurs", null, null, errand(bag, Errand.Moment.PICKING, 3, false), null);
 		assertEquals("No room left. Give your ultracompost to the tool leprechaun. He has it at every patch", storing.todo);
 		assertTrue("the compost is outlined", storing.isUsing());
 		assertTrue(storing.isAtLeprechaun() && !storing.isNoting());
 		bag.notable = 5;
-		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, errand(bag, Errand.Moment.PICKING, 3, false));
+		RunView noting = new RunView(guide, ranarr, null, List.of(), true, null, null, null, errand(bag, Errand.Moment.PICKING, 3, false), null);
 		assertEquals("Use a herb on him", noting.getSign());
 		assertTrue(noting.isNoting() && noting.isAtLeprechaun());
 		assertFalse("the seed stays out of it", noting.isUsing());
@@ -569,5 +569,33 @@ public class RunGuideTest
 			Revival.loose(Map.of(), Map.of(ItemID.DUSTRUNE, 1, ItemID.BLOODRUNE, 1, ItemID.NATURERUNE, 1), all, java.util.Set.of()).getItemId());
 		assertEquals("the one that's loose already", ItemID.BLOODRUNE, Revival.loose(Map.of(ItemID.BLOODRUNE, 9), Map.of(), all, java.util.Set.of()).getItemId());
 		assertNull(Revival.loose(Map.of(), Map.of(), all, java.util.Set.of(ItemID.STAFF_OF_EARTH)));
+	}
+
+	@Test
+	public void somethingDiseasedNeedsTheRightCure()
+	{
+		assertEquals(ItemID.PLANT_CURE, FarmingPack.cure(CropPack.HERB).getItemId());
+		assertEquals(ItemID.PLANT_CURE, FarmingPack.cure(FarmingPack.HARDWOOD).getItemId());
+		assertEquals(ItemID.SECATEURS, FarmingPack.cure(FarmingPack.FRUIT).getItemId());
+		PatchReading sick = null;
+		for (int i = 0; i < 256 && sick == null; i++)
+		{
+			PatchReading reading = tree(i);
+			sick = reading != null && reading.getState() == PatchReading.State.DISEASED ? reading : null;
+		}
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(sick, false, true);
+		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+		RunView buying = new RunView(guide, yew, null, List.of(), true, null, null, null, null, "Lyra");
+		assertEquals("Buy a plant cure from Lyra", buying.todo);
+		assertNull("not what's planted after this", buying.getUseName());
+		assertTrue("it grows on, so there's nothing to plant", buying.after.isEmpty());
+		RunView curing = new RunView(guide, yew, FarmingPack.cure(CropPack.HERB), List.of(), true);
+		assertEquals("Use the plant cure on it", curing.todo);
+		assertTrue(curing.isUsing());
+		assertEquals("Prune it with your secateurs", new RunView(guide, yew, FarmingPack.cure(FarmingPack.TREE), List.of(), true).todo);
+		assertEquals("Cure it, or clear it", new RunView(guide, yew, null, List.of(), true).todo);
 	}
 }

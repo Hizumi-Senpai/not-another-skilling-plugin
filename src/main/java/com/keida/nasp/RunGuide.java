@@ -219,6 +219,8 @@ final class RunGuide
 			mostHeld = 0;
 		}
 		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY && step != Step.COMPOST;
+		// A herb that's cured was planted on an earlier run, so it has had its compost. A tree can still be paid for.
+		worked &= step != Step.CURE || current == null || !CropPack.isComposted(current.getKind());
 		return arriving || step != before;
 	}
 

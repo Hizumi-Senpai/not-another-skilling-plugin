@@ -12,6 +12,7 @@ import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.Overlay;
@@ -74,6 +75,18 @@ class DestinationOverlay extends Overlay
 			if (spell != null)
 			{
 				Sign.drawAt(graphics, "Cast this on the patch", (int) spell.getCenterX(), spell.y - SIGN_HEIGHT);
+			}
+			return null;
+		}
+		if (run != null && run.seller != null)
+		{
+			Widget shop = client.getWidget(InterfaceID.Shopmain.ITEMS);
+			for (Widget item : shop == null || shop.isHidden() ? List.<Widget>of() : children(shop))
+			{
+				if (item.getItemId() == ItemID.PLANT_CURE)
+				{
+					outline(graphics, item.getBounds());
+				}
 			}
 			return null;
 		}
@@ -179,7 +192,7 @@ class DestinationOverlay extends Overlay
 	/** Where in his window a tool is. */
 	static int slotFor(String tool)
 	{
-		return tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE : tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER : InterfaceID.FarmingTools.SECATEURS;
+		return tool.endsWith("cure") ? InterfaceID.FarmingTools.PLANTCURE : tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE : tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER : InterfaceID.FarmingTools.SECATEURS;
 	}
 
 	/** @return where it is, or null if it isn't on screen */

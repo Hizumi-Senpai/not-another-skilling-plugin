@@ -162,6 +162,10 @@ class GuideOverlay extends Overlay
 			int id = FarmingPack.gardener(run.stop);
 			return id <= 0 ? null : Scenery.findGardener(client, id, WayFinder.tile(run.stop));
 		}
+		if (run.seller != null)
+		{
+			return Scenery.findFarmer(client, WayFinder.tile(run.stop));
+		}
 		if (run.step == RunGuide.Step.TALK)
 		{
 			return CropPack.JANE_IDS.stream().map(id -> Scenery.findNpc(client, id, null)).filter(n -> n != null).findFirst().orElse(null);
