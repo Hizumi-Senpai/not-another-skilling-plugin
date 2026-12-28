@@ -233,6 +233,13 @@ public class TravelTest
 	}
 
 	@Test
+	public void theNexusHasAKeyForEachPlace()
+	{
+		assertEquals("Enter Falador Portal (J)", Hop.read(List.of(transport(1858, 7051, 2965, 3379, "Enter Falador Portal 13617", "J: Falador Portal"))).get(0).getText());
+		assertEquals("Travel Spirit tree: C: Your house", Hop.read(List.of(transport(3184, 3508, 1858, 7051, "Travel Spirit tree 26263", "C: Your house"))).get(0).getText());
+	}
+
+	@Test
 	public void objectsGoByTheirName()
 	{
 		Hop seers = Hop.read(List.of(transport(1858, 7051, 2726, 3487, "Seers' Village Seers' Village Portal 33095", "Seers' Village Portal"))).get(0);

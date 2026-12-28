@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.4
+
+- **No more skipped patches after a teleport.** For a moment the game still shows what the last patch looked like, so a tree that was ready could count as planted and drop out of the run. It now looks twice before it moves on.
+- With a portal nexus, the key to press is shown shorter: "Enter Falador Portal (J)".
+
 ## 0.38.3
 
 - **Contracts in one visit to the guild.** The contract crop goes first, then Guildmaster Jane, and then the other patches. What she asks for next joins the run right away if you have the seeds, so you plant it before you leave.

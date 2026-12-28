@@ -598,4 +598,36 @@ public class RunGuideTest
 		assertEquals("Prune it with your secateurs", new RunView(guide, yew, FarmingPack.cure(FarmingPack.TREE), List.of(), true, null, null, null, null, null, false).todo);
 		assertEquals("Cure it, or clear it", new RunView(guide, yew, null, List.of(), true, null, null, null, null, null, false).todo);
 	}
+
+	@Test
+	public void theLastTreeIsNotMistakenForThisOne()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock, lumbridge));
+		guide.goTo(varrock);
+		guide.update(tree(45), true, true);
+		assertEquals(RunGuide.Step.CHECK, guide.getStep());
+		for (int i = 0; i < 4; i++)
+		{
+			guide.update(tree(48), true, true);
+			assertFalse("nobody touched it yet", guide.isDone());
+		}
+		guide.update(tree(45), true, true);
+		assertEquals("there it is", RunGuide.Step.CHECK, guide.getStep());
+		guide.update(tree(3), false, true);
+		guide.update(tree(48), false, true);
+		assertEquals(RunGuide.Step.PAY, guide.getStep());
+		guide.update(tree(48), true, true);
+		assertTrue("no waiting after that", guide.isDone());
+
+		guide.next();
+		guide.goTo(lumbridge);
+		int ticks = 0;
+		while (!guide.isDone() && ticks < 50)
+		{
+			guide.update(tree(48), true, true);
+			ticks++;
+		}
+		assertEquals("really growing, so on to the next", 8, ticks);
+	}
 }

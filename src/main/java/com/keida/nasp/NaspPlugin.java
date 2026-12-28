@@ -1194,6 +1194,11 @@ public class NaspPlugin extends Plugin
 			gone = null;
 		}
 		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
+		if (guide.getStep() == RunGuide.Step.DONE && !guide.isDone() && !isContractOver(stop))
+		{
+			guideOverlay.refresh();
+			return;
+		}
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Errand errand = guide.hasArrived() ? errandAt(stop, tool) : null;
 		if ((guide.getStep() == RunGuide.Step.DONE && errand == null) || isContractOver(stop))

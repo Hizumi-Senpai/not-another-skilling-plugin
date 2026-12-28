@@ -71,6 +71,11 @@ final class Hop
 			return label;
 		}
 		String click = label.substring(0, label.length() - place.length() - 2);
+		// A portal nexus has a key for each place: "J: Falador Portal".
+		if (place.matches("\\w: .*") && click.endsWith(" " + place.substring(3)))
+		{
+			return click + " (" + place.charAt(0) + ")";
+		}
 		return click.startsWith(place + " ") ? click.substring(place.length() + 1) + ": " + place : click.endsWith(" " + place) ? click : label;
 	}
 
