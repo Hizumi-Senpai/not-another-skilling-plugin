@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.1
+
+- With *Include Path To Bank* on in Shortest Path, a run no longer goes back to a bank to fetch another teleport.
+- Any teleport item you're told to use is outlined and gets the left click, also ones that are never packed, such as an amulet of glory.
+
 ## 0.32.0
 
 - **One look for the panel.** Patch board stays. Clean and Almanac are gone for now, which makes the plugin smaller.

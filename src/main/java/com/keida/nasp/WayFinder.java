@@ -102,6 +102,8 @@ final class WayFinder
 		settings.put("teleportationItemsEnabled", true);
 		settings.put("useTeleportationItems", "Inventory");
 		settings.put("useTeleportationTablets", true);
+		// Everything's packed before the run, so there's no going back to a bank for a teleport halfway through.
+		settings.put("includeBankPath", false);
 		settings.put("costConsumableTeleportationItems", WORTH_A_CHARGE);
 		settings.put("costTeleportationSpells", WORTH_A_CHARGE + SPELL_PENALTY);
 		settings.put("highlightInventoryItems", true);

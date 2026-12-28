@@ -43,6 +43,12 @@ final class Hop
 		return id > 0 && name != null && name.length() > 2 && click.endsWith(" " + name);
 	}
 
+	/** Each way to make this jump, when there are several to the same place. */
+	List<String> getWays()
+	{
+		return List.of(label.split(" or "));
+	}
+
 	/** What to do in words, without saying the same thing twice: "Enter Ardougne Portal" and "Captain Barnaby: Brimhaven". */
 	String getText()
 	{
@@ -68,7 +74,7 @@ final class Hop
 	Set<String> getChoices()
 	{
 		Set<String> choices = new HashSet<>();
-		for (String way : label.split(" or "))
+		for (String way : getWays())
 		{
 			int colon = way.lastIndexOf(": ");
 			if (colon >= 0)

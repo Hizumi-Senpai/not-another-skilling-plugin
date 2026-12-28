@@ -33,6 +33,8 @@ class RunItemOverlay extends WidgetItemOverlay
 	private Set<Integer> items = Set.of();
 	/** The packing list by item, while there's packing to do. */
 	private Map<Integer, Packing.Line> lines = Map.of();
+	/** The jump to make next when what it takes isn't one of the teleports we pack, or null. */
+	private Hop other;
 
 	@Inject
 	RunItemOverlay(ItemManager itemManager, NaspPlugin plugin, NaspConfig config, Client client, TooltipManager tooltips)
@@ -51,8 +53,9 @@ class RunItemOverlay extends WidgetItemOverlay
 		View view = plugin.getView();
 		RunView run = plugin.getRun();
 		// On the way somewhere, point out the tab or jewellery to use, and stamina when it's needed.
-		Set<Integer> teleports = run == null || run.arrived || run.next == null || plugin.isBankOpen() ? Set.of()
-			: Teleport.itemsFor(List.of(run.next.label.split(" or ")));
+		Hop next = plugin.isBankOpen() ? null : plugin.getNextHop();
+		Set<Integer> teleports = next == null ? Set.of() : Teleport.itemsFor(next.getWays());
+		other = next != null && next.id <= 0 && teleports.isEmpty() && (run == null || run.first == null) ? next : null;
 		if (plugin.shouldDrink())
 		{
 			teleports = new HashSet<>(teleports);
@@ -72,8 +75,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		{
 			Supply tool = plugin.getChartingTool();
 			RepairKit kit = plugin.getRepairKit();
-			items = tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId())
-				: sailing.arrived || sailing.travel.isEmpty() ? Set.of() : Teleport.itemsFor(List.of(sailing.travel.get(0).split(" or ")));
+			items = tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId()) : teleports;
 			return;
 		}
 		if (run != null && run.packing == null)
@@ -90,10 +92,15 @@ class RunItemOverlay extends WidgetItemOverlay
 		items = view == null || view.due == 0 ? Set.of() : view.runItems;
 	}
 
+	private boolean isOther(int item)
+	{
+		return other != null && Teleport.isFor(itemManager.getItemComposition(item).getName(), other.getWays());
+	}
+
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
-		if ((items.isEmpty() && lines.isEmpty()) || plugin.getView() == null)
+		if ((items.isEmpty() && lines.isEmpty() && other == null) || plugin.getView() == null)
 		{
 			return;
 		}
@@ -102,7 +109,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		Packing.Line line = lines.get(id);
 		// With the saplings noted, the bank only has an empty spot for them, so the note is what to click.
 		boolean empty = line != null && line.isSwap() && item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
-		if (config.highlightItems() && !empty && items.contains(id) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
+		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id)) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);
