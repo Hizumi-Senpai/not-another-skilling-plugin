@@ -1,11 +1,6 @@
 package com.keida.nasp.sailing;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.keida.nasp.core.Lines;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,28 +36,20 @@ public final class RaceSpot
 	private static Map<String, List<RaceSpot>> read()
 	{
 		Map<String, List<RaceSpot>> routes = new HashMap<>();
-		try (InputStream in = RaceSpot.class.getResourceAsStream("/com/keida/nasp/trials.txt");
-			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
+		List<RaceSpot> route = List.of();
+		for (String line : Lines.of("trials.txt"))
 		{
-			List<RaceSpot> route = List.of();
-			for (String line = lines.readLine(); line != null; line = lines.readLine())
+			if (line.startsWith("= "))
 			{
-				if (line.startsWith("= "))
-				{
-					route = new ArrayList<>();
-					routes.put(line.substring(2), route);
-				}
-				else if (!line.startsWith("#") && !line.isEmpty())
-				{
-					String[] parts = line.split(" ");
-					int number = parts[0].length() > 1 ? Integer.parseInt(parts[0].substring(1)) : 0;
-					route.add(new RaceSpot(line.charAt(0), number, Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
-				}
+				route = new ArrayList<>();
+				routes.put(line.substring(2), route);
 			}
-		}
-		catch (IOException e)
-		{
-			throw new UncheckedIOException(e);
+			else
+			{
+				String[] parts = line.split(" ");
+				int number = parts[0].length() > 1 ? Integer.parseInt(parts[0].substring(1)) : 0;
+				route.add(new RaceSpot(line.charAt(0), number, Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
+			}
 		}
 		return routes;
 	}

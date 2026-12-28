@@ -25,6 +25,8 @@ public final class Revival
 		new Need(NATURE, ItemID.NATURERUNE), new Need(SOUL, ItemID.SOULRUNE, ItemID.AETHERRUNE));
 	private static final Map<Integer, String> NAMES = Map.of(ItemID.EARTHRUNE, "Earth rune", ItemID.DUSTRUNE, "Dust rune", ItemID.MUDRUNE, "Mud rune", ItemID.LAVARUNE, "Lava rune",
 		ItemID.BLOODRUNE, "Blood rune", ItemID.NATURERUNE, "Nature rune", ItemID.SOULRUNE, "Soul rune", ItemID.AETHERRUNE, "Aether rune");
+	/** Every rune the spell can take. */
+	public static final Set<Integer> RUNES = NAMES.keySet();
 	/** Worn, these give as many earth runes as it takes. */
 	private static final Set<Integer> EARTH_STAVES = Set.of(ItemID.STAFF_OF_EARTH, ItemID.EARTH_BATTLESTAFF, ItemID.MYSTIC_EARTH_STAFF, ItemID.LAVA_BATTLESTAFF,
 		ItemID.MYSTIC_LAVA_STAFF, ItemID.MUD_BATTLESTAFF, ItemID.MYSTIC_MUD_STAFF, ItemID.DUST_BATTLESTAFF, ItemID.MYSTIC_DUST_BATTLESTAFF, ItemID.TOME_OF_EARTH);
@@ -98,12 +100,6 @@ public final class Revival
 		return pouch == ItemID.DIVINE_RUNE_POUCH || pouch == ItemID.DIVINE_RUNE_POUCH_TROUVER;
 	}
 
-	/** Whether the spell takes this rune. */
-	public static boolean isUsed(int rune)
-	{
-		return NAMES.containsKey(rune);
-	}
-
 	/** How often it works, going by the player's Magic level. */
 	static double chance(int magic)
 	{
@@ -134,6 +130,6 @@ public final class Revival
 
 	public static Set<Integer> items()
 	{
-		return Stream.of(POUCHES, NAMES.keySet(), EARTH_STAVES).flatMap(c -> c.stream()).collect(Collectors.toSet());
+		return Stream.of(POUCHES, RUNES, EARTH_STAVES).flatMap(c -> c.stream()).collect(Collectors.toSet());
 	}
 }

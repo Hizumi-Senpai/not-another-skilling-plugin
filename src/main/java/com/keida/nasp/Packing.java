@@ -126,17 +126,17 @@ final class Packing
 		Set<Integer> extraItems = new HashSet<>();
 		for (Option option : planting)
 		{
-			add(needs, option.getPlant());
+			option.getPlant().addTo(needs);
 			if (option.getPayment() != null)
 			{
-				add(needs, option.getPayment());
+				option.getPayment().addTo(needs);
 				payments.add(option.getPayment().getItemId());
 			}
 		}
 		// Nothing to plant means nothing worth a trip to the bank.
 		if (!needs.isEmpty())
 		{
-			extras.forEach(e -> add(needs, e));
+			extras.forEach(e -> e.addTo(needs));
 			extras.forEach(e -> extraItems.add(e.getItemId()));
 		}
 		for (Supply need : needs.values())
@@ -174,16 +174,10 @@ final class Packing
 	private Packing(Collection<Supply> gear, Map<Integer, Integer> carried, Map<Integer, Integer> owned, boolean checked)
 	{
 		Map<Integer, Supply> needs = new LinkedHashMap<>();
-		gear.forEach(g -> add(needs, g));
+		gear.forEach(g -> g.addTo(needs));
 		needs.forEach((id, need) -> lines.add(new Line(need, carried.getOrDefault(id, 0), owned.getOrDefault(id, 0), 0, false, false)));
 		step = lines.stream().allMatch(l -> l.toTake == 0) ? Step.READY : !checked ? Step.CHECK
 			: lines.stream().anyMatch(l -> l.getTakeNow() > 0) ? Step.TAKE : Step.READY;
-	}
-
-	private static void add(Map<Integer, Supply> needs, Supply extra)
-	{
-		needs.merge(extra.getItemId(), extra,
-			(a, b) -> a.plus(b.getQuantity()));
 	}
 
 	Packing withNote(String text)

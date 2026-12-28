@@ -1,12 +1,7 @@
 package com.keida.nasp.farming;
 
+import com.keida.nasp.core.Lines;
 import com.keida.nasp.core.Option;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,29 +33,17 @@ public final class PatchReader
 	public PatchReader(List<Option> options)
 	{
 		crops = options.stream().collect(Collectors.toMap(Option::getKey, o -> o));
-		try (InputStream in = PatchReader.class.getResourceAsStream("/com/keida/nasp/patch-states.txt");
-			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
+		for (String line : Lines.of("patch-states.txt"))
 		{
-			for (String line = lines.readLine(); line != null; line = lines.readLine())
-			{
-				if (line.startsWith("#") || line.isEmpty())
-				{
-					continue;
-				}
-				String[] parts = line.split(" ");
-				Rule rule = new Rule();
-				rule.kind = parts[0];
-				rule.from = Integer.parseInt(parts[1]);
-				rule.to = Integer.parseInt(parts[2]);
-				rule.crop = parts[3];
-				rule.state = PatchReading.State.valueOf(parts[4]);
-				rule.stage = parts[5].equals("+") ? -1 : Integer.parseInt(parts[5]);
-				rules.add(rule);
-			}
-		}
-		catch (IOException e)
-		{
-			throw new UncheckedIOException(e);
+			String[] parts = line.split(" ");
+			Rule rule = new Rule();
+			rule.kind = parts[0];
+			rule.from = Integer.parseInt(parts[1]);
+			rule.to = Integer.parseInt(parts[2]);
+			rule.crop = parts[3];
+			rule.state = PatchReading.State.valueOf(parts[4]);
+			rule.stage = parts[5].equals("+") ? -1 : Integer.parseInt(parts[5]);
+			rules.add(rule);
 		}
 	}
 

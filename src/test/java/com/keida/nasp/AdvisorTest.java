@@ -34,7 +34,7 @@ public class AdvisorTest
 			readings.put(slot, reader.read(slot.getKind(), saved, NOW, null, null));
 		}
 		return NaspPlugin.build(pack, new Account(Map.of(Skill.FARMING, level), Map.of(), ironman), Experience.getXpForLevel(level),
-			Map.of(), readings, owned, owned, true, Set.of(), SpendStyle.FASTEST, 1, 99, 3);
+			Map.of(), readings, owned, owned, true, Set.of(), SpendStyle.FASTEST, 1, 99, 3, Extras.NONE);
 	}
 
 	@Test
@@ -132,7 +132,7 @@ public class AdvisorTest
 		Map<Slot, PatchReading> readings = new LinkedHashMap<>();
 		pack.slots().forEach(s -> readings.put(s, new PatchReader(pack.options()).read(s.getKind(), null, NOW, null, null)));
 		return NaspPlugin.build(pack, new Account(Map.of(Skill.FARMING, 20), Map.of(), false), Experience.getXpForLevel(20), Map.of(), readings,
-			Map.of(), Map.of(), true, Set.of(), SpendStyle.FASTEST, 1, goal, 3);
+			Map.of(), Map.of(), true, Set.of(), SpendStyle.FASTEST, 1, goal, 3, Extras.NONE);
 	}
 
 	@Test

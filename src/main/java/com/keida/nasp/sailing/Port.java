@@ -1,11 +1,6 @@
 package com.keida.nasp.sailing;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.keida.nasp.core.Lines;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.gameval.ObjectID;
@@ -59,21 +54,10 @@ public enum Port
 		{
 			BY_ROW.put(port.row, port);
 		}
-		try (InputStream in = Port.class.getResourceAsStream("/com/keida/nasp/port-distances.txt");
-			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
+		for (String line : Lines.of("port-distances.txt"))
 		{
-			for (String line = lines.readLine(); line != null; line = lines.readLine())
-			{
-				if (!line.startsWith("#") && !line.isEmpty())
-				{
-					String[] parts = line.split(" ");
-					DISTANCES.put(parts[0] + " " + parts[1], Integer.parseInt(parts[2]));
-				}
-			}
-		}
-		catch (IOException e)
-		{
-			throw new UncheckedIOException(e);
+			String[] parts = line.split(" ");
+			DISTANCES.put(parts[0] + " " + parts[1], Integer.parseInt(parts[2]));
 		}
 	}
 

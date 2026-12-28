@@ -1,12 +1,7 @@
 package com.keida.nasp.sailing;
 
+import com.keida.nasp.core.Lines;
 import com.keida.nasp.core.Supply;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -91,38 +86,30 @@ public final class Chart
 	{
 		List<Chart> charts = new ArrayList<>();
 		Set<Integer> seen = new HashSet<>();
-		try (InputStream in = Chart.class.getResourceAsStream("/com/keida/nasp/charts.txt");
-			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
+		String sea = "";
+		for (String line : Lines.of("charts.txt"))
 		{
-			String sea = "";
-			for (String line = lines.readLine(); line != null; line = lines.readLine())
+			if (line.startsWith("= "))
 			{
-				if (line.startsWith("= "))
+				sea = line.substring(2);
+			}
+			else
+			{
+				String[] parts = line.split(" ", 9);
+				int varbit = Integer.parseInt(parts[6]);
+				if (seen.add(varbit))
 				{
-					sea = line.substring(2);
-				}
-				else if (!line.startsWith("#") && !line.isEmpty())
-				{
-					String[] parts = line.split(" ", 9);
-					int varbit = Integer.parseInt(parts[6]);
-					if (seen.add(varbit))
-					{
-						int land = parts[7].length() > 2 ? Integer.parseInt(parts[7].substring(2)) : -1;
-						boolean ashore = parts[7].charAt(1) == 'W';
-						// On an island, docking takes a level of its own.
-						int level = Math.max(Integer.parseInt(parts[1]), land < 0 || ashore ? 1 : Dock.levelFor(land));
-						String[] kind = parts[0].split(":");
-						int[] extra = kind.length > 1 ? Arrays.stream(kind[1].split(",")).mapToInt(Integer::parseInt).toArray() : new int[0];
-						Supply bottle = extra.length == 1 ? new Supply(extra[0], "bottle", 1) : null;
-						charts.add(new Chart(sea, kind[0], bottle, extra.length == 2 ? extra : null, level, Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
-							Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', ashore, land, parts[8]));
-					}
+					int land = parts[7].length() > 2 ? Integer.parseInt(parts[7].substring(2)) : -1;
+					boolean ashore = parts[7].charAt(1) == 'W';
+					// On an island, docking takes a level of its own.
+					int level = Math.max(Integer.parseInt(parts[1]), land < 0 || ashore ? 1 : Dock.levelFor(land));
+					String[] kind = parts[0].split(":");
+					int[] extra = kind.length > 1 ? Arrays.stream(kind[1].split(",")).mapToInt(Integer::parseInt).toArray() : new int[0];
+					Supply bottle = extra.length == 1 ? new Supply(extra[0], "bottle", 1) : null;
+					charts.add(new Chart(sea, kind[0], bottle, extra.length == 2 ? extra : null, level, Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
+						Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', ashore, land, parts[8]));
 				}
 			}
-		}
-		catch (IOException e)
-		{
-			throw new UncheckedIOException(e);
 		}
 		return Collections.unmodifiableList(charts);
 	}

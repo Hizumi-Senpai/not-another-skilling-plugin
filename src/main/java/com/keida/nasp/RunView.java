@@ -54,23 +54,9 @@ final class RunView
 	 * @param care what looks after it: the gardener's payment, compost, or seeds for a bird house. Null if there's nothing.
 	 *             For an old tree, it's the coins to have it cut down, or null to do that by hand
 	 * @param travel the jumps still to make
-	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound)
-	{
-		this(guide, plant, care, travel, pathFound, null, null, null);
-	}
-
-	/**
 	 * @param tool what the player has to get from the tool leprechaun first, or null
 	 * @param first a closed herb sack to open first, or a pie to eat, or null
 	 * @param fruit what's left to pick before the tree can go, or null
-	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
-	{
-		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, null);
-	}
-
-	/**
 	 * @param errand what the tool leprechaun is needed for, or null
 	 * @param seller who by the patch sells what cures this crop, or null if there's no need to buy it
 	 */

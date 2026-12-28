@@ -90,44 +90,24 @@ class TeleportClick
 	/** @param person who to click @param action what to do with them, or text that starts with it, such as "Travel Cabin Boy Colin" */
 	void swap(Predicate<NPC> person, String action)
 	{
-		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
-		{
-			return;
-		}
-		Menu menu = client.getMenu();
-		MenuEntry[] entries = menu.getMenuEntries();
-		for (int i = entries.length - 1; i >= 0; i--)
-		{
-			if (entries[i].getNpc() != null && person.test(entries[i].getNpc()) && isAction(entries[i].getOption(), action))
-			{
-				first(menu, entries, i);
-				return;
-			}
-		}
+		raise(e -> e.getNpc() != null && person.test(e.getNpc()) && isAction(e.getOption(), action));
 	}
 
 	/** Makes a left click do something else with an item. @param window where the item is @param item which ones */
 	void item(int window, String option, IntPredicate item)
 	{
-		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
-		{
-			return;
-		}
-		Menu menu = client.getMenu();
-		MenuEntry[] entries = menu.getMenuEntries();
-		for (int i = entries.length - 1; i >= 0; i--)
-		{
-			Widget spot = entries[i].getWidget();
-			if (spot != null && WidgetUtil.componentToInterface(spot.getId()) == window && option.equals(entries[i].getOption()) && item.test(spot.getItemId()))
-			{
-				first(menu, entries, i);
-				return;
-			}
-		}
+		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == window && option.equals(e.getOption()) && item.test(e.getWidget().getItemId()));
 	}
 
 	/** Makes a left click do something else with an object. @param name what its name ends with @param option which one of its options */
 	void object(String name, Predicate<String> option)
+	{
+		raise(e -> DeckClicks.USING.contains(e.getType()) && e.getOption() != null && e.getTarget() != null
+			&& Text.removeTags(e.getTarget()).toLowerCase(Locale.ENGLISH).endsWith(name) && option.test(e.getOption()));
+	}
+
+	/** Puts the first entry that fits on top. */
+	private void raise(Predicate<MenuEntry> fits)
 	{
 		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
 		{
@@ -137,9 +117,7 @@ class TeleportClick
 		MenuEntry[] entries = menu.getMenuEntries();
 		for (int i = entries.length - 1; i >= 0; i--)
 		{
-			MenuEntry entry = entries[i];
-			if (DeckClicks.USING.contains(entry.getType()) && entry.getOption() != null && entry.getTarget() != null
-				&& Text.removeTags(entry.getTarget()).toLowerCase(Locale.ENGLISH).endsWith(name) && option.test(entry.getOption()))
+			if (fits.test(entries[i]))
 			{
 				first(menu, entries, i);
 				return;

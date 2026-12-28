@@ -113,11 +113,11 @@ class PouchGuide
 		return runes;
 	}
 
-	/** Two lots of items together. */
+	/** The runes the spell can use, from two places together. A bank is too big to copy every tick. */
 	static Map<Integer, Integer> plus(Map<Integer, Integer> some, Map<Integer, Integer> more)
 	{
-		Map<Integer, Integer> all = new HashMap<>(some);
-		more.forEach((id, count) -> all.merge(id, count, Integer::sum));
+		Map<Integer, Integer> all = new HashMap<>();
+		Revival.RUNES.forEach(id -> all.put(id, some.getOrDefault(id, 0) + more.getOrDefault(id, 0)));
 		return all;
 	}
 
@@ -179,7 +179,7 @@ class PouchGuide
 		}
 		List<Supply> missing = Revival.missing(along, all, worn);
 		long kinds = missing.stream().filter(s -> !inside.containsKey(s.getItemId())).count();
-		step = kinds > room - inside.size() && inside.keySet().stream().anyMatch(id -> !Revival.isUsed(id)) ? Step.EMPTY : Step.FILL;
+		step = kinds > room - inside.size() && inside.keySet().stream().anyMatch(id -> !Revival.RUNES.contains(id)) ? Step.EMPTY : Step.FILL;
 		fill = Packing.gear(missing, along, all, true);
 	}
 

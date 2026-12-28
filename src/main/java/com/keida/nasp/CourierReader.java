@@ -1,13 +1,8 @@
 package com.keida.nasp;
 
+import com.keida.nasp.core.Lines;
 import com.keida.nasp.sailing.Courier;
 import com.keida.nasp.sailing.Port;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -64,21 +59,10 @@ final class CourierReader
 	private static Map<Integer, Integer> rewards()
 	{
 		Map<Integer, Integer> xp = new HashMap<>();
-		try (InputStream in = CourierReader.class.getResourceAsStream("port-task-xp.txt");
-			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
+		for (String line : Lines.of("port-task-xp.txt"))
 		{
-			for (String line = lines.readLine(); line != null; line = lines.readLine())
-			{
-				if (!line.startsWith("#") && !line.isEmpty())
-				{
-					String[] parts = line.split(" ");
-					xp.put(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-				}
-			}
-		}
-		catch (IOException e)
-		{
-			throw new UncheckedIOException(e);
+			String[] parts = line.split(" ");
+			xp.put(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
 		}
 		return xp;
 	}

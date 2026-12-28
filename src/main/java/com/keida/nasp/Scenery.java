@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
@@ -70,12 +72,9 @@ final class Scenery
 			{
 				for (Tile tile : row)
 				{
-					for (GameObject object : tile == null ? new GameObject[0] : tile.getGameObjects())
+					if (tile != null)
 					{
-						if (object != null && matches.test(object) && !found.contains(object))
-						{
-							found.add(object);
-						}
+						collect(tile, matches, found);
 					}
 				}
 			}
@@ -103,39 +102,55 @@ final class Scenery
 
 	private static TileObject findAny(Client client, WorldPoint around, int range, Predicate<TileObject> matches)
 	{
+		return closest(client, around, range, tile ->
+		{
+			List<TileObject> here = new ArrayList<>(Arrays.asList(tile.getGameObjects()));
+			here.add(tile.getWallObject());
+			here.add(tile.getDecorativeObject());
+			here.add(tile.getGroundObject());
+			return here;
+		}, matches);
+	}
+
+	private static <T> T closest(Client client, WorldPoint around, int range, Function<Tile, List<T>> on, Predicate<? super T> matches)
+	{
+		int[] least = {Integer.MAX_VALUE};
+		List<T> best = new ArrayList<>();
+		scan(client, around, range, (tile, distance) ->
+		{
+			for (T object : distance >= least[0] ? List.<T>of() : on.apply(tile))
+			{
+				if (object != null && matches.test(object))
+				{
+					best.clear();
+					best.add(object);
+					least[0] = distance;
+					return;
+				}
+			}
+		});
+		return best.isEmpty() ? null : best.get(0);
+	}
+
+	/** Goes over every tile around another one, with how far away it is. */
+	private static void scan(Client client, WorldPoint around, int range, ObjIntConsumer<Tile> each)
+	{
 		LocalPoint middle = LocalPoint.fromWorld(client, around);
 		if (middle == null)
 		{
-			return null;
+			return;
 		}
 		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
-		TileObject best = null;
-		int bestDistance = Integer.MAX_VALUE;
 		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
 		{
 			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
 			{
-				int distance = Math.max(Math.abs(x - middle.getSceneX()), Math.abs(y - middle.getSceneY()));
-				Tile tile = tiles[x][y];
-				if (tile == null || distance >= bestDistance)
+				if (tiles[x][y] != null)
 				{
-					continue;
-				}
-				List<TileObject> here = new ArrayList<>(Arrays.asList(tile.getGameObjects()));
-				here.add(tile.getWallObject());
-				here.add(tile.getDecorativeObject());
-				here.add(tile.getGroundObject());
-				for (TileObject object : here)
-				{
-					if (matches.test(object))
-					{
-						best = object;
-						bestDistance = distance;
-					}
+					each.accept(tiles[x][y], Math.max(Math.abs(x - middle.getSceneX()), Math.abs(y - middle.getSceneY())));
 				}
 			}
 		}
-		return best;
 	}
 
 	/** Whether someone is this person, or looks like them for now. */
@@ -168,15 +183,17 @@ final class Scenery
 	static NPC findGardener(Client client, int id, WorldPoint patch)
 	{
 		NPC listed = findNpc(client, id, null);
-		if (listed != null)
-		{
-			return listed;
-		}
+		return listed != null ? listed : closest(client, patch, GARDENER_TILES, Scenery::isPaid);
+	}
+
+	/** The closest person who fits. */
+	private static NPC closest(Client client, WorldPoint around, int range, Predicate<NPC> matches)
+	{
 		NPC best = null;
 		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{
-			if (npc != null && npc.getWorldLocation().distanceTo(patch) <= GARDENER_TILES && isPaid(npc)
-				&& (best == null || npc.getWorldLocation().distanceTo(patch) < best.getWorldLocation().distanceTo(patch)))
+			int distance = npc == null ? Integer.MAX_VALUE : npc.getWorldLocation().distanceTo(around);
+			if (distance <= range && (best == null || distance < best.getWorldLocation().distanceTo(around)) && matches.test(npc))
 			{
 				best = npc;
 			}
@@ -233,76 +250,32 @@ final class Scenery
 	/** The closest person to a tile whose name fits, or null if they aren't in sight. */
 	static NPC findNamed(Client client, WorldPoint around, Predicate<String> fits)
 	{
-		NPC best = null;
-		for (NPC npc : client.getTopLevelWorldView().npcs())
-		{
-			String name = npc == null ? null : npc.getName();
-			if (name != null && fits.test(name) && npc.getWorldLocation().distanceTo(around) <= PORT_TILES
-				&& (best == null || npc.getWorldLocation().distanceTo(around) < best.getWorldLocation().distanceTo(around)))
-			{
-				best = npc;
-			}
-		}
-		return best;
+		return closest(client, around, PORT_TILES, n -> n.getName() != null && fits.test(n.getName()));
 	}
 
 	/** Every matching object around a tile. */
 	static List<GameObject> around(Client client, WorldPoint around, int range, Predicate<GameObject> matches)
 	{
-		LocalPoint middle = LocalPoint.fromWorld(client, around);
 		List<GameObject> found = new ArrayList<>();
-		if (middle == null)
+		scan(client, around, range, (tile, distance) -> collect(tile, matches, found));
+		return found;
+	}
+
+	private static void collect(Tile tile, Predicate<GameObject> matches, List<GameObject> found)
+	{
+		for (GameObject object : tile.getGameObjects())
 		{
-			return found;
-		}
-		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
-		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
-		{
-			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
+			// Bigger things are on several tiles.
+			if (object != null && matches.test(object) && !found.contains(object))
 			{
-				for (GameObject object : tiles[x][y] == null ? new GameObject[0] : tiles[x][y].getGameObjects())
-				{
-					// Bigger things are on several tiles.
-					if (object != null && matches.test(object) && !found.contains(object))
-					{
-						found.add(object);
-					}
-				}
+				found.add(object);
 			}
 		}
-		return found;
 	}
 
 	/** The closest matching object around a tile, or null if there's none in sight. */
 	static GameObject find(Client client, WorldPoint around, int range, Predicate<GameObject> matches)
 	{
-		LocalPoint middle = LocalPoint.fromWorld(client, around);
-		if (middle == null)
-		{
-			return null;
-		}
-		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[around.getPlane()];
-		GameObject best = null;
-		int bestDistance = Integer.MAX_VALUE;
-		for (int x = Math.max(0, middle.getSceneX() - range); x <= Math.min(tiles.length - 1, middle.getSceneX() + range); x++)
-		{
-			for (int y = Math.max(0, middle.getSceneY() - range); y <= Math.min(tiles[x].length - 1, middle.getSceneY() + range); y++)
-			{
-				if (tiles[x][y] == null)
-				{
-					continue;
-				}
-				int distance = Math.max(Math.abs(x - middle.getSceneX()), Math.abs(y - middle.getSceneY()));
-				for (GameObject object : tiles[x][y].getGameObjects())
-				{
-					if (object != null && distance < bestDistance && matches.test(object))
-					{
-						best = object;
-						bestDistance = distance;
-					}
-				}
-			}
-		}
-		return best;
+		return closest(client, around, range, tile -> Arrays.asList(tile.getGameObjects()), matches);
 	}
 }

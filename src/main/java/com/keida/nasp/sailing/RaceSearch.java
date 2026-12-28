@@ -18,9 +18,8 @@ public final class RaceSearch
 	public static final int HEADINGS = 24;
 	private static final int[] DX = {1, 1, 0, -1, -1, -1, 0, 1};
 	private static final int[] DY = {0, 1, 1, 1, 0, -1, -1, -1};
-	/** Which of the eight ways to the next tile each heading comes down to, and the heading for each of those. */
+	/** Which of the eight ways to the next tile each heading comes down to. */
 	private static final int[] WAY = {0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 0};
-	private static final int[] HEADING = {0, 2, 5, 8, 12, 15, 18, 21};
 	/** Tiles around the goals that the line can use. */
 	private static final int MARGIN = 20;
 	/** More than any trial takes. Past this, there's no line. */

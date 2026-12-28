@@ -2378,13 +2378,6 @@ public class NaspPlugin extends Plugin
 			configManager.getRSProfileConfiguration(TIME_TRACKING, "farmTickOffsetPrecision", Integer.class));
 	}
 
-	/** Trees and nothing else. */
-	static View build(SkillPack pack, Account account, int xp, Map<Integer, Long> prices, Map<Slot, PatchReading> readings,
-		Map<Integer, Integer> owned, Map<Integer, Integer> atHand, boolean bankSeen, Set<String> skipped, SpendStyle style, int runs, int goal, int buyDays)
-	{
-		return build(pack, account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, Extras.NONE);
-	}
-
 	/** @param atHand what's in the bank and inventory, so without the seed vault */
 	static View build(SkillPack pack, Account account, int xp, Map<Integer, Long> prices, Map<Slot, PatchReading> readings,
 		Map<Integer, Integer> owned, Map<Integer, Integer> atHand, boolean bankSeen, Set<String> skipped, SpendStyle style, int runs, int goal, int buyDays, Extras extras)

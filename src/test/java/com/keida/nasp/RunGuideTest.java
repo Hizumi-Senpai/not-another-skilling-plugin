@@ -135,11 +135,11 @@ public class RunGuideTest
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
 		guide.update(tree(46), false, true);
-		RunView paying = new RunView(guide, yew, new Supply(ItemID.COINS, "Coins", 200), List.of(), true);
+		RunView paying = new RunView(guide, yew, new Supply(ItemID.COINS, "Coins", 200), List.of(), true, null, null, null, null, null);
 		assertEquals("Right-click the gardener and pay 200 coins to clear the old tree", paying.todo);
 		assertEquals("Pay to clear the old tree", paying.getSign());
 		assertEquals("coins and not the sapling", "200 x Coins", paying.getUseName());
-		RunView broke = new RunView(guide, yew, null, List.of(), true);
+		RunView broke = new RunView(guide, yew, null, List.of(), true, null, null, null, null, null);
 		assertEquals("Chop the old tree down, then dig up the stump", broke.todo);
 		assertNull(broke.getUseName());
 	}
@@ -152,7 +152,7 @@ public class RunGuideTest
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
 		guide.update(tree(3), false, true);
-		RunView view = new RunView(guide, yew, null, List.of(), true, "a spade", null, null);
+		RunView view = new RunView(guide, yew, null, List.of(), true, "a spade", null, null, null, null);
 		assertEquals("Get a spade from the tool leprechaun first", view.todo);
 		assertEquals("Get a spade here", view.getSign());
 		assertFalse("the sapling can wait", view.isUsing());
@@ -179,7 +179,7 @@ public class RunGuideTest
 		assertEquals(RunGuide.Step.CHECK, guide.getStep());
 		guide.update(fruitTree(175), false, true, true, false);
 		assertEquals(RunGuide.Step.FRUIT, guide.getStep());
-		RunView view = new RunView(guide, null, null, List.of(), true, null, null, "6 left on this tree");
+		RunView view = new RunView(guide, null, null, List.of(), true, null, null, "6 left on this tree", null, null);
 		assertEquals("Pick the fruit. 6 left on this tree", view.todo);
 		assertEquals("Pick the fruit", view.getSign());
 		assertFalse(view.isUsing());
@@ -243,11 +243,11 @@ public class RunGuideTest
 		guide.start(List.of(slot));
 		guide.goTo(slot);
 		Supply pie = new Supply(ItemID.GARDEN_PIE, "Garden pie", 1);
-		RunView outside = new RunView(guide, tree, null, List.of(), true, null, pie, null);
+		RunView outside = new RunView(guide, tree, null, List.of(), true, null, pie, null, null, null);
 		assertEquals("Eat a garden pie, then go in", outside.todo);
 		assertTrue(outside.isUsing());
 		guide.update(celastrus(3), false, true, true, false);
-		assertEquals("Eat a garden pie, then plant the celastrus sapling", new RunView(guide, tree, null, List.of(), true, null, pie, null).todo);
+		assertEquals("Eat a garden pie, then plant the celastrus sapling", new RunView(guide, tree, null, List.of(), true, null, pie, null, null, null).todo);
 	}
 
 	@Test
@@ -268,7 +268,7 @@ public class RunGuideTest
 		RunGuide guide = new RunGuide();
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
-		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1), null);
+		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1), null, null, null);
 		assertEquals("Open your herb sack, then pick the herbs", view.todo);
 		assertEquals("Herb sack", view.getUseName());
 		assertTrue("gets the outline", view.isUsing());
@@ -282,15 +282,15 @@ public class RunGuideTest
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
 		guide.update(tree(45), false, false);
-		RunView far = new RunView(guide, yew, yew.getPayment(), List.of(), true);
+		RunView far = new RunView(guide, yew, yew.getPayment(), List.of(), true, null, null, null, null, null);
 		assertEquals("Yew sapling", far.getUseName());
 		assertFalse("not there yet", far.isUsing());
 
 		guide.update(tree(3), false, true);
-		assertTrue(new RunView(guide, yew, null, List.of(), true).isUsing());
+		assertTrue(new RunView(guide, yew, null, List.of(), true, null, null, null, null, null).isUsing());
 		guide.update(tree(35), false, true);
-		assertEquals("10 x Cactus spine", new RunView(guide, yew, yew.getPayment(), List.of(), true).getUseName());
-		assertNull(new RunView(guide, null, null, List.of(), true).getUseName());
+		assertEquals("10 x Cactus spine", new RunView(guide, yew, yew.getPayment(), List.of(), true, null, null, null, null, null).getUseName());
+		assertNull(new RunView(guide, null, null, List.of(), true, null, null, null, null, null).getUseName());
 	}
 
 	@Test
@@ -407,7 +407,7 @@ public class RunGuideTest
 		guide.start(List.of(slot));
 		guide.goTo(slot);
 		guide.update(PatchReading.of(PatchReading.State.EMPTY, 0), false, true);
-		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(GardenPie.ITEMS.get(0), "Garden pie", 1), null);
+		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(GardenPie.ITEMS.get(0), "Garden pie", 1), null, null, null);
 		assertEquals("Eat a garden pie, then go in", view.todo);
 	}
 
@@ -434,7 +434,7 @@ public class RunGuideTest
 		assertEquals(InterfaceID.FarmingTools.SPADE, DestinationOverlay.slotFor("a spade"));
 		assertEquals(InterfaceID.FarmingTools.DIBBER, DestinationOverlay.slotFor("a seed dibber"));
 		assertEquals(InterfaceID.FarmingTools.SECATEURS, DestinationOverlay.slotFor("your magic secateurs"));
-		RunView room = new RunView(guide, ranarr, null, List.of(), true);
+		RunView room = new RunView(guide, ranarr, null, List.of(), true, null, null, null, null, null);
 		assertEquals("Pick it", room.getSign());
 		assertFalse(room.isAtLeprechaun());
 	}
@@ -592,10 +592,10 @@ public class RunGuideTest
 		assertEquals("Buy a plant cure from Lyra", buying.todo);
 		assertNull("not what's planted after this", buying.getUseName());
 		assertTrue("it grows on, so there's nothing to plant", buying.after.isEmpty());
-		RunView curing = new RunView(guide, yew, FarmingPack.cure(CropPack.HERB), List.of(), true);
+		RunView curing = new RunView(guide, yew, FarmingPack.cure(CropPack.HERB), List.of(), true, null, null, null, null, null);
 		assertEquals("Use the plant cure on it", curing.todo);
 		assertTrue(curing.isUsing());
-		assertEquals("Prune it with your secateurs", new RunView(guide, yew, FarmingPack.cure(FarmingPack.TREE), List.of(), true).todo);
-		assertEquals("Cure it, or clear it", new RunView(guide, yew, null, List.of(), true).todo);
+		assertEquals("Prune it with your secateurs", new RunView(guide, yew, FarmingPack.cure(FarmingPack.TREE), List.of(), true, null, null, null, null, null).todo);
+		assertEquals("Cure it, or clear it", new RunView(guide, yew, null, List.of(), true, null, null, null, null, null).todo);
 	}
 }

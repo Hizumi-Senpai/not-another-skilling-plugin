@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.1
+
+- Nothing new to see. The code is a bit smaller, and less busy while your bank is open.
+
 ## 0.38.0
 
 - **Wear it to save a slot.** Magic secateurs work just as well worn, so at the bank they say *Wear* if you don't have a weapon on. When you're short on room, or the run takes more than one trip, your teleport jewellery says so too. With *Left-click the next step* on, putting it on is the left click.

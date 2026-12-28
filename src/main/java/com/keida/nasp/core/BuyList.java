@@ -82,11 +82,11 @@ public final class BuyList
 		Map<Integer, Integer> seeds = new LinkedHashMap<>();
 		for (Option option : options)
 		{
-			add(needs, option.getPlant());
+			option.getPlant().addTo(needs);
 			seeds.put(option.getPlant().getItemId(), option.getSeedId());
 			if (option.getPayment() != null)
 			{
-				add(needs, option.getPayment());
+				option.getPayment().addTo(needs);
 			}
 		}
 		for (Supply need : needs.values())
@@ -99,12 +99,6 @@ public final class BuyList
 			}
 			lines.add(new Line(need, have, prices.getOrDefault(need.getItemId(), 0L)));
 		}
-	}
-
-	private static void add(Map<Integer, Supply> needs, Supply extra)
-	{
-		needs.merge(extra.getItemId(), extra,
-			(a, b) -> a.plus(b.getQuantity()));
 	}
 
 	public List<Line> getLines()

@@ -1,5 +1,7 @@
 package com.keida.nasp.core;
 
+import java.util.Map;
+
 /** Some number of one item. */
 public final class Supply
 {
@@ -31,6 +33,12 @@ public final class Supply
 	public Supply plus(int more)
 	{
 		return new Supply(itemId, name, quantity + more, stacks);
+	}
+
+	/** Adds this to a list by item. */
+	public void addTo(Map<Integer, Supply> needs)
+	{
+		needs.merge(itemId, this, (a, b) -> a.plus(b.quantity));
 	}
 
 	public boolean isStacking()
