@@ -68,6 +68,12 @@ class GuideOverlay extends Overlay
 		setLayer(OverlayLayer.ABOVE_SCENE);
 	}
 
+	/** Who to click at the patch right now, or null if they aren't in sight. */
+	NPC getGardener()
+	{
+		return gardener;
+	}
+
 	/** Finds the patch and gardener again and moves the arrow. Call on the client thread, once a tick is plenty. */
 	void refresh()
 	{
@@ -153,7 +159,8 @@ class GuideOverlay extends Overlay
 		}
 		if (run.step == RunGuide.Step.PAY || (run.step == RunGuide.Step.CLEAR && run.use != null))
 		{
-			return Scenery.findNpc(client, FarmingPack.gardener(run.stop), null);
+			int id = FarmingPack.gardener(run.stop);
+			return id <= 0 ? null : Scenery.findGardener(client, id, WayFinder.tile(run.stop));
 		}
 		if (run.step == RunGuide.Step.TALK)
 		{
