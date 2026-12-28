@@ -7,7 +7,7 @@ enum Extra
 	/** Only means anything along with trees. */
 	FRUIT("Pick the fruit", "pickFruit", "Lost when the tree is cleared"),
 	/** Only shown at the levels where it opens something. */
-	PIE("Garden pie", "gardenPie", "Use guild patches 3 levels early"),
+	PIE("Garden pie", "gardenPie", "Guild patches and contracts 3 levels early"),
 	HERBS("Herb patches", "herbs", "Money, every 80 minutes"),
 	BIRD_HOUSES("Bird houses", "birdHouses", "Hunter XP, every 50 minutes"),
 	CONTRACTS("Farming contracts", "contracts", "Seed packs from the guild"),

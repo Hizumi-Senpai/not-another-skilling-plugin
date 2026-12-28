@@ -15,6 +15,9 @@ final class Hop
 	/** Jumps shorter than this are doors, stairs and stiles, which need no explaining. */
 	private static final int WORTH_SAYING = 20;
 
+	private static final Map<String, String> TWINS = Map.of("camelot portal", "seers' village portal", "seers' village portal", "camelot portal",
+		"varrock portal", "grand exchange portal", "grand exchange portal", "varrock portal", "watchtower portal", "yanille portal", "yanille portal", "watchtower portal");
+
 	/** What to do, such as "Follow Mountain Guide" or "Falador tablet". */
 	final String label;
 	/** Where it goes by name, or null if Shortest Path doesn't say. */
@@ -41,6 +44,17 @@ final class Hop
 	{
 		String click = place != null && label.endsWith(": " + place) ? label.substring(0, label.length() - place.length() - 2) : label;
 		return id > 0 && name != null && name.length() > 2 && click.endsWith(" " + name);
+	}
+
+	/**
+	 * Whether this is the object to click for it, by its name. Some portals in a house have two places to go to after a diary,
+	 * and are called after the other one.
+	 */
+	boolean isObject(String name)
+	{
+		String wanted = name == null ? "" : name.toLowerCase(Locale.ENGLISH);
+		return id > 0 && wanted.length() > 2 && getWays().stream().map(w -> w.split(": ")[0].toLowerCase(Locale.ENGLISH))
+			.anyMatch(w -> w.endsWith(" " + wanted) || w.endsWith(" " + TWINS.getOrDefault(wanted, wanted)));
 	}
 
 	/** Each way to make this jump, when there are several to the same place. */

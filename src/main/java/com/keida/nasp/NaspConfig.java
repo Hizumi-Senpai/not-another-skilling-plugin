@@ -57,7 +57,7 @@ public interface NaspConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "gardenPie", name = "Garden pie", description = "Three levels early at the Farming Guild: bring a pie to get into the 65 and 85 areas and to plant a celastrus", position = 7, section = FARMING)
+	@ConfigItem(keyName = "gardenPie", name = "Garden pie", description = "Three levels early at the Farming Guild: bring a pie to get into the 65 and 85 areas, to plant a celastrus, and to be given a harder contract", position = 7, section = FARMING)
 	default boolean gardenPie()
 	{
 		return false;

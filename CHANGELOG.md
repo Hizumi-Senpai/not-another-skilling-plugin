@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.38.2
+
+- **The right amounts in the bank.** The empty slot your bank leaves behind for an item no longer counts as having one. That made it ask for one that wasn't there, buy one too few, and wait forever before it went on to the rune pouch.
+- **More of your own teleports.** Ghommal's hilt and stony basalt are packed for the Troll Stronghold, and an explorer's ring for the herbs south of Falador.
+- **In your house**, mounted jewellery such as an amulet of glory is outlined, and so are the Camelot, Varrock and Watchtower portals when they go to a second place after a diary.
+- *Left-click the next step* works on portals, spirit trees and mounted jewellery too, and picks the right destination.
+- Spirit trees and other things to click on the way are also found by their name.
+- **Garden pie for contracts.** If a pie gets you a medium or hard farming contract, you're told to eat one before you talk to Guildmaster Jane.
+- **Bird houses go last** on a run, so there's room for the nests.
+
 ## 0.38.1
 
 - Nothing new to see. The code is a bit smaller, and less busy while your bank is open.

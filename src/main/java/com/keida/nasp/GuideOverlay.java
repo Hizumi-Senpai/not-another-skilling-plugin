@@ -53,7 +53,7 @@ class GuideOverlay extends Overlay
 	private WorldPoint arrow;
 	private NPC arrowNpc;
 
-	private GameObject inside;
+	private TileObject inside;
 	private Hop insideFor;
 
 	@Inject
@@ -92,7 +92,7 @@ class GuideOverlay extends Overlay
 		Hop next = run.arrived ? null : run.next;
 		boolean clickable = next != null && next.id > 0 && next.from != null;
 		guide = clickable ? Scenery.findNpc(client, next) : null;
-		door = clickable && guide == null ? Scenery.find(client, next.from, DOOR_TILES, o -> Scenery.isObject(client, o, next.id)) : null;
+		door = clickable && guide == null ? Scenery.findFor(client, next, DOOR_TILES) : null;
 		if (next != null && Scenery.isHouse(next.from) && client.getTopLevelWorldView().isInstance())
 		{
 			// That goes through the whole house, so only until it's found.

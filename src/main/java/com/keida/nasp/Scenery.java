@@ -38,28 +38,58 @@ final class Scenery
 	}
 
 	/** What to click in a house for a teleport: the portal by its name, or whatever else in there goes to the same place. */
-	static GameObject inHouse(Client client, Hop hop)
+	static TileObject inHouse(Client client, Hop hop)
 	{
-		GameObject best = null;
+		TileObject best = null;
 		int bestLength = 0;
 		String wanted = hop.label.toLowerCase(Locale.ENGLISH);
-		GameObject nexus = null;
-		for (GameObject object : all(client.getTopLevelWorldView(), o -> true))
+		TileObject nexus = null;
+		for (Tile[][] plane : client.getTopLevelWorldView().getScene().getTiles())
 		{
-			ObjectComposition shape = client.getObjectDefinition(object.getId());
-			shape = shape == null || shape.getImpostorIds() == null ? shape : shape.getImpostor();
-			String name = shape == null || shape.getName() == null ? "" : shape.getName().toLowerCase(Locale.ENGLISH);
-			// Any jewellery box will do, since a better one goes everywhere the others do.
-			boolean fits = wanted.contains(name) || (name.contains("jewellery box") && wanted.contains("jewellery box"));
-			// The way out is just called "Portal", and the fullest name wins: West Ardougne has a portal too.
-			if (fits && !name.equals("portal") && name.length() > Math.max(4, bestLength))
+			for (Tile tile : Arrays.stream(plane).flatMap(Arrays::stream).filter(t -> t != null).toArray(Tile[]::new))
 			{
-				best = object;
-				bestLength = name.length();
+				// Mounted jewellery hangs on the wall.
+				for (TileObject object : on(tile))
+				{
+					String name = nameOf(client, object);
+					// Any jewellery box will do, since a better one goes everywhere the others do.
+					boolean fits = wanted.contains(name) || hop.isObject(name) || (name.contains("jewellery box") && wanted.contains("jewellery box"));
+					// The way out is just called "Portal", and the fullest name wins: West Ardougne has a portal too.
+					if (fits && !name.equals("portal") && name.length() > Math.max(4, bestLength))
+					{
+						best = object;
+						bestLength = name.length();
+					}
+					nexus = name.contains("portal nexus") && wanted.contains(" portal") ? object : nexus;
+				}
 			}
-			nexus = name.contains("portal nexus") && wanted.contains(" portal") ? object : nexus;
 		}
 		return best != null ? best : nexus;
+	}
+
+	/** What it's called now, in small letters, or nothing. */
+	private static String nameOf(Client client, TileObject object)
+	{
+		ObjectComposition shape = object == null ? null : client.getObjectDefinition(object.getId());
+		shape = shape == null || shape.getImpostorIds() == null ? shape : shape.getImpostor();
+		return shape == null || shape.getName() == null ? "" : shape.getName().toLowerCase(Locale.ENGLISH);
+	}
+
+	private static List<TileObject> on(Tile tile)
+	{
+		List<TileObject> here = new ArrayList<>(Arrays.asList(tile.getGameObjects()));
+		here.add(tile.getWallObject());
+		here.add(tile.getDecorativeObject());
+		here.add(tile.getGroundObject());
+		return here;
+	}
+
+	/** What to click for a jump. Shortest Path only knows one ID for each, so if that isn't there it's found by its name. */
+	static TileObject findFor(Client client, Hop hop, int range)
+	{
+		TileObject known = findAny(client, hop.from, range, hop.id);
+		// A door by the same name is another door.
+		return known != null || hop.isShort() ? known : findAny(client, hop.from, range, o -> hop.isObject(nameOf(client, o)));
 	}
 
 	/** Every matching object in a part of the world, such as the player's boat. */
@@ -102,14 +132,7 @@ final class Scenery
 
 	private static TileObject findAny(Client client, WorldPoint around, int range, Predicate<TileObject> matches)
 	{
-		return closest(client, around, range, tile ->
-		{
-			List<TileObject> here = new ArrayList<>(Arrays.asList(tile.getGameObjects()));
-			here.add(tile.getWallObject());
-			here.add(tile.getDecorativeObject());
-			here.add(tile.getGroundObject());
-			return here;
-		}, matches);
+		return closest(client, around, range, Scenery::on, matches);
 	}
 
 	private static <T> T closest(Client client, WorldPoint around, int range, Function<Tile, List<T>> on, Predicate<? super T> matches)

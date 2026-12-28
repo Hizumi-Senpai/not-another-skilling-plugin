@@ -209,4 +209,20 @@ public class TeleportTest
 		assertEquals(List.of(), next("", "Taverley", "Varrock"));
 		assertEquals("Farming Guild", Teleport.areaOf(CropPack.JANE));
 	}
+
+	@Test
+	public void rewardsTheyAlreadyHaveAreUsed()
+	{
+		List<Slot> troll = CropPack.herbPatches().stream().filter(s -> s.getPlace().equals("Troll Stronghold")).collect(Collectors.toList());
+		Map<Integer, Integer> hilt = Map.of(ItemID.CA_OFFHAND_HARD, 1);
+		assertEquals(List.of("1 Ghommal's hilt"), names(Teleport.pack(troll, newcomer, Map.of(), hilt, ANYTHING)));
+		assertEquals(List.of("1 Trollheim teleport"), names(Teleport.pack(troll, newcomer, Map.of(), Map.of(), ANYTHING)));
+		assertTrue(Teleport.itemsFor(List.of("Ghommal's hilt: Trollheim")).contains(ItemID.CA_OFFHAND_HARD));
+		List<Slot> farm = CropPack.herbPatches().stream().filter(s -> s.getPlace().equals("Falador farm")).collect(Collectors.toList());
+		Map<Integer, Integer> ring = Map.of(ItemID.LUMBRIDGE_RING_ELITE, 1);
+		assertEquals("right by the cabbages", List.of("1 Explorer's ring"), names(Teleport.pack(farm, newcomer, Map.of(), ring, ANYTHING)));
+		assertEquals("without one, as before", List.of("1 Ring of wealth"), names(Teleport.pack(farm, newcomer, Map.of(), Map.of(), ANYTHING)));
+		farm.addAll(places("Falador"));
+		assertEquals("the tree is in the park", List.of("1 Explorer's ring", "1 Ring of wealth"), names(Teleport.pack(farm, newcomer, Map.of(), ring, ANYTHING)));
+	}
 }

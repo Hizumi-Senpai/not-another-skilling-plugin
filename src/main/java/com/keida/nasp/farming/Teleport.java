@@ -65,6 +65,12 @@ public enum Teleport
 	ARDOUGNE_CLOAK("Ardougne cloak", "Ardougne cloak", false, null, ItemID.ARDY_CAPE_ELITE, ItemID.ARDY_CAPE_HARD, ItemID.ARDY_CAPE_MEDIUM),
 	ECTOPHIAL("Ectophial", "Ectophial", false, null, ItemID.ECTOPHIAL),
 	XERICS_TALISMAN("Xeric's talisman", "Xeric's talisman", false, null, ItemID.XERIC_TALISMAN),
+	STONY_BASALT("Stony basalt", "Stony basalt", false, null, ItemID.STRONGHOLD_TELEPORT_BASALT),
+	GHOMMALS_HILT("Ghommal's hilt", "Ghommal's hilt", false, null, ItemID.INFERNAL_DEFENDER_GHOMMAL_6, ItemID.INFERNAL_DEFENDER_GHOMMAL_6_TROUVER,
+		ItemID.INFERNAL_DEFENDER_GHOMMAL_5, ItemID.INFERNAL_DEFENDER_GHOMMAL_5_TROUVER, ItemID.CA_OFFHAND_GRANDMASTER, ItemID.CA_OFFHAND_MASTER, ItemID.CA_OFFHAND_ELITE,
+		ItemID.CA_OFFHAND_HARD, ItemID.CA_OFFHAND_MEDIUM, ItemID.CA_OFFHAND_EASY),
+	/** The first one doesn't go anywhere useful. */
+	EXPLORERS_RING("Explorer's ring", "Explorer's ring", false, null, ItemID.LUMBRIDGE_RING_ELITE, ItemID.LUMBRIDGE_RING_HARD, ItemID.LUMBRIDGE_RING_MEDIUM),
 	ICY_BASALT("Icy basalt", "Icy basalt", false, null, ItemID.WEISS_TELEPORT_BASALT),
 	HARMONY_TAB("Harmony Island teleport", "Harmony Island tablet", false, null, ItemID.TELETAB_HARMONY),
 	COLOSSAL_WYRM_SCROLL("Colossal wyrm teleport scroll", "Colossal wyrm teleport scroll", false, null, ItemID.TELEPORTSCROLL_COLOSSAL_WYRM);
@@ -91,12 +97,14 @@ public enum Teleport
 		NEAR.put("Morytania", new Teleport[]{ECTOPHIAL});
 		NEAR.put("Hosidius", new Teleport[]{XERICS_TALISMAN, KOUREND_TAB});
 		NEAR.put("Civitas illa Fortis", new Teleport[]{CIVITAS_TAB});
-		NEAR.put("Troll Stronghold", new Teleport[]{TROLLHEIM_TAB});
+		NEAR.put("Troll Stronghold", new Teleport[]{STONY_BASALT, GHOMMALS_HILT, TROLLHEIM_TAB});
 		NEAR.put("Weiss", new Teleport[]{ICY_BASALT});
 		NEAR.put("Harmony Island", new Teleport[]{HARMONY_TAB});
 		NEAR.put("Tai Bwo Wannai", new Teleport[]{TAI_BWO_SCROLL, BRIMHAVEN_TAB, ARDOUGNE_TAB});
 	}
 
+	/** In the same area as the park, but the explorer's ring only goes to this one. */
+	private static final String CABBAGES = "Falador farm";
 	/** Places a short run apart, so going from one to the other doesn't take a teleport. */
 	private static final Map<String, String> NEXT_DOOR = Map.of("Falador", "Taverley", "Taverley", "Falador",
 		"Brimhaven", "Tai Bwo Wannai", "Tai Bwo Wannai", "Brimhaven");
@@ -175,15 +183,20 @@ public enum Teleport
 		IntPredicate canBuy, House house)
 	{
 		Set<String> places = new LinkedHashSet<>();
+		Map<Integer, Supply> packed = new LinkedHashMap<>();
+		int ring = EXPLORERS_RING.ownedVersion(carried, owned);
 		for (Slot patch : patches)
 		{
-			if (placeOf(patch) != null)
+			if (ring != -1 && patch.getPlace().equals(CABBAGES))
+			{
+				packed.put(ring, new Supply(ring, EXPLORERS_RING.label, 1));
+			}
+			else if (placeOf(patch) != null)
 			{
 				places.add(placeOf(patch));
 			}
 		}
 
-		Map<Integer, Supply> packed = new LinkedHashMap<>();
 		int cape = CONSTRUCTION_CAPE.ownedVersion(carried, owned);
 		int tab = HOUSE_TAB.items[0];
 		boolean cheap = canBuy.test(tab);

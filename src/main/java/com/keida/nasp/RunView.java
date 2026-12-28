@@ -115,7 +115,7 @@ final class RunView
 	{
 		boolean planting = step == RunGuide.Step.PLANT && arrived && plant != null;
 		return !isPie() ? "Open your herb sack, then pick the herbs"
-			: "Eat a garden pie, then " + (planting ? "plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH) : "go in");
+			: "Eat a garden pie, then " + (planting ? "plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH) : step == RunGuide.Step.TALK ? "talk to Guildmaster Jane for a harder contract" : "go in");
 	}
 
 	private boolean isPie()

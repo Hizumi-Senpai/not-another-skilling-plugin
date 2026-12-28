@@ -231,4 +231,21 @@ public class TravelTest
 	{
 		assertEquals(Set.of("sticky swamp"), Hop.read(List.of(transport(3764, 3879, 3676, 3755, "Use Magic Mushtree 30924", "3. Sticky Swamp"))).get(0).getChoices());
 	}
+
+	@Test
+	public void objectsGoByTheirName()
+	{
+		Hop seers = Hop.read(List.of(transport(1858, 7051, 2726, 3487, "Seers' Village Seers' Village Portal 33095", "Seers' Village Portal"))).get(0);
+		assertTrue(seers.isObject("Seers' Village Portal"));
+		assertTrue("it's called that until it's switched", seers.isObject("Camelot Portal"));
+		assertFalse(seers.isObject("Varrock Portal"));
+		assertFalse(seers.isObject("Portal Nexus"));
+		assertFalse(seers.isObject(null));
+		Hop tree = Hop.read(List.of(transport(3184, 3508, 1858, 7051, "Travel Spirit tree 26263", "C: Your house"))).get(0);
+		assertTrue(tree.isObject("Spirit Tree"));
+		assertFalse("any other tree", tree.isObject("Oak"));
+		assertEquals(Set.of("your house"), tree.getChoices());
+		assertTrue(Hop.read(List.of(transport(1858, 7051, 3087, 3496, "Edgeville Amulet of Glory 13523", "Edgeville"))).get(0).isObject("Amulet of Glory"));
+		assertFalse("that's an item", new Hop("Amulet of glory: Edgeville", "Amulet of glory: Edgeville", -1, null, null).isObject("Amulet of Glory"));
+	}
 }

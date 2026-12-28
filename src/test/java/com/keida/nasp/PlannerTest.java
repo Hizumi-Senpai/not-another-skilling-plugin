@@ -1,5 +1,6 @@
 package com.keida.nasp;
 
+import com.keida.nasp.farming.CropPack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -270,5 +271,18 @@ public class PlannerTest
 		Slot fruit = pack.slots().stream().filter(s -> s.getLevel() == 85).findFirst().get();
 		assertEquals("no level to spare", 2, GardenPie.count(fruit, 82));
 		assertEquals(1, GardenPie.count(fruit, 84));
+	}
+
+	@Test
+	public void aGardenPieAlsoGetsAHarderContract()
+	{
+		assertTrue(GardenPie.isNeeded(CropPack.JANE, 84));
+		assertTrue(GardenPie.isNeeded(CropPack.JANE, 62));
+		assertEquals(85, GardenPie.opens(CropPack.JANE, 84));
+		assertEquals("no level to spare", 2, GardenPie.count(CropPack.JANE, 82));
+		for (int level : new int[]{45, 61, 65, 81, 85, 99})
+		{
+			assertEquals("level " + level, false, GardenPie.isNeeded(CropPack.JANE, level));
+		}
 	}
 }

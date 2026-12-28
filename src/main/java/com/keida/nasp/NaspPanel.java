@@ -337,7 +337,7 @@ class NaspPanel extends Page
 		for (Extra extra : Extra.values())
 		{
 			if (extra == Extra.SHORT_RUNS && (!any || !view.on.contains(Extra.TREES)) || extra == Extra.FRUIT && !hasFruit()
-				|| extra == Extra.PIE && !(view.on.contains(Extra.TREES) && GardenPie.isUseful(view.level)))
+				|| extra == Extra.PIE && !((view.on.contains(Extra.TREES) || view.on.contains(Extra.CONTRACTS)) && GardenPie.isUseful(view.level)))
 			{
 				continue;
 			}

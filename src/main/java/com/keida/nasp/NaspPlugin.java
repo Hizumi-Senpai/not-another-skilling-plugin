@@ -571,7 +571,8 @@ public class NaspPlugin extends Plugin
 		int used = 0;
 		for (Item item : event.getItemContainer().getItems())
 		{
-			if (item.getId() > 0 && item.getQuantity() > 0)
+			// What's left behind in a bank for an item that's gone counts as one of it, but it isn't.
+			if (item.getId() > 0 && item.getQuantity() > 0 && itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() <= 0)
 			{
 				used++;
 				int real = itemManager.canonicalize(item.getId());
@@ -766,7 +767,7 @@ public class NaspPlugin extends Plugin
 				NPC farmer = guideOverlay.getGardener();
 				teleportClick.swap(n -> n == farmer, "Trade");
 			}
-			else if (now != null && now.arrived && now.step == RunGuide.Step.TALK)
+			else if (now != null && now.arrived && now.first == null && now.step == RunGuide.Step.TALK)
 			{
 				teleportClick.swap(n -> CropPack.JANE_IDS.stream().anyMatch(id -> Scenery.isNpc(n, id)), "Contract");
 			}
@@ -1072,6 +1073,12 @@ public class NaspPlugin extends Plugin
 	private List<Supply> extras(List<Slot> patches, Map<Integer, Integer> owned)
 	{
 		List<Supply> extras = new ArrayList<>();
+		int farming = client.getRealSkillLevel(Skill.FARMING);
+		if (config.gardenPie())
+		{
+			patches.stream().filter(s -> GardenPie.isNeeded(s, farming)).mapToInt(s -> GardenPie.count(s, farming)).max()
+				.ifPresent(n -> extras.add(new Supply(ItemID.GARDEN_PIE, "Garden pie", n)));
+		}
 		if (patches.stream().allMatch(s -> s.getKind().equals(BirdHouses.KIND) || s.getKind().equals(CropPack.CONTRACT)))
 		{
 			return extras;
@@ -1102,11 +1109,6 @@ public class NaspPlugin extends Plugin
 		if (sack != -1)
 		{
 			extras.add(new Supply(sack, "Herb sack", 1));
-		}
-		int farming = client.getRealSkillLevel(Skill.FARMING);
-		if (config.gardenPie())
-		{
-			patches.stream().filter(s -> GardenPie.isNeeded(s, farming)).findFirst().ifPresent(s -> extras.add(new Supply(ItemID.GARDEN_PIE, "Garden pie", GardenPie.count(s, farming))));
 		}
 		if (isPacked(ItemID.SPADE, owned))
 		{
@@ -1336,8 +1338,9 @@ public class NaspPlugin extends Plugin
 		}
 		int level = client.getBoostedSkillLevel(Skill.FARMING);
 		// Nobody is sent out again when it wears off.
-		letIn |= level >= stop.getLevel();
-		int wanted = !letIn ? stop.getLevel() : guide.getStep() == RunGuide.Step.PLANT && plant != null ? plant.getLevel() : 0;
+		int opens = GardenPie.opens(stop, own);
+		letIn |= level >= opens;
+		int wanted = !letIn ? opens : guide.getStep() == RunGuide.Step.PLANT && plant != null ? plant.getLevel() : 0;
 		int pie = GardenPie.carried(stock.total(BAG));
 		return level >= wanted || pie == -1 ? null : new Supply(pie, "Garden pie", 1);
 	}
@@ -1431,6 +1434,12 @@ public class NaspPlugin extends Plugin
 		if (left.size() > 1 && contract() != null)
 		{
 			left.remove(CropPack.JANE);
+		}
+		// Bird houses give more nests than fit next to everything else, so they go last.
+		List<Slot> others = left.stream().filter(s -> !Teleport.areaOf(s).equals(BirdHouses.AREA)).collect(Collectors.toList());
+		if (!others.isEmpty() && left.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)) && !BirdHouses.AREA.equals(areaAround()))
+		{
+			return others;
 		}
 		return left;
 	}

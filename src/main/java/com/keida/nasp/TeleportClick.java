@@ -61,6 +61,9 @@ class TeleportClick
 		if (next.id > 0)
 		{
 			swap(n -> Scenery.isWith(n, next), next.label);
+			// Such as a tree, a portal, or an amulet on the wall of a house.
+			raise(e -> DeckClicks.USING.contains(e.getType()) && e.getTarget() != null && next.isObject(Text.removeTags(e.getTarget()))
+				&& (next.getWays().stream().anyMatch(w -> isAction(e.getOption(), w)) || next.getChoices().contains(Text.removeTags(e.getOption()).toLowerCase(Locale.ENGLISH))));
 		}
 		Menu menu = client.getMenu();
 		MenuEntry[] entries = menu.getMenuEntries();

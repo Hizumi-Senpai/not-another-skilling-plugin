@@ -3,14 +3,17 @@ package com.keida.nasp.farming;
 import com.keida.nasp.core.PackWrapper;
 import com.keida.nasp.core.SkillPack;
 import com.keida.nasp.core.Slot;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
 
-/** Three Farming levels for a moment: enough to get into the next part of the Farming Guild early, and to plant a celastrus there. */
+/** Three Farming levels for a moment: enough to get into the next part of the Farming Guild early, to plant a celastrus there, and to be given a harder contract. */
 public final class GardenPie
 {
 	private static final int BOOST = 3;
+	/** From what level the guildmaster gives out medium and hard contracts. She goes by the level at that moment. */
+	private static final int[] CONTRACTS = {65, 85};
 	/** The started one first. */
 	public static final List<Integer> ITEMS = List.of(ItemID.HALF_GARDEN_PIE, ItemID.GARDEN_PIE);
 
@@ -37,22 +40,28 @@ public final class GardenPie
 		};
 	}
 
-	/** Whether a pie gets the player to a patch that their own level doesn't. */
+	/** The level this takes: to get to a patch, or for the next kind of contract. */
+	public static int opens(Slot slot, int level)
+	{
+		return !slot.getKind().equals(CropPack.CONTRACT) ? slot.getLevel() : Arrays.stream(CONTRACTS).filter(c -> c > level).findFirst().orElse(1);
+	}
+
+	/** Whether a pie opens something here that the player's own level doesn't. */
 	public static boolean isNeeded(Slot slot, int level)
 	{
-		return helps(slot) && level < slot.getLevel() && level + BOOST >= slot.getLevel();
+		return (helps(slot) || slot.getKind().equals(CropPack.CONTRACT)) && level < opens(slot, level) && level + BOOST >= opens(slot, level);
 	}
 
 	/** Whether there's anything to use one for at this level. */
 	public static boolean isUseful(int level)
 	{
-		return new FarmingPack().slots().stream().anyMatch(s -> isNeeded(s, level));
+		return isNeeded(CropPack.JANE, level) || new FarmingPack().slots().stream().anyMatch(s -> isNeeded(s, level));
 	}
 
 	/** How many to bring. Each is two bites, but with no level to spare the boost can wear off between eating and using it. */
 	public static int count(Slot slot, int level)
 	{
-		return level + BOOST == slot.getLevel() ? 2 : 1;
+		return level + BOOST == opens(slot, level) ? 2 : 1;
 	}
 
 	/** The one to eat, or -1 without any. */
