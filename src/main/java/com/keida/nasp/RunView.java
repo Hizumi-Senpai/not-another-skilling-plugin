@@ -39,6 +39,8 @@ final class RunView
 	final Supply first;
 	/** What's left to pick on this tree, in words, or null if there's nothing or it can go. */
 	final String fruit;
+	/** What to do about a full inventory while there's still something to pick, in words, or null when there's room. */
+	final String noRoom;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -62,6 +64,16 @@ final class RunView
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
 	{
+		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, null);
+	}
+
+	/**
+	 * @param noRoom what to do about a full inventory, or null when there's room
+	 * @param store what to leave with the tool leprechaun to make room, or null
+	 */
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, String noRoom, Supply store)
+	{
+		this.noRoom = first == null ? noRoom : null;
 		this.plant = plant;
 		this.tool = tool;
 		this.first = first;
@@ -71,11 +83,11 @@ final class RunView
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
-		use = first != null ? first : isCaring(step) ? care : plant == null ? null : plant.getPlant();
+		use = first != null ? first : noRoom != null ? store : isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = first != null ? firstThing() : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+		todo = first != null ? firstThing() : noRoom != null ? noRoom : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -89,6 +101,7 @@ final class RunView
 		tool = null;
 		first = null;
 		fruit = null;
+		noRoom = null;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -140,14 +153,14 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : tool != null ? "Get " + tool + " here"
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : noRoom != null ? use != null ? "Store it here" : "Note your herbs here" : tool != null ? "Get " + tool + " here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return first != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR
+		return first != null || noRoom != null && use != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR
 			&& (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
 	}
 

@@ -146,7 +146,7 @@ class GuideOverlay extends Overlay
 	/** Whoever to talk to for this step, or null if it isn't that kind of step. */
 	private NPC findPerson(RunView run)
 	{
-		if (run.tool != null)
+		if (run.tool != null || run.noRoom != null)
 		{
 			return Scenery.findNamed(client, WayFinder.tile(run.stop), n -> n.equalsIgnoreCase("Tool leprechaun"));
 		}
@@ -235,7 +235,8 @@ class GuideOverlay extends Overlay
 		{
 			return;
 		}
-		boolean using = run.use != null && run.tool == null;
+		// What goes in here next can wait until what's grown is out.
+		boolean using = run.use != null && (run.noRoom != null || run.tool == null && (run.first != null || run.step != RunGuide.Step.PICK));
 		BufferedImage icon = using ? itemManager.getImage(run.use.getItemId()) : null;
 		Sign.draw(graphics, icon, using ? run.getUseName() : null, run.getSign(), spot.getX(), spot.getY());
 	}

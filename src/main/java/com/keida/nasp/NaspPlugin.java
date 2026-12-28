@@ -145,6 +145,8 @@ public class NaspPlugin extends Plugin
 	private static final int PROMPT_TICKS = 100;
 	/** From this many kinds of teleports on, going through a house saves room. */
 	private static final int MANY_TELEPORTS = 4;
+	/** From this many buckets of compost on, it's worth leaving them with the tool leprechaun. */
+	private static final int MANY_BUCKETS = 3;
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
 	private static final int[][] AXES = {{ItemID.BRONZE_AXE, 1}, {ItemID.IRON_AXE, 1}, {ItemID.STEEL_AXE, 6}, {ItemID.BLACK_AXE, 11}, {ItemID.MITHRIL_AXE, 21},
 		{ItemID.ADAMANT_AXE, 31}, {ItemID.RUNE_AXE, 41}, {ItemID.DRAGON_AXE, 61}};
@@ -784,6 +786,11 @@ public class NaspPlugin extends Plugin
 		{
 			return Packing.gear(extras, carried, atHand, checked).withNote(Hespori.GEAR);
 		}
+		int buckets = extras.stream().filter(s -> s.getItemId() == ItemID.BUCKET_ULTRACOMPOST).mapToInt(Supply::getQuantity).sum();
+		if (buckets >= MANY_BUCKETS)
+		{
+			tip = "Leave ultracompost with any tool leprechaun once, and it won't take up " + buckets + " slots. He has it at every patch.";
+		}
 		String note = null;
 		Stamina stamina = config.stamina();
 		if (stamina == Stamina.EXTENDED && now.ironman && !stamina.isOwned(atHand))
@@ -855,6 +862,10 @@ public class NaspPlugin extends Plugin
 		if (step == RunGuide.Step.PICK || step == RunGuide.Step.BARK)
 		{
 			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
+		}
+		if (step == RunGuide.Step.COMPOST)
+		{
+			return CropPack.COMPOST.stream().noneMatch(stock.total(BAG)::containsKey) && storesCompost(1) ? "compost" : null;
 		}
 		boolean digging = step == RunGuide.Step.BURY || step == RunGuide.Step.FIGHT || step == RunGuide.Step.LOOT
 			|| (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds && !stop.equals(Hespori.SLOT));
@@ -1023,10 +1034,16 @@ public class NaspPlugin extends Plugin
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
-		if (changed || run == null || plant != run.plant || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
+		boolean full = emptySlots == 0 && first == null && guide.hasArrived() && (guide.getStep() == RunGuide.Step.PICK || guide.getStep() == RunGuide.Step.FRUIT);
+		int buckets = stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
+		Supply store = full && buckets > 1 ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", buckets) : null;
+		String noRoom = !full ? null : store != null ? "No room left. Give your ultracompost to the tool leprechaun. You can take one out at every patch"
+			: guide.getStep() == RunGuide.Step.FRUIT ? "No room left. Use the fruit on the tool leprechaun to note it"
+			: "No room left. Use a herb on the tool leprechaun to note them. He takes empty buckets too";
+		if (changed || run == null || plant != run.plant || !Objects.equals(noRoom, run.noRoom) || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : composting ? compost : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit);
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, noRoom, store);
 			showPanel();
 		}
 		guideOverlay.refresh();
