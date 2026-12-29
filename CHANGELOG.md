@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.42.3
+
+- **Clicking fast no longer takes too many.** In the bank's run tab, your clicks are counted right away, so an extra one does nothing even before the game has caught up. Hold shift to take more anyway.
+- **Names in the first column are readable.** They used to disappear behind the tag buttons on the left.
+
 ## 0.42.2
 
 - **The banker is pointed out.** When a run starts, who to click for your bank is outlined with "Open your bank", and at the Grand Exchange the clerk is when something's missing. Banks without a banker have their booth or chest outlined.

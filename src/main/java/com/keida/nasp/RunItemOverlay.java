@@ -26,6 +26,9 @@ import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 /** Outlines what the next run needs in the bank and inventory. */
 class RunItemOverlay extends WidgetItemOverlay
 {
+	/** How far into the bank Bank Tags' own buttons go. */
+	private static final int TAG_BUTTONS = 41;
+
 	private final ItemManager itemManager;
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
@@ -155,7 +158,7 @@ class RunItemOverlay extends WidgetItemOverlay
 			{
 				BankLabels.heading(graphics, spot, lines.values().stream().anyMatch(l -> l.noted && plugin.isWrongWay(l)));
 			}
-			BankLabels.under(graphics, spot, line, wrong);
+			BankLabels.under(graphics, spot, item.getWidget().getParent().getBounds().x + TAG_BUTTONS, line, wrong);
 			Point mouse = client.getMouseCanvasPosition();
 			String hover = mouse != null && spot.contains(mouse.getX(), mouse.getY()) ? BankLabels.hover(line, plugin.getView().ironman, wrong) : null;
 			if (hover != null)

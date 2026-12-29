@@ -16,6 +16,8 @@ final class BankLabels
 	private static final Color NAME = new Color(255, 200, 120);
 	/** Every other column is empty, so a name can be this wide. */
 	private static final int NAME_WIDTH = 90;
+	/** From the left of an item to where the next one's name can start. */
+	private static final int FIRST_WIDTH = 68;
 	/** Four items with a column between them. */
 	private static final int HEADING_WIDTH = 324;
 	private static final Color NOTED = new Color(255, 170, 60);
@@ -35,48 +37,55 @@ final class BankLabels
 		shadowed(graphics, turnOn ? "Turn on Note, then take these" : "Take these as notes", NOTED, first.x, first.y - 6);
 	}
 
-	/** In the run tab, where there's an empty row under each item to write in. @param wrong whether to flip the Note switch first */
-	static void under(Graphics2D graphics, Rectangle item, Packing.Line line, boolean wrong)
+	/**
+	 * In the run tab, where there's an empty row under each item to write in.
+	 *
+	 * @param left where the tag buttons next to the first column end
+	 * @param wrong whether to flip the Note switch first
+	 */
+	static void under(Graphics2D graphics, Rectangle item, int left, Packing.Line line, boolean wrong)
 	{
 		boolean turnOff = wrong && !line.noted;
 		int y = item.y + item.height;
 		graphics.setFont(FontManager.getRunescapeSmallFont());
-		for (String part : wrap(graphics.getFontMetrics(), line.need.getName(), line.isSwap() || turnOff ? 1 : 2))
+		// There's less room under the first column, where names have to start further to the right.
+		int width = Math.min(NAME_WIDTH, item.x - left + FIRST_WIDTH);
+		for (String part : wrap(graphics.getFontMetrics(), width, line.need.getName(), line.isSwap() || turnOff ? 1 : 2))
 		{
-			y = centered(graphics, FontManager.getRunescapeSmallFont(), part, NAME, item, y);
+			y = centered(graphics, FontManager.getRunescapeSmallFont(), part, NAME, item, left, y);
 		}
 		if (line.isSwap())
 		{
-			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Deposit note", NOTED, item, y);
-			centered(graphics, FontManager.getRunescapeFont(), "then take " + Format.number(line.getTakeNow()), TAKE, item, y);
+			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Deposit note", NOTED, item, left, y);
+			centered(graphics, FontManager.getRunescapeFont(), "then take " + Format.number(line.getTakeNow()), TAKE, item, left, y);
 		}
 		else if (line.getTakeNow() > 0)
 		{
-			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Take " + Format.number(line.getTakeNow()), TAKE, item, y);
+			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Take " + Format.number(line.getTakeNow()), TAKE, item, left, y);
 			if (turnOff)
 			{
-				centered(graphics, FontManager.getRunescapeFont(), "Turn off Note", BUY, item, y);
+				centered(graphics, FontManager.getRunescapeFont(), "Turn off Note", BUY, item, left, y);
 			}
 		}
 		else if (line.toBuy > 0)
 		{
-			centered(graphics, FontManager.getRunescapeBoldFont(), "Buy " + Format.number(line.toBuy), BUY, item, y);
+			centered(graphics, FontManager.getRunescapeBoldFont(), "Buy " + Format.number(line.toBuy), BUY, item, left, y);
 		}
 		else
 		{
-			centered(graphics, FontManager.getRunescapeBoldFont(), "Packed", Ui.GREEN, item, y);
+			centered(graphics, FontManager.getRunescapeBoldFont(), "Packed", Ui.GREEN, item, left, y);
 		}
 	}
 
 	/** Breaks a name between words to fit under an item. What doesn't fit is cut off. */
-	static List<String> wrap(FontMetrics metrics, String name, int most)
+	static List<String> wrap(FontMetrics metrics, int width, String name, int most)
 	{
 		List<String> lines = new ArrayList<>();
 		String line = "";
 		for (String word : name.split(" "))
 		{
 			String longer = line.isEmpty() ? word : line + " " + word;
-			if (!line.isEmpty() && metrics.stringWidth(longer) > NAME_WIDTH)
+			if (!line.isEmpty() && metrics.stringWidth(longer) > width)
 			{
 				if (lines.size() == most - 1)
 				{
@@ -138,11 +147,11 @@ final class BankLabels
 	}
 
 	/** @return where the next line down starts */
-	private static int centered(Graphics2D graphics, Font font, String text, Color color, Rectangle item, int top)
+	private static int centered(Graphics2D graphics, Font font, String text, Color color, Rectangle item, int left, int top)
 	{
 		graphics.setFont(font);
 		FontMetrics metrics = graphics.getFontMetrics();
-		int x = item.x + (item.width - metrics.stringWidth(text)) / 2;
+		int x = Math.max(left, item.x + (item.width - metrics.stringWidth(text)) / 2);
 		shadowed(graphics, text, color, x, top + metrics.getAscent());
 		return top + metrics.getAscent() + 1;
 	}

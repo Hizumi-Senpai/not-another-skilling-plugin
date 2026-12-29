@@ -300,6 +300,7 @@ public class NaspPlugin extends Plugin
 	private int trips;
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
+	private final BankClicks bankClicks = new BankClicks();
 	private int emptySlots = Packing.INVENTORY;
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
@@ -768,6 +769,12 @@ public class NaspPlugin extends Plugin
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		deck.onClick(event);
+		Widget spot = event.getWidget();
+		Packing.Line line = spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? null : lineFor(spot.getItemId());
+		if (line != null)
+		{
+			bankClicks.click(line.need.getItemId(), event.getMenuOption(), line.need.getQuantity() - line.toTake, ticks);
+		}
 	}
 
 	/** After the swaps the player set up themselves, so this one ends up on top. */
@@ -1089,9 +1096,16 @@ public class NaspPlugin extends Plugin
 	/** Whether a stray click on something in the bank would take too many, or a note where the item is needed, or the other way around. */
 	private boolean isLeftAlone(int item)
 	{
+		Packing.Line line = lineFor(item);
+		return line != null && (line.isTaken() || isWrongWay(line) || bankClicks.isEnough(line.need.getItemId(), line.need.getQuantity(), ticks));
+	}
+
+	/** What the packing list says about something in the bank, or null if it isn't on there. */
+	private Packing.Line lineFor(int item)
+	{
 		Packing packing = packingList;
 		int id = itemManager.canonicalize(item);
-		return packing != null && packing.getLines().stream().anyMatch(l -> l.need.getItemId() == id && (l.isTaken() || isWrongWay(l)));
+		return packing == null ? null : packing.getLines().stream().filter(l -> l.need.getItemId() == id).findFirst().orElse(null);
 	}
 
 	/** Whether to have a tool on the list: always, except when the only one is with the tool leprechaun, where it's fetched on the way. */

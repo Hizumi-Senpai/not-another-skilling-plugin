@@ -288,4 +288,32 @@ public class PackingTest
 		assertEquals("one necklace at a time", java.util.Set.of(secateurs, 10, 12), Wardrobe.toWear(carried, slot, java.util.Set.of(), true));
 		assertEquals("a weapon would only swap places", java.util.Set.of(10, 12), Wardrobe.toWear(carried, slot, java.util.Set.of(3), true));
 	}
+
+	@Test
+	public void quickClicksAreCountedBeforeTheyArrive()
+	{
+		BankClicks clicks = new BankClicks();
+		for (int i = 0; i < 6; i++)
+		{
+			assertFalse(clicks.isEnough(SAPLING, 7, 100));
+			clicks.click(SAPLING, "Withdraw-1", 1, 100);
+		}
+		assertTrue("one carried and six on the way", clicks.isEnough(SAPLING, 7, 100));
+		assertFalse("another item", clicks.isEnough(SPINE, 7, 100));
+
+		// Some have arrived by now, and those shouldn't be counted twice.
+		clicks.click(SAPLING, "Withdraw-1", 4, 102);
+		assertFalse(clicks.isEnough(SAPLING, 9, 102));
+		assertTrue(clicks.isEnough(SAPLING, 8, 102));
+		assertFalse("a click that came to nothing is forgotten", clicks.isEnough(SAPLING, 8, 102 + BankClicks.SETTLED));
+
+		clicks.click(SPINE, "Withdraw-1,000", 0, 200);
+		assertTrue(clicks.isEnough(SPINE, 1000, 200));
+		clicks.click(SAPLING, "Withdraw-X", 0, 200);
+		clicks.click(SAPLING, "Examine", 0, 200);
+		assertFalse("asks how many first", clicks.isEnough(SAPLING, 1, 200));
+		clicks.click(SAPLING, "Withdraw-All", 0, 200);
+		clicks.click(SAPLING, "Withdraw-1", 0, 200);
+		assertTrue(clicks.isEnough(SAPLING, 5000, 200));
+	}
 }
