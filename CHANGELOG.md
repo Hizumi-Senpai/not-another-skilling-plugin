@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.1
+
+- **Planting your last seed no longer sends you to the bank.** For a moment it looked like you had run out, so you were pointed to a bank for more until the patch caught up.
+
 ## 0.43.0
 
 - **The tool leprechaun, step by step.** What to do there is now a numbered list, over his head or above his window, with the same numbers on what to click. The one to do now glows. It covers empty buckets, handing over noted ultracompost, taking some back, tools, and noting your herbs.
