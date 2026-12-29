@@ -482,6 +482,18 @@ public class RunGuideTest
 		assertNull("herbs go in the sack", errand(bag, Errand.Moment.LEAVING, 2, false));
 	}
 
+	@Test
+	public void compostWaitsWhenPickingNeedsTheRoom()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.stored = 5;
+		bag.empty = 1;
+		assertNull("the only slot there is", errand(bag, Errand.Moment.PICKING, 4, true));
+		assertEquals(Errand.Kind.TAKE, errand(bag, Errand.Moment.COMPOSTING, 4, true).kind);
+		bag.empty = 9;
+		assertEquals("plenty, and he's here anyway", Errand.Kind.TAKE, errand(bag, Errand.Moment.PICKING, 4, true).kind);
+	}
+
 	private static List<String> visit(Errand.Bag bag, Errand.Moment moment, int next, String tool, boolean buckets, boolean open, boolean all)
 	{
 		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, all).stream().map(s -> s.text).collect(Collectors.toList());

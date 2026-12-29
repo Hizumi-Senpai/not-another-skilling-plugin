@@ -97,7 +97,7 @@ class DestinationOverlay extends Overlay
 			}
 			return null;
 		}
-		if (run != null && run.isPaying())
+		if (run != null && (run.isPaying() || run.arrived && run.step == RunGuide.Step.TALK))
 		{
 			outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), DestinationOverlay::agree);
 			return null;
@@ -336,7 +336,7 @@ class DestinationOverlay extends Overlay
 		}
 	}
 
-	/** Which option says yes to a gardener, by way of Pay or of Talk-to. Only the first, since the next can be "Yes, and don't ask again". */
+	/** Which option says yes to a gardener, by way of Pay or of Talk-to, or to another contract. Only the first, since the next can be "Yes, and don't ask again". */
 	static Set<Integer> agree(List<String> options)
 	{
 		List<String> texts = options.stream().map(o -> Text.removeTags(o).toLowerCase(Locale.ENGLISH).trim()).collect(Collectors.toList());

@@ -296,6 +296,8 @@ public class NaspPlugin extends Plugin
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
 	private boolean packing;
 	private Packing.Step packingStep;
+	/** What the way to the bank was worked out with. */
+	private Set<Integer> packedTeleports = Set.of();
 	private boolean bankChecked;
 	/** Patches that didn't fit in this trip. */
 	private List<Slot> later = List.of();
@@ -316,6 +318,8 @@ public class NaspPlugin extends Plugin
 	private Map<Integer, Integer> junk = Map.of();
 	/** Where the player was last seen picking. */
 	private Slot pickingAt;
+	/** Whether the inventory was already full then. */
+	private boolean pickedFull;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	/** Places that have changed since they were saved. */
@@ -817,6 +821,12 @@ public class NaspPlugin extends Plugin
 			{
 				teleportClick.item(InterfaceID.INVENTORY, "Drop", Errand.JUNK::contains);
 			}
+			if (now != null && (now.packing != null || now.fetching) && !bankTab.isBankOpen())
+			{
+				String action = now.packing != null && now.packing.getStep() == Packing.Step.BUY ? "Exchange" : "Bank";
+				teleportClick.swap(n -> true, action);
+				teleportClick.object("booth", action::equals);
+			}
 			if (now != null && now.isAtLeprechaun())
 			{
 				teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
@@ -1011,6 +1021,13 @@ public class NaspPlugin extends Plugin
 		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
 		bag.fresh = moment == Errand.Moment.PICKING && !stop.equals(pickingAt);
 		pickingAt = moment == Errand.Moment.PICKING ? stop : null;
+		// The last herb arrives a tick before the patch looks empty, and that one can wait until there's something planted.
+		boolean fullBefore = pickedFull;
+		pickedFull = moment == Errand.Moment.PICKING && bag.empty == 0;
+		if (pickedFull && !fullBefore)
+		{
+			return null;
+		}
 		String picked = herbs ? "a herb" : step == RunGuide.Step.FRUIT ? "the fruit" : "what you picked";
 		Errand errand = Errand.next(bag, moment, picked, herbs, next, open);
 		visit = Visit.steps(Errand.plan(bag, moment, picked, herbs, next, open), tool, hasEmptyBuckets(), open, all);
@@ -1244,11 +1261,13 @@ public class NaspPlugin extends Plugin
 		{
 			extras.add(new Supply(ItemID.SPADE, "Spade", 1));
 		}
-		if (isPacked(ItemID.RAKE, owned) && client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS) != AUTOWEED_ON)
+		// Weeds only grow where there's nothing else.
+		long now = now();
+		boolean weeds = patches.stream().filter(s -> !s.getKind().equals(CropPack.CONTRACT) && !s.getKind().equals(BirdHouses.KIND)).map(s -> readPatch(s, now).getState()).anyMatch(s -> s == PatchReading.State.EMPTY || s == PatchReading.State.UNSEEN);
+		if (weeds && isPacked(ItemID.RAKE, owned) && client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS) != AUTOWEED_ON)
 		{
 			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
 		}
-		long now = now();
 		List<Slot> trees = patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).collect(Collectors.toList());
 		boolean boat = patches.stream().map(Teleport::areaOf).anyMatch(a -> a.equals("Brimhaven") || a.equals("Tai Bwo Wannai"));
 		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARE : 0);
@@ -1626,8 +1645,13 @@ public class NaspPlugin extends Plugin
 	/** Whether this patch was only here for a contract that has just been completed. */
 	private boolean isContractOver(Slot stop)
 	{
-		boolean wanted = CropPack.isComposted(stop.getKind()) ? stop.getKind().equals(CropPack.HERB) && config.herbs() : config.trees() || !pack.slots().contains(stop);
-		return !wanted && contract() == null;
+		return isForContract(stop) && contract() == null;
+	}
+
+	/** Whether a patch is only on the run for the guildmaster, and is left empty after that. */
+	private boolean isForContract(Slot stop)
+	{
+		return CropPack.isComposted(stop.getKind()) ? !stop.getKind().equals(CropPack.HERB) || !config.herbs() : !config.trees() && pack.slots().contains(stop);
 	}
 
 	/**
@@ -1736,12 +1760,18 @@ public class NaspPlugin extends Plugin
 		if (todo.getStep() != packingStep)
 		{
 			packingStep = todo.getStep();
+			packedTeleports = getTeleports();
 			bankTab.offerAgain();
 			way = null;
 			run = null;
-			// The nearest bank first, to see what's there. The Exchange is only for what's really missing.
-			wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.ALL);
+			askForBank();
 			showPanel();
+		}
+		else if (way != null && !bankTab.isBankOpen() && !isNear(way.slot) && !packedTeleports.equals(getTeleports()))
+		{
+			// What just came out of the bank can be a quicker way there.
+			packedTeleports = getTeleports();
+			askForBank();
 		}
 		if (way != null)
 		{
@@ -1760,6 +1790,20 @@ public class NaspPlugin extends Plugin
 			}
 		}
 		guideOverlay.refresh();
+	}
+
+	/** The nearest bank first, to see what's there. The Exchange is only for what's really missing. */
+	private void askForBank()
+	{
+		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.ALL);
+	}
+
+	/** The teleports on the player. */
+	private Set<Integer> getTeleports()
+	{
+		Set<Integer> teleports = Teleport.allItems();
+		teleports.retainAll(stock.total(BAG, WORN).keySet());
+		return teleports;
 	}
 
 	private boolean isNear(Slot slot)
@@ -1846,7 +1890,7 @@ public class NaspPlugin extends Plugin
 	private void sumUp()
 	{
 		long now = now();
-		long done = planned.stream().filter(s -> !readPatch(s, now).isDue()).count();
+		long done = planned.stream().filter(s -> !readPatch(s, now).isDue() || (isForContract(s) && readPatch(s, now).getState() == PatchReading.State.EMPTY)).count();
 		lastRun = done == 0 ? "" : done + (done == 1 ? " stop" : " stops") + (startedAt == 0 ? "" : ", "
 			+ Format.number(client.getSkillExperience(pack.skill()) - startXp) + " Farming XP in " + Format.time((now - startedAt + 59) / 60)) + ".";
 		if (!lastRun.isEmpty())
@@ -1887,6 +1931,7 @@ public class NaspPlugin extends Plugin
 		if (packing)
 		{
 			way = next;
+			run = null;
 			if (config.drawPath())
 			{
 				wayFinder.draw(next.slot);
@@ -2104,10 +2149,10 @@ public class NaspPlugin extends Plugin
 		{
 			return false;
 		}
-		// Partway through a run, the teleport that led here is gone and that's fine.
+		// Partway through a run, the teleport that led here is gone and that's fine. So is having no rake for a patch that was just picked.
 		boolean midway = !paused || left.stream().anyMatch(this::isNear);
 		return packingFor(now, left, true).getLines().stream().filter(l -> l.toTake > 0).map(l -> l.need.getItemId())
-			.anyMatch(id -> !Stamina.allItems().contains(id) && !(midway && Teleport.allItems().contains(id)));
+			.anyMatch(id -> !Stamina.allItems().contains(id) && !(midway && (id == ItemID.RAKE || Teleport.allItems().contains(id))));
 	}
 
 	private static List<Slot> stillDue(View now, List<String> keys)

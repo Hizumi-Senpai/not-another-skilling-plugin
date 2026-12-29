@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 
@@ -116,6 +117,9 @@ public enum Teleport
 	/** The one of each pair that has the teleports, so the other is run to from there. */
 	private static final Set<String> RUN_TO = Set.of("Taverley", "Tai Bwo Wannai");
 
+	/** What also goes near a place, so if it's coming along anyway it saves bringing something else. The ring goes to a spirit tree. */
+	private static final Map<String, Teleport> ALSO = Map.of("Ardougne", SKILLS_NECKLACE, "Hosidius", SKILLS_NECKLACE, "Gnome Stronghold", RING_OF_WEALTH);
+
 	private final String label;
 	private final String pathName;
 	private final boolean buy;
@@ -210,6 +214,7 @@ public enum Teleport
 	{
 		Set<String> places = new LinkedHashSet<>();
 		Map<Integer, Supply> packed = new LinkedHashMap<>();
+		Map<String, Supply> chosen = new LinkedHashMap<>();
 		Supply toFarm = toCabbages(carried, owned);
 		for (Slot patch : patches)
 		{
@@ -269,6 +274,11 @@ public enum Teleport
 			{
 				continue;
 			}
+			chosen.put(place, found);
+		}
+		share(chosen, account, carried);
+		for (Supply found : chosen.values())
+		{
 			// One tab per place, but a single piece of jewellery or cape covers every place it goes to.
 			boolean single = teleportFor(found.getItemId()).items.length > 1 || !teleportFor(found.getItemId()).buy;
 			packed.merge(found.getItemId(), found,
@@ -280,6 +290,33 @@ public enum Teleport
 			all.add(0, cape != -1 ? new Supply(cape, CONSTRUCTION_CAPE.label, 1) : new Supply(tab, HOUSE_TAB.label, visits));
 		}
 		return all;
+	}
+
+	/** Uses the charges of what's coming along anyway for other places it goes near, in place of something that would only take up a slot. */
+	private static void share(Map<String, Supply> chosen, Account account, Map<Integer, Integer> carried)
+	{
+		for (Map.Entry<String, Supply> stop : chosen.entrySet())
+		{
+			Teleport also = ALSO.get(stop.getKey());
+			if (also == null || !teleportFor(stop.getValue().getItemId()).buy || (also == RING_OF_WEALTH && !hasSpiritTrees(account)))
+			{
+				continue;
+			}
+			List<Supply> coming = chosen.values().stream().filter(s -> teleportFor(s.getItemId()) == also).collect(Collectors.toList());
+			int item = coming.isEmpty() ? also.ownedVersion(carried, Map.of()) : coming.get(0).getItemId();
+			if (item != -1 && coming.size() < also.charges(item))
+			{
+				stop.setValue(new Supply(item, also.label, 1));
+			}
+		}
+	}
+
+	/** How many times a necklace or ring still works. */
+	private int charges(int item)
+	{
+		int version = IntStream.range(0, items.length).filter(i -> items[i] == item).findFirst().orElse(0);
+		// There are two kinds of each ring.
+		return this == RING_OF_WEALTH ? 5 - version % 5 : items.length - version;
 	}
 
 	/** The items for a route, from the names Shortest Path gives its steps. */

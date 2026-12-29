@@ -13,11 +13,13 @@ import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -248,6 +250,8 @@ public class PackingTest
 	{
 		assertEquals(Banks.ALL.size(), Banks.ALL.stream().map(WayFinder::tile).distinct().count());
 		assertFalse(Banks.ALL.stream().anyMatch(b -> pack.slots().contains(b)));
+		WorldPoint crab = new WorldPoint(1277, 3168, 0);
+		assertEquals("by the Gemstone Crab", "Tal Teklan bank", Banks.ALL.stream().min(Comparator.comparingInt(b -> WayFinder.tile(b).distanceTo2D(crab))).get().getPlace());
 	}
 
 	@Test

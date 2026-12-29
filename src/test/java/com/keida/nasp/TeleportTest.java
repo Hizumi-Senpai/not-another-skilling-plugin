@@ -96,6 +96,27 @@ public class TeleportTest
 	}
 
 	@Test
+	public void whatIsComingAnywaySavesRoom()
+	{
+		Account account = newcomer.with(Need.quest(Quest.TREE_GNOME_VILLAGE)).with(Need.quest(Quest.THE_GRAND_TREE)).with(Need.quest(Quest.PLAGUE_CITY)).with(Need.quest(Quest.CLIENT_OF_KOUREND));
+		List<Slot> run = new ArrayList<>(places("Farming Guild", "Falador", "Gnome Stronghold"));
+		CropPack.herbPatches().stream().filter(s -> List.of("Ardougne", "Hosidius").contains(Teleport.areaOf(s))).forEach(run::add);
+		assertEquals(2, run.stream().filter(s -> s.getKind().equals(CropPack.HERB)).count());
+		Map<Integer, Integer> bank = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1, ItemID.RING_OF_WEALTH_I3, 1, ItemID.NECKLACE_OF_PASSAGE_5, 1, ItemID.POH_TABLET_ARDOUGNETELEPORT, 9, ItemID.POH_TABLET_KOURENDTELEPORT, 9);
+		assertEquals("the necklace goes near three of these, and the ring near two", Set.of("1 Skills necklace", "1 Ring of wealth"), Set.copyOf(names(Teleport.pack(run, account, Map.of(), bank, ANYTHING))));
+		Map<Integer, Integer> low = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_2, 1, ItemID.RING_OF_WEALTH_1, 1, ItemID.NECKLACE_OF_PASSAGE_5, 1, ItemID.POH_TABLET_ARDOUGNETELEPORT, 9, ItemID.POH_TABLET_KOURENDTELEPORT, 9);
+		List<String> packed = names(Teleport.pack(run, account, Map.of(), low, ANYTHING));
+		assertEquals("only as many as there are charges for: " + packed, 4, packed.size());
+		assertTrue(packed.contains("1 Necklace of passage"));
+		run.removeIf(s -> Teleport.areaOf(s).equals("Farming Guild"));
+		assertEquals("partway, with the necklace still on them", Set.of("1 Skills necklace", "1 Ring of wealth"), Set.copyOf(names(Teleport.pack(run, account, Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_3, 1), bank, ANYTHING))));
+		assertTrue("no spirit trees to go on with", names(Teleport.pack(run, newcomer, Map.of(), bank, ANYTHING)).contains("1 Necklace of passage"));
+		Map<Integer, Integer> necklace = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1);
+		Map<Integer, Integer> owned = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1, ItemID.ARDY_CAPE_ELITE, 1);
+		assertTrue("it never runs out", names(Teleport.pack(run, account, necklace, owned, ANYTHING)).contains("1 Ardougne cloak"));
+	}
+
+	@Test
 	public void theRouteSaysWhichItemToUse()
 	{
 		assertEquals(Set.of(ItemID.POH_TABLET_VARROCKTELEPORT), Teleport.itemsFor(List.of("Varrock tablet")));

@@ -19,6 +19,8 @@ final class Errand
 	/** What a herb patch gives on a good day, and a fruit tree. */
 	static final int HARVEST = 9;
 	static final int FRUIT = 6;
+	/** Slots to keep free while picking, so it isn't a walk to the leprechaun for every herb. */
+	private static final int PICKING_ROOM = 3;
 
 	enum Kind
 	{
@@ -101,12 +103,14 @@ final class Errand
 		int junk = bag.junk.values().stream().mapToInt(n -> n).sum();
 		// Dropping a few things is quicker than a walk to the leprechaun, if that's enough.
 		boolean enough = junk > 0 && bag.empty + junk >= HARVEST;
+		// Compost can wait until everything's picked, if it would take up the last of the room.
+		boolean room = bag.empty > (moment == Moment.PICKING ? PICKING_ROOM : 0);
 		// With his window open, what goes in and out there comes first, so it doesn't have to be opened again.
 		if (open && bag.notedCompost > 0)
 		{
 			return store("");
 		}
-		if (open && tight && has && bag.compost < wanted && !full)
+		if (open && tight && has && bag.compost < wanted && room)
 		{
 			return take(bag, Math.min(wanted - bag.compost, bag.empty));
 		}
@@ -127,7 +131,7 @@ final class Errand
 		{
 			return junk > 0 && (tight ? enough : full) ? drop(bag, why) : tight || (full && bag.notable > 0) ? note(picked, why) : bag.notedCompost > 0 ? store(why) : take(bag, wanted);
 		}
-		return open && has && bag.compost < wanted && !full ? take(bag, wanted - bag.compost) : null;
+		return open && has && bag.compost < wanted && room ? take(bag, wanted - bag.compost) : null;
 	}
 
 	/** Everything he's needed for now, in order, by working out what's next after each. The bag isn't the same afterwards. */

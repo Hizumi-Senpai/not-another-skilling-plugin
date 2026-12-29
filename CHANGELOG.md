@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.44.0
+
+From watching a full farming run, start to finish.
+
+- **More free room.** If your skills necklace is coming along, it now also covers Ardougne and Hosidius, so those tablets stay in the bank. With spirit trees, your ring of wealth covers the Gnome Stronghold the same way, in place of a necklace of passage. That only counts charges they really have.
+- **No rake when there's nothing to rake.** Weeds only grow in empty patches, so it's left out when everything on your run has something growing.
+- **Left click opens the bank and the Exchange.** With *Left-click the next step* on, that now works on bankers, clerks and Exchange booths while you're getting ready.
+- **The nearest bank in Varlamore.** Tal Teklan, Quetzacalli Gorge, Aldarin, Mistrock and the east side of Civitas illa Fortis were missing, so a run started by the Gemstone Crab could send you to Varrock.
+- **Directions keep up at the start.** If you take out a teleport that's a quicker way to the Grand Exchange, the steps change to that right away.
+- **No more flash of "Click a herb".** When the last herb filled your inventory, you were told to note it for a moment, before it changed to planting.
+- **No more dead end with a full inventory.** At a herb patch, taking compost back could use up your last slot, and then all you got was "Drop something you don't need". Compost now waits until you're done picking.
+- **"Yes" is outlined when Guildmaster Jane offers another contract.**
+- **The count at the end is right.** A patch that was only there for a contract is left empty, and wasn't counted.
+
 ## 0.43.1
 
 - **Planting your last seed no longer sends you to the bank.** For a moment it looked like you had run out, so you were pointed to a bank for more until the patch caught up.
