@@ -91,7 +91,7 @@ final class BankLabels
 		{
 			return null;
 		}
-		return line.need.getName() + "</br>" + (line.toBuy <= 0 ? "Already packed" : ironman ? "You still need " + Format.number(line.toBuy)
+		return line.need.getName() + "</br>" + (line.isTaken() ? "Already packed" + (line.hasSpare() ? "</br>Hold shift to take more" : "") : ironman ? "You still need " + Format.number(line.toBuy)
 			: "Buy " + Format.number(line.toBuy) + (line.price > 0 ? ", about " + Format.gp(line.price) + " each" : ""));
 	}
 

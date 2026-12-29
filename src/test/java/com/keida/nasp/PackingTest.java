@@ -231,6 +231,10 @@ public class PackingTest
 		assertEquals("Palm sapling</br>Buy 4, about 47k each", BankLabels.hover(new Packing.Line(palm, 0, 0, 47_773, false, false), false));
 		assertEquals("Palm sapling</br>You still need 1", BankLabels.hover(new Packing.Line(palm, 3, 3, 47_773, false, false), true));
 		assertEquals("Palm sapling</br>Already packed", BankLabels.hover(new Packing.Line(palm, 4, 4, 0, false, false), false));
+		assertEquals("Palm sapling</br>Already packed</br>Hold shift to take more", BankLabels.hover(new Packing.Line(palm, 4, 9, 0, false, false), false));
+		assertTrue(new Packing.Line(palm, 4, 9, 0, false, false).isTaken());
+		assertFalse("one short", new Packing.Line(palm, 3, 9, 0, false, false).isTaken());
+		assertFalse("none left to take, but not done either", new Packing.Line(palm, 3, 3, 0, false, false).isTaken());
 		assertNull("the game names what's in the bank", BankLabels.hover(new Packing.Line(palm, 0, 4, 0, false, false), false));
 	}
 

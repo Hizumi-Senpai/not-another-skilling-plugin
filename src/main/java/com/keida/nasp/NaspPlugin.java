@@ -773,6 +773,10 @@ public class NaspPlugin extends Plugin
 		{
 			deckClicks.sort();
 		}
+		if (bankTab.isActive())
+		{
+			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isTaken);
+		}
 		if (config.leftClickTeleports())
 		{
 			teleportClick.swap(getNextHop());
@@ -1070,6 +1074,14 @@ public class NaspPlugin extends Plugin
 	{
 		Integer tiles = configManager.getRSProfileConfiguration(NaspConfig.GROUP, TILES + slot.getKey(), Integer.class);
 		return tiles == null ? 0 : tiles;
+	}
+
+	/** Whether the player has all they need of something in the bank, so a stray click shouldn't take more. */
+	private boolean isTaken(int item)
+	{
+		Packing packing = packingList;
+		int id = itemManager.canonicalize(item);
+		return packing != null && packing.getLines().stream().anyMatch(l -> l.need.getItemId() == id && l.isTaken());
 	}
 
 	/** Whether to have a tool on the list: always, except when the only one is with the tool leprechaun, where it's fetched on the way. */

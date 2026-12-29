@@ -109,6 +109,30 @@ class TeleportClick
 			&& Text.removeTags(e.getTarget()).toLowerCase(Locale.ENGLISH).endsWith(name) && option.test(e.getOption()));
 	}
 
+	/** Makes a left click do nothing with an item. Everything is still there on a right click, and holding shift gives the usual click. */
+	void nothing(int component, IntPredicate item)
+	{
+		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
+		{
+			return;
+		}
+		Menu menu = client.getMenu();
+		MenuEntry[] entries = menu.getMenuEntries();
+		Widget spot = entries.length < 2 ? null : entries[entries.length - 1].getWidget();
+		if (spot != null && spot.getId() == component && item.test(spot.getItemId()) && entries[0].getType() == MenuAction.CANCEL)
+		{
+			menu.setMenuEntries(cancelFirst(entries));
+		}
+	}
+
+	/** Moves Cancel, at the bottom of every menu, to the top, and leaves the rest in order. The last entry is the one on top. */
+	static MenuEntry[] cancelFirst(MenuEntry[] entries)
+	{
+		MenuEntry[] moved = Arrays.copyOfRange(entries, 1, entries.length + 1);
+		moved[entries.length - 1] = entries[0];
+		return moved;
+	}
+
 	/** Puts the first entry that fits on top. */
 	private void raise(Predicate<MenuEntry> fits)
 	{

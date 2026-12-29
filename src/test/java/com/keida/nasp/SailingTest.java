@@ -505,6 +505,14 @@ public class SailingTest
 		assertFalse(SeaOverlay.isLast(null));
 	}
 
+	@Test
+	public void aPackedItemIsLeftAlone()
+	{
+		// The last one is what a left click does.
+		MenuEntry[] menu = {entry("Cancel"), entry("Examine"), entry("Withdraw-All"), entry("Withdraw-1")};
+		assertEquals("Examine Withdraw-All Withdraw-1 Cancel", options(TeleportClick.cancelFirst(menu)));
+	}
+
 	private static MenuEntry entry(String option)
 	{
 		return (MenuEntry) Proxy.newProxyInstance(MenuEntry.class.getClassLoader(), new Class<?>[]{MenuEntry.class}, (p, m, a) -> option);

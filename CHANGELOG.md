@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.4
+
+- **No more taking too many.** In the bank's run tab, a left click does nothing on an item that says *Packed*. Hold shift, or right-click, to take more anyway. The normal bank is unchanged.
+
 ## 0.40.3
 
 - **Nothing is outlined unless you're on a run.** Items in your bank and inventory used to light up for the next run as well, also after *Snooze*. Now it's quiet until you start one, and it stops as soon as you snooze or turn it off.

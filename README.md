@@ -16,7 +16,7 @@ The side panel tells you if either one is missing or turned off.
 
 ## Showing the way
 
-- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take.
+- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take. Once you have enough of something, clicking it does nothing, so you can't take too many. Hold shift to take more anyway.
 - **What to click.** Caves, ladders, closed doors, boat captains, teleport menus and the quetzal map are pointed out as you get to them, with a sign saying what to do.
 - **Remembers where you were.** It carries on after a restart. Opening the page of the other skill, once you've started both, swaps the path over while the first one waits.
 

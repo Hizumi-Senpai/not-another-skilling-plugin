@@ -82,6 +82,18 @@ final class Packing
 			return Math.max(0, toTake - toBuy);
 		}
 
+		/** Whether the player has all of it. */
+		boolean isTaken()
+		{
+			return toTake == 0;
+		}
+
+		/** Whether there's more in the bank. */
+		boolean hasSpare()
+		{
+			return away > 0;
+		}
+
 		/** Whether what the bank has isn't enough without the notes the player is carrying. */
 		boolean isSwap()
 		{
