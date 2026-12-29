@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.8
+
+- **Your tablet before the home teleport.** When *Lumbridge Home Teleport* or another home teleport was off cooldown, the route used that slow spell even with a tablet for the same place on you, so nothing in your inventory was outlined. It's now only used when you have nothing better.
+
 ## 0.38.7
 
 - **Dropping empty plant pots.** While you're told to drop them, *Drop* is the left click on them, with *Left-click the next step* on. Everything else in your inventory keeps its usual click.

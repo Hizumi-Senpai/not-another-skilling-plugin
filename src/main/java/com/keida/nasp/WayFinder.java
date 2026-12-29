@@ -106,6 +106,8 @@ final class WayFinder
 		settings.put("includeBankPath", false);
 		settings.put("costConsumableTeleportationItems", WORTH_A_CHARGE);
 		settings.put("costTeleportationSpells", WORTH_A_CHARGE + SPELL_PENALTY);
+		// Free, but slow to cast, and it would go before a tab whenever it's ready.
+		settings.put("costTeleportationSpellsHome", WORTH_A_CHARGE + SPELL_PENALTY);
 		settings.put("highlightInventoryItems", true);
 		if (!minigames)
 		{
