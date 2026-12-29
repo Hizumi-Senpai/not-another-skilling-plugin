@@ -34,6 +34,8 @@ class RunItemOverlay extends WidgetItemOverlay
 	private Set<Integer> items = Set.of();
 	/** The packing list by item, while there's packing to do. */
 	private Map<Integer, Packing.Line> lines = Map.of();
+	/** The first of what to take as notes in the run tab, or -1. */
+	private int firstNoted;
 	/** The jump to make next when what it takes isn't one of the teleports we pack, or null. */
 	private Hop other;
 	/** Whether herbs or fruit have to go to the tool leprechaun to be noted. */
@@ -79,6 +81,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		Packing packing = plugin.getPackingList();
 		if (packing != null)
 		{
+			firstNoted = packing.getItems(true).stream().findFirst().orElse(-1);
 			lines = packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
 			items = packing.getToTake().stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
 			items.addAll(teleports);
@@ -147,9 +150,14 @@ class RunItemOverlay extends WidgetItemOverlay
 		}
 		if (plugin.isBankTabShowing())
 		{
-			BankLabels.under(graphics, spot, line);
+			boolean wrong = plugin.isWrongWay(line);
+			if (id == firstNoted)
+			{
+				BankLabels.heading(graphics, spot, lines.values().stream().anyMatch(l -> l.noted && plugin.isWrongWay(l)));
+			}
+			BankLabels.under(graphics, spot, line, wrong);
 			Point mouse = client.getMouseCanvasPosition();
-			String hover = mouse != null && spot.contains(mouse.getX(), mouse.getY()) ? BankLabels.hover(line, plugin.getView().ironman) : null;
+			String hover = mouse != null && spot.contains(mouse.getX(), mouse.getY()) ? BankLabels.hover(line, plugin.getView().ironman, wrong) : null;
 			if (hover != null)
 			{
 				tooltips.add(new Tooltip(hover));

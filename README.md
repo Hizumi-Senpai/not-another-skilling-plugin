@@ -16,7 +16,7 @@ The side panel tells you if either one is missing or turned off.
 
 ## Showing the way
 
-- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take. Once you have enough of something, clicking it does nothing, so you can't take too many. Hold shift to take more anyway.
+- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take. What to take as notes is kept apart at the bottom. A click does nothing once you have enough of something, or while the Note switch is the wrong way for it. Hold shift to take it anyway.
 - **What to click.** Caves, ladders, closed doors, boat captains, teleport menus and the quetzal map are pointed out as you get to them, with a sign saying what to do.
 - **Remembers where you were.** It carries on after a restart. Opening the page of the other skill, once you've started both, swaps the path over while the first one waits.
 
@@ -46,7 +46,7 @@ Teleports that land near your patches and stamina potions are on the packing lis
 
 **Left-click the next step**, off by default, puts the next stop first on the teleport that goes there, *Travel* on whoever has the boat, *Pay* on the gardener, *Reset* on a full bird house and *Configure* on a fairy ring, so one left click does it. Hold shift for the usual click. It's in the settings under **Showing the way**.
 
-You only press the button once. From then on, a message tells you when a run is ready and the plugin starts showing the way. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
+You only press the button once. From then on, a message tells you when a run is ready, also when you log in. Press **Go now** and it takes you to the nearest bank first, to see what you have, unless you already carry everything. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
 
 **What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
 

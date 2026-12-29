@@ -4,6 +4,7 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.PatchReading;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -18,8 +19,10 @@ final class AutoRun
 	/** Null until the player has started their first run. */
 	private Boolean on;
 	private long snoozedUntil;
-	/** Patches the player was asked about, or left as they were on the last run, by key. They're no reason to ask again. */
+	/** Patches the player left as they were on the last run, by key. They're no reason to ask again. */
 	private Set<String> passed = Set.of();
+	/** Patches the player was asked about since starting the game. Not saved, since a message is easily missed. */
+	private Set<String> asked = Set.of();
 
 	/**
 	 * @param saved true or false as last chosen on this account, or null if never
@@ -71,7 +74,7 @@ final class AutoRun
 	void snooze(long until)
 	{
 		snoozedUntil = until;
-		passed = Set.of();
+		newSession();
 	}
 
 	long getSnoozedUntil()
@@ -94,6 +97,13 @@ final class AutoRun
 	void newSession()
 	{
 		passed = Set.of();
+		asked = Set.of();
+	}
+
+	/** The player has been asked about these. Only something new is worth asking about after that. */
+	void asked(Map<Slot, PatchReading> patches)
+	{
+		asked = due(patches).stream().map(Slot::getKey).collect(Collectors.toSet());
 	}
 
 	/** @param planned the patches the run was for. Anything that finished since is worth another run. */
@@ -102,15 +112,21 @@ final class AutoRun
 		passed = due(patches).stream().filter(planned::contains).map(Slot::getKey).collect(Collectors.toSet());
 	}
 
-	boolean shouldStart(Map<Slot, PatchReading> patches, long now)
+	/** @param wait whether to hold on for patches that are nearly done */
+	boolean shouldAsk(Map<Slot, PatchReading> patches, long now, boolean wait)
 	{
 		Set<String> due = due(patches).stream().map(Slot::getKey).collect(Collectors.toSet());
 		passed = passed.stream().filter(due::contains).collect(Collectors.toSet());
-		if (!isOn() || isSnoozed(now) || passed.containsAll(due))
-		{
-			return false;
-		}
-		return patches.values().stream().noneMatch(r -> r.getState() == PatchReading.State.GROWING && r.getMinutesLeft() > 0 && r.getMinutesLeft() <= WAIT_MINUTES);
+		asked = asked.stream().filter(due::contains).collect(Collectors.toSet());
+		boolean isNew = due.stream().anyMatch(d -> !passed.contains(d) && !asked.contains(d));
+		return isOn() && !isSnoozed(now) && isNew && !(wait && !soon(patches).isEmpty());
+	}
+
+	/** Minutes until each patch that's nearly done. */
+	static List<Integer> soon(Map<Slot, PatchReading> patches)
+	{
+		return patches.values().stream().filter(r -> r.getState() == PatchReading.State.GROWING && r.getMinutesLeft() > 0 && r.getMinutesLeft() <= WAIT_MINUTES)
+			.map(r -> (int) r.getMinutesLeft()).collect(Collectors.toList());
 	}
 
 	private static Set<Slot> due(Map<Slot, PatchReading> patches)

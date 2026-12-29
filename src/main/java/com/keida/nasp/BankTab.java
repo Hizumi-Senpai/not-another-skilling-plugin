@@ -34,6 +34,8 @@ class BankTab
 	private static final int Y = 5;
 	/** Items in one row of the bank. */
 	private static final int COLUMNS = 8;
+	/** With an empty column after each. */
+	private static final int PER_ROW = COLUMNS / 2;
 	/** The bank's "current tab" while the potion store is showing. A tag opened over it gets in the way. */
 	private static final int POTION_STORE = 15;
 
@@ -44,6 +46,7 @@ class BankTab
 	private final BankTagsService bankTags;
 
 	private List<Integer> items = List.of();
+	private List<Integer> noted = List.of();
 	private Layout layout;
 	/** The same items with their placeholders, so taking everything out leaves a gap and not a shuffle. */
 	private final Set<Integer> shown = new HashSet<>();
@@ -76,6 +79,7 @@ class BankTab
 		}
 		tagManager.unregisterTag(TAG);
 		items = List.of();
+		noted = List.of();
 		shown.clear();
 	}
 
@@ -88,18 +92,21 @@ class BankTab
 	/**
 	 * Brings the button and tab up to date.
 	 *
-	 * @param wanted items for the run, or empty to take the button away
+	 * @param wanted what to pack for the run, or null to take the button away
 	 * @param openByItself whether to switch to the tab without being asked
 	 */
-	void refresh(List<Integer> wanted, boolean openByItself)
+	void refresh(Packing wanted, boolean openByItself)
 	{
-		boolean changed = !wanted.equals(items);
+		List<Integer> plain = wanted == null ? List.of() : wanted.getItems(false);
+		List<Integer> notes = wanted == null ? List.of() : wanted.getItems(true);
+		boolean changed = !plain.equals(items) || !notes.equals(noted);
 		if (changed)
 		{
-			items = List.copyOf(wanted);
-			layout = new Layout(TAG, spread(items));
+			items = plain;
+			noted = notes;
+			layout = new Layout(TAG, spread(items, noted));
 			shown.clear();
-			for (int id : items)
+			for (int id : wanted == null ? List.<Integer>of() : wanted.getItems())
 			{
 				shown.add(id);
 				int placeholder = itemManager.getItemComposition(id).getPlaceholderId();
@@ -114,7 +121,7 @@ class BankTab
 			return;
 		}
 
-		boolean available = !items.isEmpty() && bankTags instanceof BankTagsPlugin && pluginManager.isPluginActive((BankTagsPlugin) bankTags);
+		boolean available = !(items.isEmpty() && noted.isEmpty()) && bankTags instanceof BankTagsPlugin && pluginManager.isPluginActive((BankTagsPlugin) bankTags);
 		if (!available)
 		{
 			// Bank Tags reopens the last tab it showed, which would be an empty one once the run is over.
@@ -152,17 +159,28 @@ class BankTab
 		((BankTagsPlugin) bankTags).openTag(TAG, layout, 0);
 	}
 
-	/** Every other column and every other row, which leaves room to write under each item. */
-	static int[] spread(List<Integer> items)
+	/** Every other column and every other row, which leaves room to write under each item. What to take as notes comes last, below a row for a heading. */
+	static int[] spread(List<Integer> items, List<Integer> noted)
 	{
-		int perRow = COLUMNS / 2;
-		int[] spots = new int[(items.size() + perRow - 1) / perRow * 2 * COLUMNS];
+		int start = noted.isEmpty() ? rows(items) : rows(items) + 1;
+		int[] spots = new int[(start + rows(noted)) * COLUMNS];
 		Arrays.fill(spots, -1);
+		place(spots, 0, items);
+		place(spots, start, noted);
+		return spots;
+	}
+
+	private static int rows(List<Integer> items)
+	{
+		return (items.size() + PER_ROW - 1) / PER_ROW * 2;
+	}
+
+	private static void place(int[] spots, int row, List<Integer> items)
+	{
 		for (int i = 0; i < items.size(); i++)
 		{
-			spots[i / perRow * 2 * COLUMNS + i % perRow * 2] = items.get(i);
+			spots[(row + i / PER_ROW * 2) * COLUMNS + i % PER_ROW * 2] = items.get(i);
 		}
-		return spots;
 	}
 
 	boolean isActive()

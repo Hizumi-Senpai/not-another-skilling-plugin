@@ -218,8 +218,7 @@ class NaspPanel extends Page
 		switch (packing.getStep())
 		{
 			case CHECK:
-				card.add(note("Open it so I can see what you already have." + (run.stop == Banks.EXCHANGE
-					? " You looked short last time, so use the one at the Exchange." : "")));
+				card.add(note("Open it so I can see what you already have."));
 				break;
 			case BUY:
 				card.add(note("About " + Format.gp(packing.getCost()) + ". Collect saplings as items and not as notes, or to your bank and then open it, so I see them arrive."));

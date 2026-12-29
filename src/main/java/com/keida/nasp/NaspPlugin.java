@@ -156,6 +156,10 @@ public class NaspPlugin extends Plugin
 	private static final int SETTLE_TICKS = 8;
 	/** How long the "run ready" message stays up: a minute. */
 	private static final int PROMPT_TICKS = 100;
+	/** Five minutes, because people log in and look away. */
+	private static final int LOGIN_PROMPT_TICKS = 500;
+	/** How long after logging in counts as just logged in. */
+	private static final int FRESH_TICKS = 100;
 	/** From this many kinds of teleports on, going through a house saves room. */
 	private static final int MANY_TELEPORTS = 4;
 	/** Axes from worst to best, with the Woodcutting level each one takes. */
@@ -475,6 +479,7 @@ public class NaspPlugin extends Plugin
 				{
 					endGuide();
 					autoRun.newSession();
+					bankSeenAt = ticks - BANK_TICKS;
 				}
 				resume = guide.isActive();
 				sailing.askAgain();
@@ -775,7 +780,7 @@ public class NaspPlugin extends Plugin
 		}
 		if (bankTab.isActive())
 		{
-			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isTaken);
+			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isLeftAlone);
 		}
 		if (config.leftClickTeleports())
 		{
@@ -881,7 +886,7 @@ public class NaspPlugin extends Plugin
 		{
 			packingList = bankTab.isBankOpen() ? making.getPacking() : null;
 			itemOverlay.refresh();
-			bankTab.refresh(packingList == null ? List.of() : packingList.getItems(), packingList != null && making.isFetching() && config.openBankTab());
+			bankTab.refresh(packingList, packingList != null && making.isFetching() && config.openBankTab());
 			return;
 		}
 		if (sailing.isGuiding())
@@ -891,7 +896,7 @@ public class NaspPlugin extends Plugin
 			boolean open = bankTab.isBankOpen();
 			packingList = open ? sailing.getPacking() : null;
 			itemOverlay.refresh();
-			bankTab.refresh(open ? packingList.getItems() : List.of(),
+			bankTab.refresh(packingList,
 				open && sailing.isFetching() && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
 			return;
 		}
@@ -902,7 +907,7 @@ public class NaspPlugin extends Plugin
 			pouch.stop();
 			wear = Set.of();
 			itemOverlay.refresh();
-			bankTab.refresh(List.of(), false);
+			bankTab.refresh(null, false);
 			return;
 		}
 		List<Slot> patches = guide.getLeft();
@@ -911,7 +916,7 @@ public class NaspPlugin extends Plugin
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
-		bankTab.refresh(patches.isEmpty() ? List.of() : packingList.getItems(),
+		bankTab.refresh(patches.isEmpty() ? null : packingList,
 			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
 	}
 
@@ -1076,12 +1081,18 @@ public class NaspPlugin extends Plugin
 		return tiles == null ? 0 : tiles;
 	}
 
-	/** Whether the player has all they need of something in the bank, so a stray click shouldn't take more. */
-	private boolean isTaken(int item)
+	/** Whether the bank would hand this out as a note where the item is needed, or the other way around. */
+	boolean isWrongWay(Packing.Line line)
+	{
+		return line.isWrongWay(client.getVarbitValue(VarbitID.BANK_WITHDRAWNOTES) == 1, itemManager.getItemComposition(line.need.getItemId()).isStackable());
+	}
+
+	/** Whether a stray click on something in the bank would take too many, or a note where the item is needed, or the other way around. */
+	private boolean isLeftAlone(int item)
 	{
 		Packing packing = packingList;
 		int id = itemManager.canonicalize(item);
-		return packing != null && packing.getLines().stream().anyMatch(l -> l.need.getItemId() == id && l.isTaken());
+		return packing != null && packing.getLines().stream().anyMatch(l -> l.need.getItemId() == id && (l.isTaken() || isWrongWay(l)));
 	}
 
 	/** Whether to have a tool on the list: always, except when the only one is with the tool leprechaun, where it's fetched on the way. */
@@ -1654,8 +1665,8 @@ public class NaspPlugin extends Plugin
 			bankTab.offerAgain();
 			way = null;
 			run = null;
-			boolean exchange = packingStep == Packing.Step.BUY || (packingStep == Packing.Step.CHECK && !now.ironman && todo.isShort());
-			wayFinder.ask(exchange ? List.of(Banks.EXCHANGE) : Banks.ALL);
+			// The nearest bank first, to see what's there. The Exchange is only for what's really missing.
+			wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.ALL);
 			showPanel();
 		}
 		if (way != null)
@@ -2186,18 +2197,21 @@ public class NaspPlugin extends Plugin
 			offering = false;
 		}
 		View now = view;
+		// Someone who has just logged in wants to know what's ready, not wait for the last one.
+		boolean fresh = ticks - loggedInAt < FRESH_TICKS;
 		// At sea a run can wait until the player's ashore.
 		if (now == null || comeBack || guide.isActive() || (sailing.isGuiding() && sailing.isAboard()) || ticks - loggedInAt < SETTLE_TICKS
-			|| !autoRun.shouldStart(worthARun(now), now()) || !client.getWorldType().contains(WorldType.MEMBERS)
+			|| !autoRun.shouldAsk(worthARun(now), now(), !fresh) || !client.getWorldType().contains(WorldType.MEMBERS)
 			|| client.getTopLevelWorldView().isInstance())
 		{
 			return;
 		}
 		// It's up to the player. Asks once for each lot of patches.
-		autoRun.runOver(now.patches, now.patches.keySet());
+		autoRun.asked(now.patches);
 		offering = true;
-		prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + (sailing.isGuiding() ? "Go now, or keep sailing?" : making.isGuiding() ? "Go now, or keep going?" : isFighting() ? "Go now, or keep fighting?" : "Go now?");
-		promptUntil = ticks + PROMPT_TICKS;
+		List<Integer> soon = AutoRun.soon(worthARun(now));
+		prompt = now.due + (now.due == 1 ? " stop" : " stops") + (soon.isEmpty() ? "" : ", " + soon.size() + " more in " + Collections.max(soon) + " min") + ". " + (sailing.isGuiding() ? "Go now, or keep sailing?" : making.isGuiding() ? "Go now, or keep going?" : isFighting() ? "Go now, or keep fighting?" : "Go now?");
+		promptUntil = ticks + (fresh ? LOGIN_PROMPT_TICKS : PROMPT_TICKS);
 		notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
 	}
 

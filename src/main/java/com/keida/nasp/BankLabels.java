@@ -16,6 +16,8 @@ final class BankLabels
 	private static final Color NAME = new Color(255, 200, 120);
 	/** Every other column is empty, so a name can be this wide. */
 	private static final int NAME_WIDTH = 90;
+	/** Four items with a column between them. */
+	private static final int HEADING_WIDTH = 324;
 	private static final Color NOTED = new Color(255, 170, 60);
 	private static final Color BUY = new Color(255, 120, 100);
 	private static final Color BADGE = new Color(0, 0, 0, 190);
@@ -24,12 +26,22 @@ final class BankLabels
 	{
 	}
 
-	/** In the run tab, where there's an empty row under each item to write in. */
-	static void under(Graphics2D graphics, Rectangle item, Packing.Line line)
+	/** Above the first of what to take as notes, in the empty row there. @param turnOn whether to turn on Note first */
+	static void heading(Graphics2D graphics, Rectangle first, boolean turnOn)
 	{
+		graphics.setColor(NOTED);
+		graphics.fillRect(first.x, first.y - 23, HEADING_WIDTH, 1);
+		graphics.setFont(FontManager.getRunescapeBoldFont());
+		shadowed(graphics, turnOn ? "Turn on Note, then take these" : "Take these as notes", NOTED, first.x, first.y - 6);
+	}
+
+	/** In the run tab, where there's an empty row under each item to write in. @param wrong whether to flip the Note switch first */
+	static void under(Graphics2D graphics, Rectangle item, Packing.Line line, boolean wrong)
+	{
+		boolean turnOff = wrong && !line.noted;
 		int y = item.y + item.height;
 		graphics.setFont(FontManager.getRunescapeSmallFont());
-		for (String part : wrap(graphics.getFontMetrics(), line.need.getName(), line.isSwap() || (line.getTakeNow() > 0 && line.noted) ? 1 : 2))
+		for (String part : wrap(graphics.getFontMetrics(), line.need.getName(), line.isSwap() || turnOff ? 1 : 2))
 		{
 			y = centered(graphics, FontManager.getRunescapeSmallFont(), part, NAME, item, y);
 		}
@@ -41,9 +53,9 @@ final class BankLabels
 		else if (line.getTakeNow() > 0)
 		{
 			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Take " + Format.number(line.getTakeNow()), TAKE, item, y);
-			if (line.noted)
+			if (turnOff)
 			{
-				centered(graphics, FontManager.getRunescapeFont(), "as notes", NOTED, item, y);
+				centered(graphics, FontManager.getRunescapeFont(), "Turn off Note", BUY, item, y);
 			}
 		}
 		else if (line.toBuy > 0)
@@ -81,7 +93,7 @@ final class BankLabels
 	}
 
 	/** What to say about something that isn't in the bank to point at, or null if it is. The game has nothing to say about those. */
-	static String hover(Packing.Line line, boolean ironman)
+	static String hover(Packing.Line line, boolean ironman, boolean wrong)
 	{
 		if (line.isSwap())
 		{
@@ -89,7 +101,7 @@ final class BankLabels
 		}
 		if (line.getTakeNow() > 0)
 		{
-			return null;
+			return wrong ? line.need.getName() + "</br>Turn " + (line.noted ? "on" : "off") + " Note at the bottom first</br>Hold shift to take it anyway" : null;
 		}
 		return line.need.getName() + "</br>" + (line.isTaken() ? "Already packed" + (line.hasSpare() ? "</br>Hold shift to take more" : "") : ironman ? "You still need " + Format.number(line.toBuy)
 			: "Buy " + Format.number(line.toBuy) + (line.price > 0 ? ", about " + Format.gp(line.price) + " each" : ""));
@@ -131,11 +143,15 @@ final class BankLabels
 		graphics.setFont(font);
 		FontMetrics metrics = graphics.getFontMetrics();
 		int x = item.x + (item.width - metrics.stringWidth(text)) / 2;
-		int y = top + metrics.getAscent();
+		shadowed(graphics, text, color, x, top + metrics.getAscent());
+		return top + metrics.getAscent() + 1;
+	}
+
+	private static void shadowed(Graphics2D graphics, String text, Color color, int x, int y)
+	{
 		graphics.setColor(Color.BLACK);
 		graphics.drawString(text, x + 1, y + 1);
 		graphics.setColor(color);
 		graphics.drawString(text, x, y);
-		return top + metrics.getAscent() + 1;
 	}
 }

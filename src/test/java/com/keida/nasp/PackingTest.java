@@ -71,7 +71,7 @@ public class PackingTest
 		assertTrue(both.getTodo().get(0).isSwap());
 		assertFalse("notes are fine for a gardener", both.getTodo().get(1).isSwap());
 
-		assertEquals("Yew sapling</br>Yours are noted. Deposit them, then take 2", BankLabels.hover(noted.getTodo().get(0), false));
+		assertEquals("Yew sapling</br>Yours are noted. Deposit them, then take 2", BankLabels.hover(noted.getTodo().get(0), false, false));
 
 		Packing banked = packing(spines, Map.of(SAPLING, 13, SPINE, 20), true, true).withNotes(Map.of(SAPLING, 10));
 		assertEquals("the bank has three real ones", "Take these out", banked.getTodoText());
@@ -122,15 +122,41 @@ public class PackingTest
 	}
 
 	@Test
+	public void whatToTakeAsNotesIsApart()
+	{
+		int[] spots = BankTab.spread(List.of(1, 2, 3, 4, 5), List.of(6, 7));
+		assertEquals("four rows, one for the heading, then two more", 56, spots.length);
+		assertEquals(5, spots[16]);
+		assertEquals(6, spots[40]);
+		assertEquals(7, spots[42]);
+		assertEquals("only notes", 6, BankTab.spread(List.of(), List.of(6))[8]);
+
+		Packing list = packing(Map.of(), Map.of(SAPLING, 2, SPINE, 20), true, true);
+		assertEquals(List.of(SAPLING), list.getItems(false));
+		assertEquals(List.of(SPINE), list.getItems(true));
+		Packing.Line sapling = list.getLines().get(0);
+		Packing.Line spines = list.getLines().get(1);
+		assertTrue("noted saplings can't be planted", sapling.isWrongWay(true, false));
+		assertFalse(sapling.isWrongWay(false, false));
+		assertTrue("20 spines don't fit", spines.isWrongWay(false, false));
+		assertFalse(spines.isWrongWay(true, false));
+		assertFalse("seeds stack either way", new Packing.Line(Supply.stacking(ItemID.RANARR_SEED, "Ranarr seed", 9), 0, 9, 0, false, false).isWrongWay(true, true));
+		assertFalse("nothing left to take", new Packing.Line(new Supply(SAPLING, "Yew sapling", 2), 2, 9, 0, false, false).isWrongWay(true, false));
+		assertTrue(BankLabels.hover(spines, false, true).contains("Turn on Note"));
+		assertTrue(BankLabels.hover(sapling, false, true).contains("Turn off Note"));
+		assertNull(BankLabels.hover(spines, false, false));
+	}
+
+	@Test
 	public void bankTabLeavesARowUnderEachItem()
 	{
-		int[] spots = BankTab.spread(List.of(1, 2, 3, 4, 5));
+		int[] spots = BankTab.spread(List.of(1, 2, 3, 4, 5), List.of());
 		assertEquals(32, spots.length);
 		assertEquals(1, spots[0]);
 		assertEquals(4, spots[6]);
 		assertEquals(5, spots[16]);
 		assertEquals(5, Arrays.stream(spots).filter(i -> i != -1).count());
-		assertEquals(0, BankTab.spread(List.of()).length);
+		assertEquals(0, BankTab.spread(List.of(), List.of()).length);
 	}
 
 	@Test
@@ -228,14 +254,14 @@ public class PackingTest
 	public void missingThingsSayWhatTheyAre()
 	{
 		Supply palm = new Supply(SAPLING, "Palm sapling", 4);
-		assertEquals("Palm sapling</br>Buy 4, about 47k each", BankLabels.hover(new Packing.Line(palm, 0, 0, 47_773, false, false), false));
-		assertEquals("Palm sapling</br>You still need 1", BankLabels.hover(new Packing.Line(palm, 3, 3, 47_773, false, false), true));
-		assertEquals("Palm sapling</br>Already packed", BankLabels.hover(new Packing.Line(palm, 4, 4, 0, false, false), false));
-		assertEquals("Palm sapling</br>Already packed</br>Hold shift to take more", BankLabels.hover(new Packing.Line(palm, 4, 9, 0, false, false), false));
+		assertEquals("Palm sapling</br>Buy 4, about 47k each", BankLabels.hover(new Packing.Line(palm, 0, 0, 47_773, false, false), false, false));
+		assertEquals("Palm sapling</br>You still need 1", BankLabels.hover(new Packing.Line(palm, 3, 3, 47_773, false, false), true, false));
+		assertEquals("Palm sapling</br>Already packed", BankLabels.hover(new Packing.Line(palm, 4, 4, 0, false, false), false, false));
+		assertEquals("Palm sapling</br>Already packed</br>Hold shift to take more", BankLabels.hover(new Packing.Line(palm, 4, 9, 0, false, false), false, false));
 		assertTrue(new Packing.Line(palm, 4, 9, 0, false, false).isTaken());
 		assertFalse("one short", new Packing.Line(palm, 3, 9, 0, false, false).isTaken());
 		assertFalse("none left to take, but not done either", new Packing.Line(palm, 3, 3, 0, false, false).isTaken());
-		assertNull("the game names what's in the bank", BankLabels.hover(new Packing.Line(palm, 0, 4, 0, false, false), false));
+		assertNull("the game names what's in the bank", BankLabels.hover(new Packing.Line(palm, 0, 4, 0, false, false), false, false));
 	}
 
 	@Test

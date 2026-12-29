@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.0
+
+- **Notes are kept apart.** In the bank's run tab, what to take as notes is at the bottom under its own heading. While *Note* is off, a left click does nothing there, and while it's on, a left click does nothing on what you need as items. Hold shift to take it anyway.
+- **You're told when you log in.** If patches are ready, the message comes up right away and stays for five minutes. It no longer holds back because something else is nearly ready, but says so: "6 stops, 2 more in 12 min". If you miss it, it comes back after a restart. A snooze still counts.
+- **The bank comes first.** *Go now* leads to the nearest bank to see what you have. It only sends you to the Grand Exchange once it knows something is really missing.
+
 ## 0.40.4
 
 - **No more taking too many.** In the bank's run tab, a left click does nothing on an item that says *Packed*. Hold shift, or right-click, to take more anyway. The normal bank is unchanged.

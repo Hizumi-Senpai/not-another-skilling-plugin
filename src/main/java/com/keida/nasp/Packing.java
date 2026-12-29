@@ -88,6 +88,12 @@ final class Packing
 			return toTake == 0;
 		}
 
+		/** Whether the bank's Note switch has to be flipped before taking this. @param notes whether it's on @param stackable never comes as a note */
+		boolean isWrongWay(boolean notes, boolean stackable)
+		{
+			return getTakeNow() > 0 && !stackable && noted != notes;
+		}
+
 		/** Whether there's more in the bank. */
 		boolean hasSpare()
 		{
@@ -261,6 +267,12 @@ final class Packing
 	List<Integer> getItems()
 	{
 		return lines.stream().map(l -> l.need.getItemId()).collect(Collectors.toList());
+	}
+
+	/** The part to take as notes, or the rest of it. */
+	List<Integer> getItems(boolean noted)
+	{
+		return lines.stream().filter(l -> l.noted == noted).map(l -> l.need.getItemId()).collect(Collectors.toList());
 	}
 
 	/** What to buy or take right now, depending on the step. */
