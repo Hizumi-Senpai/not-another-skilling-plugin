@@ -682,4 +682,37 @@ public class RunGuideTest
 		bag.notable = fruit;
 		return Errand.next(bag, Errand.Moment.PICKING, "the fruit", false, 0, false);
 	}
+
+	/** Yew logs over an oak would look like that's what grows there. */
+	@Test
+	public void theSignOnlyNamesWhatThisStepTakes()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+		guide.update(tree(45), false, true);
+		assertEquals(RunGuide.Step.CHECK, guide.getStep());
+		assertFalse("not the sapling yet", view(guide, yew, null).isNaming());
+		guide.update(tree(46), false, true);
+		assertEquals(RunGuide.Step.CLEAR, guide.getStep());
+		assertFalse("by hand", view(guide, yew, null).isNaming());
+		assertEquals("200 x Coins", view(guide, yew, new Supply(ItemID.COINS, "Coins", 200)).getUseName());
+		assertTrue(view(guide, yew, new Supply(ItemID.COINS, "Coins", 200)).isNaming());
+		guide.update(tree(3), false, true);
+		assertTrue("now it is", view(guide, yew, null).isNaming());
+
+		RunGuide fruit = new RunGuide();
+		Slot catherby = pack.slots().stream().filter(s -> s.getKind().equals(FarmingPack.FRUIT)).findFirst().get();
+		fruit.start(List.of(catherby));
+		fruit.goTo(catherby);
+		fruit.update(fruitTree(175), false, true, true, false);
+		assertEquals(RunGuide.Step.FRUIT, fruit.getStep());
+		assertFalse("an apple tree isn't an orange sapling", view(fruit, yew, null).isNaming());
+	}
+
+	private static RunView view(RunGuide guide, Option plant, Supply care)
+	{
+		return new RunView(guide, plant, care, List.of(), true, null, null, null, null, null, false);
+	}
 }

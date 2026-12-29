@@ -178,8 +178,14 @@ final class RunView
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return first != null || errand != null && use != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR
-			&& (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
+		return isNaming() && (first != null || errand != null || arrived && step != RunGuide.Step.CLEAR);
+	}
+
+	/** Whether this step takes an item. What goes in here after it would look like the name of what's growing here now. */
+	boolean isNaming()
+	{
+		return use != null && (first != null || errand != null
+			|| tool == null && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET));
 	}
 
 	private static boolean isCaring(RunGuide.Step step)

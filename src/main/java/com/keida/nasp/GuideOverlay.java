@@ -247,8 +247,7 @@ class GuideOverlay extends Overlay
 		{
 			return;
 		}
-		// What goes in here next can wait until what's grown is out.
-		boolean using = run.use != null && (run.errand != null || run.tool == null && (run.first != null || run.step != RunGuide.Step.PICK));
+		boolean using = run.isNaming();
 		BufferedImage icon = using ? itemManager.getImage(run.use.getItemId()) : null;
 		Sign.draw(graphics, icon, using ? run.getUseName() : null, run.getSign(), spot.getX(), spot.getY());
 	}

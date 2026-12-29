@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.9
+
+- **An apple tree is an apple tree.** The sign over a patch showed the name of what goes in next while you were still picking fruit or checking on a tree, which looked like the name of what was growing there. It now only names an item when it's time to use it.
+
 ## 0.38.8
 
 - **Your tablet before the home teleport.** When *Lumbridge Home Teleport* or another home teleport was off cooldown, the route used that slow spell even with a tablet for the same place on you, so nothing in your inventory was outlined. It's now only used when you have nothing better.
