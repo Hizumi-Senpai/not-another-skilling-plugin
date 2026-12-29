@@ -54,7 +54,6 @@ class RunItemOverlay extends WidgetItemOverlay
 
 	void refresh()
 	{
-		View view = plugin.getView();
 		RunView run = plugin.getRun();
 		// On the way somewhere, point out the tab or jewellery to use, and stamina when it's needed.
 		Hop next = plugin.isBankOpen() ? null : plugin.getNextHop();
@@ -111,7 +110,8 @@ class RunItemOverlay extends WidgetItemOverlay
 			items = run.isDropping() ? new HashSet<>(Errand.JUNK) : run.isUsing() ? Set.of(run.use.getItemId()) : Set.of();
 			return;
 		}
-		items = view == null || view.due == 0 ? Set.of() : view.runItems;
+		// Nothing's going on, so nothing to point out.
+		items = Set.of();
 	}
 
 	private boolean isOther(int item)

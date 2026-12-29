@@ -870,7 +870,7 @@ public class NaspPlugin extends Plugin
 		return bankTab.isActive();
 	}
 
-	/** Shows what to take in the bank, for the run in progress or the one that would start now. */
+	/** Shows what to take in the bank, but only while the player is being guided. */
 	private void refreshBankTab()
 	{
 		if (making.isGuiding())
@@ -892,7 +892,7 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		View now = view;
-		if (now == null || !(packing || bankTab.isBankOpen()))
+		if (now == null || !guide.isActive() || !(packing || bankTab.isBankOpen()))
 		{
 			packingList = null;
 			pouch.stop();
@@ -901,9 +901,9 @@ public class NaspPlugin extends Plugin
 			bankTab.refresh(List.of(), false);
 			return;
 		}
-		List<Slot> patches = guide.isActive() ? guide.getLeft() : dueTrips(now).stream().findFirst().orElse(List.of());
+		List<Slot> patches = guide.getLeft();
 		packingList = packingFor(now, patches, !packing || bankChecked);
-		wear = guide.isActive() && bankTab.isBankOpen() ? toWear(packingList) : Set.of();
+		wear = bankTab.isBankOpen() ? toWear(packingList) : Set.of();
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
@@ -1348,7 +1348,7 @@ public class NaspPlugin extends Plugin
 	private Packing followPouch(View now, List<Slot> patches)
 	{
 		Packing before = pouch.getFill();
-		if (!guide.isActive() || !bankTab.isBankOpen() || !packingList.getToTake().isEmpty() || !isReviving(now, patches))
+		if (!bankTab.isBankOpen() || !packingList.getToTake().isEmpty() || !isReviving(now, patches))
 		{
 			pouch.stop();
 			return null;
@@ -2622,7 +2622,6 @@ public class NaspPlugin extends Plugin
 		view.buy = new BuyList(view.plan, buyDays, owned, prices, true, view.extras.stream().filter(s -> view.planting.containsKey(s.getKey()))
 			.flatMap(s -> Collections.nCopies(s.equals(view.contract) ? 1 : buyDays * runs, view.planting.get(s.getKey())).stream()).collect(Collectors.toList()));
 		view.unlocks = extras.hasTrees() ? RankedUnlock.rank(pack, planner, view.plan, account, xp, growing, skipped) : List.of();
-		view.runItems = view.now.getLines().stream().map(l -> l.getNeed().getItemId()).collect(Collectors.toSet());
 		Advisor.advise(view, xp, planner.startingXp());
 		return view;
 	}
