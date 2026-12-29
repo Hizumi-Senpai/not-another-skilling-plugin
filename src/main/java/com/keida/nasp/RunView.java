@@ -173,6 +173,12 @@ final class RunView
 		return errand != null && errand.kind == Errand.Kind.NOTE;
 	}
 
+	/** Whether the gardener is next: to look after what's planted, or to clear the old tree. */
+	boolean isPaying()
+	{
+		return packing == null && arrived && tool == null && first == null && use != null && (step == RunGuide.Step.PAY || step == RunGuide.Step.CLEAR);
+	}
+
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{

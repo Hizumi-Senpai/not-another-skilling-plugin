@@ -811,8 +811,7 @@ public class NaspPlugin extends Plugin
 					teleportClick.item(InterfaceID.INVENTORY, "Use", this::isNotable);
 				}
 			}
-			else if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
-				&& (now.step == RunGuide.Step.PAY || now.step == RunGuide.Step.CLEAR))
+			else if (now != null && now.isPaying())
 			{
 				int id = FarmingPack.gardener(now.stop);
 				NPC gardener = guideOverlay.getGardener();

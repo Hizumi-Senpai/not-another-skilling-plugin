@@ -140,6 +140,8 @@ public class RunGuideTest
 		assertEquals("Pay to clear the old tree", paying.getSign());
 		assertEquals("coins and not the sapling", "200 x Coins", paying.getUseName());
 		RunView broke = new RunView(guide, yew, null, List.of(), true, null, null, null, null, null, false);
+		assertTrue("so Yes is pointed out", paying.isPaying());
+		assertFalse("nothing to say yes to", broke.isPaying());
 		assertEquals("Chop the old tree down, then dig up the stump", broke.todo);
 		assertNull(broke.getUseName());
 	}

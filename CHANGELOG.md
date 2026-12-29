@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.1
+
+- **"Yes" is outlined when you pay a gardener**, both to clear an old tree and to look after a new one.
+
 ## 0.42.0
 
 - **Falador without running back and forth.** If you have a charged amulet of glory, it's packed for the herb patch south of Falador, by way of Draynor. That patch then comes before the tree in the park, and Taverley after it. The same order goes for an explorer's ring. Without either, nothing changes.

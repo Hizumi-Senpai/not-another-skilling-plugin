@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import javax.inject.Inject;
@@ -38,6 +39,8 @@ class DestinationOverlay extends Overlay
 	/** Where the game lists destinations to choose from: the chatbox, the bigger menu for longer lists, and what's in a house. */
 	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1, InterfaceID.TelenexusTeleport.TEXT1, InterfaceID.TelenexusTeleport.EXTRAS,
 		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
+	/** How the player says yes to a gardener. */
+	private static final List<String> AGREE = List.of("yes", "okay, it's a deal", "here's 200 coins", "would you chop", "would you look after");
 	/** The magic mushtree's four places, in the order they're numbered in its window. */
 	private static final List<String> MUSHTREES = List.of("house on the hill", "verdant valley", "sticky swamp", "mushroom meadow");
 	private static final int[] MUSHTREE_SPOTS = {InterfaceID.FossilMushtrees.TREE_LAYER_1, InterfaceID.FossilMushtrees.TREE_LAYER_2, InterfaceID.FossilMushtrees.TREE_LAYER_3,
@@ -92,6 +95,11 @@ class DestinationOverlay extends Overlay
 					outline(graphics, item.getBounds());
 				}
 			}
+			return null;
+		}
+		if (run != null && run.isPaying())
+		{
+			outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), DestinationOverlay::agree);
 			return null;
 		}
 		Hop next = plugin.getNextHop();
@@ -298,19 +306,31 @@ class DestinationOverlay extends Overlay
 		}
 		for (int id : MENUS)
 		{
-			Widget menu = client.getWidget(id);
-			Widget[] options = menu == null || menu.isHidden() || menu.getDynamicChildren() == null ? new Widget[0] : menu.getDynamicChildren();
-			List<String> texts = Arrays.stream(options).map(o -> o == null || o.isHidden() || o.getText() == null ? "" : o.getText()).collect(Collectors.toList());
-			for (int i : matches(texts, choices))
+			outlineOption(graphics, client.getWidget(id), texts -> matches(texts, choices));
+		}
+	}
+
+	/** @param which picks from what the options say */
+	private static void outlineOption(Graphics2D graphics, Widget menu, Function<List<String>, Set<Integer>> which)
+	{
+		Widget[] options = menu == null || menu.isHidden() || menu.getDynamicChildren() == null ? new Widget[0] : menu.getDynamicChildren();
+		List<String> texts = Arrays.stream(options).map(o -> o == null || o.isHidden() || o.getText() == null ? "" : o.getText()).collect(Collectors.toList());
+		for (int i : which.apply(texts))
+		{
+			// Leaves nothing to draw when it's scrolled out of sight.
+			Rectangle spot = options[i].getBounds().intersection(menu.getBounds());
+			if (!spot.isEmpty())
 			{
-				// Leaves nothing to draw when it's scrolled out of sight.
-				Rectangle spot = options[i].getBounds().intersection(menu.getBounds());
-				if (!spot.isEmpty())
-				{
-					outline(graphics, spot);
-				}
+				outline(graphics, spot);
 			}
 		}
+	}
+
+	/** Which option says yes to a gardener, by way of Pay or of Talk-to. Only the first, since the next can be "Yes, and don't ask again". */
+	static Set<Integer> agree(List<String> options)
+	{
+		List<String> texts = options.stream().map(o -> Text.removeTags(o).toLowerCase(Locale.ENGLISH).trim()).collect(Collectors.toList());
+		return IntStream.range(0, texts.size()).filter(i -> AGREE.stream().anyMatch(texts.get(i)::startsWith)).limit(1).boxed().collect(Collectors.toSet());
 	}
 
 	/** Which options go to one of these places: the ones called exactly that, or else the ones that mention it. "Molch" isn't "Molch Island". */
