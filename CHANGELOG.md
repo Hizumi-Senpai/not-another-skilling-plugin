@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.40.0
+
+**Eight more skills to try**, as early versions: Herblore, Cooking, Crafting, Fletching, Smithing, Prayer, Construction and Firemaking. They're in the skill menu under Farming and Sailing.
+
+- Pick a goal level, and it works out what to make, what that takes and costs, how long it is, and what you have already.
+- Press *Start* to be shown what to buy, what to take out of the bank for each inventory, where to go and what to click.
+- Click another picture under *Make something else* to make that. *Spending* in the settings decides how much it goes for speed over cost.
+- What needs a quest or gloves you don't have is left out, and says why.
+- They wait while you're on a farming run, and go on after it or after a restart.
+- These are early versions, so expect rough edges. Farming and Sailing work as before.
+
 ## 0.39.1
 
 - **Empty buckets and weeds go too.** When you're short on room, you're told to drop them together with your empty pots.

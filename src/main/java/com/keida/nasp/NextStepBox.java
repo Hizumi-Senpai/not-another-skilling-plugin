@@ -61,6 +61,12 @@ class NextStepBox extends OverlayPanel
 			}
 			return super.render(graphics);
 		}
+		MakeView make = plugin.getMaking().getView();
+		if (make != null && make.now() != null && config.showBox())
+		{
+			make(graphics, make);
+			return super.render(graphics);
+		}
 		if (sailing.isGuiding() && config.showBox() && sailing.getView() != null && sailing.getView().method != null)
 		{
 			sail(sailing.getView());
@@ -81,6 +87,17 @@ class NextStepBox extends OverlayPanel
 				.right(Integer.toString(view.now.getMissingItems())).build());
 		}
 		return super.render(graphics);
+	}
+
+	private void make(Graphics2D graphics, MakeView view)
+	{
+		String title = view.now().recipe.getName();
+		fit(graphics, title);
+		panelComponent.getChildren().add(TitleComponent.builder().text(title).build());
+		panelComponent.getChildren().add(LineComponent.builder().left(view.getHead()).leftColor(Ui.GREEN).build());
+		view.travel.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t.getText()).build()));
+		panelComponent.getChildren().add(LineComponent.builder().left(view.todo).build());
+		panelComponent.getChildren().add(LineComponent.builder().left("To level " + view.now().to).right(Format.number(view.left)).build());
 	}
 
 	/** Widens the box when its title wouldn't fit. */

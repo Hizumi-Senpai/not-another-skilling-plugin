@@ -33,10 +33,12 @@ class Pages extends PluginPanel
 	{
 		private final Page page;
 		private final BufferedImage icon;
+		private final boolean early;
 		private String status = "";
 
-		private Skill(Page page, BufferedImage icon)
+		private Skill(Page page, BufferedImage icon, boolean early)
 		{
+			this.early = early;
 			this.page = page;
 			this.icon = icon;
 		}
@@ -58,7 +60,13 @@ class Pages extends PluginPanel
 
 	void add(String name, Page page, BufferedImage icon)
 	{
-		skills.put(name, new Skill(page, icon));
+		skills.put(name, new Skill(page, icon, false));
+	}
+
+	/** Adds a skill that works, but that still needs testing. */
+	void addEarly(String name, Page page, BufferedImage icon)
+	{
+		skills.put(name, new Skill(page, icon, true));
 	}
 
 	/** Adds a skill that can't be opened yet. */
@@ -96,7 +104,12 @@ class Pages extends PluginPanel
 		add(top(shown != null));
 		if (shown == null)
 		{
-			skills.forEach((skill, about) -> add(tile(skill, about)));
+			skills.forEach((skill, about) -> addTile(skill, about, false));
+			if (skills.values().stream().anyMatch(s -> s.early))
+			{
+				add(heading("Early versions, still being tested"));
+				skills.forEach((skill, about) -> addTile(skill, about, true));
+			}
 			add(chained());
 		}
 		else
@@ -111,6 +124,21 @@ class Pages extends PluginPanel
 	{
 		open(name);
 		opened.accept(name);
+	}
+
+	private void addTile(String name, Skill skill, boolean early)
+	{
+		if (skill.early == early)
+		{
+			add(tile(name, skill));
+		}
+	}
+
+	private static JLabel heading(String text)
+	{
+		JLabel title = label(text, Ui.DIM);
+		title.setBorder(new EmptyBorder(6, 2, 0, 2));
+		return title;
 	}
 
 	/** The way back to the menu. */
@@ -145,14 +173,12 @@ class Pages extends PluginPanel
 		soon.forEach((name, picture) ->
 		{
 			JLabel icon = new JLabel(new ImageIcon(picture));
-			icon.setPreferredSize(new Dimension(0, chains.getHeight() * SOON_COLUMNS / soon.size()));
+			icon.setPreferredSize(new Dimension(0, chains.getHeight() / ((soon.size() + SOON_COLUMNS - 1) / SOON_COLUMNS)));
 			icon.setToolTipText(name + " is on its way");
 			block.add(icon);
 		});
 		JPanel all = stack(4);
-		JLabel title = label("On their way", Ui.DIM);
-		title.setBorder(new EmptyBorder(6, 2, 0, 2));
-		all.add(title);
+		all.add(heading("On their way"));
 		all.add(block);
 		return all;
 	}

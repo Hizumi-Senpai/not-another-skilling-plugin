@@ -225,7 +225,7 @@ public final class CropPack
 	}
 
 	/** The herb this gives, or null if it isn't one. */
-	static Integer produceOf(Option crop)
+	public static Integer produceOf(Option crop)
 	{
 		return crop.getKind().equals(HERB) ? PRODUCE_OF.get(crop.getKey()) : null;
 	}

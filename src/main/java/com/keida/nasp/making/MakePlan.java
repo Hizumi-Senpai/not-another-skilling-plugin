@@ -1,0 +1,110 @@
+package com.keida.nasp.making;
+
+import com.keida.nasp.core.SpendStyle;
+import com.keida.nasp.core.Supply;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import net.runelite.api.Experience;
+
+/** What to make from here to the goal, and what that takes. */
+public final class MakePlan
+{
+	/** One thing to make for a while. */
+	public static final class Leg
+	{
+		public final Recipe recipe;
+		public final int from;
+		public int to;
+		public long count;
+
+		private Leg(Recipe recipe, int from)
+		{
+			this.recipe = recipe;
+			this.from = from;
+		}
+
+		public double getHours()
+		{
+			return recipe.hoursFor(count);
+		}
+	}
+
+	private final List<Leg> legs = new ArrayList<>();
+	private final Map<Integer, Long> prices;
+
+	/** @param recipes what the player can make once they have the level @param favourite the name of what they'd rather make as soon as they can, or null */
+	public MakePlan(List<Recipe> recipes, int xp, int goal, SpendStyle style, Map<Integer, Long> prices, String favourite)
+	{
+		this.prices = prices;
+		double now = xp;
+		for (int level = Experience.getLevelForXp(xp); level < goal; level++)
+		{
+			Recipe best = best(recipes, level, style, prices, favourite);
+			if (best == null)
+			{
+				break;
+			}
+			Leg leg = legs.isEmpty() ? null : legs.get(legs.size() - 1);
+			if (leg == null || leg.recipe != best)
+			{
+				leg = new Leg(best, level);
+				legs.add(leg);
+			}
+			long count = (long) Math.ceil(Math.max(0, Experience.getXpForLevel(level + 1) - now) / best.getXp());
+			leg.count += count;
+			leg.to = level + 1;
+			now += count * best.getXp();
+		}
+	}
+
+	/** The fastest that costs no more for each XP than the player wants to spend, or the cheapest if they all do. */
+	private static Recipe best(List<Recipe> recipes, int level, SpendStyle style, Map<Integer, Long> prices, String favourite)
+	{
+		List<Recipe> open = recipes.stream().filter(r -> r.getLevel() <= level).collect(Collectors.toList());
+		return open.stream().filter(r -> r.getName().equals(favourite)).findFirst()
+			.orElseGet(() -> open.stream().filter(r -> r.cost(prices) / r.getXp() <= style.getGpPerXp()).max(Comparator.comparingDouble(Recipe::getRate))
+				.orElseGet(() -> open.stream().min(Comparator.comparingDouble(r -> r.cost(prices) / r.getXp())).orElse(null)));
+	}
+
+	public List<Leg> getLegs()
+	{
+		return legs;
+	}
+
+	public double getHours()
+	{
+		return legs.stream().mapToDouble(Leg::getHours).sum();
+	}
+
+	/** What all of it costs after selling what's made. Less than nothing is a profit. */
+	public long getCost()
+	{
+		return Math.round(legs.stream().mapToDouble(l -> l.count * l.recipe.cost(prices)).sum());
+	}
+
+	/** Everything that goes into a leg. */
+	public static List<Supply> shopping(Leg leg)
+	{
+		Map<Integer, Supply> needs = new LinkedHashMap<>();
+		leg.recipe.getInputs().forEach(i -> new Supply(i.getItemId(), i.getName(), (int) Math.min(Integer.MAX_VALUE, i.getQuantity() * leg.count)).addTo(needs));
+		leg.recipe.getTools().forEach(t -> t.addTo(needs));
+		return new ArrayList<>(needs.values());
+	}
+
+	/** What to take out of the bank for one inventory, or for all of it if it stacks. */
+	public static List<Supply> load(Recipe recipe, long left)
+	{
+		long count = Math.min(left, recipe.getLoad());
+		List<Supply> load = new ArrayList<>(recipe.getTools());
+		for (Supply input : recipe.getInputs())
+		{
+			int many = (int) (input.getQuantity() * count);
+			load.add(recipe.isStacking() ? Supply.stacking(input.getItemId(), input.getName(), many) : new Supply(input.getItemId(), input.getName(), many));
+		}
+		return load;
+	}
+}
