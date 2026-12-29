@@ -238,5 +238,8 @@ public class TeleportTest
 		assertEquals(Banks.ALL.size(), ((java.util.Collection<?>) sent.get(0).getData().get("target")).size());
 		finder.draw(Banks.GUILD);
 		assertEquals(WayFinder.tile(Banks.GUILD), sent.get(1).getData().get("target"));
+		finder.preferItems(false);
+		finder.draw(Banks.GUILD);
+		assertEquals("our settings go along, in case they were wiped", sent.get(2).getData().get("config"), sent.get(3).getData().get("config"));
 	}
 }

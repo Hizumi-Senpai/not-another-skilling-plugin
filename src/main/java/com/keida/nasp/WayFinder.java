@@ -179,7 +179,8 @@ final class WayFinder
 	{
 		drawn = true;
 		Object target = slots.size() == 1 ? tile(slots.get(0)) : slots.stream().map(WayFinder::tile).collect(Collectors.toSet());
-		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("target", target)));
+		// With the settings again, because another plugin can have wiped them since.
+		post.accept(new PluginMessage(SHORTEST_PATH, "path", adjusted ? Map.of("target", target, "config", settings) : Map.of("target", target)));
 	}
 
 	/** Takes away the line but keeps the settings. */

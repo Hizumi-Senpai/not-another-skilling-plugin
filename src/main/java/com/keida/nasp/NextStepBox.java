@@ -36,9 +36,13 @@ class NextStepBox extends OverlayPanel
 		RunView run = plugin.getRun();
 		if (run != null && config.showBox())
 		{
-			String title = (run.packing == null ? run.number + "/" + run.total + "  " : "") + run.stop.getPlace();
+			String title = run.packing == null ? run.number + "/" + run.total + "  " + run.stop.getPlace() : "Farming run";
 			fit(graphics, title);
 			panelComponent.getChildren().add(TitleComponent.builder().text(title).build());
+			if (run.packing != null)
+			{
+				panelComponent.getChildren().add(LineComponent.builder().left(run.stop.getPlace()).leftColor(Ui.GREEN).build());
+			}
 			if (!run.arrived)
 			{
 				run.travel.forEach(t -> panelComponent.getChildren().add(LineComponent.builder().left(t).build()));

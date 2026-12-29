@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.1
+
+- **Not in the middle of a fight.** When patches are ready while you're fighting something, you're asked first. Say *Go now*, or carry on fighting.
+- The box says "Farming run" while you're getting your things together, so it's clear what it's for.
+- The line to follow is drawn with this plugin's settings every time, also when another plugin has just used Shortest Path. Without them, it could send you by *Lumbridge Home Teleport*.
+
 ## 0.40.0
 
 **Eight more skills to try**, as early versions: Herblore, Cooking, Crafting, Fletching, Smithing, Prayer, Construction and Firemaking. They're in the skill menu under Farming and Sailing.

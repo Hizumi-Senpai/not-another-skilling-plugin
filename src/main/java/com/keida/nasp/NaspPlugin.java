@@ -54,6 +54,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import net.runelite.api.Actor;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
@@ -62,6 +63,7 @@ import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.NPC;
+import net.runelite.api.NPCComposition;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
@@ -2145,6 +2147,15 @@ public class NaspPlugin extends Plugin
 			.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
+	/** Nobody wants to be sent off in the middle of a fight. */
+	private boolean isFighting()
+	{
+		Player player = client.getLocalPlayer();
+		Actor target = player == null ? null : player.getInteracting();
+		NPCComposition now = target instanceof NPC ? ((NPC) target).getTransformedComposition() : null;
+		return now != null && now.getActions() != null && Arrays.asList(now.getActions()).contains("Attack");
+	}
+
 	/** Starts a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
 	private void startByItself()
 	{
@@ -2161,12 +2172,12 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		if (sailing.isGuiding() || making.isGuiding())
+		if (sailing.isGuiding() || making.isGuiding() || isFighting())
 		{
 			// One thing at a time, and it's up to the player which. Asks once for each lot of patches.
 			autoRun.runOver(now.patches, now.patches.keySet());
 			offering = true;
-			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + "Go now, or keep " + (making.isGuiding() ? "going?" : "sailing?");
+			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + "Go now, or keep " + (sailing.isGuiding() ? "sailing?" : making.isGuiding() ? "going?" : "fighting?");
 			promptUntil = ticks + PROMPT_TICKS;
 			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
 			return;
