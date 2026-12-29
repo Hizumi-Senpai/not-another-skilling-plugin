@@ -4,7 +4,9 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import net.runelite.client.ui.FontManager;
 
 /** A small sign floating over a patch or gardener: a picture of the item to use, its name, and what to do. */
@@ -14,8 +16,11 @@ final class Sign
 	private static final Color BACKGROUND = new Color(30, 26, 20, 225);
 	private static final int PADDING = 6;
 	private static final int GAP = 6;
+	/** Room for "1." in front of a step, and how big its number is on what to click. */
+	private static final int NUMBER = 16;
+	private static final int BADGE = 18;
 	/** Room for the game's own arrow between the sign and the spot it's about. */
-	private static final int LIFT = 48;
+	static final int LIFT = 48;
 
 	private Sign()
 	{
@@ -40,6 +45,51 @@ final class Sign
 		back(graphics, x - width / 2, top, width, height);
 		graphics.setFont(FontManager.getRunescapeBoldFont());
 		graphics.drawString(text, x - width / 2 + PADDING, top + PADDING + bold.getAscent());
+	}
+
+	/** How high a list of steps is. */
+	static int height(Graphics2D graphics, int steps)
+	{
+		return PADDING * 2 + steps * graphics.getFontMetrics(FontManager.getRunescapeFont()).getHeight();
+	}
+
+	/** Numbered steps, with the one to do now in gold. @param bottom the height on screen the sign ends at */
+	static void steps(Graphics2D graphics, List<Visit.Step> steps, int now, int x, int bottom)
+	{
+		FontMetrics bold = graphics.getFontMetrics(FontManager.getRunescapeBoldFont());
+		FontMetrics plain = graphics.getFontMetrics(FontManager.getRunescapeFont());
+		int width = steps.stream().mapToInt(s -> bold.stringWidth(s.text)).max().orElse(0) + NUMBER + PADDING * 2;
+		int height = height(graphics, steps.size());
+		int left = x - width / 2;
+		int y = bottom - height;
+		back(graphics, left, y, width, height);
+		y += PADDING;
+		for (int i = 0; i < steps.size(); i++)
+		{
+			graphics.setFont(i == now ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeFont());
+			graphics.setColor(i == now ? GOLD : i < now ? Ui.DIM : Color.WHITE);
+			graphics.drawString(i + 1 + ".", left + PADDING, y + plain.getAscent());
+			graphics.drawString(steps.get(i).text, left + PADDING + NUMBER, y + plain.getAscent());
+			y += plain.getHeight();
+		}
+	}
+
+	/** Which step something is for, on its corner. The one to do now glows. */
+	static void number(Graphics2D graphics, Rectangle spot, int number, boolean now)
+	{
+		if (now)
+		{
+			int glow = (int) (55 + 35 * Math.sin(System.currentTimeMillis() / 250.0));
+			graphics.setColor(new Color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(), glow));
+			graphics.fillRect(spot.x, spot.y, spot.width, spot.height);
+		}
+		graphics.setFont(FontManager.getRunescapeBoldFont());
+		FontMetrics bold = graphics.getFontMetrics();
+		graphics.setColor(now ? GOLD : Color.WHITE);
+		graphics.fillOval(spot.x - BADGE / 2, spot.y - BADGE / 2, BADGE, BADGE);
+		graphics.setColor(Color.BLACK);
+		String text = Integer.toString(number);
+		graphics.drawString(text, spot.x - bold.stringWidth(text) / 2, spot.y + bold.getAscent() / 2 - 1);
 	}
 
 	/**

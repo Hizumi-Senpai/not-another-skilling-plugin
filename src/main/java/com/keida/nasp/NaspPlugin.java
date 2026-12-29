@@ -51,6 +51,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
@@ -301,6 +302,7 @@ public class NaspPlugin extends Plugin
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
 	private final BankClicks bankClicks = new BankClicks();
+	private List<Visit.Step> visit = List.of();
 	private int emptySlots = Packing.INVENTORY;
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
@@ -986,6 +988,10 @@ public class NaspPlugin extends Plugin
 	/** What the tool leprechaun is needed for at this stop, or null. */
 	private Errand errandAt(Slot stop, String tool)
 	{
+		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
+		boolean open = window != null && !window.isHidden();
+		boolean all = open && isAllChosen();
+		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, all);
 		RunGuide.Step step = guide.getStep();
 		boolean herbs = stop.getKind().equals(CropPack.HERB);
 		boolean composted = CropPack.isComposted(stop.getKind()) || step == RunGuide.Step.COMPOST;
@@ -996,12 +1002,36 @@ public class NaspPlugin extends Plugin
 			return null;
 		}
 		int next = (int) guide.getLeft().stream().filter(s -> !s.equals(stop) && CropPack.isComposted(s.getKind())).count();
-		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
 		Errand.Bag bag = bag();
 		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
 		bag.fresh = moment == Errand.Moment.PICKING && !stop.equals(pickingAt);
 		pickingAt = moment == Errand.Moment.PICKING ? stop : null;
-		return Errand.next(bag, moment, herbs ? "a herb" : step == RunGuide.Step.FRUIT ? "the fruit" : "what you picked", herbs, next, window != null && !window.isHidden());
+		String picked = herbs ? "a herb" : step == RunGuide.Step.FRUIT ? "the fruit" : "what you picked";
+		Errand errand = Errand.next(bag, moment, picked, herbs, next, open);
+		visit = Visit.steps(Errand.plan(bag, moment, picked, herbs, next, open), tool, hasEmptyBuckets(), open, all);
+		return errand;
+	}
+
+	/** Whether All is the one of the four amounts in the tool leprechaun's window that looks different from the others. */
+	private boolean isAllChosen()
+	{
+		List<List<Integer>> looks = IntStream.of(InterfaceID.FarmingTools.QUANTITY_1, InterfaceID.FarmingTools.QUANTITY_5, InterfaceID.FarmingTools.QUANTITY_X, InterfaceID.FarmingTools.QUANTITY_ALL)
+			.mapToObj(client::getWidget).filter(Objects::nonNull)
+			.map(w -> Stream.concat(Stream.of(w), DestinationOverlay.children(w).stream()).map(Widget::getSpriteId).collect(Collectors.toList())).collect(Collectors.toList());
+		return looks.size() == 4 && !looks.get(3).equals(looks.get(0)) && looks.get(0).equals(looks.get(1)) && looks.get(0).equals(looks.get(2));
+	}
+
+	/** What to click at the tool leprechaun, in order. Empty if he isn't needed. */
+	List<Visit.Step> getVisit()
+	{
+		RunView now = run;
+		return now != null && now.isAtLeprechaun() ? visit : List.of();
+	}
+
+	/** Which of those is next: his own turn comes once a herb has been picked to use on him. */
+	int getVisitStep()
+	{
+		return getVisit().size() == 2 && run.isNoting() && client.isWidgetSelected() ? 1 : 0;
 	}
 
 	private Packing packingFor(View now, List<Slot> patches, boolean checked)

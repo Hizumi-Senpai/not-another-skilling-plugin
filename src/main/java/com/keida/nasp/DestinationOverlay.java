@@ -73,7 +73,7 @@ class DestinationOverlay extends Overlay
 		RunView run = plugin.getRun();
 		if (run != null && run.isAtLeprechaun())
 		{
-			leprechaun(graphics, run);
+			leprechaun(graphics);
 			return null;
 		}
 		if (run != null && run.arrived && run.step == RunGuide.Step.REVIVE)
@@ -171,34 +171,39 @@ class DestinationOverlay extends Overlay
 		}
 	}
 
-	private void leprechaun(Graphics2D graphics, RunView run)
+	private void leprechaun(Graphics2D graphics)
 	{
 		Widget store = client.getWidget(InterfaceID.FarmingTools.FRAME);
 		if (store == null || store.isHidden())
 		{
 			return;
 		}
-		Errand errand = run.errand;
-		if (plugin.hasEmptyBuckets())
+		List<Visit.Step> steps = plugin.getVisit();
+		for (int i = steps.size() - 1; i >= 0; i--)
 		{
-			outline(graphics, InterfaceID.FarmingToolsSide.BUCKET);
+			for (int id : steps.get(i).spots)
+			{
+				Rectangle spot = id == Visit.CLOSE ? cross(store) : bounds(id);
+				if (spot != null)
+				{
+					outline(graphics, spot);
+					Sign.number(graphics, spot, i + 1, i == 0);
+				}
+			}
 		}
-		if (errand == null)
+		if (!steps.isEmpty())
 		{
-			outline(graphics, slotFor(run.tool));
+			// Only the first one where the whole list would cover the window.
+			Rectangle window = store.getBounds();
+			boolean fits = window.y > Sign.height(graphics, steps.size());
+			Sign.steps(graphics, fits ? steps : steps.subList(0, 1), 0, (int) window.getCenterX(), Math.max(Sign.height(graphics, 1), window.y - 4));
 		}
-		else if (errand.kind == Errand.Kind.STORE)
-		{
-			outline(graphics, InterfaceID.FarmingTools.QUANTITY_ALL);
-			outline(graphics, InterfaceID.FarmingToolsSide.ULTRACOMPOST);
-		}
-		else if (errand.kind == Errand.Kind.TAKE)
-		{
-			outline(graphics, client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) > 0 ? InterfaceID.FarmingTools.ULTRACOMPOST : InterfaceID.FarmingTools.BOTTOMLESS_BUCKET);
-		}
-		String todo = errand == null ? "Take " + run.tool : errand.inside;
-		Rectangle window = store.getBounds();
-		Sign.drawAt(graphics, todo, (int) window.getCenterX(), Math.max(0, window.y - SIGN_HEIGHT));
+	}
+
+	/** What closes a window. */
+	private static Rectangle cross(Widget window)
+	{
+		return children(window).stream().filter(w -> !w.isHidden() && w.getActions() != null && Arrays.asList(w.getActions()).contains("Close")).map(Widget::getBounds).findFirst().orElse(null);
 	}
 
 	/** Where in his window a tool is. */
@@ -210,13 +215,18 @@ class DestinationOverlay extends Overlay
 	/** @return where it is, or null if it isn't on screen */
 	private Rectangle outline(Graphics2D graphics, int id)
 	{
-		Widget spot = client.getWidget(id);
-		if (spot == null || spot.isHidden())
+		Rectangle spot = bounds(id);
+		if (spot != null)
 		{
-			return null;
+			outline(graphics, spot);
 		}
-		outline(graphics, spot.getBounds());
-		return spot.getBounds();
+		return spot;
+	}
+
+	private Rectangle bounds(int id)
+	{
+		Widget spot = client.getWidget(id);
+		return spot == null || spot.isHidden() ? null : spot.getBounds();
 	}
 
 	private void mushtree(Graphics2D graphics, Set<String> choices)

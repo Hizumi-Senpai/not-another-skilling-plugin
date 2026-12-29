@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.events.PluginMessage;
@@ -466,7 +467,7 @@ public class RunGuideTest
 		bag.compost = 1;
 		bag.stored = 7;
 		bag.empty = 12;
-		assertEquals("Take 3 ultracompost", errand(bag, Errand.Moment.COMPOSTING, 3, true).inside);
+		assertEquals("3 ultracompost", errand(bag, Errand.Moment.COMPOSTING, 3, true).what);
 		assertNull("walked off with one", errand(bag, Errand.Moment.COMPOSTING, 3, false));
 
 		bag.compost = 2;
@@ -479,6 +480,49 @@ public class RunGuideTest
 		bag.empty = 2;
 		bag.sack = true;
 		assertNull("herbs go in the sack", errand(bag, Errand.Moment.LEAVING, 2, false));
+	}
+
+	private static List<String> visit(Errand.Bag bag, Errand.Moment moment, int next, String tool, boolean buckets, boolean open, boolean all)
+	{
+		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, all).stream().map(s -> s.text).collect(Collectors.toList());
+	}
+
+	@Test
+	public void theWholeVisitIsInOrder()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 12;
+		bag.notedCompost = 8;
+		assertEquals(List.of("Exchange with the tool leprechaun", "Put in your empty buckets", "Click All, then your ultracompost", "Click 1, then take 4 ultracompost"),
+			visit(bag, Errand.Moment.COMPOSTING, 3, null, true, false, false));
+
+		bag = new Errand.Bag();
+		bag.empty = 12;
+		bag.notedCompost = 4;
+		assertEquals("all of it fits, so All is fine", List.of("Put in your ultracompost", "Take 4 ultracompost", "Take a spade"), visit(bag, Errand.Moment.COMPOSTING, 3, "a spade", false, true, true));
+
+		bag = new Errand.Bag();
+		bag.empty = 4;
+		bag.notable = 7;
+		bag.compost = 3;
+		assertEquals(List.of("Click a herb", "Click the tool leprechaun"), visit(bag, Errand.Moment.LEAVING, 3, null, true, false, false));
+		assertEquals("his window was opened first", List.of("Put in your empty buckets", "Close this window", "Click a herb", "Click the tool leprechaun"),
+			visit(leaving(), Errand.Moment.LEAVING, 3, null, true, true, true));
+
+		bag = leaving();
+		bag.compost = 0;
+		bag.stored = 9;
+		assertEquals("no need to open it twice", List.of("Click 1, then take 2 ultracompost", "Close this window", "Click a herb", "Click the tool leprechaun"),
+			visit(bag, Errand.Moment.LEAVING, 3, null, false, true, true));
+	}
+
+	private static Errand.Bag leaving()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 4;
+		bag.notable = 7;
+		bag.compost = 3;
+		return bag;
 	}
 
 	@Test

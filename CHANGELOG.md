@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.0
+
+- **The tool leprechaun, step by step.** What to do there is now a numbered list, over his head or above his window, with the same numbers on what to click. The one to do now glows. It covers empty buckets, handing over noted ultracompost, taking some back, tools, and noting your herbs.
+- **No more taking all your compost back by accident.** *All* stays selected after you hand it over, so the next step says to click *1* first when you only need a few.
+- **Fewer trips into his window.** If it's already open, everything in there comes first, and then your herbs.
+
 ## 0.42.3
 
 - **Clicking fast no longer takes too many.** In the bank's run tab, your clicks are counted right away, so an extra one does nothing even before the game has caught up. Hold shift to take more anyway.

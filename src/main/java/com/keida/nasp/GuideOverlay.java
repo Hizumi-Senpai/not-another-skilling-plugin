@@ -267,6 +267,16 @@ class GuideOverlay extends Overlay
 		{
 			return;
 		}
+		List<Visit.Step> steps = plugin.getVisit();
+		if (!steps.isEmpty())
+		{
+			// Once his window is open, they're above that.
+			if (steps.get(0).spots.isEmpty())
+			{
+				Sign.steps(graphics, steps, plugin.getVisitStep(), spot.getX(), spot.getY() - Sign.LIFT);
+			}
+			return;
+		}
 		boolean using = run.isNaming();
 		BufferedImage icon = using ? itemManager.getImage(run.use.getItemId()) : null;
 		Sign.draw(graphics, icon, using ? run.getUseName() : null, run.getSign(), spot.getX(), spot.getY());

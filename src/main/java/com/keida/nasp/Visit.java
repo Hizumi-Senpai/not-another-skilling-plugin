@@ -1,0 +1,88 @@
+package com.keida.nasp;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.runelite.api.gameval.InterfaceID;
+
+/** A visit to the tool leprechaun, one click at a time and in order. */
+final class Visit
+{
+	/** Stands in for the cross of his window, which has no ID of its own. */
+	static final int CLOSE = -1;
+
+	static final class Step
+	{
+		final String text;
+		/** What to click in his window, or empty if it isn't in there. */
+		final List<Integer> spots;
+
+		private Step(String text, Integer... spots)
+		{
+			this.text = text;
+			this.spots = List.of(spots);
+		}
+	}
+
+	private Visit()
+	{
+	}
+
+	/**
+	 * Up to where his window has to be opened or closed again, because what comes after that can wait.
+	 *
+	 * @param plan what he's needed for, in order
+	 * @param tool what else to get from him, or null
+	 * @param buckets whether there are empty buckets to leave with him
+	 * @param open whether his window is open
+	 * @param all whether All is chosen in there
+	 */
+	static List<Step> steps(List<Errand> plan, String tool, boolean buckets, boolean open, boolean all)
+	{
+		List<Step> steps = new ArrayList<>();
+		boolean noting = !plan.isEmpty() && plan.get(0).kind == Errand.Kind.NOTE;
+		if (noting && !open)
+		{
+			return note(steps, plan.get(0));
+		}
+		if (!open)
+		{
+			steps.add(new Step("Exchange with the tool leprechaun"));
+		}
+		if (buckets)
+		{
+			steps.add(new Step("Put in your empty buckets", InterfaceID.FarmingToolsSide.BUCKET));
+		}
+		for (Errand errand : plan)
+		{
+			if (errand.kind == Errand.Kind.STORE)
+			{
+				steps.add(all ? new Step("Put in your ultracompost", InterfaceID.FarmingToolsSide.ULTRACOMPOST)
+					: new Step("Click All, then your ultracompost", InterfaceID.FarmingTools.QUANTITY_ALL, InterfaceID.FarmingToolsSide.ULTRACOMPOST));
+				all = true;
+			}
+			else if (errand.kind == Errand.Kind.TAKE)
+			{
+				int spot = errand.bottomless ? InterfaceID.FarmingTools.BOTTOMLESS_BUCKET : InterfaceID.FarmingTools.ULTRACOMPOST;
+				// All of it would take up the room for the herbs.
+				steps.add(all && errand.some ? new Step("Click 1, then take " + errand.what, InterfaceID.FarmingTools.QUANTITY_1, spot) : new Step("Take " + errand.what, spot));
+			}
+			else if (errand.kind == Errand.Kind.NOTE)
+			{
+				steps.add(new Step("Close this window", CLOSE));
+				return note(steps, errand);
+			}
+		}
+		if (tool != null)
+		{
+			steps.add(new Step("Take " + tool, DestinationOverlay.slotFor(tool)));
+		}
+		return steps;
+	}
+
+	private static List<Step> note(List<Step> steps, Errand errand)
+	{
+		steps.add(new Step("Click " + errand.what));
+		steps.add(new Step("Click the tool leprechaun"));
+		return steps;
+	}
+}

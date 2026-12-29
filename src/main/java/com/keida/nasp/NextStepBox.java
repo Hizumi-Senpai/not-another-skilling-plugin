@@ -1,7 +1,9 @@
 package com.keida.nasp;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.util.List;
 import javax.inject.Inject;
 
 /** A small on-screen box that only appears when there are patches to visit. */
@@ -70,7 +72,15 @@ class NextStepBox extends SignBox
 			run.travel.forEach(this::line);
 			findPath();
 		}
-		line(run.todo);
+		List<Visit.Step> steps = plugin.getVisit();
+		for (int i = 0; i < steps.size(); i++)
+		{
+			line(i + 1 + ". " + steps.get(i).text, i == plugin.getVisitStep() ? Sign.GOLD : Color.WHITE);
+		}
+		if (steps.isEmpty())
+		{
+			line(run.todo);
+		}
 		if (plugin.shouldDrink())
 		{
 			line("Low on energy: drink stamina", Sign.GOLD);
