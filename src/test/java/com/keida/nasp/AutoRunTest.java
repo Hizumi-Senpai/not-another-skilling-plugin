@@ -48,7 +48,7 @@ public class AutoRunTest
 	@Test
 	public void nothingHappensUntilTheFirstRunIsStartedByHand()
 	{
-		auto.load(null);
+		auto.load(null, null, 0);
 		assertFalse(auto.shouldStart(patches(MAPLE_MINUTES * 2), NOW));
 		assertFalse("the small box still shows", auto.isQuiet(NOW));
 		auto.set(true);
@@ -58,9 +58,9 @@ public class AutoRunTest
 	@Test
 	public void theChoiceIsRememberedPerAccount()
 	{
-		auto.load(true);
+		auto.load(true, null, 0);
 		assertTrue(auto.shouldStart(patches(MAPLE_MINUTES * 2), NOW));
-		auto.load(false);
+		auto.load(false, null, 0);
 		assertFalse(auto.shouldStart(patches(MAPLE_MINUTES * 2), NOW));
 		assertTrue(auto.isQuiet(NOW));
 	}
@@ -124,7 +124,27 @@ public class AutoRunTest
 	public void aSnoozeStaysWithItsAccount()
 	{
 		auto.snooze(NOW + 1800);
-		auto.load(true);
+		auto.load(true, null, 0);
 		assertTrue(auto.shouldStart(patches(MAPLE_MINUTES * 2), NOW));
+	}
+
+	@Test
+	public void aRestartDoesntBringItAllUpAgain()
+	{
+		Map<Slot, PatchReading> patches = patches(MAPLE_MINUTES * 2);
+		auto.runOver(patches, patches.keySet());
+		String saved = auto.save(NOW);
+		auto.load(true, saved, NOW - 1800);
+		assertFalse("asked already", auto.shouldStart(patches, NOW));
+		assertTrue("something else is ready", auto.shouldStart(patches(MAPLE_MINUTES * 2, MAPLE_MINUTES * 2), NOW));
+		auto.load(true, saved, NOW + 1);
+		assertTrue("that was a while ago", auto.shouldStart(patches, NOW));
+
+		auto.snooze(NOW + 1800);
+		auto.load(true, auto.save(NOW), NOW - 1800);
+		assertFalse("still snoozed", auto.shouldStart(patches, NOW + 60));
+		assertTrue(auto.shouldStart(patches, NOW + 1800));
+		auto.load(true, "what's this", 0);
+		assertTrue("nothing to go by", auto.shouldStart(patches, NOW));
 	}
 }

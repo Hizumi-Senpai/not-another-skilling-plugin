@@ -2,12 +2,14 @@ package com.keida.nasp;
 
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.PatchReading;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-/** Decides when a run starts by itself. The player switches this on by starting one, and can snooze it or turn it off. */
+/** Decides when to ask about a run. The player switches this on by starting one, and can snooze it or turn it off. */
 final class AutoRun
 {
 	/** Trees finishing within this many minutes are worth waiting for, so it's one run and not two. */
@@ -16,15 +18,36 @@ final class AutoRun
 	/** Null until the player has started their first run. */
 	private Boolean on;
 	private long snoozedUntil;
-	/** Patches left as they were when the last run ended. They don't start another run on their own. */
-	private Set<Slot> passed = Set.of();
+	/** Patches the player was asked about, or left as they were on the last run, by key. They're no reason to ask again. */
+	private Set<String> passed = Set.of();
 
-	/** @param saved true or false as last chosen on this account, or null if never */
-	void load(Boolean saved)
+	/**
+	 * @param saved true or false as last chosen on this account, or null if never
+	 * @param state from {@link #save}, or null
+	 * @param since anything older than this is long enough ago to ask again
+	 */
+	void load(Boolean saved, String state, long since)
 	{
 		on = saved;
 		snoozedUntil = 0;
 		newSession();
+		String[] parts = state == null ? new String[0] : state.split(" ", -1);
+		if (parts.length == 3 && parts[0].matches("\\d{1,12}") && parts[1].matches("\\d{1,12}"))
+		{
+			snoozedUntil = Long.parseLong(parts[1]);
+			passed = Long.parseLong(parts[0]) < since ? Set.of() : new HashSet<>(Arrays.asList(parts[2].split(",")));
+		}
+	}
+
+	/** The snooze and the patches, so a restart doesn't bring it all up again. */
+	String save(long now)
+	{
+		return now + " " + getState();
+	}
+
+	String getState()
+	{
+		return snoozedUntil + " " + String.join(",", new TreeSet<>(passed));
 	}
 
 	void set(boolean on)
@@ -76,13 +99,12 @@ final class AutoRun
 	/** @param planned the patches the run was for. Anything that finished since is worth another run. */
 	void runOver(Map<Slot, PatchReading> patches, Set<Slot> planned)
 	{
-		passed = due(patches);
-		passed.retainAll(planned);
+		passed = due(patches).stream().filter(planned::contains).map(Slot::getKey).collect(Collectors.toSet());
 	}
 
 	boolean shouldStart(Map<Slot, PatchReading> patches, long now)
 	{
-		Set<Slot> due = due(patches);
+		Set<String> due = due(patches).stream().map(Slot::getKey).collect(Collectors.toSet());
 		passed = passed.stream().filter(due::contains).collect(Collectors.toSet());
 		if (!isOn() || isSnoozed(now) || passed.containsAll(due))
 		{

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.40.2
+
+- **You decide when a farming run starts.** When patches are ready you're asked *Go now?* once, and nothing happens until you say so. It used to start on its own.
+- **It remembers over a restart.** If you let the question pass, it doesn't come back for the same patches. It asks again when something else is ready, or after half an hour or more when you restart. A snooze lasts through a restart too.
+- A run you're in the middle of still goes on after a restart. One that never got past the bank doesn't.
+- The small "Patches to visit" box is gone once you've used farming runs, since you're asked now.
+
 ## 0.40.1
 
 - **Not in the middle of a fight.** When patches are ready while you're fighting something, you're asked first. Say *Go now*, or carry on fighting.

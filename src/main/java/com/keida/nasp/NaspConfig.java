@@ -110,7 +110,7 @@ public interface NaspConfig extends Config
 
 	@Range(min = 5, max = 1440)
 	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
-		description = "How long Snooze puts off a run that started by itself", position = 15, section = FARMING)
+		description = "How long Snooze waits before it asks about a farming run again", position = 15, section = FARMING)
 	default int snoozeMinutes()
 	{
 		return 30;

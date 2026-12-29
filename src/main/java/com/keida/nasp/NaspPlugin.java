@@ -126,6 +126,8 @@ public class NaspPlugin extends Plugin
 	private static final String PICKS = "picks";
 	private static final String TILES = "tiles.";
 	private static final String AUTO = "startByItself";
+	/** What the player was asked about already, and until when it's snoozed. */
+	private static final String ASKED = "asked";
 	private static final String RUN = "run";
 	private static final String FARMING_PAGE = "Farming";
 	private static final String SAILING_PAGE = "Sailing";
@@ -319,6 +321,7 @@ public class NaspPlugin extends Plugin
 	private int promptUntil;
 	/** Whether the message asks to start a run, as opposed to saying that one has started. */
 	private volatile boolean offering;
+	private String askedShown = "";
 	/** Whether to go on with what the player was doing when they last played. */
 	private boolean comeBack;
 	private boolean wasSailing;
@@ -707,7 +710,12 @@ public class NaspPlugin extends Plugin
 			autoRun.newSession();
 		}
 		wasSailing = sailing.isOn();
-		startByItself();
+		offerRun();
+		if (account != null && !autoRun.getState().equals(askedShown))
+		{
+			askedShown = autoRun.getState();
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, ASKED, autoRun.save(now()));
+		}
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
 			making.onTick();
@@ -2030,7 +2038,8 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		SavedRun saved = SavedRun.read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN));
-		boolean farming = saved != null && (!saved.paused || !sailing.isOn() && making.getSaved() == null) && continueRun();
+		// One that never got past the bank is only asked about.
+		boolean farming = saved != null && saved.packed && (!saved.paused || !sailing.isOn() && making.getSaved() == null) && continueRun();
 		if (!farming)
 		{
 			backToOther();
@@ -2156,8 +2165,8 @@ public class NaspPlugin extends Plugin
 		return now != null && now.getActions() != null && Arrays.asList(now.getActions()).contains("Attack");
 	}
 
-	/** Starts a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
-	private void startByItself()
+	/** Asks about a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
+	private void offerRun()
 	{
 		if (prompt != null && ticks >= promptUntil)
 		{
@@ -2172,26 +2181,12 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		if (sailing.isGuiding() || making.isGuiding() || isFighting())
-		{
-			// One thing at a time, and it's up to the player which. Asks once for each lot of patches.
-			autoRun.runOver(now.patches, now.patches.keySet());
-			offering = true;
-			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + "Go now, or keep " + (sailing.isGuiding() ? "sailing?" : making.isGuiding() ? "going?" : "fighting?");
-			promptUntil = ticks + PROMPT_TICKS;
-			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
-			return;
-		}
-		if (!continueRun())
-		{
-			startAll();
-		}
-		if (guide.isActive())
-		{
-			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + (hasShortestPath() ? "I'll show you the way." : "Get Shortest Path to see the way.");
-			promptUntil = ticks + PROMPT_TICKS;
-			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
-		}
+		// It's up to the player. Asks once for each lot of patches.
+		autoRun.runOver(now.patches, now.patches.keySet());
+		offering = true;
+		prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + (sailing.isGuiding() ? "Go now, or keep sailing?" : making.isGuiding() ? "Go now, or keep going?" : isFighting() ? "Go now, or keep fighting?" : "Go now?");
+		promptUntil = ticks + PROMPT_TICKS;
+		notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
 	}
 
 	/** Picks the run up again after logging back in. Shortest Path may have forgotten the way. */
@@ -2284,7 +2279,8 @@ public class NaspPlugin extends Plugin
 
 	boolean isQuiet()
 	{
-		return sailing.isGuiding() || making.isGuiding() || autoRun.isQuiet(now());
+		// Who has runs on gets asked, and doesn't need a box on top of that.
+		return sailing.isGuiding() || making.isGuiding() || autoRun.isOn() || autoRun.isQuiet(now());
 	}
 
 	void snooze()
@@ -2387,8 +2383,8 @@ public class NaspPlugin extends Plugin
 		{
 			return "Snoozed until " + Format.clock(LocalDateTime.now(), (autoRun.getSnoozedUntil() - now + 59) / 60) + ".";
 		}
-		return (lastRun.isEmpty() ? "" : "Last run: " + lastRun + " ") + (autoRun.isOn() ? "The next run starts by itself when it's ready."
-			: "Start one and from then on they start by themselves when your trees are ready.");
+		return (lastRun.isEmpty() ? "" : "Last run: " + lastRun + " ") + (autoRun.isOn() ? "You'll be asked when the next run is ready."
+			: "Start one and from then on you'll be asked when your trees are ready.");
 	}
 
 	private void startOver()
@@ -2397,7 +2393,8 @@ public class NaspPlugin extends Plugin
 		// Another account's plan mustn't start a run on this one.
 		request++;
 		view = null;
-		autoRun.load(configManager.getRSProfileConfiguration(NaspConfig.GROUP, AUTO, Boolean.class));
+		autoRun.load(configManager.getRSProfileConfiguration(NaspConfig.GROUP, AUTO, Boolean.class), configManager.getRSProfileConfiguration(NaspConfig.GROUP, ASKED), now() - AWAY_SECONDS);
+		askedShown = autoRun.getState();
 		loggedInAt = ticks;
 		endGuide();
 		readyWatch.reset();
