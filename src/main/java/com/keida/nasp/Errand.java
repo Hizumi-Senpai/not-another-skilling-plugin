@@ -1,13 +1,24 @@
 package com.keida.nasp;
 
+import com.keida.nasp.core.Supply;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import net.runelite.api.gameval.ItemID;
+
 /**
  * Something to do at the tool leprechaun. All of it is worked out together, so one visit to him is enough at each patch:
  * have herbs noted, leave compost with him, and take as much as the next patches need.
  */
 final class Errand
 {
-	/** What a herb patch gives on a good day. */
+	/** What a farming run leaves behind that's no use to anyone. */
+	static final List<Integer> JUNK = List.of(ItemID.PLANTPOT_EMPTY, ItemID.BUCKET_EMPTY, ItemID.WEEDS);
+	/** What a herb patch gives on a good day, and a fruit tree. */
 	static final int HARVEST = 9;
+	static final int FRUIT = 6;
 
 	enum Kind
 	{
@@ -17,10 +28,8 @@ final class Errand
 		STORE,
 		/** Take compost out. */
 		TAKE,
-		/** Leave empty buckets with him. */
-		BUCKETS,
-		/** Nothing he can help with: empty plant pots to drop, or whatever the player can do without. */
-		POTS, DROP
+		/** Nothing he's needed for: junk to drop, or something the player can do without. */
+		JUNK, DROP
 	}
 
 	/** What's in the inventory and with the leprechaun, as far as it matters here. */
@@ -32,10 +41,13 @@ final class Errand
 		/** Buckets of compost to use, and the ones that are notes. */
 		int compost;
 		int notedCompost;
-		int emptyBuckets;
-		/** Empty plant pots, which are what's left of saplings. */
-		int pots;
-		/** Whether the player is dropping those now. One gone makes room, but the rest should go too. */
+		/** How many empty pots, empty buckets and weeds, by item, without the ones that are notes. */
+		Map<Integer, Integer> junk = Map.of();
+		/** How many slots what's here can take. */
+		int harvest = HARVEST;
+		/** Whether the player is about to pick, and hasn't started. */
+		boolean fresh;
+		/** Whether the player is dropping junk now. One gone makes room, but the rest should go too. */
 		boolean dropping;
 		/** Whether herbs go in a sack and not in the inventory. */
 		boolean sack;
@@ -55,13 +67,16 @@ final class Errand
 	final String todo;
 	final String sign;
 	final String inside;
+	/** What to click for it, or null. */
+	final Supply use;
 
-	private Errand(Kind kind, String todo, String sign, String inside)
+	private Errand(Kind kind, String todo, String sign, String inside, Supply use)
 	{
 		this.kind = kind;
 		this.todo = todo;
 		this.sign = sign;
 		this.inside = inside;
+		this.use = use;
 	}
 
 	/**
@@ -78,23 +93,25 @@ final class Errand
 		boolean tight = herbs && next > 0 && !bag.sack && bag.notable > 1 && bag.empty < HARVEST;
 		int wanted = wanted(bag, moment != Moment.LEAVING, next);
 		boolean has = bag.stored > 0 || bag.bottomless;
+		int junk = bag.junk.values().stream().mapToInt(n -> n).sum();
+		// Dropping a few things is quicker than a walk to the leprechaun, if that's enough.
+		boolean enough = junk > 0 && bag.empty + junk >= HARVEST;
 		if (moment == Moment.LEAVING)
 		{
-			return tight ? note(picked, "Before you go: ") : null;
+			return !tight ? null : enough ? drop(bag, "Before you go: ") : note(picked, "Before you go: ");
 		}
-		if (moment == Moment.PICKING && (full && bag.pots > Math.max(1, bag.notable) || bag.dropping && bag.pots > 0))
+		if (moment == Moment.PICKING && junk > 0 && (bag.dropping || (full ? junk >= bag.notable || enough : bag.fresh && bag.empty < bag.harvest)))
 		{
-			return new Errand(Kind.POTS, why + "Drop your empty plant pots", "Drop these first", "");
+			return drop(bag, why);
 		}
 		if (moment == Moment.PICKING && full)
 		{
 			return !herbs || bag.notable > 1 ? note(picked, why) : bag.compost > 1 || bag.notedCompost > 0 ? store(why)
-				: bag.emptyBuckets > 0 ? new Errand(Kind.BUCKETS, why + "Give your empty buckets to the tool leprechaun", "Leave your buckets here", "Store your empty buckets")
-				: bag.notable > 0 ? note(picked, why) : new Errand(Kind.DROP, why + "Drop something you don't need", "Make some room first", "");
+				: bag.notable > 0 ? note(picked, why) : new Errand(Kind.DROP, why + "Drop something you don't need", "Make some room first", "", null);
 		}
 		if (moment == Moment.COMPOSTING && bag.compost == 0 && (has || bag.notedCompost > 0))
 		{
-			return tight || (full && bag.notable > 0) ? note(picked, why) : bag.notedCompost > 0 ? store(why) : take(bag, wanted);
+			return junk > 0 && (tight ? enough : full) ? drop(bag, why) : tight || (full && bag.notable > 0) ? note(picked, why) : bag.notedCompost > 0 ? store(why) : take(bag, wanted);
 		}
 		if (open && bag.notedCompost > 0)
 		{
@@ -107,30 +124,57 @@ final class Errand
 	static int wanted(Bag bag, boolean here, int next)
 	{
 		int least = here ? 1 : 0;
-		int room = bag.empty + bag.notable + bag.emptyBuckets + bag.compost - (bag.sack ? 1 : HARVEST);
+		int room = bag.empty + bag.notable + bag.junk.values().stream().mapToInt(n -> n).sum() + bag.compost - (bag.sack ? 1 : HARVEST);
 		return Math.min(least + next, Math.max(least, room));
+	}
+
+	private static Errand drop(Bag bag, String why)
+	{
+		String what = junk(bag.junk.keySet());
+		return new Errand(Kind.JUNK, why + (why.endsWith(": ") ? "drop" : "Drop") + " your " + what, "Drop these first", "",
+			new Supply(JUNK.stream().filter(bag.junk::containsKey).findFirst().get(), what.substring(0, 1).toUpperCase(Locale.ENGLISH) + what.substring(1), 1));
+	}
+
+	/** "empty pots, buckets and weeds". */
+	static String junk(Set<Integer> items)
+	{
+		List<String> names = new ArrayList<>();
+		if (items.contains(ItemID.PLANTPOT_EMPTY))
+		{
+			names.add("empty pots");
+		}
+		if (items.contains(ItemID.BUCKET_EMPTY))
+		{
+			names.add(names.isEmpty() ? "empty buckets" : "buckets");
+		}
+		if (items.contains(ItemID.WEEDS))
+		{
+			names.add("weeds");
+		}
+		int last = names.size() - 1;
+		return last < 1 ? String.join("", names) : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
 	}
 
 	private static Errand note(String picked, String why)
 	{
 		String click = why.isEmpty() || why.endsWith(". ") ? "Click " : "click ";
-		return new Errand(Kind.NOTE, why + click + picked + ", then the tool leprechaun, to note them", "Use " + picked + " on him", "Close this, then use " + picked + " on him");
+		return new Errand(Kind.NOTE, why + click + picked + ", then the tool leprechaun, to note them", "Use " + picked + " on him", "Close this, then use " + picked + " on him", null);
 	}
 
 	/** Not one for him either: there's nothing to plant, on the player or in the bank. */
 	static Errand outOf(String name)
 	{
-		return new Errand(Kind.DROP, "You have no " + name + " left. Press Next stop to go on", "No " + name + " left", "");
+		return new Errand(Kind.DROP, "You have no " + name + " left. Press Next stop to go on", "No " + name + " left", "", null);
 	}
 
 	private static Errand store(String why)
 	{
-		return new Errand(Kind.STORE, why + "Give your ultracompost to the tool leprechaun. He has it at every patch", "Leave your ultracompost here", "Click All, then your ultracompost");
+		return new Errand(Kind.STORE, why + "Give your ultracompost to the tool leprechaun. He has it at every patch", "Leave your ultracompost here", "Click All, then your ultracompost", new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 1));
 	}
 
 	private static Errand take(Bag bag, int amount)
 	{
 		String what = bag.stored == 0 ? "your bottomless bucket" : Math.min(amount, bag.stored) + " ultracompost";
-		return new Errand(Kind.TAKE, "Get " + what + " from the tool leprechaun", "Get " + what + " here", "Take " + what);
+		return new Errand(Kind.TAKE, "Get " + what + " from the tool leprechaun", "Get " + what + " here", "Take " + what, null);
 	}
 }

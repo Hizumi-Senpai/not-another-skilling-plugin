@@ -102,7 +102,7 @@ class RunItemOverlay extends WidgetItemOverlay
 				return;
 			}
 			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.
-			items = run.isUsing() ? Set.of(run.use.getItemId()) : Set.of();
+			items = run.isDropping() ? new HashSet<>(Errand.JUNK) : run.isUsing() ? Set.of(run.use.getItemId()) : Set.of();
 			return;
 		}
 		items = view == null || view.due == 0 ? Set.of() : view.runItems;

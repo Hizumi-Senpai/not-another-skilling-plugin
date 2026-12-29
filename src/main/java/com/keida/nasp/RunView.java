@@ -77,9 +77,7 @@ final class RunView
 		total = guide.getTotal();
 		step = guide.getStep();
 		packing = null;
-		Supply store = errand == null ? null : errand.kind == Errand.Kind.STORE ? new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 1)
-			: errand.kind == Errand.Kind.POTS ? new Supply(ItemID.PLANTPOT_EMPTY, "Empty plant pots", 1) : null;
-		use = first != null ? first : errand != null ? store : isCaring(step) ? care : plant == null ? null : plant.getPlant();
+		use = first != null ? first : errand != null ? errand.use : isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
@@ -157,10 +155,10 @@ final class RunView
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
-	/** Whether to make room by dropping empty plant pots. */
+	/** Whether to make room by dropping empty pots and the like. */
 	boolean isDropping()
 	{
-		return errand != null && errand.kind == Errand.Kind.POTS;
+		return errand != null && errand.kind == Errand.Kind.JUNK;
 	}
 
 	/** Whether the tool leprechaun is who to go to now. */

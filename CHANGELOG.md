@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.1
+
+- **Empty buckets and weeds go too.** When you're short on room, you're told to drop them together with your empty pots.
+- **Less noting.** That now comes first whenever it makes enough room, also right before you start picking and before you leave for the next patch. You only go to the tool leprechaun if it doesn't.
+- During a farming run, *Drop* is the left click on those three at any time, with *Left-click the next step* on, so you can tidy up as you go. Not at a bank, and hold shift for the usual click.
+- Pots and buckets that are notes are left alone.
+
 ## 0.39.0
 
 - **No seed or sapling for this patch?** You're now told so, and led to the closest bank and back. With the bank open, what the rest of your run needs is marked too, so one visit is enough. This only worked in the Farming Guild before.

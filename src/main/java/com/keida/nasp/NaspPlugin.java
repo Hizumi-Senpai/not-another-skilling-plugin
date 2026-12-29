@@ -292,6 +292,10 @@ public class NaspPlugin extends Plugin
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
 	private int notableFruit;
+	/** Empty pots, buckets and weeds in the inventory. */
+	private Map<Integer, Integer> junk = Map.of();
+	/** Where the player was last seen picking. */
+	private Slot pickingAt;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	/** Places that have changed since they were saved. */
@@ -603,6 +607,8 @@ public class NaspPlugin extends Plugin
 			emptySlots = Packing.INVENTORY - used;
 			notable = notable(event.getItemContainer().getItems(), this::isGrimy);
 			notableFruit = notable(event.getItemContainer().getItems(), FRUIT::contains);
+			// Notes of them have another number.
+			junk = Arrays.stream(event.getItemContainer().getItems()).map(Item::getId).filter(Errand.JUNK::contains).collect(Collectors.toMap(i -> i, i -> 1, Integer::sum));
 		}
 		if (changed)
 		{
@@ -753,9 +759,9 @@ public class NaspPlugin extends Plugin
 				teleportClick.item(InterfaceID.BANKSIDE, "Wield", wear::contains);
 			}
 			RunView now = run;
-			if (now != null && now.isDropping())
+			if (now != null && now.packing == null && !bankTab.isBankOpen())
 			{
-				teleportClick.item(InterfaceID.INVENTORY, "Drop", i -> i == ItemID.PLANTPOT_EMPTY);
+				teleportClick.item(InterfaceID.INVENTORY, "Drop", Errand.JUNK::contains);
 			}
 			if (now != null && now.isAtLeprechaun())
 			{
@@ -914,11 +920,10 @@ public class NaspPlugin extends Plugin
 		Errand.Bag bag = new Errand.Bag();
 		bag.empty = emptySlots;
 		bag.notable = guide.getStep() == RunGuide.Step.FRUIT ? notableFruit : notable;
-		bag.pots = carried.getOrDefault(ItemID.PLANTPOT_EMPTY, 0);
+		bag.junk = junk;
 		bag.dropping = run != null && run.isDropping();
 		bag.compost = CropPack.COMPOST.stream().mapToInt(c -> carried.getOrDefault(c, 0)).sum();
 		bag.notedCompost = stock.total(NOTES).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
-		bag.emptyBuckets = carried.getOrDefault(ItemID.BUCKET_EMPTY, 0);
 		bag.sack = CropPack.herbSack(carried, Map.of()) != -1;
 		bag.stored = client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST);
 		bag.bottomless = storesBottomlessBucket();
@@ -939,7 +944,11 @@ public class NaspPlugin extends Plugin
 		}
 		int next = (int) guide.getLeft().stream().filter(s -> !s.equals(stop) && CropPack.isComposted(s.getKind())).count();
 		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
-		return Errand.next(bag(), moment, herbs ? "a herb" : step == RunGuide.Step.FRUIT ? "the fruit" : "what you picked", herbs, next, window != null && !window.isHidden());
+		Errand.Bag bag = bag();
+		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
+		bag.fresh = moment == Errand.Moment.PICKING && !stop.equals(pickingAt);
+		pickingAt = moment == Errand.Moment.PICKING ? stop : null;
+		return Errand.next(bag, moment, herbs ? "a herb" : step == RunGuide.Step.FRUIT ? "the fruit" : "what you picked", herbs, next, window != null && !window.isHidden());
 	}
 
 	private Packing packingFor(View now, List<Slot> patches, boolean checked)
@@ -2627,7 +2636,7 @@ public class NaspPlugin extends Plugin
 		Set<Integer> ids = pack.options().stream()
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
-		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS, ItemID.PLANT_CURE, ItemID.BUCKET_EMPTY, ItemID.PLANTPOT_EMPTY));
+		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS, ItemID.PLANT_CURE, ItemID.BUCKET_EMPTY));
 		ids.addAll(GardenPie.ITEMS);
 		ids.add(ItemID.HESPORI_SEED);
 		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));

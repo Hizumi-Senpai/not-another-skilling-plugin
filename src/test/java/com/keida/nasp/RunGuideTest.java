@@ -489,7 +489,7 @@ public class RunGuideTest
 		assertEquals(0, Errand.wanted(bag, false, 5));
 		bag.empty = 12;
 		assertEquals(3, Errand.wanted(bag, true, 5));
-		bag.emptyBuckets = 2;
+		bag.junk = Map.of(ItemID.BUCKET_EMPTY, 2);
 		assertEquals(5, Errand.wanted(bag, true, 5));
 		bag.empty = 28;
 		assertEquals(6, Errand.wanted(bag, true, 5));
@@ -505,8 +505,10 @@ public class RunGuideTest
 		assertEquals(Errand.Kind.DROP, errand(bag, Errand.Moment.PICKING, 0, false).kind);
 		bag.notable = 1;
 		assertEquals(Errand.Kind.NOTE, errand(bag, Errand.Moment.PICKING, 0, false).kind);
-		bag.emptyBuckets = 1;
-		assertEquals(Errand.Kind.BUCKETS, errand(bag, Errand.Moment.PICKING, 0, false).kind);
+		bag.junk = Map.of(ItemID.BUCKET_EMPTY, 1);
+		assertEquals("No room left. Drop your empty buckets", errand(bag, Errand.Moment.PICKING, 0, false).todo);
+		bag.junk = Map.of();
+		assertEquals(Errand.Kind.NOTE, errand(bag, Errand.Moment.PICKING, 0, false).kind);
 		bag.compost = 2;
 		assertEquals(Errand.Kind.STORE, errand(bag, Errand.Moment.PICKING, 0, false).kind);
 		assertEquals("fruit isn't counted", Errand.Kind.NOTE, Errand.next(bag, Errand.Moment.PICKING, "the fruit", false, 0, false).kind);
@@ -649,11 +651,11 @@ public class RunGuideTest
 		guide.update(PatchReading.of(PatchReading.State.READY, 0), false, true);
 		Option snapdragon = CropPack.options().stream().filter(o -> o.getKey().equals("SNAPDRAGON")).findFirst().get();
 		Errand.Bag bag = new Errand.Bag();
-		bag.pots = 8;
+		bag.junk = Map.of(ItemID.PLANTPOT_EMPTY, 8);
 		bag.notable = 1;
 		bag.notedCompost = 8;
 		RunView full = new RunView(guide, snapdragon, null, List.of(), true, null, null, null, errand(bag, Errand.Moment.PICKING, 3, false), null, false);
-		assertEquals("No room left. Drop your empty plant pots", full.todo);
+		assertEquals("No room left. Drop your empty pots", full.todo);
 		assertEquals("the pots are outlined, not the seed", ItemID.PLANTPOT_EMPTY, full.use.getItemId());
 		assertTrue(full.isUsing());
 		assertFalse("he doesn't take those", full.isAtLeprechaun());
@@ -662,23 +664,47 @@ public class RunGuideTest
 		bag.notable = 2;
 		assertNull("there is room, so no need to ask", errand(bag, Errand.Moment.PICKING, 3, false));
 		bag.dropping = true;
-		bag.pots = 1;
-		assertEquals("the rest of them too", "Drop your empty plant pots", errand(bag, Errand.Moment.PICKING, 3, false).todo);
-		bag.pots = 0;
+		bag.junk = Map.of(ItemID.PLANTPOT_EMPTY, 1);
+		assertEquals("the rest of them too", "Drop your empty pots", errand(bag, Errand.Moment.PICKING, 3, false).todo);
+		bag.junk = Map.of();
 		assertNull(errand(bag, Errand.Moment.PICKING, 3, false));
 		bag.empty = 0;
-		bag.pots = 8;
+		bag.junk = Map.of(ItemID.PLANTPOT_EMPTY, 8);
 		bag.dropping = false;
 		bag.notable = 9;
 		assertEquals("more room for less work", Errand.Kind.NOTE, errand(bag, Errand.Moment.PICKING, 3, false).kind);
-		assertEquals("pots and no fruit yet", Errand.Kind.POTS, fruitErrand(8, 0).kind);
-		assertEquals(Errand.Kind.NOTE, fruitErrand(1, 0).kind);
+		assertEquals("pots and no fruit yet", Errand.Kind.JUNK, fruitErrand(8, 0).kind);
+		assertEquals(Errand.Kind.NOTE, fruitErrand(2, 5).kind);
+	}
+
+	@Test
+	public void droppingJunkSavesNoting()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.junk = Map.of(ItemID.WEEDS, 3, ItemID.BUCKET_EMPTY, 1, ItemID.PLANTPOT_EMPTY, 1);
+		bag.empty = 5;
+		bag.fresh = true;
+		Errand first = errand(bag, Errand.Moment.PICKING, 3, false);
+		assertEquals("a harvest wouldn't fit", "Drop your empty pots, buckets and weeds", first.todo);
+		assertEquals("Empty pots, buckets and weeds", first.use.getName());
+		bag.fresh = false;
+		assertNull("not halfway through picking", errand(bag, Errand.Moment.PICKING, 3, false));
+		bag.fresh = true;
+		bag.empty = 9;
+		assertNull("it fits", errand(bag, Errand.Moment.PICKING, 3, false));
+		bag.notable = 7;
+		bag.empty = 4;
+		assertEquals("Before you go: drop your empty pots, buckets and weeds", errand(bag, Errand.Moment.LEAVING, 3, false).todo);
+		bag.empty = 3;
+		assertEquals("that wouldn't be enough", Errand.Kind.NOTE, errand(bag, Errand.Moment.LEAVING, 3, false).kind);
+		assertEquals("weeds", Errand.junk(java.util.Set.of(ItemID.WEEDS)));
+		assertEquals("empty buckets and weeds", Errand.junk(java.util.Set.of(ItemID.WEEDS, ItemID.BUCKET_EMPTY)));
 	}
 
 	private static Errand fruitErrand(int pots, int fruit)
 	{
 		Errand.Bag bag = new Errand.Bag();
-		bag.pots = pots;
+		bag.junk = Map.of(ItemID.PLANTPOT_EMPTY, pots);
 		bag.notable = fruit;
 		return Errand.next(bag, Errand.Moment.PICKING, "the fruit", false, 0, false);
 	}
