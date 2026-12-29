@@ -117,6 +117,12 @@ final class Errand
 		return new Errand(Kind.NOTE, why + click + picked + ", then the tool leprechaun, to note them", "Use " + picked + " on him", "Close this, then use " + picked + " on him");
 	}
 
+	/** Not one for him either: there's nothing to plant, on the player or in the bank. */
+	static Errand outOf(String name)
+	{
+		return new Errand(Kind.DROP, "You have no " + name + " left. Press Next stop to go on", "No " + name + " left", "");
+	}
+
 	private static Errand store(String why)
 	{
 		return new Errand(Kind.STORE, why + "Give your ultracompost to the tool leprechaun. He has it at every patch", "Leave your ultracompost here", "Click All, then your ultracompost");

@@ -226,4 +226,17 @@ public class TeleportTest
 		farm.addAll(places("Falador"));
 		assertEquals("the tree is in the park", List.of("1 Explorer's ring", "1 Ring of wealth"), names(Teleport.pack(farm, newcomer, Map.of(), ring, ANYTHING)));
 	}
+
+	@Test
+	public void aLineCanGoToTheClosestOfSeveralBanks()
+	{
+		List<PluginMessage> sent = new ArrayList<>();
+		WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), w ->
+		{
+		});
+		finder.draw(Banks.ALL);
+		assertEquals(Banks.ALL.size(), ((java.util.Collection<?>) sent.get(0).getData().get("target")).size());
+		finder.draw(Banks.GUILD);
+		assertEquals(WayFinder.tile(Banks.GUILD), sent.get(1).getData().get("target"));
+	}
 }

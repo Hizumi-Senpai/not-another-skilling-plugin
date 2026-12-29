@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.events.PluginMessage;
 
@@ -170,8 +171,15 @@ final class WayFinder
 	/** Has Shortest Path draw the line on the ground, minimap and world map. */
 	void draw(Slot slot)
 	{
+		draw(List.of(slot));
+	}
+
+	/** To whichever of these is quickest. */
+	void draw(List<Slot> slots)
+	{
 		drawn = true;
-		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("target", tile(slot))));
+		Object target = slots.size() == 1 ? tile(slots.get(0)) : slots.stream().map(WayFinder::tile).collect(Collectors.toSet());
+		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("target", target)));
 	}
 
 	/** Takes away the line but keeps the settings. */

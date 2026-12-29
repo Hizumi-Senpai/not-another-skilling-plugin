@@ -34,6 +34,7 @@ final class Banks
 		bank("Castle Wars bank", 2443, 3083),
 		bank("Ferox Enclave bank", 3130, 3631),
 		bank("Hosidius bank", 1748, 3599),
+		bank("Fortis west bank", 1647, 3118),
 		GUILD));
 
 	/** Those and one that only sailors get to. */

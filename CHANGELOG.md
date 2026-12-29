@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.39.0
+
+- **No seed or sapling for this patch?** You're now told so, and led to the closest bank and back. With the bank open, what the rest of your run needs is marked too, so one visit is enough. This only worked in the Farming Guild before.
+- If what was planned is nowhere to be found but you have something else in the bank that can go in, it uses that.
+- If there's nothing left at all, it says so, and you can go on with *Next stop*.
+- With a seed box on you, it doesn't guess: your seeds may be in there.
+- The bank west of Civitas illa Fortis is one of the banks it can send you to.
+
 ## 0.38.9
 
 - **An apple tree is an apple tree.** The sign over a patch showed the name of what goes in next while you were still picking fruit or checking on a tree, which looked like the name of what was growing there. It now only names an item when it's time to use it.

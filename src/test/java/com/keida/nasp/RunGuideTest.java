@@ -711,6 +711,22 @@ public class RunGuideTest
 		assertFalse("an apple tree isn't an orange sapling", view(fruit, yew, null).isNaming());
 	}
 
+	@Test
+	public void aMissingSeedIsFetchedOrSaidToBeGone()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), false, true);
+		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+		RunView fetching = new RunView(guide, yew, null, List.of(), true, null, null, null, null, null, true);
+		assertEquals("Get a yew sapling from the bank first, or press Next stop", fetching.todo);
+		RunView gone = new RunView(guide, yew, null, List.of(), true, null, null, null, Errand.outOf("yew sapling"), null, false);
+		assertEquals("You have no yew sapling left. Press Next stop to go on", gone.todo);
+		assertFalse("there's none to use", gone.isNaming());
+		assertFalse(gone.isAtLeprechaun());
+	}
+
 	private static RunView view(RunGuide guide, Option plant, Supply care)
 	{
 		return new RunView(guide, plant, care, List.of(), true, null, null, null, null, null, false);

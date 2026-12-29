@@ -44,7 +44,7 @@ final class RunView
 	final Errand errand;
 	/** Who to buy plant cure from now, or null. */
 	final String seller;
-	/** Whether what goes in here has to come out of the guild's bank first. */
+	/** Whether what goes in here has to come out of a bank first. */
 	final boolean fetching;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
@@ -61,7 +61,7 @@ final class RunView
 	 * @param fruit what's left to pick before the tree can go, or null
 	 * @param errand what the tool leprechaun is needed for, or null
 	 * @param seller who by the patch sells what cures this crop, or null if there's no need to buy it
-	 * @param fetching whether what goes in here is in the guild's bank and not on the player
+	 * @param fetching whether what goes in here is in the bank and not on the player
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, Errand errand, String seller, boolean fetching)
 	{
@@ -84,7 +84,7 @@ final class RunView
 		trip = null;
 		arrived = guide.hasArrived();
 		todo = first != null ? firstThing() : errand != null ? errand.todo : fruit != null ? "Pick the fruit. " + fruit
-			: seller != null ? "Buy a plant cure from " + seller : fetching && tool == null ? "Get " + amount(use) + " from the guild's bank first" : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+			: seller != null ? "Buy a plant cure from " + seller : fetching && tool == null ? "Get " + amount(use) + " from the bank first, or press Next stop" : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);

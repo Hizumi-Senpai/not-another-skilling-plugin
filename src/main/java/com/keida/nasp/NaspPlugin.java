@@ -160,6 +160,7 @@ public class NaspPlugin extends Plugin
 	/** What grows on fruit trees and calquats. */
 	private static final Set<Integer> FRUIT = Set.of(ItemID.COOKING_APPLE, ItemID.BANANA, ItemID.ORANGE, ItemID.CURRY_LEAF, ItemID.PINEAPPLE, ItemID.PAPAYA,
 		ItemID.COCONUT, ItemID.DRAGONFRUIT, ItemID.CALQUAT_FRUIT);
+	private static final List<Integer> SEED_BOXES = List.of(ItemID.SEED_BOX, ItemID.SEED_BOX_OPEN);
 	/** Skills that will get a page of their own later. */
 	private static final List<Skill> SOON = List.of(Skill.AGILITY, Skill.CONSTRUCTION, Skill.COOKING, Skill.CRAFTING, Skill.FIREMAKING, Skill.FISHING,
 		Skill.FLETCHING, Skill.HERBLORE, Skill.HUNTER, Skill.MINING, Skill.RUNECRAFT, Skill.SMITHING, Skill.THIEVING, Skill.WOODCUTTING);
@@ -1171,6 +1172,8 @@ public class NaspPlugin extends Plugin
 		if (plant != null && !stop.equals(now.contract))
 		{
 			plant = carried(plant, crops, stock.total(BAG), now.level);
+			// Or else what's in the bank.
+			plant = has(plant, BAG) ? plant : carried(plant, crops, stock.total(BANK), now.level);
 		}
 		Supply care = careFor(stop, reading, plant);
 		if (stop.equals(Hespori.SLOT) && reading.getState() == PatchReading.State.EMPTY && plant == null)
@@ -1240,11 +1243,19 @@ public class NaspPlugin extends Plugin
 		boolean curing = guide.getStep() == RunGuide.Step.CURE;
 		Supply cure = curing ? cureAtHand(stop) : null;
 		String seller = cureSeller(stop, tool);
-		// The guild has a bank of its own, for something that wasn't packed.
-		boolean fetching = guide.getStep() == RunGuide.Step.PLANT && plant != null && Teleport.areaOf(stop).equals(Teleport.areaOf(CropPack.JANE)) && !has(plant, BAG) && has(plant, BANK);
+		// Something that wasn't packed, or that ran out. Nobody can tell what's in a seed box, so it could be in there.
+		boolean guild = Teleport.areaOf(stop).equals(Teleport.areaOf(CropPack.JANE));
+		boolean lacking = guide.getStep() == RunGuide.Step.PLANT && plant != null && tool == null && (guild || guide.hasArrived()) && !has(plant, BAG)
+			&& SEED_BOXES.stream().noneMatch(stock.total(BAG)::containsKey);
+		// With the bank open, the ones for the other patches can come out as well.
+		boolean fetching = lacking && has(plant, BANK) || run != null && run.fetching && plant != null && bankTab.isBankOpen() && packingList != null && isToTake(plant);
+		if (lacking && !fetching && errand == null && stock.hasSeen(BANK))
+		{
+			errand = Errand.outOf(plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
+		}
 		if (fetching != (run != null && run.fetching) && config.drawPath())
 		{
-			wayFinder.draw(fetching ? Banks.GUILD : stop);
+			wayFinder.draw(!fetching ? List.of(stop) : guild ? List.of(Banks.GUILD) : Banks.ALL);
 		}
 		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller) || (curing && (cure == null) != (run.use == null)) || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
 			|| fetching != run.fetching || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
@@ -1472,6 +1483,11 @@ public class NaspPlugin extends Plugin
 			guide.add(patch);
 		}
 		return false;
+	}
+
+	private boolean isToTake(Option crop)
+	{
+		return packingList.getToTake().stream().anyMatch(l -> l.need.getItemId() == crop.getPlant().getItemId());
 	}
 
 	private boolean has(Option crop, String... places)
@@ -2624,6 +2640,7 @@ public class NaspPlugin extends Plugin
 		ids.addAll(Stamina.allItems());
 		ids.addAll(Revival.items());
 		ids.addAll(STAVES);
+		ids.addAll(SEED_BOXES);
 		return ids;
 	}
 }
