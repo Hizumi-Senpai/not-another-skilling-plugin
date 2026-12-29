@@ -32,6 +32,7 @@ class GuideOverlay extends Overlay
 	/** How far from the map icon's tile the patch itself can be. Fossil Island's three patches share one icon. */
 	private static final int SEARCH_TILES = 20;
 	private static final int DOOR_TILES = 5;
+	private static final int BANK_TILES = 10;
 	static final String LEPRECHAUN = "Tool leprechaun";
 	/** How close to where a boat leaves to look for the way on or off it. */
 	private static final int DOCK_TILES = 12;
@@ -45,8 +46,8 @@ class GuideOverlay extends Overlay
 	/** Who or what to use for the next jump on the way, if they're in sight. */
 	private NPC guide;
 	private TileObject door;
-	/** What to say about the door if it isn't the next jump itself. */
-	private String doorSign;
+	/** What to say about them. */
+	private String saying;
 	/** Doors, stairs and the like in between. */
 	private final NextClick between;
 	/** What our arrow points at: a tile or a gardener. */
@@ -100,7 +101,7 @@ class GuideOverlay extends Overlay
 			insideFor = next;
 			door = inside;
 		}
-		doorSign = null;
+		saying = next == null ? null : next.getText();
 		if (door == null && guide == null && !run.arrived)
 		{
 			// The crew of some boats is on deck, where they can't be seen from the dock.
@@ -109,11 +110,19 @@ class GuideOverlay extends Overlay
 			boolean aboard = here != null && here.getPlane() > 0;
 			boolean boarding = here != null && !aboard && clickable && here.distanceTo2D(next.from) <= DOCK_TILES;
 			door = aboard || boarding ? Scenery.findGangplank(client, boarding ? next.from : here, DOCK_TILES) : null;
-			doorSign = door == null ? null : aboard ? "Leave the ship" : "Board the ship";
+			saying = door == null ? saying : aboard ? "Leave the ship" : "Board the ship";
+		}
+		if (run.packing != null && next == null && door == null && !plugin.isBankOpen())
+		{
+			boolean buying = run.packing.getStep() == Packing.Step.BUY;
+			WorldPoint bank = WayFinder.tile(run.stop);
+			guide = Scenery.findTeller(client, bank, BANK_TILES, buying ? "Exchange" : "Bank");
+			door = guide != null || buying ? null : Scenery.findBank(client, bank, BANK_TILES);
+			saying = buying ? "Buy what's missing here" : "Open your bank";
 		}
 		patch = run.packing == null ? findPatch(run.stop) : null;
 		gardener = run.packing == null ? findPerson(run) : null;
-		if (run.packing != null && run.arrived)
+		if (run.packing != null && run.arrived && guide == null && door == null)
 		{
 			clearArrow();
 			return;
@@ -212,23 +221,23 @@ class GuideOverlay extends Overlay
 			return null;
 		}
 		between.draw(graphics);
-		if (guide != null && run.next != null)
+		if (guide != null && saying != null)
 		{
 			outline(graphics, guide.getConvexHull());
 			Point spot = Perspective.localToCanvas(client, guide.getLocalLocation(), 0, guide.getLogicalHeight());
 			if (spot != null)
 			{
-				Sign.draw(graphics, null, null, run.next.getText(), spot.getX(), spot.getY());
+				Sign.draw(graphics, null, null, saying, spot.getX(), spot.getY());
 			}
 			return null;
 		}
-		if (door != null && (doorSign != null || run.next != null))
+		if (door != null && saying != null)
 		{
 			outline(graphics, door.getClickbox());
 			Point spot = Perspective.localToCanvas(client, door.getLocalLocation(), 0);
 			if (spot != null)
 			{
-				Sign.draw(graphics, null, null, plugin.getStaffToWield() != null ? "Wield your staff first" : doorSign != null ? doorSign : run.next.getText(), spot.getX(), spot.getY());
+				Sign.draw(graphics, null, null, plugin.getStaffToWield() != null ? "Wield your staff first" : saying, spot.getX(), spot.getY());
 			}
 			return null;
 		}

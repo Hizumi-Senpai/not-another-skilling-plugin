@@ -11,7 +11,7 @@ import net.runelite.client.ui.FontManager;
 final class Sign
 {
 	static final Color GOLD = Ui.GOLD;
-	private static final Color BACKGROUND = new Color(30, 26, 20, 215);
+	private static final Color BACKGROUND = new Color(30, 26, 20, 225);
 	private static final int PADDING = 6;
 	private static final int GAP = 6;
 	/** Room for the game's own arrow between the sign and the spot it's about. */
@@ -21,17 +21,23 @@ final class Sign
 	{
 	}
 
+	/** The dark back with a gold edge that everything we put on screen has. Leaves the colour on gold. */
+	static void back(Graphics2D graphics, int x, int y, int width, int height)
+	{
+		graphics.setColor(BACKGROUND);
+		graphics.fillRoundRect(x, y, width, height, 8, 8);
+		graphics.setColor(GOLD);
+		graphics.setStroke(new BasicStroke(1));
+		graphics.drawRoundRect(x, y, width - 1, height - 1, 8, 8);
+	}
+
 	/** A one-line sign whose top edge sits at this spot. */
 	static void drawAt(Graphics2D graphics, String text, int x, int top)
 	{
 		FontMetrics bold = graphics.getFontMetrics(FontManager.getRunescapeBoldFont());
 		int width = bold.stringWidth(text) + PADDING * 2;
 		int height = bold.getHeight() + PADDING * 2;
-		graphics.setColor(BACKGROUND);
-		graphics.fillRoundRect(x - width / 2, top, width, height, 8, 8);
-		graphics.setColor(GOLD);
-		graphics.setStroke(new BasicStroke(1));
-		graphics.drawRoundRect(x - width / 2, top, width - 1, height - 1, 8, 8);
+		back(graphics, x - width / 2, top, width, height);
 		graphics.setFont(FontManager.getRunescapeBoldFont());
 		graphics.drawString(text, x - width / 2 + PADDING, top + PADDING + bold.getAscent());
 	}
@@ -54,10 +60,7 @@ final class Sign
 		int left = x - width / 2;
 		int top = y - LIFT - height;
 
-		graphics.setColor(BACKGROUND);
-		graphics.fillRoundRect(left, top, width, height, 8, 8);
-		graphics.setColor(GOLD);
-		graphics.drawRoundRect(left, top, width - 1, height - 1, 8, 8);
+		back(graphics, left, top, width, height);
 		if (icon != null)
 		{
 			graphics.drawImage(icon, left + PADDING, top + (height - icon.getHeight()) / 2, null);

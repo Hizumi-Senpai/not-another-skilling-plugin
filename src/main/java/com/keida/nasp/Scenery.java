@@ -232,9 +232,35 @@ final class Scenery
 
 	private static boolean isPaid(NPC npc)
 	{
+		return offers(npc, a -> a.equals("Pay") || a.startsWith("Pay ("));
+	}
+
+	private static boolean offers(NPC npc, Predicate<String> action)
+	{
 		NPCComposition now = npc.getTransformedComposition();
-		String[] actions = now == null ? null : now.getActions();
-		return actions != null && Arrays.stream(actions).anyMatch(a -> a != null && (a.equals("Pay") || a.startsWith("Pay (")));
+		return now != null && offers(now.getActions(), action);
+	}
+
+	private static boolean offers(String[] actions, Predicate<String> action)
+	{
+		return actions != null && Arrays.stream(actions).anyMatch(a -> a != null && action.test(a));
+	}
+
+	/** Who opens the bank or the Exchange, whichever this right-click option does. */
+	static NPC findTeller(Client client, WorldPoint bank, int range, String action)
+	{
+		return closest(client, bank, range, n -> offers(n, action::equals));
+	}
+
+	/** A booth or a chest, for a bank without bankers. */
+	static TileObject findBank(Client client, WorldPoint bank, int range)
+	{
+		return findAny(client, bank, range, o ->
+		{
+			ObjectComposition shape = client.getObjectDefinition(o.getId());
+			shape = shape == null || shape.getImpostorIds() == null ? shape : shape.getImpostor();
+			return shape != null && offers(shape.getActions(), a -> a.equals("Bank") || a.equals("Use") && nameOf(client, o).startsWith("bank"));
+		});
 	}
 
 	/** Whoever to click for a jump, around where it leaves from. */

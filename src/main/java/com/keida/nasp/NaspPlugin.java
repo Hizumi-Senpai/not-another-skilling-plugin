@@ -1813,7 +1813,7 @@ public class NaspPlugin extends Plugin
 		if (packing)
 		{
 			way = next;
-			if (config.drawPath() && !isNear(next.slot))
+			if (config.drawPath())
 			{
 				wayFinder.draw(next.slot);
 			}

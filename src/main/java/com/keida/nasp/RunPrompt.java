@@ -1,6 +1,5 @@
 package com.keida.nasp;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -21,7 +20,6 @@ import net.runelite.client.ui.overlay.OverlayPosition;
  */
 class RunPrompt extends Overlay
 {
-	private static final Color BACKGROUND = new Color(30, 26, 20, 235);
 	private static final Color BUTTON = new Color(75, 66, 50);
 	private static final Color HOVER = new Color(110, 96, 70);
 	private static final int WIDTH = 270;
@@ -113,11 +111,7 @@ class RunPrompt extends Overlay
 
 	static void draw(Graphics2D graphics, String title, String detail, String[] labels, int hovered)
 	{
-		graphics.setColor(BACKGROUND);
-		graphics.fillRoundRect(0, 0, WIDTH, HEIGHT, 8, 8);
-		graphics.setColor(Sign.GOLD);
-		graphics.setStroke(new BasicStroke(1));
-		graphics.drawRoundRect(0, 0, WIDTH - 1, HEIGHT - 1, 8, 8);
+		Sign.back(graphics, 0, 0, WIDTH, HEIGHT);
 		graphics.setFont(FontManager.getRunescapeBoldFont());
 		centre(graphics, title, WIDTH / 2, 20);
 		graphics.setFont(FontManager.getRunescapeSmallFont());

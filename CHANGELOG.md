@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.2
+
+- **The banker is pointed out.** When a run starts, who to click for your bank is outlined with "Open your bank", and at the Grand Exchange the clerk is when something's missing. Banks without a banker have their booth or chest outlined.
+- **The way to the bank is always drawn**, also when you're already close to one. That was left out before.
+- **One look for everything on screen.** The run box and the boat health warning now match the pop-ups and signs instead of your RuneLite overlay colour.
+
 ## 0.42.1
 
 - **"Yes" is outlined when you pay a gardener**, both to clear an old tree and to look after a new one.
