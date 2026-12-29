@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.1
+
+- **Only the right place is outlined in travel menus.** Taking Boaty to Molch also outlined Molch Island.
+
 ## 0.41.0
 
 - **Notes are kept apart.** In the bank's run tab, what to take as notes is at the bottom under its own heading. While *Note* is off, a left click does nothing there, and while it's on, a left click does nothing on what you need as items. Hold shift to take it anyway.
