@@ -71,6 +71,10 @@ public enum Teleport
 		ItemID.CA_OFFHAND_HARD, ItemID.CA_OFFHAND_MEDIUM, ItemID.CA_OFFHAND_EASY),
 	/** The first one doesn't go anywhere useful. */
 	EXPLORERS_RING("Explorer's ring", "Explorer's ring", false, null, ItemID.LUMBRIDGE_RING_ELITE, ItemID.LUMBRIDGE_RING_HARD, ItemID.LUMBRIDGE_RING_MEDIUM),
+	/** To Draynor, which is closer to the farm south of Falador than the park is. */
+	AMULET_OF_GLORY("Amulet of glory", "Amulet of glory: Draynor", false, null, ItemID.AMULET_OF_GLORY_INF, ItemID.AMULET_OF_GLORY_6, ItemID.AMULET_OF_GLORY_5,
+		ItemID.AMULET_OF_GLORY_4, ItemID.AMULET_OF_GLORY_3, ItemID.AMULET_OF_GLORY_2, ItemID.AMULET_OF_GLORY_1, ItemID.TRAIL_AMULET_OF_GLORY_6, ItemID.TRAIL_AMULET_OF_GLORY_5,
+		ItemID.TRAIL_AMULET_OF_GLORY_4, ItemID.TRAIL_AMULET_OF_GLORY_3, ItemID.TRAIL_AMULET_OF_GLORY_2, ItemID.TRAIL_AMULET_OF_GLORY_1),
 	ICY_BASALT("Icy basalt", "Icy basalt", false, null, ItemID.WEISS_TELEPORT_BASALT),
 	HARMONY_TAB("Harmony Island teleport", "Harmony Island tablet", false, null, ItemID.TELETAB_HARMONY),
 	COLOSSAL_WYRM_SCROLL("Colossal wyrm teleport scroll", "Colossal wyrm teleport scroll", false, null, ItemID.TELEPORTSCROLL_COLOSSAL_WYRM);
@@ -103,8 +107,9 @@ public enum Teleport
 		NEAR.put("Tai Bwo Wannai", new Teleport[]{TAI_BWO_SCROLL, BRIMHAVEN_TAB, ARDOUGNE_TAB});
 	}
 
-	/** In the same area as the park, but the explorer's ring only goes to this one. */
+	/** In the same area as the park, but these only go to this one. */
 	private static final String CABBAGES = "Falador farm";
+	private static final List<Teleport> TO_CABBAGES = List.of(EXPLORERS_RING, AMULET_OF_GLORY);
 	/** Places a short run apart, so going from one to the other doesn't take a teleport. */
 	private static final Map<String, String> NEXT_DOOR = Map.of("Falador", "Taverley", "Taverley", "Falador",
 		"Brimhaven", "Tai Bwo Wannai", "Tai Bwo Wannai", "Brimhaven");
@@ -162,6 +167,27 @@ public enum Teleport
 		return here.isEmpty() ? left.stream().filter(s -> areaOf(s).equals(NEXT_DOOR.get(area))).collect(Collectors.toList()) : here;
 	}
 
+	/**
+	 * With a teleport of its own, the farm south of Falador goes before the park. From there a ring or tab goes to the park, and
+	 * Taverley is on the other side of that, so there's no running back and forth.
+	 *
+	 * @param area where the player is, since the park comes first for who's already there
+	 */
+	public static List<Slot> farmFirst(List<Slot> left, String area, Map<Integer, Integer> carried)
+	{
+		if (area.equals("Falador") || left.stream().noneMatch(s -> s.getPlace().equals(CABBAGES)) || toCabbages(carried, Map.of()) == null)
+		{
+			return left;
+		}
+		return left.stream().filter(s -> !areaOf(s).equals("Falador") || s.getPlace().equals(CABBAGES)).collect(Collectors.toList());
+	}
+
+	/** What the player has that goes near the farm, or null. */
+	private static Supply toCabbages(Map<Integer, Integer> carried, Map<Integer, Integer> owned)
+	{
+		return TO_CABBAGES.stream().filter(t -> t.ownedVersion(carried, owned) != -1).findFirst().map(t -> new Supply(t.ownedVersion(carried, owned), t.label, 1)).orElse(null);
+	}
+
 	/** Puts patches that are close to each other, or that share a teleport, side by side. */
 	public static List<Slot> inOrder(Collection<Slot> patches)
 	{
@@ -184,12 +210,12 @@ public enum Teleport
 	{
 		Set<String> places = new LinkedHashSet<>();
 		Map<Integer, Supply> packed = new LinkedHashMap<>();
-		int ring = EXPLORERS_RING.ownedVersion(carried, owned);
+		Supply toFarm = toCabbages(carried, owned);
 		for (Slot patch : patches)
 		{
-			if (ring != -1 && patch.getPlace().equals(CABBAGES))
+			if (toFarm != null && patch.getPlace().equals(CABBAGES))
 			{
-				packed.put(ring, new Supply(ring, EXPLORERS_RING.label, 1));
+				packed.put(toFarm.getItemId(), toFarm);
 			}
 			else if (placeOf(patch) != null)
 			{

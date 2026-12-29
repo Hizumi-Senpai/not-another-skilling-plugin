@@ -1624,8 +1624,9 @@ public class NaspPlugin extends Plugin
 	/** Asks for the quickest stop, but finishes what's around here first. */
 	private void askWhereNext()
 	{
-		List<Slot> left = stopsLeft();
-		List<Slot> nearby = Teleport.nearby(left, areaAround());
+		String area = areaAround();
+		List<Slot> left = Teleport.farmFirst(stopsLeft(), area, stock.total(BAG, WORN));
+		List<Slot> nearby = Teleport.nearby(left, area);
 		onlyNearby = !nearby.isEmpty() && nearby.size() < left.size();
 		wayFinder.ask(onlyNearby ? nearby : left);
 	}

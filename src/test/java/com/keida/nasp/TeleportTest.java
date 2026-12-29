@@ -212,6 +212,33 @@ public class TeleportTest
 	}
 
 	@Test
+	public void theFarmComesBeforeTheParkWithATeleportOfItsOwn()
+	{
+		List<Slot> left = CropPack.herbPatches().stream().filter(s -> s.getPlace().equals("Falador farm")).collect(Collectors.toList());
+		left.addAll(places("Falador"));
+		left.addAll(places("Taverley"));
+		left.addAll(places("Varrock"));
+		Map<Integer, Integer> glory = Map.of(ItemID.AMULET_OF_GLORY_4, 1);
+		List<String> kit = names(Teleport.pack(left.subList(0, 3), newcomer, Map.of(), glory, ANYTHING));
+		assertEquals("one to the farm, one to the park, and Taverley on foot", List.of("1 Amulet of glory", "1 Ring of wealth"), kit);
+		assertEquals("nobody has to buy one", List.of("1 Ring of wealth"), names(Teleport.pack(left.subList(0, 3), newcomer, Map.of(), Map.of(), ANYTHING)));
+		assertEquals("empty", List.of("1 Ring of wealth"), names(Teleport.pack(left.subList(0, 3), newcomer, Map.of(), Map.of(ItemID.AMULET_OF_GLORY, 1), ANYTHING)));
+
+		assertEquals(List.of("Falador farm", "Taverley", "Varrock"), farmFirst(left, "Varrock", glory));
+		assertEquals("same with this one", List.of("Falador farm", "Taverley", "Varrock"), farmFirst(left, "", Map.of(ItemID.LUMBRIDGE_RING_ELITE, 1)));
+		assertEquals("already there", 4, farmFirst(left, "Falador", glory).size());
+		assertEquals("nothing to get there with", 4, farmFirst(left, "Varrock", Map.of()).size());
+		assertEquals("farm's done", List.of("Falador", "Taverley", "Varrock"), farmFirst(left.subList(1, 4), "Varrock", glory));
+		assertTrue(Teleport.itemsFor(List.of("Amulet of glory: Draynor Village")).contains(ItemID.AMULET_OF_GLORY_4));
+		assertTrue("another way", Teleport.itemsFor(List.of("Amulet of glory: Edgeville")).isEmpty());
+	}
+
+	private static List<String> farmFirst(List<Slot> left, String area, Map<Integer, Integer> carried)
+	{
+		return Teleport.farmFirst(left, area, carried).stream().map(Slot::getPlace).collect(Collectors.toList());
+	}
+
+	@Test
 	public void rewardsTheyAlreadyHaveAreUsed()
 	{
 		List<Slot> troll = CropPack.herbPatches().stream().filter(s -> s.getPlace().equals("Troll Stronghold")).collect(Collectors.toList());
