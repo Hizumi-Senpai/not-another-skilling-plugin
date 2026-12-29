@@ -249,6 +249,8 @@ public class NaspPlugin extends Plugin
 	private View viewBefore;
 	@Inject
 	private TeleportClick teleportClick;
+	@Inject
+	private PoolGuide poolGuide;
 
 	private final SkillPack pack = new FarmingPack();
 	/** Everything that can grow in a patch, trees first. */
@@ -717,6 +719,7 @@ public class NaspPlugin extends Plugin
 		if (guide.isActive())
 		{
 			wayFinder.onTick();
+			followPool();
 			followRun();
 		}
 		saveRun(false);
@@ -882,6 +885,21 @@ public class NaspPlugin extends Plugin
 	Packing getPackingList()
 	{
 		return packingList;
+	}
+
+	PoolGuide getPoolGuide()
+	{
+		return poolGuide;
+	}
+
+	/** Works out whether to have a drink at home on the way to the next stop. */
+	private void followPool()
+	{
+		RunView now = run;
+		boolean going = config.stamina() == Stamina.POOL && now != null && now.packing == null && !now.arrived;
+		Set<Integer> ways = Teleport.itemsFor(PoolGuide.HOME.getWays());
+		poolGuide.refresh(going ? now.next : null, way == null ? 0 : way.tiles, going && client.getTopLevelWorldView().isInstance() && Scenery.isHouse(realTile()),
+			stock.total(BAG, WORN).keySet().stream().anyMatch(ways::contains));
 	}
 
 	/** Whether the player is running low on the way somewhere with a stamina potion in their inventory. */
@@ -1066,12 +1084,12 @@ public class NaspPlugin extends Plugin
 		carried.merge(ItemID.BUCKET_ULTRACOMPOST, notedCompost == null ? 0 : notedCompost, Integer::sum);
 		List<Supply> extras = patches.contains(Hespori.SLOT) ? hesporiTools(planting) : extras(patches, atHand);
 		String tip = null;
+		IntPredicate canBuy = id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable();
 		if (config.packTeleports())
 		{
 			House house = house();
 			int tools = extras.size();
-			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand,
-				id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable(), house));
+			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand, canBuy, house));
 			if (!house.isUsed() && extras.size() - tools >= MANY_TELEPORTS && client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION) != 0)
 			{
 				tip = "Have portals in your house? Tick them in Shortest Path's settings under Player-Owned House, and I'll pack house teleports instead.";
@@ -1090,9 +1108,17 @@ public class NaspPlugin extends Plugin
 		if (stamina != Stamina.NONE)
 		{
 			List<Integer> legs = Stamina.legs(patches, this::measuredTiles);
-			int doses = stamina.dosesFor(legs, client.getRealSkillLevel(Skill.AGILITY), client.getWeight());
 			int tiles = legs.stream().mapToInt(Integer::intValue).sum();
-			note = "About " + Format.number(tiles / 10 * 10) + " tiles on foot: " + (doses == 0 ? "no stamina needed."
+			int agility = client.getRealSkillLevel(Skill.AGILITY);
+			int doses = stamina.dosesFor(legs, agility, client.getWeight());
+			int drinks = stamina == Stamina.POOL ? Stamina.drinksFor(legs, agility, client.getWeight()) : 0;
+			Supply home = config.packTeleports() ? Teleport.home(drinks, carried, atHand, canBuy) : null;
+			// One cape is enough, however often it's used.
+			if (home != null && (home.getItemId() == ItemID.POH_TABLET_TELEPORTTOHOUSE || extras.stream().noneMatch(e -> e.getItemId() == home.getItemId())))
+			{
+				extras.add(home);
+			}
+			note = "About " + Format.number(tiles / 10 * 10) + " tiles on foot: " + (drinks > 0 ? "worth a drink at home " + (drinks == 1 ? "once." : drinks + " times.") : doses == 0 ? "no stamina needed."
 				: doses + (doses == 1 ? " dose" : " doses") + " of " + stamina.toString().toLowerCase(Locale.ENGLISH) + ".");
 			Supply potion = stamina.pack(doses, carried, atHand);
 			if (potion != null)
@@ -1916,6 +1942,7 @@ public class NaspPlugin extends Plugin
 		{
 			wayFinder.preferItems(config.minigameTeleports());
 		}
+		poolGuide.reset();
 		packing = true;
 		packingStep = null;
 		bankChecked = false;
@@ -2221,6 +2248,10 @@ public class NaspPlugin extends Plugin
 		}
 		RunView now = run;
 		SailingView sail = getSailing();
+		if (now != null && !now.arrived && (poolGuide.isGoingHome() || poolGuide.getPool() != null))
+		{
+			return poolGuide.isGoingHome() ? PoolGuide.HOME : null;
+		}
 		return now != null ? now.arrived ? null : now.next : sail == null || sail.arrived ? null : sail.next;
 	}
 

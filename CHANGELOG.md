@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.45.0
+
+- **Use the pool in your house instead of stamina potions.** Pick *Pool in my house* under *Stamina* in the settings, and no potions are packed. If you'd run out of energy on the way to the next stop, you're sent home for a drink first, but only when that's quicker than walking the rest. If your run goes through your house anyway, the pool is outlined whenever a drink is worth it. A construction cape or house tablets are packed for it. It takes a pool of Revitalisation or better.
+- **Two more banks in Varlamore:** Auburnvale and Nemus Retreat.
+
 ## 0.44.0
 
 From watching a full farming run, start to finish.

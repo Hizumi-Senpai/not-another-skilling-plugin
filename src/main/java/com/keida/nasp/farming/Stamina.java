@@ -21,7 +21,9 @@ public enum Stamina
 	/** 20% energy and 70% less drain for 2 minutes. */
 	REGULAR("Stamina potion", 2000, 200, ItemID._1DOSESTAMINA, ItemID._2DOSESTAMINA, ItemID._3DOSESTAMINA, ItemID._4DOSESTAMINA),
 	/** 40% energy and 70% less drain for 4 minutes. */
-	EXTENDED("Extended stamina potion", 4000, 400, ItemID._1DOSE2STAMINA, ItemID._2DOSE2STAMINA, ItemID._3DOSE2STAMINA, ItemID._4DOSE2STAMINA);
+	EXTENDED("Extended stamina potion", 4000, 400, ItemID._1DOSE2STAMINA, ItemID._2DOSE2STAMINA, ItemID._3DOSE2STAMINA, ItemID._4DOSE2STAMINA),
+	/** All of it, but it doesn't slow the drain. */
+	POOL("Pool in my house", 0, 0);
 
 	private static final int FULL = 10_000;
 	/** Drink below this, which is about when most people do. */
@@ -33,6 +35,8 @@ public enum Stamina
 	/** From one patch to the next at the same place. */
 	private static final int NEXT_DOOR = 40;
 	private static final int ELSEWHERE = 120;
+	/** About how long it takes to go home, walk to the pool and drink, on the way to somewhere else. */
+	private static final int DETOUR_TICKS = 12;
 
 	/** Rough tiles on foot to each place from its closest teleport, until a real run has been measured. */
 	private static final Map<String, Integer> TILES = new LinkedHashMap<>();
@@ -88,16 +92,45 @@ public enum Stamina
 		return legs;
 	}
 
+	/** Energy that running takes per tick. */
+	private static int drain(int agility, int weight)
+	{
+		int load = Math.min(Math.max(weight, 0), 64);
+		return (int) ((60 + 67 * load / 64) * (1 - agility / 300.0));
+	}
+
+	/** Whether the player would run out, and then walk for longer than it takes to go home for a drink first. */
+	public static boolean isTooFar(int tiles, int energy, int agility, int weight)
+	{
+		return energy < (tiles / 2 - DETOUR_TICKS) * drain(agility, weight);
+	}
+
+	/** How many times a run is worth going home for. */
+	public static int drinksFor(List<Integer> legs, int agility, int weight)
+	{
+		int energy = FULL;
+		int drinks = 0;
+		for (int leg : legs)
+		{
+			if (isTooFar(leg, energy, agility, weight) && energy < FULL)
+			{
+				energy = FULL;
+				drinks++;
+			}
+			energy = Math.min(FULL, Math.max(0, energy - leg / 2 * drain(agility, weight)) + WORK_TICKS * (agility / 10 + 15));
+		}
+		return drinks;
+	}
+
 	/** Plays the run out tick by tick and counts the doses it takes. */
 	public int dosesFor(List<Integer> legs, int agility, int weight)
 	{
-		if (this == NONE)
+		if (potions.length == 0)
 		{
 			return 0;
 		}
 		int left = legs.stream().mapToInt(Integer::intValue).sum();
-		int load = Math.min(Math.max(weight, 0), 64);
-		int drain = (int) ((60 + 67 * load / 64) * (1 - agility / 300.0));
+		int drain = drain(agility, weight);
 		int recovery = agility / 10 + 15;
 		int energy = FULL;
 		int active = 0;
@@ -128,7 +161,7 @@ public enum Stamina
 	 */
 	public Supply pack(int doses, Map<Integer, Integer> carried, Map<Integer, Integer> owned)
 	{
-		if (doses <= 0 || this == NONE)
+		if (doses <= 0 || potions.length == 0)
 		{
 			return null;
 		}

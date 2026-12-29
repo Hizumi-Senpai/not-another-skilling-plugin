@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -8,6 +9,8 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.Stamina;
+import com.keida.nasp.farming.Teleport;
+import java.util.Collections;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -75,5 +78,38 @@ public class StaminaTest
 	{
 		assertEquals(item, supply.getItemId());
 		assertEquals(count, supply.getQuantity());
+	}
+
+	@Test
+	public void goingHomeIsOnlyForWhenItsQuicker()
+	{
+		assertFalse("plenty", Stamina.isTooFar(100, 10_000, 60, 0));
+		assertFalse("runs out near the end, and walking the last bit is quicker", Stamina.isTooFar(100, 2000, 60, 0));
+		assertTrue("runs out early on", Stamina.isTooFar(100, 1500, 60, 0));
+		assertFalse("so close that it doesn't matter", Stamina.isTooFar(24, 0, 60, 0));
+		assertEquals(0, Stamina.POOL.dosesFor(List.of(900), 60, 0));
+		assertNull(Stamina.POOL.pack(3, Map.of(), Map.of()));
+	}
+
+	@Test
+	public void tabsForThePoolAreCountedLikeTheRunWillGo()
+	{
+		assertEquals(0, Stamina.drinksFor(List.of(50, 50, 50), 60, 0));
+		List<Integer> run = Collections.nCopies(14, 70);
+		int drinks = Stamina.drinksFor(run, 60, 0);
+		assertTrue("one or a few on a long run, got " + drinks, drinks >= 1 && drinks <= 4);
+		assertTrue(Stamina.drinksFor(run, 99, 0) <= drinks);
+		assertEquals("nothing's better than full", 0, Stamina.drinksFor(List.of(900), 60, 0));
+	}
+
+	@Test
+	public void oneCapeOrATabForEveryDrink()
+	{
+		assertNull(Teleport.home(0, Map.of(), Map.of(), id -> true));
+		assertEquals(2, Teleport.home(2, Map.of(), Map.of(), id -> true).getQuantity());
+		assertEquals("an ironman has what he has", 1, Teleport.home(2, Map.of(), Map.of(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), id -> false).getQuantity());
+		assertNull(Teleport.home(2, Map.of(), Map.of(), id -> false));
+		assertEquals(ItemID.SKILLCAPE_CONSTRUCTION, Teleport.home(3, Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), Map.of(), id -> true).getItemId());
+		assertTrue("the step for it points these out", Teleport.itemsFor(PoolGuide.HOME.getWays()).containsAll(List.of(ItemID.SKILLCAPE_CONSTRUCTION, ItemID.POH_TABLET_TELEPORTTOHOUSE)));
 	}
 }

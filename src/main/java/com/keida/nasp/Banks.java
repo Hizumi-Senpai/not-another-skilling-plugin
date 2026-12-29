@@ -38,6 +38,8 @@ final class Banks
 		bank("Fortis east bank", 1780, 3094),
 		bank("Tal Teklan bank", 1243, 3121),
 		bank("Quetzacalli Gorge bank", 1519, 3229),
+		bank("Auburnvale bank", 1416, 3350),
+		bank("Nemus Retreat bank", 1387, 3309),
 		bank("Aldarin bank", 1399, 2925),
 		bank("Mistrock bank", 1380, 2866),
 		GUILD));

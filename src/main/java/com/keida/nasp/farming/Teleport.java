@@ -292,6 +292,15 @@ public enum Teleport
 		return all;
 	}
 
+	/** What goes to the player's house, or null if they have nothing for it and can't buy it. @param times how often */
+	public static Supply home(int times, Map<Integer, Integer> carried, Map<Integer, Integer> owned, IntPredicate canBuy)
+	{
+		int cape = CONSTRUCTION_CAPE.ownedVersion(carried, owned);
+		int tab = HOUSE_TAB.items[0];
+		int count = canBuy.test(tab) ? times : Math.min(times, owned.getOrDefault(tab, 0));
+		return times <= 0 || (cape == -1 && count <= 0) ? null : cape != -1 ? new Supply(cape, CONSTRUCTION_CAPE.label, 1) : new Supply(tab, HOUSE_TAB.label, count);
+	}
+
 	/** Uses the charges of what's coming along anyway for other places it goes near, in place of something that would only take up a slot. */
 	private static void share(Map<String, Supply> chosen, Account account, Map<Integer, Integer> carried)
 	{

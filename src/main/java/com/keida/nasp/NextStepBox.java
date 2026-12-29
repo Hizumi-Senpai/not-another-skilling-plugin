@@ -67,6 +67,14 @@ class NextStepBox extends SignBox
 		{
 			line(run.stop.getPlace(), Ui.GREEN);
 		}
+		if (plugin.getPoolGuide().isGoingHome())
+		{
+			line("Low on energy: go home and drink from your pool first", Sign.GOLD);
+		}
+		else if (plugin.getPoolGuide().getPool() != null)
+		{
+			line("Drink from your pool first", Sign.GOLD);
+		}
 		if (!run.arrived)
 		{
 			run.travel.forEach(this::line);

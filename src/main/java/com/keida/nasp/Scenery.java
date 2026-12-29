@@ -67,6 +67,13 @@ final class Scenery
 		return best != null ? best : nexus;
 	}
 
+	/** A pool in a house that gives run energy, or null. The first one only restores special attack. */
+	static TileObject findPool(Client client)
+	{
+		return Arrays.stream(client.getTopLevelWorldView().getScene().getTiles()).flatMap(Arrays::stream).flatMap(Arrays::stream).filter(t -> t != null)
+			.flatMap(t -> on(t).stream()).filter(o -> nameOf(client, o).matches(".*pool of (revitalisation|rejuvenation)")).findFirst().orElse(null);
+	}
+
 	/** What it's called now, in small letters, or nothing. */
 	private static String nameOf(Client client, TileObject object)
 	{

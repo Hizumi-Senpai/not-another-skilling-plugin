@@ -102,6 +102,12 @@ class GuideOverlay extends Overlay
 			door = inside;
 		}
 		saying = next == null ? null : next.getText();
+		if (plugin.getPoolGuide().getPool() != null)
+		{
+			guide = null;
+			door = plugin.getPoolGuide().getPool();
+			saying = "Drink here first";
+		}
 		if (door == null && guide == null && !run.arrived)
 		{
 			// The crew of some boats is on deck, where they can't be seen from the dock.
