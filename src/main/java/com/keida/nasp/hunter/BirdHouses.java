@@ -46,6 +46,9 @@ public final class BirdHouses
 		new Supply(ItemID.BIRDHOUSE_MAGIC, "Magic bird house", 1),
 		new Supply(ItemID.BIRDHOUSE_REDWOOD, "Redwood bird house", 1));
 	private static final int[] LEVELS = {5, 14, 24, 34, 44, 49, 59, 74, 89};
+	/** How often a roll gives a nest, up to 50 Hunter. That doubles by 99. From the OSRS Wiki (read 29 December 2026). */
+	private static final double[] NESTS = {0.15, 0.187, 0.192, 0.195, 0.21, 0.225, 0.24, 0.255, 0.262};
+	private static final int ROLLS = 5;
 
 	private static final List<Supply> SEED_KINDS = List.of(
 		Supply.stacking(ItemID.BARLEY_SEED, "Barley seed", SEEDS),
@@ -95,6 +98,24 @@ public final class BirdHouses
 		int pick = !canBuy && stocked >= 0 ? stocked : best;
 		return new Option("BIRD_HOUSE_" + pick, HOUSES.get(pick).getName(), KIND, LEVELS[pick], 0, MINUTES, HOUSES.get(pick), -1,
 			seeds(spots, owned, prices));
+	}
+
+	/**
+	 * Slots to have free for what comes out of full houses: more nests than the average, since it's down to luck, and one for the feathers.
+	 *
+	 * @param key of the kind of house, from {@link #best}
+	 */
+	public static int room(String key, int houses, int hunter)
+	{
+		if (houses == 0)
+		{
+			return 0;
+		}
+		double roll = NESTS[Integer.parseInt(key.substring(key.lastIndexOf('_') + 1))] * (1 + Math.max(0, hunter - 50) / 49.0);
+		// There's also up to one with seeds in each.
+		double seeds = 0.004 + 0.8 * (hunter - 1) / 98;
+		double spread = Math.sqrt(houses * (ROLLS * roll * (1 - roll) + seeds * (1 - seeds)));
+		return (int) Math.ceil(houses * (ROLLS * roll + seeds) + spread) + 1;
 	}
 
 	/** Seeds there are already enough of, or else the cheapest. */

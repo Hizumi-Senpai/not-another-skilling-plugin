@@ -981,7 +981,13 @@ public class NaspPlugin extends Plugin
 	/** Splits patches into trips that each fit in one inventory, teleports and all. */
 	private List<List<Slot>> tripsFor(View now, List<Slot> patches)
 	{
-		return Packing.trips(Teleport.inOrder(patches), Teleport::areaOf, t -> packingFor(now, t, true).isFitting());
+		List<Slot> ordered = Teleport.inOrder(patches);
+		if (patches.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)))
+		{
+			// Last, so if the nests don't fit next to everything else, only this gets a trip of its own.
+			ordered.sort(Comparator.comparing(s -> Teleport.areaOf(s).equals(BirdHouses.AREA)));
+		}
+		return Packing.trips(ordered, Teleport::areaOf, t -> packingFor(now, t, true).isFitting());
 	}
 
 	/** Buckets only do something at a patch when they aren't notes, but the tool leprechaun takes those too. */
@@ -1030,12 +1036,26 @@ public class NaspPlugin extends Plugin
 		boolean composted = CropPack.isComposted(stop.getKind()) || step == RunGuide.Step.COMPOST;
 		Errand.Moment moment = step == RunGuide.Step.DONE ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
 			: step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
-		if (!isNear(stop) || !(composted || step == RunGuide.Step.FRUIT) || (tool != null && emptySlots > 0))
+		if (stop.getKind().equals(BirdHouses.KIND) && step == RunGuide.Step.RESET)
+		{
+			return Errand.clear(bag());
+		}
+		// The nests need the room that herbs and fruit take up, and there's no leprechaun by the bird houses.
+		List<Slot> after = guide.getLeft().stream().filter(s -> !s.equals(stop)).collect(Collectors.toList());
+		boolean nesting = step == RunGuide.Step.DONE && !stop.getKind().equals(CropPack.CONTRACT) && after.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND))
+			&& after.stream().allMatch(s -> Teleport.areaOf(s).equals(BirdHouses.AREA));
+		if (!isNear(stop) || !(composted || nesting || step == RunGuide.Step.FRUIT) || (tool != null && emptySlots > 0))
 		{
 			return null;
 		}
-		int next = (int) guide.getLeft().stream().filter(s -> !s.equals(stop) && CropPack.isComposted(s.getKind())).count();
+		int next = nesting ? 1 : (int) after.stream().filter(s -> CropPack.isComposted(s.getKind())).count();
 		Errand.Bag bag = bag();
+		boolean fruit = step == RunGuide.Step.FRUIT || (nesting && notableFruit > notable);
+		if (nesting)
+		{
+			bag.notable = Math.max(notable, notableFruit);
+			bag.sack &= !fruit;
+		}
 		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
 		bag.fresh = moment == Errand.Moment.PICKING && !stop.equals(pickingAt);
 		pickingAt = moment == Errand.Moment.PICKING ? stop : null;
@@ -1046,9 +1066,9 @@ public class NaspPlugin extends Plugin
 		{
 			return null;
 		}
-		String picked = herbs ? "a herb" : step == RunGuide.Step.FRUIT ? "the fruit" : "what you picked";
-		Errand errand = Errand.next(bag, moment, picked, herbs, next, open);
-		visit = Visit.steps(Errand.plan(bag, moment, picked, herbs, next, open), tool, hasEmptyBuckets(), open, all);
+		String picked = fruit ? "the fruit" : herbs || nesting ? "a herb" : "what you picked";
+		Errand errand = Errand.next(bag, moment, picked, herbs || nesting, next, open);
+		visit = Visit.steps(Errand.plan(bag, moment, picked, herbs || nesting, next, open), tool, hasEmptyBuckets(), open, all);
 		return errand;
 	}
 
@@ -1137,7 +1157,18 @@ public class NaspPlugin extends Plugin
 			list = full.isFitting() ? full : list;
 		}
 		Map<Integer, Integer> bag = stock.total(BAG);
-		return list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
+		list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
+		List<Slot> full = patches.stream().filter(s -> s.getKind().equals(BirdHouses.KIND) && now.planting.containsKey(s.getKey()) && now.patches.get(s) != null && now.patches.get(s).getState() == PatchReading.State.READY).collect(Collectors.toList());
+		if (full.isEmpty())
+		{
+			return list;
+		}
+		// Tabs, compost and coins are gone by then, and each house leaves its clockwork behind. What's picked goes along as notes.
+		Set<Integer> stays = extras.stream().map(Supply::getItemId).filter(id -> !Teleport.isTab(id) && id != ItemID.BUCKET_ULTRACOMPOST && id != ItemID.COINS).collect(Collectors.toSet());
+		Option house = now.planting.get(full.get(0).getKey());
+		stays.add(house.getPlant().getItemId());
+		int notes = (int) patches.stream().map(Slot::getKind).filter(k -> k.equals(CropPack.HERB) || k.equals(FarmingPack.FRUIT)).distinct().count();
+		return list.withNests(BirdHouses.room(house.getKey(), full.size(), client.getRealSkillLevel(Skill.HUNTER)) + notes, stays::contains, emptySlots);
 	}
 
 	/** The player's house teleports, as set up in Shortest Path. */

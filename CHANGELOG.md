@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.46.0
+
+- **Room for your bird nests.** Runs now plan for how many nests your bird houses should give, going by your Hunter level and the kind of house. If they won't fit next to everything else, the bird houses get a trip of their own at the end, with a stop at the bank first.
+- **Herbs and fruit are noted before the bird houses.** After the last patch, the tool leprechaun notes what you picked. It used to stay in your inventory, because there was no other herb patch coming.
+- **Empty pots and buckets are dropped before the first bird house**, if you're short on room.
+- **Told what to put away.** If your inventory is too full for the nests before you even start, you're sent to the bank with how many things to leave there. *Go anyway* skips it.
+
 ## 0.45.0
 
 - **Use the pool in your house instead of stamina potions.** Pick *Pool in my house* under *Stamina* in the settings, and no potions are packed. If you'd run out of energy on the way to the next stop, you're sent home for a drink first, but only when that's quicker than walking the rest. If your run goes through your house anyway, the pool is outlined whenever a drink is worth it. A construction cape or house tablets are packed for it. It takes a pool of Revitalisation or better.

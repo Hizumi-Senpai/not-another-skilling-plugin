@@ -11,13 +11,17 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.hunter.BirdHouses;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
@@ -319,5 +323,27 @@ public class PackingTest
 		clicks.click(SAPLING, "Withdraw-All", 0, 200);
 		clicks.click(SAPLING, "Withdraw-1", 0, 200);
 		assertTrue(clicks.isEnough(SAPLING, 5000, 200));
+	}
+
+	@Test
+	public void birdNestsNeedRoomAtTheEnd()
+	{
+		Option houses = BirdHouses.best(89, 4, Map.of(), Map.of(), true);
+		assertEquals(0, BirdHouses.room(houses.getKey(), 0, 89));
+		int most = BirdHouses.room(houses.getKey(), 4, 89);
+		assertTrue("about twelve nests, some luck and the feathers, got " + most, most >= 14 && most <= 18);
+		assertTrue(BirdHouses.room(BirdHouses.best(45, 4, Map.of(), Map.of(), true).getKey(), 4, 45) < most);
+
+		Map<Integer, Integer> all = new HashMap<>(Map.of(houses.getPlant().getItemId(), 4, houses.getPayment().getItemId(), 40, ItemID.NECKLACE_OF_DIGSITE_5, 1));
+		List<Supply> pendant = List.of(new Supply(ItemID.NECKLACE_OF_DIGSITE_5, "Digsite pendant", 1));
+		IntPredicate stays = id -> id != houses.getPayment().getItemId();
+		Packing alone = new Packing(Collections.nCopies(4, houses), pendant, all, all, true, true, Map.of()).withNests(most, stays, 22);
+		assertEquals("nothing else on the player", Packing.Step.READY, alone.getStep());
+		assertTrue(alone.isFitting());
+		Packing full = new Packing(Collections.nCopies(4, houses), pendant, all, all, true, true, Map.of()).withNests(most, stays, 2);
+		assertEquals(Packing.Step.ROOM, full.getStep());
+		assertEquals("twenty other things, next to four houses' clockwork and a pendant", 20 + 5 + most - 28, full.getSlotsToClear(2));
+		assertTrue(full.getTodoText(), full.getTodoText().startsWith("Put away " + full.getSlotsToClear(2) + " things"));
+		assertFalse("so it gets a trip of its own", new Packing(Collections.nCopies(4, houses), pendant, all, all, true, true, Map.of()).withNests(24, stays, 22).isFitting());
 	}
 }

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.runelite.api.gameval.ItemID;
@@ -31,6 +32,8 @@ final class Packing
 		CHECK("First, check your bank"),
 		BUY("Buy what's missing"),
 		TAKE("Take these out"),
+		/** Everything's there, but so is too much else. */
+		ROOM("Make room for bird nests"),
 		READY("Ready");
 
 		private final String label;
@@ -120,7 +123,11 @@ final class Packing
 	}
 
 	private final List<Line> lines = new ArrayList<>();
-	private final Step step;
+	private Step step;
+	/** Slots the run has to end with for bird nests, and how many of the ones on the list are still taken by then. */
+	private int nests;
+	private int kept;
+	private int toClear;
 	/** Something to add under the list, or null. */
 	private String note;
 	/** What the player has on them that this trip doesn't need, in words, or null. */
@@ -220,10 +227,21 @@ final class Packing
 		return this;
 	}
 
+	/** @param room how many slots to have free for them, or 0 @param stays which items on the list are still there at the end @param empty how many slots are free now */
+	Packing withNests(int room, IntPredicate stays, int empty)
+	{
+		nests = room;
+		kept = getInBag().stream().filter(l -> stays.test(l.need.getItemId())).mapToInt(Line::getSlots).sum();
+		toClear = getSlotsToClear(empty);
+		step = step == Step.READY && toClear > 0 ? Step.ROOM : step;
+		return this;
+	}
+
 	/** What to do now, in a few words. */
 	String getTodoText()
 	{
-		return step == Step.TAKE && getToTake().stream().allMatch(Line::isSwap) ? "Use the noted saplings on a banker" : step.getLabel();
+		return step == Step.ROOM ? "Put away " + toClear + (toClear == 1 ? " thing" : " things") + " you don't need, to have room for bird nests"
+			: step == Step.TAKE && getToTake().stream().allMatch(Line::isSwap) ? "Use the noted saplings on a banker" : step.getLabel();
 	}
 
 	String getTip()
@@ -236,10 +254,10 @@ final class Packing
 		return spare;
 	}
 
-	/** Whether all of it goes in one inventory with a little room left. */
+	/** Whether all of it goes in one inventory with a little room left, and what's left of it next to the nests. */
 	boolean isFitting()
 	{
-		return getSlots() <= INVENTORY - SPARE;
+		return getSlots() <= INVENTORY - SPARE && (nests == 0 || kept + nests <= INVENTORY);
 	}
 
 	String getNote()
@@ -306,7 +324,9 @@ final class Packing
 	/** How many slots the player has to clear before the rest of it fits. */
 	int getSlotsToClear(int empty)
 	{
-		return Math.max(0, lines.stream().mapToInt(Line::slotsStillNeeded).sum() - empty);
+		int needed = lines.stream().mapToInt(Line::slotsStillNeeded).sum();
+		int others = INVENTORY - empty - getInBag().stream().mapToInt(l -> l.getSlots() - l.slotsStillNeeded()).sum();
+		return Math.max(0, Math.max(needed - empty, nests == 0 ? 0 : Math.max(0, others) + kept + nests - INVENTORY));
 	}
 
 	/**

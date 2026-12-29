@@ -292,6 +292,12 @@ public enum Teleport
 		return all;
 	}
 
+	/** Whether it's gone after one use. */
+	public static boolean isTab(int item)
+	{
+		return Arrays.stream(values()).anyMatch(t -> t.buy && t.items.length == 1 && t.items[0] == item);
+	}
+
 	/** What goes to the player's house, or null if they have nothing for it and can't buy it. @param times how often */
 	public static Supply home(int times, Map<Integer, Integer> carried, Map<Integer, Integer> owned, IntPredicate canBuy)
 	{

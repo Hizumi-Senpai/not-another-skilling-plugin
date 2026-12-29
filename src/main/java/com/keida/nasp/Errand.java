@@ -205,6 +205,12 @@ final class Errand
 		return last < 1 ? String.join("", names) : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
 	}
 
+	/** By the bird houses, where there's nobody to leave anything with. */
+	static Errand clear(Bag bag)
+	{
+		return bag.junk.isEmpty() || !(bag.dropping || bag.empty < HARVEST) ? null : drop(bag, bag.empty == 0 ? "No room left. " : "");
+	}
+
 	private static Errand note(String picked, String why)
 	{
 		String click = why.isEmpty() || why.endsWith(". ") ? "Click " : "click ";

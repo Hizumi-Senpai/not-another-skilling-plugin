@@ -483,6 +483,20 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void emptyPotsGoBeforeTheBirdHouses()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 3;
+		assertNull("nothing to drop", Errand.clear(bag));
+		bag.junk = Map.of(ItemID.PLANTPOT_EMPTY, 6);
+		assertEquals("Drop your empty pots", Errand.clear(bag).todo);
+		bag.empty = 9;
+		assertNull("room enough", Errand.clear(bag));
+		bag.dropping = true;
+		assertEquals("all of them, once started", Errand.Kind.JUNK, Errand.clear(bag).kind);
+	}
+
+	@Test
 	public void compostWaitsWhenPickingNeedsTheRoom()
 	{
 		Errand.Bag bag = new Errand.Bag();
