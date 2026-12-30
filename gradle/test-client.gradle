@@ -35,4 +35,7 @@ tasks.register('testClient', JavaExec) {
 		systemProperty 'testClient.checkOnly', 'true'
 	}
 	args '--developer-mode'
+	if (project.hasProperty('testProfile')) {
+		args '--profile', project.property('testProfile')
+	}
 }
