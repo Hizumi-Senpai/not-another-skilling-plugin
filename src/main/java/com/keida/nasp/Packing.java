@@ -254,6 +254,22 @@ final class Packing
 		return spare;
 	}
 
+	/** Puts something on the list for the way to the Exchange. */
+	void bring(Supply item, Map<Integer, Integer> carried, Map<Integer, Integer> owned)
+	{
+		int id = item.getItemId();
+		if (lines.stream().noneMatch(l -> l.need.getItemId() == id))
+		{
+			lines.add(new Line(item, carried.getOrDefault(id, 0), owned.getOrDefault(id, 0), 0, false, true));
+		}
+	}
+
+	/** Whether there's something to take out of the bank now. That can be before the rest is bought. */
+	boolean isTakingOut()
+	{
+		return step == Step.TAKE || (step == Step.BUY && !getToTake().isEmpty());
+	}
+
 	/** Whether all of it goes in one inventory with a little room left, and what's left of it next to the nests. */
 	boolean isFitting()
 	{

@@ -60,7 +60,7 @@ final class RunView
 	 * @param first a closed herb sack to open first, or a pie to eat, or null
 	 * @param fruit what's left to pick before the tree can go, or null
 	 * @param errand what the tool leprechaun is needed for, or null
-	 * @param seller who by the patch sells what cures this crop, or null if there's no need to buy it
+	 * @param seller who sells what cures this crop, or the seeds for it, or null if there's no need to buy anything
 	 * @param fetching whether what goes in here is in the bank and not on the player
 	 */
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, Errand errand, String seller, boolean fetching)
@@ -82,7 +82,7 @@ final class RunView
 		trip = null;
 		arrived = guide.hasArrived();
 		todo = first != null ? firstThing() : errand != null ? errand.todo : fruit != null ? "Pick the fruit. " + fruit
-			: seller != null ? "Buy a plant cure from " + seller : fetching && tool == null ? "Get " + amount(use) + " from the bank first, or press Next stop" : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+			: seller != null ? "Buy " + (isBuyingSeeds() ? amount(use) : "a plant cure") + " from " + seller : fetching && tool == null ? "Get " + amount(use) + " from the bank first, or press Next stop" : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -150,9 +150,15 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : seller != null ? "Buy a plant cure here" : fetching && tool == null ? "Get this from the bank" : tool != null ? "Get " + tool + " here"
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : seller != null ? isBuyingSeeds() ? "Buy " + amount(use) + " here" : "Buy a plant cure here" : fetching && tool == null ? "Get this from the bank" : tool != null ? "Get " + tool + " here"
 			: step == RunGuide.Step.CURE && use != null ? use.getItemId() == ItemID.PLANT_CURE ? "Use it here" : "Prune it here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+	}
+
+	/** Whether the seeds for this patch come from the shop in the Farming Guild. */
+	boolean isBuyingSeeds()
+	{
+		return seller != null && step == RunGuide.Step.PLANT;
 	}
 
 	/** Whether to make room by dropping empty pots and the like. */

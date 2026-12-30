@@ -39,6 +39,10 @@ public final class CropPack
 	/** What a composted herb patch gives on average, close enough to compare herbs with. */
 	static final int HERBS_PER_PATCH = 8;
 	private static final int GUILD = 4922;
+	/** More than enough for whatever Amelia sells for a contract. */
+	public static final int SEED_MONEY = 30;
+	/** What she always has in stock, and nobody needs to go to the Grand Exchange for. */
+	private static final Set<Integer> AMELIA_SELLS = Set.of(ItemID.POTATO_SEED, ItemID.ONION_SEED, ItemID.CABBAGE_SEED, ItemID.MARIGOLD_SEED, ItemID.ROSEMARY_SEED);
 
 	public static final Slot JANE = new Slot("guildmaster.jane", "Guildmaster Jane", CONTRACT, CONTRACT_LEVEL, 1247, 3727);
 	/** She looks different depending on quests. */
@@ -222,6 +226,20 @@ public final class CropPack
 	public static String contractKey(String saved)
 	{
 		return saved == null || !saved.matches("\\d{1,9}") ? null : PRODUCE.get(Integer.parseInt(saved));
+	}
+
+	/** Whether the seed shop in the guild sells what this needs. */
+	public static boolean isSoldInGuild(Option crop)
+	{
+		return AMELIA_SELLS.contains(crop.getPlant().getItemId());
+	}
+
+	/** The same crop, but with coins to bring in place of seeds if those can be bought in the guild and the player has none. */
+	public static Option orCoins(Option crop, Map<Integer, Integer> owned)
+	{
+		Supply seeds = crop.getPlant();
+		return !isSoldInGuild(crop) || owned.getOrDefault(seeds.getItemId(), 0) >= seeds.getQuantity() || owned.getOrDefault(ItemID.COINS, 0) < SEED_MONEY ? crop
+			: new Option(crop.getKey(), crop.getName(), crop.getKind(), crop.getLevel(), crop.getXp(), crop.getMinutes(), Supply.stacking(ItemID.COINS, "Coins", SEED_MONEY), ItemID.COINS, null);
 	}
 
 	/** The herb this gives, or null if it isn't one. */

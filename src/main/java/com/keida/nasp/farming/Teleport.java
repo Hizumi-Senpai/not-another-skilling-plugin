@@ -307,6 +307,13 @@ public enum Teleport
 		return times <= 0 || (cape == -1 && count <= 0) ? null : cape != -1 ? new Supply(cape, CONSTRUCTION_CAPE.label, 1) : new Supply(tab, HOUSE_TAB.label, count);
 	}
 
+	/** The player's ring of wealth, which goes to the Grand Exchange, or null without one. */
+	public static Supply toExchange(Map<Integer, Integer> carried, Map<Integer, Integer> owned)
+	{
+		int ring = RING_OF_WEALTH.ownedVersion(carried, owned);
+		return ring == -1 ? null : new Supply(ring, RING_OF_WEALTH.label, 1);
+	}
+
 	/** Uses the charges of what's coming along anyway for other places it goes near, in place of something that would only take up a slot. */
 	private static void share(Map<String, Supply> chosen, Account account, Map<Integer, Integer> carried)
 	{

@@ -47,6 +47,8 @@ class BankTab
 
 	private List<Integer> items = List.of();
 	private List<Integer> noted = List.of();
+	/** Whether the bank was already open the last time. */
+	private boolean opened;
 	private Layout layout;
 	/** The same items with their placeholders, so taking everything out leaves a gap and not a shuffle. */
 	private final Set<Integer> shown = new HashSet<>();
@@ -116,9 +118,16 @@ class BankTab
 				}
 			}
 		}
-		if (!isBankOpen())
+		boolean opening = !opened;
+		opened = isBankOpen();
+		if (!opened)
 		{
 			return;
+		}
+		if (opening && (wanted == null || wanted.getToTake().isEmpty()))
+		{
+			// Bank Tags goes back to the last tab it showed, even when there's nothing left to take from it.
+			close();
 		}
 
 		boolean available = !(items.isEmpty() && noted.isEmpty()) && bankTags instanceof BankTagsPlugin && pluginManager.isPluginActive((BankTagsPlugin) bankTags);

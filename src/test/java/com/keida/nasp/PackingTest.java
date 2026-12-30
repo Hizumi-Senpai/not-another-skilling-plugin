@@ -8,9 +8,11 @@ import static org.junit.Assert.assertTrue;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -345,5 +347,40 @@ public class PackingTest
 		assertEquals("twenty other things, next to four houses' clockwork and a pendant", 20 + 5 + most - 28, full.getSlotsToClear(2));
 		assertTrue(full.getTodoText(), full.getTodoText().startsWith("Put away " + full.getSlotsToClear(2) + " things"));
 		assertFalse("so it gets a trip of its own", new Packing(Collections.nCopies(4, houses), pendant, all, all, true, true, Map.of()).withNests(24, stays, 22).isFitting());
+	}
+
+	@Test
+	public void takesOutWhatThereIsBeforeTheRestIsBought()
+	{
+		Option herb = CropPack.options().stream().filter(o -> o.getKey().equals("RANARR")).findFirst().get();
+		Supply spade = new Supply(ItemID.SPADE, "Spade", 1);
+		Packing list = new Packing(List.of(herb), List.of(spade), Map.of(), Map.of(ItemID.SPADE, 1), true, true, Map.of());
+		assertEquals(Packing.Step.BUY, list.getStep());
+		assertTrue("the spade can come out already", list.isTakingOut());
+
+		Map<Integer, Integer> bag = Map.of(ItemID.SPADE, 1);
+		Map<Integer, Integer> owned = Map.of(ItemID.SPADE, 1, ItemID.RING_OF_WEALTH_3, 2);
+		Packing away = new Packing(List.of(herb), List.of(spade), bag, owned, true, true, Map.of());
+		assertFalse(away.isTakingOut());
+		Supply ring = Teleport.toExchange(bag, owned);
+		away.bring(ring, bag, owned);
+		away.bring(ring, bag, owned);
+		assertEquals("once", 3, away.getLines().size());
+		assertTrue(away.isTakingOut());
+		assertEquals(List.of(ItemID.RING_OF_WEALTH_3), away.getToTake().stream().map(l -> l.need.getItemId()).collect(Collectors.toList()));
+		assertNull("no ring, no help", Teleport.toExchange(bag, bag));
+	}
+
+	@Test
+	public void coinsStandInForSeedsTheGuildSells()
+	{
+		Option cabbage = CropPack.options().stream().filter(o -> o.getKey().equals("CABBAGE")).findFirst().get();
+		Option limpwurt = CropPack.options().stream().filter(o -> o.getKey().equals("LIMPWURT")).findFirst().get();
+		Map<Integer, Integer> rich = Map.of(ItemID.COINS, 1000);
+		assertEquals(ItemID.COINS, CropPack.orCoins(cabbage, rich).getPlant().getItemId());
+		assertEquals("nobody sells that one there", limpwurt, CropPack.orCoins(limpwurt, rich));
+		assertEquals("already has them", cabbage, CropPack.orCoins(cabbage, Map.of(ItemID.COINS, 1000, ItemID.CABBAGE_SEED, 3)));
+		assertEquals("two isn't enough for a patch", ItemID.COINS, CropPack.orCoins(cabbage, Map.of(ItemID.COINS, 1000, ItemID.CABBAGE_SEED, 2)).getPlant().getItemId());
+		assertEquals("can't pay for it", cabbage, CropPack.orCoins(cabbage, Map.of(ItemID.COINS, CropPack.SEED_MONEY - 1)));
 	}
 }

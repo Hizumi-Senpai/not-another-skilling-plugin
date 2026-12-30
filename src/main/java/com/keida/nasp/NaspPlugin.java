@@ -62,6 +62,7 @@ import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.MenuAction;
 import net.runelite.api.Player;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
@@ -147,6 +148,8 @@ public class NaspPlugin extends Plugin
 	private static final int DECK_TILES = 12;
 	/** How far from a patch in the Farming Guild its entrance can be. */
 	private static final int GUILD_TILES = 45;
+	/** Closer than this to the Grand Exchange, walking there is fine. */
+	private static final int EXCHANGE_TILES = 100;
 	/** Teleports can land a few tiles from where they're listed. */
 	private static final int LANDING_TILES = 8;
 	/** How long a look in the bank stays good for: five minutes. */
@@ -322,6 +325,8 @@ public class NaspPlugin extends Plugin
 	private Slot pickingAt;
 	/** Whether the inventory was already full then. */
 	private boolean pickedFull;
+	/** Whether the player is on their way to use a herb on the tool leprechaun. It no longer looks picked by then. */
+	private boolean handing;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	/** Places that have changed since they were saved. */
@@ -783,6 +788,8 @@ public class NaspPlugin extends Plugin
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		deck.onClick(event);
+		NPC person = event.getMenuEntry().getNpc();
+		handing = event.getMenuAction() == MenuAction.WIDGET_TARGET_ON_NPC && person != null && GuideOverlay.LEPRECHAUN.equalsIgnoreCase(person.getName());
 		Widget spot = event.getWidget();
 		Packing.Line line = spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? null : lineFor(spot.getItemId());
 		if (line != null)
@@ -952,13 +959,13 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		List<Slot> patches = guide.getLeft();
-		packingList = packingFor(now, patches, !packing || bankChecked);
+		packingList = packingFor(now, patches, !packing || bankChecked, true);
 		wear = bankTab.isBankOpen() ? toWear(packingList) : Set.of();
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
 		bankTab.refresh(patches.isEmpty() ? null : packingList,
-			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
+			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
 	}
 
 	private List<List<Slot>> dueTrips(View now)
@@ -1091,13 +1098,25 @@ public class NaspPlugin extends Plugin
 	/** Which of those is next: his own turn comes once a herb has been picked to use on him. */
 	int getVisitStep()
 	{
-		return getVisit().size() == 2 && run.isNoting() && client.isWidgetSelected() ? 1 : 0;
+		return getVisit().size() == 2 && run.isNoting() && (client.isWidgetSelected() || handing) ? 1 : 0;
+	}
+
+	/** Whether a herb has to be clicked before the tool leprechaun, so he shouldn't look like the next thing to click. */
+	boolean isHerbFirst()
+	{
+		return getVisit().size() == 2 && run.isNoting() && getVisitStep() == 0;
 	}
 
 	private Packing packingFor(View now, List<Slot> patches, boolean checked)
 	{
-		List<Option> planting = patches.stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).collect(Collectors.toList());
+		return packingFor(now, patches, checked, false);
+	}
+
+	/** @param going whether the player is getting ready right now, and may need a way to the Exchange as well */
+	private Packing packingFor(View now, List<Slot> patches, boolean checked, boolean going)
+	{
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, WORN, BANK);
+		List<Option> planting = patches.stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).map(o -> CropPack.orCoins(o, atHand)).collect(Collectors.toList());
 		Map<Integer, Integer> carried = new HashMap<>(stock.total(BAG, WORN));
 		Map<Integer, Integer> notedSaplings = new HashMap<>(stock.total(NOTES));
 		Integer notedCompost = notedSaplings.remove(ItemID.BUCKET_ULTRACOMPOST);
@@ -1155,6 +1174,11 @@ public class NaspPlugin extends Plugin
 			more.addAll(runes);
 			Packing full = new Packing(planting, more, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
 			list = full.isFitting() ? full : list;
+		}
+		Supply ring = going && list.getStep() == Packing.Step.BUY && config.packTeleports() && !isNear(WayFinder.tile(Banks.EXCHANGE), EXCHANGE_TILES) ? Teleport.toExchange(carried, atHand) : null;
+		if (ring != null)
+		{
+			list.bring(ring, carried, atHand);
 		}
 		Map<Integer, Integer> bag = stock.total(BAG);
 		list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
@@ -1283,6 +1307,11 @@ public class NaspPlugin extends Plugin
 			patches.stream().filter(s -> GardenPie.isNeeded(s, farming)).mapToInt(s -> GardenPie.count(s, farming)).max()
 				.ifPresent(n -> extras.add(new Supply(ItemID.GARDEN_PIE, "Garden pie", n)));
 		}
+		if (patches.contains(CropPack.JANE) && owned.getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY)
+		{
+			// What she asks for next can often be bought right there.
+			extras.add(new Supply(ItemID.COINS, "Coins", CropPack.SEED_MONEY));
+		}
 		if (patches.stream().allMatch(s -> s.getKind().equals(BirdHouses.KIND) || s.getKind().equals(CropPack.CONTRACT)))
 		{
 			return extras;
@@ -1318,10 +1347,9 @@ public class NaspPlugin extends Plugin
 		{
 			extras.add(new Supply(ItemID.SPADE, "Spade", 1));
 		}
-		// Weeds only grow where there's nothing else.
+		// Weeds can be back within minutes of a patch being picked, so it always comes along.
 		long now = now();
-		boolean weeds = patches.stream().filter(s -> !s.getKind().equals(CropPack.CONTRACT) && !s.getKind().equals(BirdHouses.KIND)).map(s -> readPatch(s, now).getState()).anyMatch(s -> s == PatchReading.State.EMPTY || s == PatchReading.State.UNSEEN);
-		if (weeds && isPacked(ItemID.RAKE, owned) && client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS) != AUTOWEED_ON)
+		if (isPacked(ItemID.RAKE, owned) && client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS) != AUTOWEED_ON)
 		{
 			extras.add(new Supply(ItemID.RAKE, "Rake", 1));
 		}
@@ -1441,14 +1469,27 @@ public class NaspPlugin extends Plugin
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
 		boolean curing = guide.getStep() == RunGuide.Step.CURE;
 		Supply cure = curing ? cureAtHand(stop) : null;
-		String seller = cureSeller(stop, tool);
 		// Something that wasn't packed, or that ran out. Nobody can tell what's in a seed box, so it could be in there.
 		boolean guild = Teleport.areaOf(stop).equals(Teleport.areaOf(CropPack.JANE));
 		boolean lacking = guide.getStep() == RunGuide.Step.PLANT && plant != null && tool == null && (guild || guide.hasArrived()) && !has(plant, BAG)
 			&& SEED_BOXES.stream().noneMatch(stock.total(BAG)::containsKey);
 		// With the bank open, the ones for the other patches can come out as well.
 		boolean fetching = lacking && has(plant, BANK) || run != null && run.fetching && plant != null && bankTab.isBankOpen() && packingList != null && isToTake(plant);
-		if (lacking && !fetching && errand == null && stock.hasSeen(BANK))
+		boolean sold = lacking && !fetching && CropPack.isSoldInGuild(plant) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY;
+		boolean buying = sold && isNear(WayFinder.tile(CropPack.JANE), GUILD_TILES);
+		String seller = buying ? "Amelia" : cureSeller(stop, tool);
+		if (buying != (run != null && run.isBuyingSeeds()))
+		{
+			if (buying)
+			{
+				wayFinder.hide();
+			}
+			else if (config.drawPath())
+			{
+				wayFinder.draw(stop);
+			}
+		}
+		if (lacking && !fetching && !sold && errand == null && stock.hasSeen(BANK))
 		{
 			errand = Errand.outOf(plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
 		}
@@ -1731,9 +1772,16 @@ public class NaspPlugin extends Plugin
 		viewBefore = null;
 		Slot patch = view == null ? null : view.contract;
 		Option crop = patch == null ? null : view.planting.get(patch.getKey());
-		if (crop != null && view.patches.get(patch).isDue() && has(crop, BAG, BANK))
+		if (crop != null && view.patches.get(patch).isDue())
 		{
-			guide.add(patch);
+			if (has(crop, BAG, BANK) || (CropPack.isSoldInGuild(crop) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY))
+			{
+				guide.add(patch);
+			}
+			else
+			{
+				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Your new contract needs " + crop.getPlant().getQuantity() + " x " + crop.getPlant().getName() + ". You don't have that yet, so it's on your next run.", null);
+			}
 		}
 		return false;
 	}
@@ -1804,13 +1852,10 @@ public class NaspPlugin extends Plugin
 		}
 		// Once checked it stays checked, however long the shopping takes.
 		bankChecked |= ticks - bankSeenAt < BANK_TICKS;
-		Packing todo = packingFor(now, guide.getLeft(), bankChecked);
+		Packing todo = packingFor(now, guide.getLeft(), bankChecked, true);
 		if (todo.getStep() == Packing.Step.READY)
 		{
-			if (packingStep != null)
-			{
-				bankTab.close();
-			}
+			// The bank tab stays until the bank is closed. Otherwise the next click lands on something else.
 			findNextStop();
 			return;
 		}
@@ -2822,7 +2867,7 @@ public class NaspPlugin extends Plugin
 		extras.addTo(view, account, prices, atHand, skipped);
 		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
 		List<Option> planting = view.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(e -> view.planting.get(e.getKey().getKey()))
-			.filter(o -> o != null).collect(Collectors.toList());
+			.filter(o -> o != null).map(o -> CropPack.orCoins(o, atHand)).collect(Collectors.toList());
 		view.worth = planting.stream().mapToDouble(Option::getXp).sum();
 		view.now = new BuyList(planting, atHand, prices);
 		// Herbs and bird houses come round every day, but a contract only needs its seeds once.

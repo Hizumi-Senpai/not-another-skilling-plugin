@@ -20,6 +20,7 @@ import net.runelite.api.Point;
 import net.runelite.api.TileObject;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -134,6 +135,11 @@ class GuideOverlay extends Overlay
 			return;
 		}
 		NPC person = guide != null ? guide : gardener;
+		if (guide == null && plugin.isHerbFirst())
+		{
+			clearArrow();
+			return;
+		}
 		if (person != null)
 		{
 			if (person != arrowNpc)
@@ -176,6 +182,10 @@ class GuideOverlay extends Overlay
 		{
 			int id = FarmingPack.gardener(run.stop);
 			return id <= 0 ? null : Scenery.findGardener(client, id, WayFinder.tile(run.stop));
+		}
+		if (run.isBuyingSeeds())
+		{
+			return Scenery.findNpc(client, NpcID.KEBOS_SEED_MERCHANT, null);
 		}
 		if (run.seller != null)
 		{
@@ -253,7 +263,10 @@ class GuideOverlay extends Overlay
 		}
 		if (gardener != null)
 		{
-			outline(graphics, gardener.getConvexHull());
+			if (!plugin.isHerbFirst())
+			{
+				outline(graphics, gardener.getConvexHull());
+			}
 			sign(graphics, run, Perspective.localToCanvas(client, gardener.getLocalLocation(), 0, gardener.getLogicalHeight()));
 			return null;
 		}

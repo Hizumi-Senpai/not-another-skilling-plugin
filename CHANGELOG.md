@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.47.0
+
+From watching another full run.
+
+- **Contract seeds from Amelia.** When Guildmaster Jane asks for potatoes, onions, cabbages, marigolds or rosemary and you don't have the seeds, you're sent to Amelia's shop in the Farming Guild, so you can plant them right away. 30 coins are packed for it. You're also no longer sent to the Grand Exchange just for those.
+- **Told when a contract has to wait.** If you don't have the seeds for a new contract and Amelia doesn't sell them, a message says what to bring next time.
+- **The bank tab stays until you close the bank.** It used to disappear when you'd taken the last thing, so one more click took something out of your own bank.
+- **The bank tab opens by itself when you still have things to buy.** Before, it only did that once you owned everything.
+- **Your ring of wealth is on the list** when you have to go to the Grand Exchange from far away.
+- **The rake is always packed again.** Weeds can be back within minutes of picking a patch.
+- **Clearer steps at the tool leprechaun.** He's only outlined once you've clicked a herb, and the steps no longer jump back to "Click a herb" while you walk over to him.
+
 ## 0.46.0
 
 - **Room for your bird nests.** Runs now plan for how many nests your bird houses should give, going by your Hunter level and the kind of house. If they won't fit next to everything else, the bird houses get a trip of their own at the end, with a stop at the bank first.
