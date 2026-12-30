@@ -76,7 +76,7 @@ class NaspPanel extends Page
 	private Runnable hespori = () ->
 	{
 	};
-	/** Whether runs start by themselves, what to say about it, and what the snooze button says. */
+	/** Whether the player gets asked about runs, what to say about it, and what the snooze button says. */
 	private boolean auto;
 	private String autoNote = "";
 	private String snoozeLabel = "Snooze";

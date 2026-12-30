@@ -139,7 +139,7 @@ public class NaspPlugin extends Plugin
 	private static final int BANK_TICKS = 500;
 	/** After this long logged out, a run in progress is started afresh. */
 	private static final int AWAY_SECONDS = 30 * 60;
-	/** Lets the game settle after logging in before a run starts by itself. */
+	/** Lets the game settle after logging in before asking about a run. */
 	private static final int SETTLE_TICKS = 8;
 	/** How long the "run ready" message stays up: a minute. */
 	private static final int PROMPT_TICKS = 100;
@@ -541,7 +541,8 @@ public class NaspPlugin extends Plugin
 		int used = 0;
 		for (Item item : event.getItemContainer().getItems())
 		{
-			if (item.getId() > 0 && item.getQuantity() > 0)
+			// What's left behind in a bank for an item that's gone counts as one of it, but it isn't.
+			if (item.getId() > 0 && item.getQuantity() > 0 && itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() <= 0)
 			{
 				used++;
 				int real = itemManager.canonicalize(item.getId());
@@ -613,7 +614,7 @@ public class NaspPlugin extends Plugin
 			autoRun.newSession();
 		}
 		wasSailing = sailing.isOn();
-		startByItself();
+		offerRun();
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
 			sailing.onTick(SAILING_PAGE.equals(config.page()));
@@ -701,7 +702,7 @@ public class NaspPlugin extends Plugin
 		return bankTab.isActive();
 	}
 
-	/** Shows what to take in the bank, for the run in progress or the one that would start now. */
+	/** Shows what to take in the bank, but only while the player is being guided. */
 	private void refreshBankTab()
 	{
 		if (sailing.isGuiding())
@@ -714,14 +715,14 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		View now = view;
-		if (now == null || !(packing || bankTab.isBankOpen()))
+		if (now == null || !guide.isActive() || !(packing || bankTab.isBankOpen()))
 		{
 			packingList = null;
 			itemOverlay.refresh();
 			bankTab.refresh(List.of(), false);
 			return;
 		}
-		List<Slot> patches = guide.isActive() ? guide.getLeft() : dueTrips(now).stream().findFirst().orElse(List.of());
+		List<Slot> patches = guide.getLeft();
 		packingList = packingFor(now, patches, !packing || bankChecked);
 		itemOverlay.refresh();
 		bankTab.refresh(patches.isEmpty() ? List.of() : packingList.getItems(),
@@ -999,6 +1000,11 @@ public class NaspPlugin extends Plugin
 		// By hand, a tree can only be cut down once its fruit is off.
 		boolean picking = cuttingFee(stop) == null || (config.pickFruit() && !leaving.contains(stop));
 		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
+		if (guide.getStep() == RunGuide.Step.DONE && !guide.isDone() && !isContractOver(stop))
+		{
+			guideOverlay.refresh();
+			return;
+		}
 		if (guide.getStep() == RunGuide.Step.DONE || isContractOver(stop))
 		{
 			guide.next();
@@ -1382,11 +1388,18 @@ public class NaspPlugin extends Plugin
 			pauseRun();
 			sailing.start();
 		}
-		else if (page.equals(FARMING_PAGE) && sailing.isGuiding() && now != null && !dueTrips(now).isEmpty()
-			&& (autoRun.isOn() && !autoRun.isSnoozed(now()) || configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN) != null))
+		else if (page.equals(FARMING_PAGE) && sailing.isGuiding() && now != null && isRunWaiting(now))
 		{
 			farm();
 		}
+	}
+
+	/** Whether a run was put aside that can still go on. Just opening a page never starts a new one. */
+	private boolean isRunWaiting(View now)
+	{
+		SavedRun saved = SavedRun.read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN));
+		return saved != null && now() - saved.time <= AWAY_SECONDS
+			&& (!saved.working.isEmpty() || !stillDue(now, saved.left).isEmpty() || !stillDue(now, saved.later).isEmpty());
 	}
 
 	/** Opens a skill's page, unless the player has the menu open. */
@@ -1541,7 +1554,8 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		SavedRun saved = SavedRun.read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN));
-		boolean farming = saved != null && (!saved.paused || !sailing.isOn()) && continueRun();
+		// One that never got past the bank is only asked about.
+		boolean farming = saved != null && saved.packed && (!saved.paused || !sailing.isOn()) && continueRun();
 		if (!farming && sailing.isOn())
 		{
 			sailing.start();
@@ -1647,8 +1661,8 @@ public class NaspPlugin extends Plugin
 			.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
-	/** Starts a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
-	private void startByItself()
+	/** Asks about a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
+	private void offerRun()
 	{
 		if (prompt != null && ticks >= promptUntil)
 		{
@@ -1663,26 +1677,12 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		if (sailing.isGuiding())
-		{
-			// One thing at a time, and it's up to the player which. Asks once for each lot of patches.
-			autoRun.runOver(now.patches, now.patches.keySet());
-			offering = true;
-			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + "Go now, or keep sailing?";
-			promptUntil = ticks + PROMPT_TICKS;
-			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
-			return;
-		}
-		if (!continueRun())
-		{
-			startAll();
-		}
-		if (guide.isActive())
-		{
-			prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + (hasShortestPath() ? "I'll show you the way." : "Get Shortest Path to see the way.");
-			promptUntil = ticks + PROMPT_TICKS;
-			notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
-		}
+		// It's up to the player. Asks once for each lot of patches.
+		autoRun.runOver(now.patches, now.patches.keySet());
+		offering = true;
+		prompt = now.due + (now.due == 1 ? " stop. " : " stops. ") + (sailing.isGuiding() ? "Go now, or keep sailing?" : "Go now?");
+		promptUntil = ticks + PROMPT_TICKS;
+		notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
 	}
 
 	/** Picks the run up again after logging back in. Shortest Path may have forgotten the way. */
@@ -1775,7 +1775,8 @@ public class NaspPlugin extends Plugin
 
 	boolean isQuiet()
 	{
-		return sailing.isGuiding() || autoRun.isQuiet(now());
+		// Who has runs on gets asked, and doesn't need a box on top of that.
+		return sailing.isGuiding() || autoRun.isOn() || autoRun.isQuiet(now());
 	}
 
 	void snooze()
@@ -1845,8 +1846,9 @@ public class NaspPlugin extends Plugin
 		later = List.of();
 		trip = 0;
 		packing = false;
-		itemOverlay.refresh();
+		packingList = null;
 		run = null;
+		itemOverlay.refresh();
 		wayFinder.clear();
 		guideOverlay.refresh();
 		showPanel();
@@ -1878,8 +1880,8 @@ public class NaspPlugin extends Plugin
 		{
 			return "Snoozed until " + Format.clock(LocalDateTime.now(), (autoRun.getSnoozedUntil() - now + 59) / 60) + ".";
 		}
-		return (lastRun.isEmpty() ? "" : "Last run: " + lastRun + " ") + (autoRun.isOn() ? "The next run starts by itself when it's ready."
-			: "Start one and from then on they start by themselves when your trees are ready.");
+		return (lastRun.isEmpty() ? "" : "Last run: " + lastRun + " ") + (autoRun.isOn() ? "You'll be asked when the next run is ready."
+			: "Start one and from then on you'll be asked when your trees are ready.");
 	}
 
 	private void startOver()
@@ -1998,7 +2000,7 @@ public class NaspPlugin extends Plugin
 			notifier.notify(config.notifyReady(), "Hespori is ready to fight.");
 		}
 		List<Slot> done = readyWatch.update(next.patches);
-		// A run that starts by itself says so then.
+		// Who gets asked about the run hears it then.
 		if (!done.isEmpty() && !guide.isActive() && !autoRun.isOn() && !isQuiet())
 		{
 			notifier.notify(config.notifyReady(), ReadyWatch.message(done, next.due));
@@ -2122,7 +2124,6 @@ public class NaspPlugin extends Plugin
 		view.buy = new BuyList(view.plan, buyDays, owned, prices, true, view.extras.stream().filter(s -> view.planting.containsKey(s.getKey()))
 			.flatMap(s -> Collections.nCopies(s.equals(view.contract) ? 1 : buyDays * runs, view.planting.get(s.getKey())).stream()).collect(Collectors.toList()));
 		view.unlocks = extras.hasTrees() ? RankedUnlock.rank(pack, planner, view.plan, account, xp, growing, skipped) : List.of();
-		view.runItems = view.now.getLines().stream().map(l -> l.getNeed().getItemId()).collect(Collectors.toSet());
 		Advisor.advise(view, xp, planner.startingXp());
 		return view;
 	}

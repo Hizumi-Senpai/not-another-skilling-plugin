@@ -46,11 +46,11 @@ Teleports that land near your patches and stamina potions are on the packing lis
 
 **Left-click the next step**, off by default, puts the next stop first on the teleport that goes there, *Travel* on whoever has the boat, and *Pay* on the gardener, so one left click does it. Hold shift for the usual click. It's in the settings under **Showing the way**.
 
-You only press the button once. From then on, a message tells you when a run is ready and the plugin starts showing the way. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
+You only press the button once. From then on, a message asks when a run is ready. **Go now** starts it, **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again. Until you start one, nothing is outlined, and a way is only drawn if you click a patch.
 
 **What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
 
-**On your runs** has switches for trees, herb patches, bird houses and farming contracts, and for whether the last three can start a run on their own. Done with trees? Turn them off and it does just herb runs. **Pick the fruit** has you empty fruit trees before they're cleared. **Garden pie**, at the levels where it helps, gets you into the next part of the Farming Guild three levels early. **Hespori** times the farming boss and takes you there on a trip of its own, since it needs combat gear. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
+**On your runs** has switches for trees, herb patches, bird houses and farming contracts, and for whether you're asked about a run for just the last three. Done with trees? Turn them off and it does just herb runs. **Pick the fruit** has you empty fruit trees before they're cleared. **Garden pie**, at the levels where it helps, gets you into the next part of the Farming Guild three levels early. **Hespori** times the farming boss and takes you there on a trip of its own, since it needs combat gear. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
 
 ## Sailing
 

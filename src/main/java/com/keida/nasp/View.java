@@ -57,7 +57,4 @@ final class View
 	PatchReading hespori;
 	/** The patch the farming contract is for, or null. */
 	Slot contract;
-
-	/** Items to outline in the bank and inventory: what the next run plants and pays with. */
-	Set<Integer> runItems;
 }

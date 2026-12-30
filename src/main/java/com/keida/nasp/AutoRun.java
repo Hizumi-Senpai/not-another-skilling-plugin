@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Decides when a run starts by itself. The player switches this on by starting one, and can snooze it or turn it off. */
+/** Decides when to ask about a run. The player switches this on by starting one, and can snooze it or turn it off. */
 final class AutoRun
 {
 	/** Trees finishing within this many minutes are worth waiting for, so it's one run and not two. */

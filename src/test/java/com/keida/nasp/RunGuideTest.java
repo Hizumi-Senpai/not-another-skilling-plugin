@@ -407,4 +407,42 @@ public class RunGuideTest
 		RunView view = new RunView(guide, null, null, List.of(), true, null, new Supply(GardenPie.ITEMS.get(0), "Garden pie", 1), null);
 		assertEquals("Eat a garden pie, then go in", view.todo);
 	}
-}
+
+	@Test
+	public void theLastTreeIsNotMistakenForThisOne()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock, lumbridge));
+		guide.goTo(varrock);
+		guide.update(tree(45), true, true);
+		assertEquals(RunGuide.Step.CHECK, guide.getStep());
+		for (int i = 0; i < 4; i++)
+		{
+			guide.update(tree(48), true, true);
+			assertFalse("nobody touched it yet", guide.isDone());
+		}
+		guide.update(tree(45), true, true);
+		assertEquals("there it is", RunGuide.Step.CHECK, guide.getStep());
+		guide.update(tree(3), false, true);
+		guide.update(tree(48), false, true);
+		assertEquals(RunGuide.Step.PAY, guide.getStep());
+		guide.update(tree(48), true, true);
+		assertTrue("no waiting after that", guide.isDone());
+
+		guide.next();
+		guide.goTo(lumbridge);
+		int ticks = 0;
+		while (!guide.isDone() && ticks < 50)
+		{
+			guide.update(tree(48), true, true);
+			ticks++;
+		}
+		assertEquals("really growing, so on to the next", 8, ticks);
+
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), true, false);
+		guide.update(tree(3), true, true);
+		guide.update(tree(48), true, true);
+		assertFalse("an empty patch can look planted too", guide.isDone());
+	}}

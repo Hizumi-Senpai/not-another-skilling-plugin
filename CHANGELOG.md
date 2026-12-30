@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.32.4
+
+Only fixes for the worst bugs.
+
+- **Nothing is outlined outside a run.** Items for your next run used to be outlined in your bank and inventory whenever a patch was ready.
+- **A run only starts when you say so.** When one is ready you're asked, with *Go now*, *Snooze* and *Turn off*. It used to start by itself and draw the way there. Opening the Farming page while sailing doesn't start one either, and only goes on with a run you had put aside.
+- **No more skipped patches after a teleport.** For a moment the game still shows what the last patch looked like, so a tree that was ready could drop out of the run.
+- **The right amounts in the bank.** The empty slot your bank leaves behind for an item no longer counts as having one.
+- **No more going back to a bank halfway through a run** when *Include Path To Bank* is on in Shortest Path.
+
 ## 0.32.0
 
 - **One look for the panel.** Patch board stays. Clean and Almanac are gone for now, which makes the plugin smaller.
