@@ -107,6 +107,11 @@ class DestinationOverlay extends Overlay
 		{
 			return null;
 		}
+		if (next == PoolGuide.HOME_SPELL)
+		{
+			// Shortest Path outlines the ones on its own way.
+			outline(graphics, InterfaceID.MagicSpellbook.TELEPORT_TO_YOUR_HOUSE);
+		}
 		outlineChoice(graphics, next.getChoices());
 		mushtree(graphics, next.getChoices());
 		if (next.getFairyCode() != null)

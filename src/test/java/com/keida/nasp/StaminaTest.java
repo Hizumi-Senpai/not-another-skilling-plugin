@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.Spells;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.util.Collections;
@@ -105,11 +106,11 @@ public class StaminaTest
 	@Test
 	public void oneCapeOrATabForEveryDrink()
 	{
-		assertNull(Teleport.home(0, Map.of(), Map.of(), id -> true));
-		assertEquals(2, Teleport.home(2, Map.of(), Map.of(), id -> true).getQuantity());
-		assertEquals("an ironman has what he has", 1, Teleport.home(2, Map.of(), Map.of(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), id -> false).getQuantity());
-		assertNull(Teleport.home(2, Map.of(), Map.of(), id -> false));
-		assertEquals(ItemID.SKILLCAPE_CONSTRUCTION, Teleport.home(3, Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), Map.of(), id -> true).getItemId());
+		assertNull(Teleport.home(0, Map.of(), Map.of(), id -> true, Spells.none()));
+		assertEquals(2, Teleport.home(2, Map.of(), Map.of(), id -> true, Spells.none()).getQuantity());
+		assertEquals("an ironman has what he has", 1, Teleport.home(2, Map.of(), Map.of(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), id -> false, Spells.none()).getQuantity());
+		assertNull(Teleport.home(2, Map.of(), Map.of(), id -> false, Spells.none()));
+		assertEquals(ItemID.SKILLCAPE_CONSTRUCTION, Teleport.home(3, Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), Map.of(), id -> true, Spells.none()).getItemId());
 		assertTrue("the step for it points these out", Teleport.itemsFor(PoolGuide.HOME.getWays()).containsAll(List.of(ItemID.SKILLCAPE_CONSTRUCTION, ItemID.POH_TABLET_TELEPORTTOHOUSE)));
 	}
 }

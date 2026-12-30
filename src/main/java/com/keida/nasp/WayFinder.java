@@ -24,7 +24,7 @@ final class WayFinder
 	 * Falador tree (67), and more than another trip to Falador does (25 with a tab, 9 with a ring).
 	 */
 	private static final int WORTH_A_CHARGE = 40;
-	/** How many more a spell has to save, so tabs and jewellery come first. */
+	/** How many more a spell has to save when tabs were packed, so those come first. */
 	private static final int SPELL_PENALTY = 30;
 	/** Ticks to wait for an answer before carrying on without one. */
 	static final int PATIENCE = 10;
@@ -90,14 +90,16 @@ final class WayFinder
 	/**
 	 * Has Shortest Path use the tabs and jewellery being carried until {@link #clear}. Its own default leaves out
 	 * anything that gets used up. This doesn't touch the player's saved settings.
+	 *
+	 * @param casting whether spells take the place of tabs
 	 */
-	void preferItems(boolean minigames)
+	void preferItems(boolean minigames, boolean casting)
 	{
-		adjust(itemSettings(minigames));
+		adjust(itemSettings(minigames, casting));
 	}
 
 	/** Shortest Path settings that put tabs and jewellery first, but not for a few steps. */
-	static Map<String, Object> itemSettings(boolean minigames)
+	static Map<String, Object> itemSettings(boolean minigames, boolean casting)
 	{
 		Map<String, Object> settings = new HashMap<>();
 		settings.put("teleportationItemsEnabled", true);
@@ -106,7 +108,8 @@ final class WayFinder
 		// Everything's packed before the run, so there's no going back to a bank for a teleport halfway through.
 		settings.put("includeBankPath", false);
 		settings.put("costConsumableTeleportationItems", WORTH_A_CHARGE);
-		settings.put("costTeleportationSpells", WORTH_A_CHARGE + SPELL_PENALTY);
+		settings.put("costTeleportationSpells", casting ? WORTH_A_CHARGE : WORTH_A_CHARGE + SPELL_PENALTY);
+		settings.put("highlightSpellbookSpells", true);
 		// Free, but slow to cast, and it would go before a tab whenever it's ready.
 		settings.put("costTeleportationSpellsHome", WORTH_A_CHARGE + SPELL_PENALTY);
 		settings.put("highlightInventoryItems", true);

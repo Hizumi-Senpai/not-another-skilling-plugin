@@ -11,6 +11,7 @@ class PoolGuide
 {
 	/** Goes in place of the next teleport until the player is home. */
 	static final Hop HOME = new Hop("Teleport to House tablet or Construction cape: Tele to POH", null, -1, null, null);
+	static final Hop HOME_SPELL = new Hop("Teleport to House", null, -1, null, null);
 	/** Below this it's worth a few steps for who's in the house anyway. */
 	private static final int THIRSTY = 7_000;
 

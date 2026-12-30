@@ -241,7 +241,7 @@ public interface NaspConfig extends Config
 	}
 
 	@ConfigItem(keyName = "packTeleports", name = "Use tabs and jewellery",
-		description = "Add teleports that land near your patches to the packing and shopping lists, and have Shortest Path use what you carry", position = 206, section = GUIDE)
+		description = "Add teleports that land near your patches to the packing and shopping lists, and have Shortest Path use what you carry. With the runes in your rune pouch, spells take the place of tabs.", position = 206, section = GUIDE)
 	default boolean packTeleports()
 	{
 		return true;

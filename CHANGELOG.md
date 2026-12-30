@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0
+
+- **Teleport spells instead of tabs.** On the standard spellbook with the runes in your rune pouch, no tabs are packed or bought for places you can cast to: Varrock, Lumbridge, Falador, Camelot, Ardougne, Kourend Castle, Civitas illa Fortis, Trollheim and your own house. The rune pouch goes on the packing list instead. The next step says "Cast Varrock Teleport", and the spell is outlined in your spellbook.
+- If you don't have the level or enough runes for the whole run, tabs make up for the rest. Loose runes don't count, because they take up as many slots as the tabs. If you turned teleport spells off in Shortest Path, tabs are packed like before.
+
 ## 0.48.4
 
 - **No more taking too much compost.** In the tool leprechaun's window, a left click on ultracompost does nothing once you have what this run needs, like in the bank's run tab. Fast clicks are counted right away. It also does nothing with *All* chosen, if that would be too many. Hold shift, or right-click, to take more anyway.

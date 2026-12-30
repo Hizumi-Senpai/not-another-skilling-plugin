@@ -20,6 +20,7 @@ import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
 import com.keida.nasp.farming.Revival;
+import com.keida.nasp.farming.Spells;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
@@ -86,6 +87,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
+import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
@@ -262,6 +264,8 @@ public class NaspPlugin extends Plugin
 	private TeleportClick teleportClick;
 	@Inject
 	private PoolGuide poolGuide;
+	/** Whether a spell is what takes the player home for that. */
+	private boolean homeSpell;
 
 	private final SkillPack pack = new FarmingPack();
 	/** Everything that can grow in a patch, trees first. */
@@ -963,8 +967,9 @@ public class NaspPlugin extends Plugin
 		RunView now = run;
 		boolean going = config.stamina() == Stamina.POOL && now != null && now.packing == null && !now.arrived;
 		Set<Integer> ways = Teleport.itemsFor(PoolGuide.HOME.getWays());
+		homeSpell = going && stock.total(BAG, WORN).keySet().stream().noneMatch(ways::contains) && stock.total(BAG).containsKey(runePouch()) && spells().canCast(Teleport.HOUSE_TAB);
 		poolGuide.refresh(going ? now.next : null, way == null ? 0 : way.tiles, going && client.getTopLevelWorldView().isInstance() && Scenery.isHouse(realTile()),
-			stock.total(BAG, WORN).keySet().stream().anyMatch(ways::contains));
+			homeSpell || stock.total(BAG, WORN).keySet().stream().anyMatch(ways::contains));
 	}
 
 	/** Whether the player is running low on the way somewhere with a stamina potion in their inventory. */
@@ -1224,12 +1229,13 @@ public class NaspPlugin extends Plugin
 		carried.merge(ItemID.BUCKET_ULTRACOMPOST, notedCompost == null ? 0 : notedCompost, Integer::sum);
 		List<Supply> extras = patches.contains(Hespori.SLOT) ? hesporiTools(planting) : extras(patches, atHand);
 		String tip = null;
+		Spells spells = spells();
 		IntPredicate canBuy = id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable();
 		if (config.packTeleports())
 		{
 			House house = house();
 			int tools = extras.size();
-			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand, canBuy, house));
+			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand, canBuy, house, spells));
 			if (!house.isUsed() && extras.size() - tools >= MANY_TELEPORTS && client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION) != 0)
 			{
 				tip = "Have portals in your house? Tick them in Shortest Path's settings under Player-Owned House, and I'll pack house teleports instead.";
@@ -1252,7 +1258,7 @@ public class NaspPlugin extends Plugin
 			int agility = client.getRealSkillLevel(Skill.AGILITY);
 			int doses = stamina.dosesFor(legs, agility, client.getWeight());
 			int drinks = stamina == Stamina.POOL ? Stamina.drinksFor(legs, agility, client.getWeight()) : 0;
-			Supply home = config.packTeleports() ? Teleport.home(drinks, carried, atHand, canBuy) : null;
+			Supply home = config.packTeleports() ? Teleport.home(drinks, carried, atHand, canBuy, spells) : null;
 			// One cape is enough, however often it's used.
 			if (home != null && (home.getItemId() == ItemID.POH_TABLET_TELEPORTTOHOUSE || extras.stream().noneMatch(e -> e.getItemId() == home.getItemId())))
 			{
@@ -1265,6 +1271,10 @@ public class NaspPlugin extends Plugin
 			{
 				extras.add(potion);
 			}
+		}
+		if (spells.isUsed())
+		{
+			extras.add(new Supply(runePouch(), "Rune pouch", 1));
 		}
 		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
 		List<Supply> runes = isReviving(now, patches) ? pouch.pack(stock.total(BAG), stock.total(BAG, BANK), stock.total(WORN).keySet()) : List.of();
@@ -1294,6 +1304,21 @@ public class NaspPlugin extends Plugin
 		stays.add(house.getPlant().getItemId());
 		int notes = (int) patches.stream().map(Slot::getKind).filter(k -> k.equals(CropPack.HERB) || k.equals(FarmingPack.FRUIT)).distinct().count();
 		return list.withNests(BirdHouses.room(house.getKey(), full.size(), client.getRealSkillLevel(Skill.HUNTER)) + notes, stays::contains, emptySlots);
+	}
+
+	/** The teleports the player can cast on a run. None if they turned those off in Shortest Path, since it wouldn't use them either. */
+	private Spells spells()
+	{
+		return !config.packTeleports() || runePouch() == -1 || client.getVarbitValue(VarbitID.SPELLBOOK) != Spells.SPELLBOOK
+			|| "false".equals(configManager.getConfiguration("shortestpath", "useTeleportationSpells")) ? Spells.none()
+			: new Spells(client.getRealSkillLevel(Skill.MAGIC), pouch.contents(), client.getVarpValue(VarPlayerID.ELENAQUEST) >= Spells.KNOWS_ARDOUGNE);
+	}
+
+	/** The rune pouch the player has on them or in the bank, or -1. */
+	private int runePouch()
+	{
+		Map<Integer, Integer> owned = stock.total(BAG, BANK);
+		return Revival.POUCHES.stream().filter(id -> owned.getOrDefault(id, 0) > 0).findFirst().orElse(-1);
 	}
 
 	/** The player's house teleports, as set up in Shortest Path. */
@@ -2176,7 +2201,7 @@ public class NaspPlugin extends Plugin
 		guide.start(split.get(0));
 		if (config.packTeleports())
 		{
-			wayFinder.preferItems(config.minigameTeleports());
+			wayFinder.preferItems(config.minigameTeleports(), spells().canCast(Teleport.VARROCK_TAB));
 		}
 		poolGuide.reset();
 		packing = true;
@@ -2494,7 +2519,7 @@ public class NaspPlugin extends Plugin
 		SailingView sail = getSailing();
 		if (now != null && !now.arrived && (poolGuide.isGoingHome() || poolGuide.getPool() != null))
 		{
-			return poolGuide.isGoingHome() ? PoolGuide.HOME : null;
+			return poolGuide.isGoingHome() ? homeSpell ? PoolGuide.HOME_SPELL : PoolGuide.HOME : null;
 		}
 		return now != null ? now.arrived ? null : now.next : sail == null || sail.arrived ? null : sail.next;
 	}
@@ -2619,7 +2644,7 @@ public class NaspPlugin extends Plugin
 		}
 		if (config.packTeleports())
 		{
-			wayFinder.preferItems(config.minigameTeleports());
+			wayFinder.preferItems(config.minigameTeleports(), spells().canCast(Teleport.VARROCK_TAB));
 		}
 		if (packing)
 		{

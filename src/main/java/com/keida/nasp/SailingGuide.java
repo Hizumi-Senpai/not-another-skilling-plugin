@@ -610,7 +610,7 @@ class SailingGuide
 	private void ask(boolean boatOnly)
 	{
 		byBoat = boatOnly;
-		Map<String, Object> settings = boatOnly || !config.packTeleports() ? new HashMap<>() : WayFinder.itemSettings(config.minigameTeleports());
+		Map<String, Object> settings = boatOnly || !config.packTeleports() ? new HashMap<>() : WayFinder.itemSettings(config.minigameTeleports(), false);
 		settings.put("useSailingMoves", true);
 		if (boatOnly)
 		{

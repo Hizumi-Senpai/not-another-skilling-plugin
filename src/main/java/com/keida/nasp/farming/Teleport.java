@@ -141,11 +141,11 @@ public enum Teleport
 		this.items = items;
 	}
 
-	/** Without a house to go through. */
+	/** Without a house to go through or spells to cast. */
 	public static List<Supply> pack(Collection<Slot> patches, Account account, Map<Integer, Integer> carried, Map<Integer, Integer> owned,
 		IntPredicate canBuy)
 	{
-		return pack(patches, account, carried, owned, canBuy, House.NONE);
+		return pack(patches, account, carried, owned, canBuy, House.NONE, Spells.none());
 	}
 
 	/** The place a patch is at by the name used here, or null if there's no teleport to it. */
@@ -214,9 +214,10 @@ public enum Teleport
 	 *
 	 * @param carried inventory and worn items, so what's on hand is used before what's in the bank
 	 * @param canBuy whether an item can be bought by this player
+	 * @param spells what can be cast in place of a tab
 	 */
 	public static List<Supply> pack(Collection<Slot> patches, Account account, Map<Integer, Integer> carried, Map<Integer, Integer> owned,
-		IntPredicate canBuy, House house)
+		IntPredicate canBuy, House house, Spells spells)
 	{
 		Set<String> places = new LinkedHashSet<>();
 		Map<Integer, Supply> packed = new LinkedHashMap<>();
@@ -238,22 +239,35 @@ public enum Teleport
 		int tab = HOUSE_TAB.items[0];
 		boolean cheap = canBuy.test(tab);
 		int homeward = cape != -1 || cheap ? Integer.MAX_VALUE : owned.getOrDefault(tab, 0);
+		// A cape that's there already is as good as a spell.
+		boolean homeSpell = CONSTRUCTION_CAPE.ownedVersion(carried, Map.of()) == -1;
 		int visits = 0;
 		for (String place : places)
 		{
 			String neighbour = RUN_TO.contains(place) && places.contains(NEXT_DOOR.get(place)) ? NEXT_DOOR.get(place) : null;
-			if (neighbour == null && visits < homeward && house.goesTo(place))
+			boolean housed = neighbour == null && house.goesTo(place);
+			if (housed && homeSpell && spells.cast(HOUSE_TAB))
+			{
+				continue;
+			}
+			if (housed && visits < homeward)
 			{
 				visits++;
 				continue;
 			}
 			Supply found = null;
-			boolean housed = false;
+			boolean cast = false;
+			housed = false;
 			for (Teleport teleport : NEAR.get(place))
 			{
 				if (neighbour != null && Arrays.asList(NEAR.get(neighbour)).contains(teleport))
 				{
 					continue;
+				}
+				if (teleport.isUsable(account) && spells.cast(teleport))
+				{
+					cast = true;
+					break;
 				}
 				if (teleport == CIVITAS_TAB && visits < homeward && house.goesToCivitas())
 				{
@@ -276,7 +290,7 @@ public enum Teleport
 				visits++;
 				continue;
 			}
-			if (found == null || (place.equals("Gnome Stronghold") && hasSpiritTrees(account) && !owned.containsKey(found.getItemId())))
+			if (cast || found == null || (place.equals("Gnome Stronghold") && hasSpiritTrees(account) && !owned.containsKey(found.getItemId())))
 			{
 				continue;
 			}
@@ -304,9 +318,13 @@ public enum Teleport
 		return Arrays.stream(values()).anyMatch(t -> t.buy && t.items.length == 1 && t.items[0] == item);
 	}
 
-	/** What goes to the player's house, or null if they have nothing for it and can't buy it. @param times how often */
-	public static Supply home(int times, Map<Integer, Integer> carried, Map<Integer, Integer> owned, IntPredicate canBuy)
+	/** What goes to the player's house, or null if a spell does or if they have nothing for it and can't buy it. @param times how often */
+	public static Supply home(int times, Map<Integer, Integer> carried, Map<Integer, Integer> owned, IntPredicate canBuy, Spells spells)
 	{
+		while (times > 0 && CONSTRUCTION_CAPE.ownedVersion(carried, Map.of()) == -1 && spells.cast(HOUSE_TAB))
+		{
+			times--;
+		}
 		int cape = CONSTRUCTION_CAPE.ownedVersion(carried, owned);
 		int tab = HOUSE_TAB.items[0];
 		int count = canBuy.test(tab) ? times : Math.min(times, owned.getOrDefault(tab, 0));

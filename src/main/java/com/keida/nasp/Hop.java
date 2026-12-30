@@ -63,9 +63,19 @@ final class Hop
 		return List.of(label.split(" or "));
 	}
 
+	/** Whether it's a spell, going by how Shortest Path writes those: "Varrock Teleport", and "Varrock tablet" for the item. */
+	boolean isSpell()
+	{
+		return id <= 0 && getWays().stream().allMatch(w -> !w.contains("Minigame") && w.matches("[A-Z][^:]* Teleport(: .*)?|Teleport to House( \\(\\w+\\))?"));
+	}
+
 	/** What to do in words, without saying the same thing twice: "Enter Ardougne Portal" and "Captain Barnaby: Brimhaven". */
 	String getText()
 	{
+		if (isSpell())
+		{
+			return "Cast " + label;
+		}
 		if (place == null || !label.endsWith(": " + place) || label.contains(" or "))
 		{
 			return label;

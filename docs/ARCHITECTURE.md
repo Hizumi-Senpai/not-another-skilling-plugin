@@ -154,7 +154,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 |---|---|
 | `FarmingPack`, `CropPack`, `BirdHouses`, `Hespori` | Levels, XP, times and places for trees, crops, bird houses and the boss |
 | `PatchReader`, `PatchReading` | What Time Tracking saved about a patch, brought forward to now |
-| `Teleport`, `House`, `Stamina`, `GardenPie` | What's worth packing |
+| `Teleport`, `Spells`, `House`, `Stamina`, `GardenPie` | What's worth packing |
 | `Revival` | Bringing back what died with Resurrect Crops |
 
 **`sailing`**

@@ -11,6 +11,7 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.House;
+import com.keida.nasp.farming.Spells;
 import com.keida.nasp.farming.Teleport;
 import java.util.ArrayList;
 import java.util.List;
@@ -142,7 +143,7 @@ public class TeleportTest
 		WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), w ->
 		{
 		});
-		finder.preferItems(false);
+		finder.preferItems(false, false);
 		Map<?, ?> settings = (Map<?, ?>) sent.get(0).getData().get("config");
 		assertEquals("no trip to the bank halfway through a run", false, settings.get("includeBankPath"));
 		int charge = (Integer) settings.get("costConsumableTeleportationItems");
@@ -155,7 +156,7 @@ public class TeleportTest
 		assertEquals("only settings, so no line is drawn", 1, sent.get(0).getData().size());
 		finder.clear();
 		assertEquals("clear", sent.get(1).getName());
-		finder.preferItems(true);
+		finder.preferItems(true, false);
 		assertTrue(!((Map<?, ?>) sent.get(2).getData().get("config")).containsKey("useTeleportationMinigames"));
 	}
 
@@ -166,19 +167,83 @@ public class TeleportTest
 			"pohNexusPortals", "[\"VARROCK\", \"LUMBRIDGE\", \"FALADOR\",\"CAMELOT\"]", "pohJewelleryBoxTier", "FANCY"));
 		String[] run = {"Farming Guild", "Varrock", "Lumbridge", "Falador", "Taverley", "Gnome Stronghold", "Catherby", "Fossil Island east", "Brimhaven"};
 		assertEquals("mounted items count unless they're turned off", List.of("7 Teleport to house", "1 Brimhaven teleport"),
-			names(Teleport.pack(places(run), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get))));
+			names(Teleport.pack(places(run), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get), Spells.none())));
 		assertEquals(List.of("1 Construction cape", "1 Brimhaven teleport"), names(Teleport.pack(places(run), newcomer, Map.of(),
-			Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), ANYTHING, House.read(settings::get))));
+			Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), ANYTHING, House.read(settings::get), Spells.none())));
 		assertEquals("only as often as there are tabs for", List.of("1 Teleport to house"), names(Teleport.pack(places("Varrock", "Lumbridge"), newcomer, Map.of(),
-			Map.of(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), id -> false, House.read(settings::get))));
+			Map.of(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), id -> false, House.read(settings::get), Spells.none())));
 
 		settings.put("pohJewelleryBoxTier", "NONE");
 		settings.put("pohMountedItems", "[]");
 		assertEquals(List.of("1 Skills necklace"), names(Teleport.pack(places("Farming Guild", "Fossil Island east"), newcomer, Map.of(), Map.of(), ANYTHING,
-			House.read(settings::get))));
+			House.read(settings::get), Spells.none())));
 		settings.put("usePoh", "false");
 		assertFalse(House.read(settings::get).isUsed());
-		assertEquals(List.of("1 Varrock teleport"), names(Teleport.pack(places("Varrock"), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get))));
+		assertEquals(List.of("1 Varrock teleport"), names(Teleport.pack(places("Varrock"), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get), Spells.none())));
+	}
+
+	/** What's in a divine rune pouch with fire, water, law and dust runes. */
+	private static final Map<Integer, Integer> POUCH = Map.of(ItemID.FIRERUNE, 5000, ItemID.WATERRUNE, 5000, ItemID.LAWRUNE, 3000, ItemID.DUSTRUNE, 7000);
+
+	private List<String> packed(Map<Integer, Integer> carried, Map<Integer, Integer> owned, House house, Spells spells, String... places)
+	{
+		Account done = new Account(Map.of(), Map.of(Quest.PLAGUE_CITY, QuestState.FINISHED, Quest.TWILIGHTS_PROMISE, QuestState.FINISHED), false);
+		return names(Teleport.pack(places(places), done, carried, owned, ANYTHING, house, spells));
+	}
+
+	@Test
+	public void spellsReplaceTabs()
+	{
+		Map<Integer, Integer> tabs = Map.of(ItemID.POH_TABLET_VARROCKTELEPORT, 50, ItemID.POH_TABLET_TELEPORTTOHOUSE, 50);
+		Spells spells = new Spells(99, POUCH, true);
+		assertEquals("also over tabs in the bank", List.of("1 Skills necklace"),
+			packed(Map.of(), tabs, House.NONE, spells, "Farming Guild", "Varrock", "Lumbridge", "Falador", "Taverley", "Catherby", "Brimhaven", "Nemus Retreat"));
+		assertTrue("the rune pouch has to come along", spells.isUsed());
+
+		Spells untouched = new Spells(99, POUCH, true);
+		assertEquals("a ring that's already there goes closer to the park", List.of("1 Ring of wealth"),
+			packed(Map.of(), Map.of(ItemID.RING_OF_WEALTH_5, 1), House.NONE, untouched, "Falador"));
+		assertFalse(untouched.isUsed());
+	}
+
+	@Test
+	public void theHouseIsASpellTooUnlessTheresACape()
+	{
+		House house = House.read(Map.of("usePoh", "true", "pohNexusPortals", "[\"VARROCK\", \"LUMBRIDGE\"]")::get);
+		assertEquals(List.of(), packed(Map.of(), Map.of(ItemID.POH_TABLET_TELEPORTTOHOUSE, 50), house, new Spells(40, POUCH, true), "Varrock", "Lumbridge"));
+		Map<Integer, Integer> cape = Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1);
+		Spells spells = new Spells(40, POUCH, true);
+		assertEquals(List.of("1 Construction cape"), packed(cape, cape, house, spells, "Varrock", "Lumbridge"));
+		assertFalse(spells.isUsed());
+		assertEquals("one in the bank would take up a slot", List.of(), packed(Map.of(), cape, house, new Spells(40, POUCH, true), "Varrock", "Lumbridge"));
+	}
+
+	@Test
+	public void withoutTheRunesOrTheLevelItsATab()
+	{
+		assertEquals("24 Magic", List.of("1 Varrock teleport"), packed(Map.of(), Map.of(), House.NONE, new Spells(24, POUCH, true), "Varrock"));
+		assertEquals("no law runes", List.of("1 Varrock teleport"),
+			packed(Map.of(), Map.of(), House.NONE, new Spells(99, Map.of(ItemID.FIRERUNE, 9, ItemID.AIRRUNE, 9), true), "Varrock"));
+		assertEquals("never learned that one", List.of("1 Ardougne teleport"),
+			packed(Map.of(), Map.of(ItemID.POH_TABLET_ARDOUGNETELEPORT, 1), House.NONE, new Spells(99, POUCH, false), "Brimhaven"));
+		Spells one = new Spells(99, Map.of(ItemID.LAWRUNE, 1, ItemID.DUSTRUNE, 90, ItemID.FIRERUNE, 90), true);
+		assertEquals("runes for one", List.of("1 Lumbridge teleport"), packed(Map.of(), Map.of(), House.NONE, one, "Varrock", "Lumbridge"));
+		assertTrue(one.isUsed());
+	}
+
+	@Test
+	public void spellsAreSaidToBeCast()
+	{
+		for (String spell : List.of("Varrock Teleport", "Teleport to House", "Teleport to House (Outside)", "Camelot Teleport: Seers'", "Civitas illa Fortis Teleport"))
+		{
+			assertEquals("Cast " + spell, new Hop(spell, spell, -1, null, null).getText());
+		}
+		for (String item : List.of("Varrock tablet", "Teleport to House tablet", "Tai bwo wannai teleport", "Explorer's ring: Teleport", "Ring of wealth: Falador Park", "Castle Wars Minigame Teleport"))
+		{
+			assertFalse(item, new Hop(item, item, -1, null, null).isSpell());
+		}
+		assertTrue("as quick to take as a tab", (Integer) WayFinder.itemSettings(false, true).get("costTeleportationSpells")
+			< (Integer) WayFinder.itemSettings(false, true).get("costTeleportationSpellsHome"));
 	}
 
 	@Test
@@ -211,7 +276,7 @@ public class TeleportTest
 		WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), w ->
 		{
 		});
-		finder.preferItems(false);
+		finder.preferItems(false, false);
 		finder.hide();
 		assertEquals("nothing drawn yet", 1, sent.size());
 		finder.draw(places("Brimhaven").get(0));
@@ -297,7 +362,7 @@ public class TeleportTest
 		assertEquals(Banks.ALL.size(), ((java.util.Collection<?>) sent.get(0).getData().get("target")).size());
 		finder.draw(Banks.GUILD);
 		assertEquals(WayFinder.tile(Banks.GUILD), sent.get(1).getData().get("target"));
-		finder.preferItems(false);
+		finder.preferItems(false, false);
 		finder.draw(Banks.GUILD);
 		assertEquals("our settings go along, in case they were wiped", sent.get(2).getData().get("config"), sent.get(3).getData().get("config"));
 	}
