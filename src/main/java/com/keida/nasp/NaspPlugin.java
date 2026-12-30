@@ -373,7 +373,7 @@ public class NaspPlugin extends Plugin
 	private String savedRun = "";
 	private int savedAt;
 	/** Every patch the run was started for, all trips together. */
-	private Set<Slot> planned = Set.of();
+	private Set<Slot> planned = new HashSet<>();
 	/** Which account everything here is about, or null before the first login. */
 	private String account;
 	/** When the player logged out, in seconds, or 0 while playing. */
@@ -1570,6 +1570,10 @@ public class NaspPlugin extends Plugin
 			if (stop.equals(CropPack.JANE) && guide.hasArrived() && isPlanningContract())
 			{
 				return;
+			}
+			if (!guide.wasNeeded())
+			{
+				planned.remove(stop);
 			}
 			guide.next();
 			findNextStop();

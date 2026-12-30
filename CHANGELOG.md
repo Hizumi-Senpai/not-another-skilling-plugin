@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.8
+
+- **The stop count is right when Guildmaster Jane can be skipped.** With a contract that isn't done yet, it went from 1/8 to 3/8, and the message at the end counted her too.
+
 ## 0.49.7
 
 - **A run with nothing to plant also packs a teleport.** With only a farming contract to pick up, it skipped the bank and had you walk all the way. Now it takes out what you own for the trip, and what you need to plant the next contract. If you're already in the guild, it goes right ahead.

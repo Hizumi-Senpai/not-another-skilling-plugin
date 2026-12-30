@@ -117,6 +117,19 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void aStopWithNothingToDoDoesntCount()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock, lumbridge));
+		guide.goTo(varrock);
+		guide.update(tree(50), false, true);
+		assertFalse(guide.wasNeeded());
+		guide.next();
+		assertEquals(1, guide.getTotal());
+		assertEquals(1, guide.getStopNumber());
+	}
+
+	@Test
 	public void droppingTheCurrentStopKeepsTheCountRight()
 	{
 		RunGuide guide = new RunGuide();

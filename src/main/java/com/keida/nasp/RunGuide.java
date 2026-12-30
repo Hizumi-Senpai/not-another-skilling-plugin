@@ -206,10 +206,19 @@ final class RunGuide
 		}
 	}
 
-	/** Moves on from the current stop, whatever state it's in. */
+	/** Whether there was anything to do at the current stop. Not at the guildmaster, for one, when the contract isn't done yet. */
+	boolean wasNeeded()
+	{
+		return before != Step.LOOK;
+	}
+
+	/** Moves on from the current stop, whatever state it's in. It only counts if there was something to do. */
 	void next()
 	{
-		left.remove(current);
+		if (left.remove(current) && !wasNeeded())
+		{
+			total--;
+		}
 		current = null;
 	}
 
