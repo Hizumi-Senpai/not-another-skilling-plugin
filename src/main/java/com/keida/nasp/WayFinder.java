@@ -177,8 +177,13 @@ final class WayFinder
 	/** To whichever of these is quickest. */
 	void draw(List<Slot> slots)
 	{
+		drawTo(slots.size() == 1 ? tile(slots.get(0)) : slots.stream().map(WayFinder::tile).collect(Collectors.toSet()));
+	}
+
+	/** @param target a tile, or several to pick from */
+	void drawTo(Object target)
+	{
 		drawn = true;
-		Object target = slots.size() == 1 ? tile(slots.get(0)) : slots.stream().map(WayFinder::tile).collect(Collectors.toSet());
 		// With the settings again, because another plugin can have wiped them since.
 		post.accept(new PluginMessage(SHORTEST_PATH, "path", adjusted ? Map.of("target", target, "config", settings) : Map.of("target", target)));
 	}

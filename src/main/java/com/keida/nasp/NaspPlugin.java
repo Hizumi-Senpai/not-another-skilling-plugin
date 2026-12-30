@@ -83,6 +83,7 @@ import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.Notifier;
@@ -150,6 +151,8 @@ public class NaspPlugin extends Plugin
 	private static final int GUILD_TILES = 45;
 	/** Closer than this to the Grand Exchange, walking there is fine. */
 	private static final int EXCHANGE_TILES = 100;
+	/** The spirit tree there is just as close from here. */
+	private static final int SPIRIT_TREE_TILES = 30;
 	/** Teleports can land a few tiles from where they're listed. */
 	private static final int LANDING_TILES = 8;
 	/** How long a look in the bank stays good for: five minutes. */
@@ -290,6 +293,10 @@ public class NaspPlugin extends Plugin
 	private volatile RunView run;
 	/** Whether the last question was only about the stops around here. */
 	private boolean onlyNearby;
+	/** Whether that was only about what the spirit tree by the Grand Exchange goes to. */
+	private boolean bySpiritTree;
+	/** Whether the line goes to the seed shop in the Farming Guild. */
+	private boolean toShop;
 	/** Whether the line is hidden because the player is on the deck of the boat to take. */
 	private boolean onDeck;
 	/** Whether a pie has got the player into this part of the guild. */
@@ -1478,15 +1485,13 @@ public class NaspPlugin extends Plugin
 		boolean sold = lacking && !fetching && CropPack.isSoldInGuild(plant) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY;
 		boolean buying = sold && isNear(WayFinder.tile(CropPack.JANE), GUILD_TILES);
 		String seller = buying ? "Amelia" : cureSeller(stop, tool);
-		if (buying != (run != null && run.isBuyingSeeds()))
+		NPC shop = buying && !toShop ? Scenery.findNpc(client, NpcID.KEBOS_SEED_MERCHANT, null) : null;
+		if (shop != null || (toShop && !buying))
 		{
-			if (buying)
+			toShop = buying;
+			if (config.drawPath())
 			{
-				wayFinder.hide();
-			}
-			else if (config.drawPath())
-			{
-				wayFinder.draw(stop);
+				wayFinder.drawTo(buying ? shop.getWorldLocation() : WayFinder.tile(stop));
 			}
 		}
 		if (lacking && !fetching && !sold && errand == null && stock.hasSeen(BANK))
@@ -1829,8 +1834,10 @@ public class NaspPlugin extends Plugin
 		String area = areaAround();
 		List<Slot> left = Teleport.farmFirst(stopsLeft(), area, stock.total(BAG, WORN));
 		List<Slot> nearby = Teleport.nearby(left, area);
-		onlyNearby = !nearby.isEmpty() && nearby.size() < left.size();
-		wayFinder.ask(onlyNearby ? nearby : left);
+		List<Slot> treed = isNear(WayFinder.tile(Banks.EXCHANGE), SPIRIT_TREE_TILES) ? Teleport.bySpiritTree(left, new Account(Map.of(), quests, false)) : List.of();
+		bySpiritTree = !treed.isEmpty() && treed.size() < left.size();
+		onlyNearby = bySpiritTree || (!nearby.isEmpty() && nearby.size() < left.size());
+		wayFinder.ask(bySpiritTree ? treed : onlyNearby ? nearby : left);
 	}
 
 	/** The area the player is in by the patch that's closest, or an empty name if there isn't one around. */
@@ -2046,9 +2053,10 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		if (onlyNearby && !next.found && !next.late)
+		boolean treeless = bySpiritTree && next.travel.stream().noneMatch(h -> h.label.contains("Spirit tree"));
+		if (onlyNearby && !next.late && (!next.found || treeless))
 		{
-			// Can't get to those from here after all.
+			// Can't get to those from here after all, or not the way it was meant.
 			onlyNearby = false;
 			wayFinder.ask(stopsLeft());
 			return;

@@ -254,6 +254,17 @@ public class TeleportTest
 		assertTrue("another way", Teleport.itemsFor(List.of("Amulet of glory: Edgeville")).isEmpty());
 	}
 
+	@Test
+	public void theStrongholdComesFirstFromTheExchange()
+	{
+		List<Slot> left = places("Varrock");
+		left.addAll(places("Gnome Stronghold"));
+		Map<Quest, QuestState> done = Map.of(Quest.TREE_GNOME_VILLAGE, QuestState.FINISHED, Quest.THE_GRAND_TREE, QuestState.FINISHED);
+		List<Slot> first = Teleport.bySpiritTree(left, new Account(Map.of(), done, false));
+		assertEquals(places("Gnome Stronghold"), first);
+		assertEquals("can't use them yet", List.of(), Teleport.bySpiritTree(left, newcomer));
+	}
+
 	private static List<String> farmFirst(List<Slot> left, String area, Map<Integer, Integer> carried)
 	{
 		return Teleport.farmFirst(left, area, carried).stream().map(Slot::getPlace).collect(Collectors.toList());

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.48.0
+
+From watching a tree run.
+
+- **The line stops at the tree.** It used to go to where the gardener stands, which could take it past the patch and around the other side. At the Gnome Stronghold it even went up a staircase and straight back down.
+- **Gnome Stronghold first from the Grand Exchange.** If you start there and can use spirit trees, that patch is now the first stop, because there's a spirit tree right next to you. It used to come last, with a ring of wealth charge to get back.
+- **A line to Amelia** when you need seeds for a farming contract.
+
 ## 0.47.0
 
 From watching another full run.

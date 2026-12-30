@@ -192,6 +192,12 @@ public enum Teleport
 		return TO_CABBAGES.stream().filter(t -> t.ownedVersion(carried, owned) != -1).findFirst().map(t -> new Supply(t.ownedVersion(carried, owned), t.label, 1)).orElse(null);
 	}
 
+	/** The patches to do first from the Grand Exchange. There's a spirit tree to them right there, and coming back for it takes another teleport. */
+	public static List<Slot> bySpiritTree(Collection<Slot> left, Account account)
+	{
+		return left.stream().filter(s -> areaOf(s).equals("Gnome Stronghold") && hasSpiritTrees(account)).collect(Collectors.toList());
+	}
+
 	/** Puts patches that are close to each other, or that share a teleport, side by side. */
 	public static List<Slot> inOrder(Collection<Slot> patches)
 	{
