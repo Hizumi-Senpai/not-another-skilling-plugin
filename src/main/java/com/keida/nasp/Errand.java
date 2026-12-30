@@ -100,7 +100,7 @@ final class Errand
 		boolean full = bag.empty == 0;
 		String why = full ? "No room left. " : "";
 		boolean tight = herbs && next > 0 && !bag.sack && bag.notable > 1 && bag.empty < HARVEST;
-		int wanted = wanted(bag, moment != Moment.LEAVING, next);
+		int wanted = wanted(bag, moment, next);
 		boolean has = bag.stored > 0 || bag.bottomless;
 		int junk = bag.junk.values().stream().mapToInt(n -> n).sum();
 		// Dropping a few things is quicker than a walk to the leprechaun, if that's enough.
@@ -172,11 +172,15 @@ final class Errand
 		return plan;
 	}
 
-	/** How many buckets to have on the player: for every patch that's left if they fit next to a harvest, and always one for here. */
-	static int wanted(Bag bag, boolean here, int next)
+	/**
+	 * How many buckets to have on the player: for every patch that's left if they fit next to a harvest, and always one for here.
+	 * After picking, that one takes no room from the next harvest. All it leaves is an empty bucket to drop.
+	 */
+	static int wanted(Bag bag, Moment moment, int next)
 	{
-		int least = here ? 1 : 0;
-		int room = bag.empty + bag.notable + bag.junk.values().stream().mapToInt(n -> n).sum() + bag.compost - (bag.sack ? 1 : HARVEST);
+		int least = moment == Moment.LEAVING ? 0 : 1;
+		int used = moment == Moment.LEAVING || moment == Moment.PICKING ? 0 : 1;
+		int room = bag.empty + bag.notable + bag.junk.values().stream().mapToInt(n -> n).sum() + bag.compost + used - (bag.sack ? 1 : HARVEST);
 		return Math.min(least + next, Math.max(least, room));
 	}
 

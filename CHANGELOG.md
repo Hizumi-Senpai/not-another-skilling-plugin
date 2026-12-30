@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.3
+
+- **Putting compost back doesn't finish a patch.** If you took one bucket too many from the tool leprechaun and put it back, the plugin thought you had used it, and sent you to the next patch before this one was treated.
+- **Enough compost for the whole run.** The bucket you use right away no longer counts as taking up room at the next patch, so you're told to take one more. With six patches left and room for it, that's six and no longer five, and no visit just for the last one.
+
 ## 0.48.2
 
 From watching a herb run with a farming contract.

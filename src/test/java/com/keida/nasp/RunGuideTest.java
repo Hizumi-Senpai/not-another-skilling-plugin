@@ -557,14 +557,15 @@ public class RunGuideTest
 		Errand.Bag bag = new Errand.Bag();
 		bag.stored = 50;
 		bag.empty = 6;
-		assertEquals("always one for here", 1, Errand.wanted(bag, true, 5));
-		assertEquals(0, Errand.wanted(bag, false, 5));
+		assertEquals("always one for here", 1, Errand.wanted(bag, Errand.Moment.COMPOSTING, 5));
+		assertEquals(0, Errand.wanted(bag, Errand.Moment.LEAVING, 5));
 		bag.empty = 12;
-		assertEquals(3, Errand.wanted(bag, true, 5));
+		assertEquals("the one for here is gone by the next patch", 4, Errand.wanted(bag, Errand.Moment.COMPOSTING, 5));
+		assertEquals("not when there's still a harvest here", 3, Errand.wanted(bag, Errand.Moment.PICKING, 5));
 		bag.junk = Map.of(ItemID.BUCKET_EMPTY, 2);
-		assertEquals(5, Errand.wanted(bag, true, 5));
+		assertEquals(6, Errand.wanted(bag, Errand.Moment.COMPOSTING, 5));
 		bag.empty = 28;
-		assertEquals(6, Errand.wanted(bag, true, 5));
+		assertEquals(6, Errand.wanted(bag, Errand.Moment.COMPOSTING, 5));
 		bag.stored = 0;
 		bag.bottomless = true;
 		assertEquals("Get your bottomless bucket from the tool leprechaun", errand(bag, Errand.Moment.COMPOSTING, 5, false).todo);
@@ -848,5 +849,19 @@ public class RunGuideTest
 		assertTrue(CropPack.isPickedCrop(ItemID.SWEETCORN));
 		assertFalse("herbs are noted as herbs", CropPack.isPickedCrop(ItemID.RANARR_WEED));
 		assertFalse(CropPack.isPickedCrop(ItemID.SPADE));
+	}
+
+	@Test
+	public void compostPutBackWasntUsed()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), false, true);
+		guide.update(tree(48), false, true);
+		assertFalse(guide.sawPayment(6, 1));
+		guide.putAway();
+		assertFalse("put one back with the tool leprechaun", guide.sawPayment(5, 1));
+		assertTrue("used one", guide.sawPayment(4, 1));
 	}
 }
