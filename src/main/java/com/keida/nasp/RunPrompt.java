@@ -15,8 +15,8 @@ import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
 /**
- * A message with buttons at the top of the screen. "Farming run ready" is for when a run has started by itself, or could while
- * the player is doing something else. "Pick the fruit first" stays up at a fruit tree until it's bare.
+ * A message with buttons at the top of the screen. It's for when a run is ready, whatever the
+ * player is doing.
  */
 class RunPrompt extends Overlay
 {
@@ -29,7 +29,6 @@ class RunPrompt extends Overlay
 
 	private final NaspPlugin plugin;
 	private final Runnable[] ready;
-	private final Runnable[] fruit;
 	/** Where the mouse is and whether it was pressed on a button, both from the mouse thread. */
 	private volatile Point mouse = new Point(-1, -1);
 	private boolean pressed;
@@ -46,13 +45,13 @@ class RunPrompt extends Overlay
 		@Override
 		public MouseEvent mousePressed(MouseEvent event)
 		{
-			int button = event.getButton() == MouseEvent.BUTTON1 && (plugin.getPrompt() != null || plugin.getFruitPrompt() != null) ? buttonAt(event.getPoint()) : -1;
+			int button = event.getButton() == MouseEvent.BUTTON1 && plugin.getPrompt() != null ? buttonAt(event.getPoint()) : -1;
 			pressed = button >= 0;
 			if (pressed)
 			{
 				// Otherwise the player would also walk to whatever is behind the button.
 				event.consume();
-				(plugin.getPrompt() != null ? ready : fruit)[button].run();
+				ready[button].run();
 			}
 			return event;
 		}
@@ -84,7 +83,6 @@ class RunPrompt extends Overlay
 	{
 		this.plugin = plugin;
 		ready = new Runnable[]{plugin::closePrompt, plugin::snooze, plugin::turnOff};
-		fruit = new Runnable[]{plugin::leaveFruit, plugin::leaveAllFruit, plugin::stopPicking};
 		setPosition(OverlayPosition.TOP_CENTER);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
@@ -93,19 +91,11 @@ class RunPrompt extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		String detail = plugin.getPrompt();
-		String left = plugin.getFruitPrompt();
-		if (detail != null)
-		{
-			draw(graphics, "Farming run ready", detail, new String[]{plugin.isOffering() ? "Go now" : "Okay", plugin.getSnoozeLabel(), "Turn off"}, buttonAt(mouse));
-		}
-		else if (left != null)
-		{
-			draw(graphics, "Pick the fruit first", left, new String[]{"Leave it", "Skip this run", "Turn off"}, buttonAt(mouse));
-		}
-		else
+		if (detail == null)
 		{
 			return null;
 		}
+		draw(graphics, "Farming run ready", detail, new String[]{plugin.isOffering() ? "Go now" : "Okay", plugin.getSnoozeLabel(), "Turn off"}, buttonAt(mouse));
 		return new Dimension(WIDTH, HEIGHT);
 	}
 

@@ -47,7 +47,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
@@ -152,7 +151,8 @@ public class NaspPlugin extends Plugin
 	/** How far from a patch still counts as being in its area. */
 	private static final int AROUND_TILES = 60;
 	/** From Ardougne to Brimhaven. */
-	private static final int BOAT_FARE = 30;
+	/** There and back. */
+	private static final int BOAT_FARES = 60;
 	private static final int DECK_TILES = 12;
 	/** How far from a patch in the Farming Guild its entrance can be. */
 	private static final int GUILD_TILES = 45;
@@ -312,8 +312,6 @@ public class NaspPlugin extends Plugin
 	private boolean letIn;
 	/** Where something died that has been brought back once already, so that's it. */
 	private Slot resurrected;
-	/** Trees that can go with the fruit still on, on this run. */
-	private final Set<Slot> leaving = ConcurrentHashMap.newKeySet();
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
 	private boolean packing;
 	private Packing.Step packingStep;
@@ -923,6 +921,7 @@ public class NaspPlugin extends Plugin
 		else if (now.seller != null)
 		{
 			teleportClick.swap(n -> n == person, "Trade");
+			teleportClick.item(InterfaceID.SHOPMAIN, "Buy 1", id -> id == now.getWanted());
 		}
 		else if (now.arrived && now.first == null && now.step == RunGuide.Step.TALK)
 		{
@@ -1182,6 +1181,13 @@ public class NaspPlugin extends Plugin
 		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
 		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, all);
+		// He's right here, so what else was picked can go too. Not once the player goes on picking.
+		int rest = fruit ? notable : notableFruit;
+		if (errand == null && run != null && run.isNoting() && step != RunGuide.Step.DONE && !open && rest > 1 && (fruit ? notableFruit : notable) == 0)
+		{
+			errand = Errand.also(fruit ? "a herb" : "the fruit");
+			visit = Visit.steps(List.of(errand), null, false, false, all);
+		}
 		return errand;
 	}
 
@@ -1481,7 +1487,7 @@ public class NaspPlugin extends Plugin
 		}
 		List<Slot> trees = patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).collect(Collectors.toList());
 		boolean boat = patches.stream().map(Teleport::areaOf).anyMatch(a -> a.equals("Brimhaven") || a.equals("Tai Bwo Wannai"));
-		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARE : 0);
+		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARES : 0);
 		int coins = Math.min(fees, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
 		{
@@ -1545,7 +1551,7 @@ public class NaspPlugin extends Plugin
 		}
 		boolean composting = compost != null && !guide.isComposted() && configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") == null;
 		// By hand, a tree can only be cut down once its fruit is off.
-		boolean picking = cuttingFee(stop) == null || (config.pickFruit() && !leaving.contains(stop));
+		boolean picking = cuttingFee(stop) == null || config.pickFruit();
 		guide.setReviving(reading.getState() == PatchReading.State.DEAD && canRevive(stop, reading.getCrop() == null ? plant : reading.getCrop()));
 		if (stop.equals(resurrected) && reading.getState() != PatchReading.State.DEAD)
 		{
@@ -1585,7 +1591,10 @@ public class NaspPlugin extends Plugin
 		boolean lacking = !over && guide.getStep() == RunGuide.Step.PLANT && plant != null && tool == null && (guild || guide.hasArrived()) && !has(plant, BAG)
 			&& SEED_BOXES.stream().noneMatch(stock.total(BAG)::containsKey);
 		// With the bank open, the ones for the other patches can come out as well.
-		boolean fetching = lacking && has(plant, BANK) || run != null && run.fetching && plant != null && bankTab.isBankOpen() && packingList != null && isToTake(plant);
+		// The gardener wants more than what's left, and there's no axe to do it by hand.
+		int unpaid = guide.getStep() == RunGuide.Step.CLEAR && guide.hasArrived() && cuttingFee(stop) == null && !hasAxe() ? FarmingPack.cuttingFee(stop) : 0;
+		boolean funded = unpaid > 0 && stock.total(BANK).getOrDefault(ItemID.COINS, 0) >= unpaid;
+		boolean fetching = funded || lacking && has(plant, BANK) || run != null && run.fetching && plant != null && bankTab.isBankOpen() && packingList != null && isToTake(plant);
 		boolean sold = lacking && !fetching && CropPack.isSoldInGuild(plant) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY;
 		boolean buying = sold && isNear(WayFinder.tile(CropPack.JANE), GUILD_TILES);
 		String seller = buying ? "Amelia" : cureSeller(stop, tool);
@@ -1594,14 +1603,18 @@ public class NaspPlugin extends Plugin
 		{
 			errand = Errand.outOf(plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
 		}
+		if (unpaid > 0 && !funded && errand == null)
+		{
+			errand = Errand.unpaid(unpaid);
+		}
 		if (fetching != (run != null && run.fetching) && config.drawPath())
 		{
 			wayFinder.draw(!fetching ? List.of(stop) : guild ? List.of(Banks.GUILD) : Banks.ALL);
 		}
-		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller) || (curing && (cure == null) != (run.use == null)) || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
+		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller) || (curing && (cure == null) != (run.use == null)) || (guide.getStep() == RunGuide.Step.CLEAR && !fetching && first == null && errand == null && (cuttingFee(stop) == null) != (run.use == null)) || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
 			|| fetching != run.fetching || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
-			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
+			run = new RunView(guide, plant, funded ? new Supply(ItemID.COINS, "Coins", unpaid) : guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
 				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller, fetching);
 			showPanel();
 		}
@@ -1837,6 +1850,12 @@ public class NaspPlugin extends Plugin
 		int fee = FarmingPack.cuttingFee(stop);
 		// Nobody can cut down a redwood by themselves, so that's what to do with or without the coins.
 		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
+	}
+
+	private boolean hasAxe()
+	{
+		Map<Integer, Integer> carried = stock.total(BAG, WORN);
+		return Arrays.stream(AXES).anyMatch(a -> carried.containsKey(a[0]));
 	}
 
 	/** What the player has on them to cure this crop with, or null. */
@@ -2156,7 +2175,6 @@ public class NaspPlugin extends Plugin
 		{
 			wayFinder.clear();
 			prompt = null;
-			leaving.clear();
 			if (now != null)
 			{
 				autoRun.runOver(now.patches, planned);
@@ -2679,43 +2697,6 @@ public class NaspPlugin extends Plugin
 		}
 	}
 
-	/** What the "pick the fruit" message says, or null when it isn't up. */
-	String getFruitPrompt()
-	{
-		RunView now = run;
-		return now != null && now.arrived && config.pickFruit() && !leaving.contains(now.stop) ? now.isDropping() && now.fruit != null ? now.todo : now.fruit : null;
-	}
-
-	/** Clears this tree with the fruit still on it. */
-	void leaveFruit()
-	{
-		clientThread.invokeLater(() ->
-		{
-			Slot here = guide.getCurrent();
-			if (here != null)
-			{
-				leaving.add(here);
-				followRun();
-			}
-		});
-	}
-
-	/** Does the same for every tree on this run, later trips included. */
-	void leaveAllFruit()
-	{
-		clientThread.invokeLater(() ->
-		{
-			leaving.addAll(guide.getLeft());
-			leaving.addAll(later);
-			followRun();
-		});
-	}
-
-	void stopPicking()
-	{
-		configManager.setConfiguration(NaspConfig.GROUP, Extra.FRUIT.key, false);
-	}
-
 	String getSnoozeLabel()
 	{
 		int minutes = config.snoozeMinutes();
@@ -2789,7 +2770,6 @@ public class NaspPlugin extends Plugin
 	private void endGuide()
 	{
 		guide.stop();
-		leaving.clear();
 		prompt = null;
 		offering = false;
 		later = List.of();

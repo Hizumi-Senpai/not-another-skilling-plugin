@@ -51,6 +51,8 @@ class GuideOverlay extends Overlay
 	private String saying;
 	/** Doors, stairs and the like in between. */
 	private final NextClick between;
+	/** Whether one of those is the next thing to click. */
+	private boolean first;
 	/** What our arrow points at: a tile or a gardener. */
 	private WorldPoint arrow;
 	private NPC arrowNpc;
@@ -83,6 +85,7 @@ class GuideOverlay extends Overlay
 		between.refresh(run == null || run.arrived || !config.highlightPatch() ? List.of() : plugin.getShortClicks());
 		if (run == null || !config.highlightPatch())
 		{
+			first = false;
 			patch = null;
 			gardener = null;
 			guide = null;
@@ -134,6 +137,12 @@ class GuideOverlay extends Overlay
 			clearArrow();
 			return;
 		}
+		first = between.isFirst(next);
+		if (first)
+		{
+			point(between.getPlace());
+			return;
+		}
 		NPC person = guide != null ? guide : gardener;
 		if (guide == null && plugin.isHerbFirst())
 		{
@@ -150,7 +159,11 @@ class GuideOverlay extends Overlay
 			}
 			return;
 		}
-		WorldPoint target = door != null ? door.getWorldLocation() : patch == null ? WayFinder.tile(run.stop) : patch.getWorldLocation();
+		point(door != null ? door.getWorldLocation() : patch == null ? WayFinder.tile(run.stop) : patch.getWorldLocation());
+	}
+
+	private void point(WorldPoint target)
+	{
 		if (!target.equals(arrow))
 		{
 			clearArrow();
@@ -178,7 +191,7 @@ class GuideOverlay extends Overlay
 		{
 			return Scenery.findNamed(client, WayFinder.tile(run.stop), n -> n.equalsIgnoreCase(LEPRECHAUN));
 		}
-		if (run.step == RunGuide.Step.PAY || (run.step == RunGuide.Step.CLEAR && run.use != null))
+		if (run.step == RunGuide.Step.PAY || (run.step == RunGuide.Step.CLEAR && run.use != null && !run.fetching))
 		{
 			int id = FarmingPack.gardener(run.stop);
 			return id <= 0 ? null : Scenery.findGardener(client, id, WayFinder.tile(run.stop));
@@ -237,6 +250,11 @@ class GuideOverlay extends Overlay
 			return null;
 		}
 		between.draw(graphics);
+		if (first)
+		{
+			// One thing at a time: what's behind it is only a click away once that's done.
+			return null;
+		}
 		if (guide != null && saying != null)
 		{
 			outline(graphics, guide.getConvexHull());

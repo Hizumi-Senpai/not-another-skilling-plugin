@@ -236,6 +236,18 @@ final class Errand
 		return new Errand(Kind.DROP, "You have no " + name + " left. Press Next stop to go on", "No " + name + " left", "", null);
 	}
 
+	/** Clearing the old tree costs more than the player has on them or in the bank. */
+	static Errand unpaid(int fee)
+	{
+		return new Errand(Kind.DROP, "Clearing this tree takes " + fee + " coins or an axe. Press Next stop to go on", "Needs " + fee + " coins or an axe", "", null);
+	}
+
+	/** What's left to have noted after the first kind. */
+	static Errand also(String picked)
+	{
+		return note(picked, "");
+	}
+
 	private static Errand store(String why)
 	{
 		return new Errand(Kind.STORE, why + "Give your ultracompost to the tool leprechaun. He has it at every patch", "Leave your ultracompost here", "", new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 1));

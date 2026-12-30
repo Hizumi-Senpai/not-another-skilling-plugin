@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.runelite.api.coords.WorldPoint;
 
 /** One jump on the way somewhere: a teleport, a boat, a bird, or a guide to follow. */
@@ -26,6 +27,8 @@ final class Hop
 	final int id;
 	final WorldPoint from;
 	final WorldPoint to;
+	/** Which part of the route this is, counting from 0. */
+	private int order;
 
 	Hop(String label, String place, int id, WorldPoint from, WorldPoint to)
 	{
@@ -130,21 +133,16 @@ final class Hop
 	{
 		// Different teleports to the same spot come as separate entries.
 		Map<List<Object>, Hop> hops = new LinkedHashMap<>();
-		for (Object entry : transports instanceof List ? (List<?>) transports : List.of())
+		for (Hop hop : all(transports))
 		{
-			if (!(entry instanceof Map))
-			{
-				continue;
-			}
-			Hop hop = one((Map<?, ?>) entry);
-			if (hop == null || hop.isShort())
+			if (hop.isShort())
 			{
 				continue;
 			}
 			WorldPoint from = hop.from;
 			WorldPoint to = hop.to;
 			hops.merge(from == null || to == null ? List.of(hop.label) : List.of(from, to), hop,
-				(a, b) -> a.label.equals(b.label) ? a : new Hop(a.label + " or " + b.label, a.place, a.id, a.from, a.to));
+				(a, b) -> a.label.equals(b.label) ? a : new Hop(a.label + " or " + b.label, a.place, a.id, a.from, a.to).at(a.order));
 		}
 		return new ArrayList<>(hops.values());
 	}
@@ -152,16 +150,34 @@ final class Hop
 	/** Everything to click on the way, doors and stairs too: whatever has an object or person to it. */
 	static List<Hop> clicks(Object transports)
 	{
-		List<Hop> clicks = new ArrayList<>();
-		for (Object entry : transports instanceof List ? (List<?>) transports : List.of())
+		return all(transports).stream().filter(h -> h.id > 0 && h.from != null && h.to != null).collect(Collectors.toList());
+	}
+
+	private static List<Hop> all(Object transports)
+	{
+		List<Hop> hops = new ArrayList<>();
+		List<?> route = transports instanceof List ? (List<?>) transports : List.of();
+		for (int i = 0; i < route.size(); i++)
 		{
-			Hop hop = entry instanceof Map ? one((Map<?, ?>) entry) : null;
-			if (hop != null && hop.id > 0 && hop.from != null && hop.to != null)
+			Hop hop = route.get(i) instanceof Map ? one((Map<?, ?>) route.get(i)) : null;
+			if (hop != null)
 			{
-				clicks.add(hop);
+				hops.add(hop.at(i));
 			}
 		}
-		return clicks;
+		return hops;
+	}
+
+	private Hop at(int order)
+	{
+		this.order = order;
+		return this;
+	}
+
+	/** Whether this comes earlier on the same route. */
+	boolean isBefore(Hop other)
+	{
+		return order < other.order;
 	}
 
 	/** Whether it's only a door, stairs or the like. */

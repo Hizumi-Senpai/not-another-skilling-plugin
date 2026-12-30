@@ -77,6 +77,12 @@ final class NextClick
 		return done;
 	}
 
+	/** Whether there's one to click before the next big jump, or before getting there if there's none. After a teleport doesn't count. */
+	boolean isFirst(Hop jump)
+	{
+		return next != null && (jump == null || jump.id > 0 && next.isBefore(jump));
+	}
+
 	/** Where it is, or null when there's nothing to click around here. */
 	WorldPoint getPlace()
 	{

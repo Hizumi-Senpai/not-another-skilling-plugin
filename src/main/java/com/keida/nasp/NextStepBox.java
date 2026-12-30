@@ -85,6 +85,10 @@ class NextStepBox extends SignBox
 		{
 			line(i + 1 + ". " + steps.get(i).text, i == plugin.getVisitStep() ? Sign.GOLD : Color.WHITE);
 		}
+		if (run.slotsToClear > 0 && run.packing.isTakingOut())
+		{
+			line("First put " + run.slotsToClear + (run.slotsToClear == 1 ? " thing" : " things") + " in the bank", Sign.GOLD);
+		}
 		if (steps.isEmpty())
 		{
 			line(run.todo);

@@ -161,6 +161,12 @@ final class RunView
 		return seller != null && step == RunGuide.Step.PLANT;
 	}
 
+	/** What to buy from whoever is selling, or -1. */
+	int getWanted()
+	{
+		return seller == null ? -1 : isBuyingSeeds() ? use.getItemId() : ItemID.PLANT_CURE;
+	}
+
 	/** Whether to make room by dropping empty pots and the like. */
 	boolean isDropping()
 	{
@@ -182,7 +188,7 @@ final class RunView
 	/** Whether the gardener is next: to look after what's planted, or to clear the old tree. */
 	boolean isPaying()
 	{
-		return packing == null && arrived && tool == null && first == null && use != null && (step == RunGuide.Step.PAY || step == RunGuide.Step.CLEAR);
+		return packing == null && arrived && !fetching && tool == null && first == null && use != null && (step == RunGuide.Step.PAY || step == RunGuide.Step.CLEAR);
 	}
 
 	/** Whether it's time to use the item right now. */
@@ -209,10 +215,14 @@ final class RunView
 		return ("aeiou".indexOf(name.charAt(0)) < 0 ? "a " : "an ") + name;
 	}
 
-	/** "3 x watermelon seed" or "a yew sapling". */
+	/** "3 x watermelon seed", "200 coins" or "a yew sapling". */
 	private static String amount(Supply use)
 	{
 		String name = use.getName().toLowerCase(Locale.ENGLISH);
+		if (use.getItemId() == ItemID.COINS)
+		{
+			return use.getQuantity() + " " + name;
+		}
 		return use.isStacking() && use.getQuantity() > 1 ? use.getQuantity() + " x " + name : one(name);
 	}
 

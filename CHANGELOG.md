@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.49.1
+
+From watching the second trip of a full run.
+
+- **Enough coins for the boat back.** A run with Brimhaven or Tai Bwo Wannai only packed the fare one way. The other 30 coins came out of what the gardeners ask, so the last tree couldn't be cleared.
+- **Short of coins at a tree?** You were told to chop it down, also without an axe. Now you're led to the closest bank for the coins and back. If your bank doesn't have them either, it says so.
+- **Told to make room when something still has to be bought.** With a full inventory, the bank tab asked you to take things out that couldn't fit, and didn't say why. The on-screen box now also says how many things to put away first.
+- **Everything noted in one go.** If you have both herbs and fruit when the tool leprechaun is needed at a patch, you're told to have the other noted too while you're there.
+- **The arrow goes to what's next.** If there's a stile, railing or stepping stone on the way, the arrow and the sign are on that first, and then on the patch.
+- **Seeds in one click.** With *Left-click the next step* on, *Buy 1* is the left click on what you need in Amelia's shop, and on plant cure at a gardener.
+- **No more message with buttons at fruit trees.** With *Pick the fruit* on, the sign and the on-screen box already say what to do and how many are left. To leave the fruit, turn off the switch under *On your runs*.
+
 ## 0.49.0
 
 - **Teleport spells instead of tabs.** On the standard spellbook with the runes in your rune pouch, no tabs are packed or bought for places you can cast to: Varrock, Lumbridge, Falador, Camelot, Ardougne, Kourend Castle, Civitas illa Fortis, Trollheim and your own house. The rune pouch goes on the packing list instead. The next step says "Cast Varrock Teleport", and the spell is outlined in your spellbook.

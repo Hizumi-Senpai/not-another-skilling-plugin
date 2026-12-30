@@ -278,4 +278,27 @@ public class TravelTest
 		assertEquals("something else", Set.of(), DestinationOverlay.agree(List.of("Select an option", "Can you give me any Farming advice?", "I'll come back another time.")));
 		assertEquals(Set.of(), DestinationOverlay.agree(List.of()));
 	}
+
+	private static Map<String, Object> transport(String click, String place, int x, int to)
+	{
+		Map<String, Object> transport = new HashMap<>();
+		transport.put("objectInfo", click);
+		transport.put("displayInfo", place);
+		transport.put("origin", new WorldPoint(x, 3000, 0));
+		transport.put("destination", new WorldPoint(to, 3000, 0));
+		return transport;
+	}
+
+	@Test
+	public void whatsClickedFirstIsKnownByTheRoute()
+	{
+		Object route = List.of(transport("Squeeze-through Loose Railing 2186", null, 3000, 3001), transport("Follow Elkoy 4968", "Elkoy", 3010, 3100),
+			transport("Climb-over Stile 993", null, 3110, 3112));
+		List<Hop> clicks = Hop.clicks(route);
+		Hop elkoy = Hop.read(route).get(0);
+		assertEquals("Elkoy", elkoy.place);
+		assertTrue("the railing, then Elkoy", clicks.get(0).isBefore(elkoy));
+		assertFalse("the stile is on the other side", clicks.get(2).isBefore(elkoy));
+		assertFalse(clicks.get(1).isBefore(elkoy));
+	}
 }

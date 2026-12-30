@@ -90,7 +90,7 @@ class DestinationOverlay extends Overlay
 			Widget shop = client.getWidget(InterfaceID.Shopmain.ITEMS);
 			for (Widget item : shop == null || shop.isHidden() ? List.<Widget>of() : children(shop))
 			{
-				if (item.getItemId() == (run.isBuyingSeeds() ? run.use.getItemId() : ItemID.PLANT_CURE))
+				if (item.getItemId() == run.getWanted())
 				{
 					outline(graphics, item.getBounds());
 				}

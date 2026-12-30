@@ -864,4 +864,24 @@ public class RunGuideTest
 		assertFalse("put one back with the tool leprechaun", guide.sawPayment(5, 1));
 		assertTrue("used one", guide.sawPayment(4, 1));
 	}
+
+	@Test
+	public void clearingATreeWithoutEnoughCoins()
+	{
+		RunGuide guide = new RunGuide();
+		Slot tree = new FarmingPack().slots().stream().filter(s -> s.getKind().equals(FarmingPack.FRUIT)).findFirst().orElseThrow();
+		guide.start(List.of(tree));
+		guide.goTo(tree);
+		guide.update(PatchReading.of(PatchReading.State.CHECKED, 0), false, true);
+		assertEquals(RunGuide.Step.CLEAR, guide.getStep());
+		RunView fetching = new RunView(guide, null, new Supply(ItemID.COINS, "Coins", 200), List.of(), true, null, null, null, null, null, true);
+		assertEquals("Get 200 coins from the bank first, or press Next stop", fetching.todo);
+		assertEquals("Get this from the bank", fetching.getSign());
+		assertFalse("the gardener comes after that", fetching.isPaying());
+		RunView paying = new RunView(guide, null, new Supply(ItemID.COINS, "Coins", 200), List.of(), true, null, null, null, null, null, false);
+		assertTrue(paying.isPaying());
+		RunView broke = new RunView(guide, null, null, List.of(), true, null, null, null, Errand.unpaid(200), null, false);
+		assertEquals("Clearing this tree takes 200 coins or an axe. Press Next stop to go on", broke.todo);
+		assertFalse(broke.isAtLeprechaun());
+	}
 }
