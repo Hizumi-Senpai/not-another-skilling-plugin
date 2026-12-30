@@ -5,8 +5,11 @@
 #   scripts/test-client.sh become-crab  start it with this plugin and only the named folders
 #   scripts/test-client.sh --icon       make the Crab Training Lab desktop icon start this
 #   scripts/test-client.sh --undo-icon  put the icon back how it was
+#   scripts/test-client.sh --share      use your normal plugins and settings, and one set of farming times for both
+#   scripts/test-client.sh --unshare    go back to settings of its own
 #
-# It uses your existing test profile, so your normal RuneLite is never touched.
+# On its own it never touches your normal RuneLite. With --share both use one settings folder, and this one gets a profile in it
+# called "Plugin test", so switching a plugin off here leaves your own profile alone. Logins aren't shared.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 projects="${NASP_PROJECTS:-$HOME/Projects}"
@@ -19,6 +22,70 @@ stop() {
 	command -v notify-send >/dev/null && notify-send "Plugin test client" "$1" || true
 	exit 1
 }
+
+find_test_home() {
+	test_home="${NASP_TEST_HOME:-}"
+	if [[ -z "$test_home" ]]; then
+		test_home="$(find "$projects" -maxdepth 4 -type d -name .runelite -printf '%T@ %h\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
+	fi
+	[[ -n "$test_home" && "$test_home" != "$HOME" ]] || stop "Could not find your RuneLite test profile in $projects. Nothing was started."
+	settings="$test_home/.runelite/profiles2"
+	own="$test_home/.runelite/profiles2-own"
+}
+
+# --- settings shared with the normal RuneLite ---
+
+# Settings folders of every RuneLite outside of Projects, the one used last first.
+find_normal() {
+	local place
+	for place in "$HOME/.runelite" "$HOME/.var/app" "$HOME/.local/share" "$HOME/Games" "$HOME/.wine"; do
+		[[ -e "$place" ]] && find "$place" -maxdepth 9 -type f -path '*/.runelite/profiles2/profiles.json' -printf '%h\n' 2>/dev/null
+	done | while IFS= read -r folder; do
+		[[ "$(realpath "$folder")" == "$(realpath "$projects")"/* ]] && continue
+		printf '%s %s\n' "$(find "$folder" -maxdepth 1 -name '*.properties' -printf '%T@\n' 2>/dev/null | sort -rn | head -n 1)" "$(realpath "$folder")"
+	done | sort -rn | cut -d' ' -f2- | awk '!seen[$0]++'
+}
+
+must_be_closed() {
+	! pgrep -f 'net\.runelite\.|RuneLite\.jar|RuneLite\.AppImage|--developer-mode' >/dev/null || stop "Close every RuneLite first, then try again. Nothing was changed."
+}
+
+if [[ "${1:-}" == "--share" ]]; then
+	find_test_home
+	[[ ! -L "$settings" ]] || stop "It's already sharing: $(readlink "$settings")"
+	[[ ! -e "$own" ]] || stop "There's already a $own, so I'm not sure what to do. Nothing was changed."
+	must_be_closed
+	if [[ -n "${NASP_NORMAL_SETTINGS:-}" ]]; then
+		normals=("$NASP_NORMAL_SETTINGS")
+	else
+		mapfile -t normals < <(find_normal)
+	fi
+	((${#normals[@]})) && [[ -f "${normals[0]}/profiles.json" ]] || stop "I couldn't find your normal RuneLite's settings. Nothing was changed."
+	normal="${normals[0]}"
+	backup="$state/normal-settings-$(date +%Y%m%d-%H%M%S)"
+	cp -a "$normal" "$backup"
+	echo "Your normal RuneLite: $normal"
+	for other in "${normals[@]:1}"; do echo "  (also found, and not used: $other)"; done
+	echo "Backup of it:         $backup"
+	mkdir -p "$settings"
+	python3 "$here/scripts/share-settings.py" import "$normal" "$settings" || stop "Couldn't bring over the farming times. Nothing was switched over."
+	python3 "$here/scripts/share-settings.py" profile "$normal" "$settings" || stop "Couldn't make the test profile. Nothing was switched over."
+	mv "$settings" "$own"
+	ln -s "$normal" "$settings"
+	echo "Done. Start it from the icon like always. scripts/test-client.sh --unshare goes back."
+	exit 0
+fi
+
+if [[ "${1:-}" == "--unshare" ]]; then
+	find_test_home
+	[[ -L "$settings" ]] || stop "It isn't sharing, so there's nothing to undo."
+	must_be_closed
+	rm "$settings"
+	[[ ! -d "$own" ]] || mv "$own" "$settings"
+	echo "Done. The test client has its own settings again, from before you shared them."
+	echo "Your normal RuneLite keeps its settings. You can delete the profile \"Plugin test\" there."
+	exit 0
+fi
 
 # --- desktop icon ---
 
@@ -83,11 +150,7 @@ if [[ -z "$java_home" ]]; then
 fi
 [[ -n "$java_home" ]] || stop "Could not find Java 17 to 23. Nothing was started."
 
-test_home="${NASP_TEST_HOME:-}"
-if [[ -z "$test_home" ]]; then
-	test_home="$(find "$projects" -maxdepth 4 -type d -name .runelite -printf '%T@ %h\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
-fi
-[[ -n "$test_home" && "$test_home" != "$HOME" ]] || stop "Could not find your RuneLite test profile in $projects. Nothing was started."
+find_test_home
 
 # Gets the newest version, but only if there's no unfinished work in the folder.
 update() {
@@ -131,10 +194,17 @@ for plugin in "${!folder_for[@]}"; do
 done
 echo "Java:         $java_home"
 echo "Test profile: $test_home"
+shared=()
+if [[ -L "$settings" ]]; then
+	[[ -f "$settings/profiles.json" ]] || stop "The settings of your normal RuneLite aren't at $(readlink "$settings") any more. Nothing was started."
+	python3 "$here/scripts/share-settings.py" profile "$(realpath "$settings")" "$own" || stop "Couldn't get the profile for the test client ready. Details are in $log"
+	shared=("-PtestProfile=Plugin test")
+	echo "Settings:     shared with $(readlink "$settings")"
+fi
 echo "Starting. The first time takes a few minutes."
 command -v notify-send >/dev/null && notify-send "Plugin test client" "Starting with $((${#folder_for[@]} + 1)) plugins" || true
 
 export JAVA_HOME="$java_home"
 cd "$here"
-./gradlew --no-daemon testClient "-PtestClient=${alongside#:}" "-PdevHome=$test_home" \
+./gradlew --no-daemon testClient "-PtestClient=${alongside#:}" "-PdevHome=$test_home" "${shared[@]}" \
 	|| stop "The test client closed with an error. Details are in $log"
