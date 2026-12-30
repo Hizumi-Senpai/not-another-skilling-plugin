@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.4
+
+- **Buying seeds in one click, another try.** The left click in Amelia's shop could still be *Value*. It now goes by the same words you see in the right-click menu, for whichever seed the contract needs. The same goes for plant cure.
+
 ## 0.49.3
 
 - **The version is at the top of the panel**, so you can see right away if you have the newest one.

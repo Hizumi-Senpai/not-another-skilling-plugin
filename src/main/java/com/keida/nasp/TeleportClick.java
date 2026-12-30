@@ -102,6 +102,18 @@ class TeleportClick
 		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == window && option.equals(e.getOption()) && item.test(e.getWidget().getItemId()));
 	}
 
+	/** Makes a left click buy one of these. Goes by the words in the menu, since those are the same in every shop. */
+	void buy(int item)
+	{
+		String name = itemManager.getItemComposition(item).getName();
+		raise(e -> shown(e.getOption()).equals("Buy 1") && shown(e.getTarget()).equals(name));
+	}
+
+	private static String shown(String text)
+	{
+		return text == null ? "" : Text.removeTags(text).replace('\u00A0', ' ').trim();
+	}
+
 	/** Makes a left click do something else with an object. @param name what its name ends with @param option which one of its options */
 	void object(String name, Predicate<String> option)
 	{

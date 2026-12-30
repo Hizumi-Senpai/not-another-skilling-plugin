@@ -909,7 +909,7 @@ public class NaspPlugin extends Plugin
 		else if (now.seller != null)
 		{
 			teleportClick.swap(n -> n == person, "Trade");
-			teleportClick.item(InterfaceID.SHOPMAIN, "Buy 1", id -> id == now.getWanted());
+			teleportClick.buy(now.getWanted());
 		}
 		else if (now.arrived && now.first == null && now.step == RunGuide.Step.TALK)
 		{
