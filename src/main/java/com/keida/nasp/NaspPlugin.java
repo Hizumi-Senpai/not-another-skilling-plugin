@@ -814,6 +814,12 @@ public class NaspPlugin extends Plugin
 				extras.add(potion);
 			}
 		}
+		if (planting.isEmpty())
+		{
+			// Someone who's there already can go right ahead.
+			String area = areaAround();
+			extras = patches.stream().allMatch(s -> Teleport.areaOf(s).equals(area)) ? List.of() : stock.hasSeen(BANK) ? Packing.owned(extras, atHand) : extras;
+		}
 		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(stock.total(NOTES));
 		Map<Integer, Integer> bag = stock.total(BAG);
 		return list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
