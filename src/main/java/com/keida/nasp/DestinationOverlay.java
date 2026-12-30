@@ -17,7 +17,6 @@ import java.util.stream.IntStream;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.Overlay;
@@ -139,7 +138,7 @@ class DestinationOverlay extends Overlay
 	private void pouch(Graphics2D graphics, PouchGuide pouch)
 	{
 		String text = pouch.getStep().text;
-		Rectangle spot = null;
+		Rectangle spot;
 		if (pouch.getStep() == PouchGuide.Step.OPEN)
 		{
 			Widget items = client.getWidget(InterfaceID.Bankside.ITEMS);

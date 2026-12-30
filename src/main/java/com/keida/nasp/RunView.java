@@ -164,7 +164,7 @@ final class RunView
 	/** What to buy from whoever is selling, or -1. */
 	int getWanted()
 	{
-		return seller == null ? -1 : isBuyingSeeds() ? use.getItemId() : ItemID.PLANT_CURE;
+		return seller == null ? -1 : isBuyingSeeds() ? plant.getPlant().getItemId() : ItemID.PLANT_CURE;
 	}
 
 	/** Whether to make room by dropping empty pots and the like. */

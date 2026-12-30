@@ -111,6 +111,7 @@ import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.Text;
@@ -150,8 +151,7 @@ public class NaspPlugin extends Plugin
 	private static final int NEAR_TILES = 15;
 	/** How far from a patch still counts as being in its area. */
 	private static final int AROUND_TILES = 60;
-	/** From Ardougne to Brimhaven. */
-	/** There and back. */
+	/** From Ardougne to Brimhaven and back. */
 	private static final int BOAT_FARES = 60;
 	private static final int DECK_TILES = 12;
 	/** How far from a patch in the Farming Guild its entrance can be. */
@@ -426,18 +426,7 @@ public class NaspPlugin extends Plugin
 			.panel(pages)
 			.build();
 		clientToolbar.addNavigation(button);
-		overlayManager.add(itemOverlay);
-		overlayManager.add(nextStepBox);
-		overlayManager.add(guideOverlay);
-		overlayManager.add(destinationOverlay);
-		overlayManager.add(runPrompt);
-		overlayManager.add(sailingOverlay);
-		overlayManager.add(boardOverlay);
-		overlayManager.add(spotAlert);
-		overlayManager.add(sea);
-		overlayManager.add(crateLabels);
-		overlayManager.add(raceLine);
-		overlayManager.add(healthBox);
+		overlays().forEach(overlayManager::add);
 		mouseManager.registerMouseListener(runPrompt.clicks);
 		hasPath = stateOf(Helpers.SHORTEST_PATH) == Helpers.State.ON;
 		clientThread.invokeLater(bankTab::start);
@@ -449,18 +438,7 @@ public class NaspPlugin extends Plugin
 	{
 		request++;
 		view = null;
-		overlayManager.remove(itemOverlay);
-		overlayManager.remove(nextStepBox);
-		overlayManager.remove(guideOverlay);
-		overlayManager.remove(destinationOverlay);
-		overlayManager.remove(runPrompt);
-		overlayManager.remove(sailingOverlay);
-		overlayManager.remove(boardOverlay);
-		overlayManager.remove(spotAlert);
-		overlayManager.remove(sea);
-		overlayManager.remove(crateLabels);
-		overlayManager.remove(raceLine);
-		overlayManager.remove(healthBox);
+		overlays().forEach(overlayManager::remove);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(() ->
@@ -483,6 +461,12 @@ public class NaspPlugin extends Plugin
 			stock.clear();
 			quests.clear();
 		});
+	}
+
+	private List<Overlay> overlays()
+	{
+		return Arrays.asList(itemOverlay, nextStepBox, guideOverlay, destinationOverlay, runPrompt, sailingOverlay, boardOverlay,
+			spotAlert, sea, crateLabels, raceLine, healthBox);
 	}
 
 	View getView()
@@ -641,7 +625,11 @@ public class NaspPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
-		int id = event.getContainerId();
+		read(event.getContainerId(), event.getItemContainer().getItems());
+	}
+
+	private void read(int id, Item[] all)
+	{
 		String place = id == InventoryID.BANK ? BANK : id == InventoryID.SEED_VAULT ? VAULT : id == InventoryID.INV ? BAG
 			: id == InventoryID.WORN ? WORN : null;
 		if (place == null)
@@ -651,7 +639,7 @@ public class NaspPlugin extends Plugin
 		Map<Integer, Integer> items = new HashMap<>();
 		Map<Integer, Integer> notes = new HashMap<>();
 		int used = 0;
-		for (Item item : event.getItemContainer().getItems())
+		for (Item item : all)
 		{
 			// What's left behind in a bank for an item that's gone counts as one of it, but it isn't.
 			if (item.getId() > 0 && item.getQuantity() > 0 && itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() <= 0)
@@ -678,13 +666,13 @@ public class NaspPlugin extends Plugin
 		{
 			changed |= stock.set(NOTES, notes);
 			emptySlots = Packing.INVENTORY - used;
-			notable = notable(event.getItemContainer().getItems(), this::isGrimy);
-			notableFruit = notable(event.getItemContainer().getItems(), FRUIT::contains);
-			notableCrops = notable(event.getItemContainer().getItems(), CropPack::isPickedCrop);
-			making.setCarried(Arrays.stream(event.getItemContainer().getItems()).filter(i -> i.getId() > 0 && itemManager.canonicalize(i.getId()) == i.getId())
+			notable = notable(all, this::isGrimy);
+			notableFruit = notable(all, FRUIT::contains);
+			notableCrops = notable(all, CropPack::isPickedCrop);
+			making.setCarried(Arrays.stream(all).filter(i -> i.getId() > 0 && itemManager.canonicalize(i.getId()) == i.getId())
 				.collect(Collectors.toMap(Item::getId, Item::getQuantity, Integer::sum)), emptySlots);
 			// Notes of them have another number.
-			junk = Arrays.stream(event.getItemContainer().getItems()).map(Item::getId).filter(Errand.JUNK::contains).collect(Collectors.toMap(i -> i, i -> 1, Integer::sum));
+			junk = Arrays.stream(all).map(Item::getId).filter(Errand.JUNK::contains).collect(Collectors.toMap(i -> i, i -> 1, Integer::sum));
 		}
 		if (changed)
 		{
@@ -975,7 +963,7 @@ public class NaspPlugin extends Plugin
 	boolean shouldDrink()
 	{
 		RunView stop = run;
-		return stop != null && !stop.arrived && client.getEnergy() < Stamina.LOW && client.getVarbitValue(VarbitID.STAMINA_ACTIVE) == 0
+		return stop != null && !stop.arrived && (way == null || !way.found || way.tiles >= Stamina.NEARLY_THERE) && client.getEnergy() < Stamina.LOW && client.getVarbitValue(VarbitID.STAMINA_ACTIVE) == 0
 			&& stock.total(BAG).keySet().stream().anyMatch(Stamina.allItems()::contains);
 	}
 
@@ -1590,10 +1578,10 @@ public class NaspPlugin extends Plugin
 		boolean guild = Teleport.areaOf(stop).equals(Teleport.areaOf(CropPack.JANE));
 		boolean lacking = !over && guide.getStep() == RunGuide.Step.PLANT && plant != null && tool == null && (guild || guide.hasArrived()) && !has(plant, BAG)
 			&& SEED_BOXES.stream().noneMatch(stock.total(BAG)::containsKey);
-		// With the bank open, the ones for the other patches can come out as well.
 		// The gardener wants more than what's left, and there's no axe to do it by hand.
 		int unpaid = guide.getStep() == RunGuide.Step.CLEAR && guide.hasArrived() && cuttingFee(stop) == null && !hasAxe() ? FarmingPack.cuttingFee(stop) : 0;
 		boolean funded = unpaid > 0 && stock.total(BANK).getOrDefault(ItemID.COINS, 0) >= unpaid;
+		// With the bank open, the ones for the other patches can come out as well.
 		boolean fetching = funded || lacking && has(plant, BANK) || run != null && run.fetching && plant != null && bankTab.isBankOpen() && packingList != null && isToTake(plant);
 		boolean sold = lacking && !fetching && CropPack.isSoldInGuild(plant) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY;
 		boolean buying = sold && isNear(WayFinder.tile(CropPack.JANE), GUILD_TILES);
@@ -2463,10 +2451,16 @@ public class NaspPlugin extends Plugin
 		{
 			return false;
 		}
-		// Partway through a run, the teleport that led here is gone and that's fine. So is having no rake for a patch that was just picked.
+		// Partway through a run, the teleport that led here is gone and that's fine. So are the coins for the boat, and having no rake for a patch that was just picked.
 		boolean midway = !paused || left.stream().anyMatch(this::isNear);
 		return packingFor(now, left, true).getLines().stream().filter(l -> l.toTake > 0).map(l -> l.need.getItemId())
-			.anyMatch(id -> !Stamina.allItems().contains(id) && !(midway && (id == ItemID.RAKE || Teleport.allItems().contains(id))));
+			.anyMatch(id -> !Stamina.allItems().contains(id) && !(midway && isUsedUp(id)));
+	}
+
+	/** Whether there's less of something as the run goes on, apart from what goes in the patches. */
+	static boolean isUsedUp(int item)
+	{
+		return item == ItemID.RAKE || item == ItemID.COINS || GardenPie.ITEMS.contains(item) || Revival.RUNES.contains(item) || Teleport.allItems().contains(item);
 	}
 
 	private static List<Slot> stillDue(View now, List<String> keys)
@@ -2840,6 +2834,15 @@ public class NaspPlugin extends Plugin
 		wasSailing = sailing.isOn();
 		stock.load(BANK, configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK));
 		stock.load(VAULT, configManager.getRSProfileConfiguration(NaspConfig.GROUP, VAULT));
+		// The game only tells about these when they change, so this is for a plugin that's switched on halfway through playing.
+		for (int id : new int[]{InventoryID.INV, InventoryID.WORN})
+		{
+			ItemContainer held = client.getItemContainer(id);
+			if (held != null)
+			{
+				read(id, held.getItems());
+			}
+		}
 		dirty = true;
 		plannedAt = ticks - REPLAN_TICKS;
 	}

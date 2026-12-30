@@ -407,4 +407,15 @@ public class PackingTest
 		assertEquals(List.of(), buy.search(""));
 		assertEquals(List.of(), buy.search(null));
 	}
+
+	@Test
+	public void whatRunsOutOnTheWayIsNoReasonToPackAgain()
+	{
+		for (int item : new int[]{ItemID.COINS, ItemID.RAKE, ItemID.HALF_GARDEN_PIE, ItemID.EARTHRUNE, ItemID.POH_TABLET_VARROCKTELEPORT})
+		{
+			assertTrue("less of it after a while: " + item, NaspPlugin.isUsedUp(item));
+		}
+		assertFalse("without it there's nothing to plant with", NaspPlugin.isUsedUp(ItemID.SPADE));
+		assertFalse("only gone when it's in the ground or in the bank", NaspPlugin.isUsedUp(ItemID.PLANTPOT_YEW_SAPLING));
+	}
 }

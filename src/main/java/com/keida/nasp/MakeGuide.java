@@ -48,7 +48,6 @@ class MakeGuide
 	private final BiConsumer<Craft, MakeView> show;
 	private final WayFinder wayFinder;
 	private final Map<Craft, RateMeter> meters = new HashMap<>();
-	private final Map<Integer, Long> prices = new HashMap<>();
 	/** What the player is being shown, or null. */
 	private Craft on;
 	private MakeView view;
@@ -253,13 +252,13 @@ class MakeGuide
 
 	private Map<Integer, Long> prices(Craft craft)
 	{
+		Map<Integer, Long> prices = new HashMap<>();
 		Recipe.of(craft).forEach(r ->
 		{
-			prices.computeIfAbsent(r.getMade(), id -> (long) itemManager.getItemPrice(id));
-			r.getInputs().forEach(i -> prices.computeIfAbsent(i.getItemId(), id -> (long) itemManager.getItemPrice(id)));
+			prices.put(r.getMade(), (long) itemManager.getItemPrice(r.getMade()));
+			r.getInputs().forEach(i -> prices.put(i.getItemId(), (long) itemManager.getItemPrice(i.getItemId())));
 		});
-		// A copy, because the page reads it on another thread.
-		return new HashMap<>(prices);
+		return prices;
 	}
 
 	/** What's worth knowing that the plan doesn't say. */

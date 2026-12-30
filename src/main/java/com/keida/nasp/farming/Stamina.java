@@ -29,7 +29,7 @@ public enum Stamina
 	/** Drink below this, which is about when most people do. */
 	public static final int LOW = 3_000;
 	/** Don't bother for the last few steps. */
-	private static final int NEARLY_THERE = 40;
+	public static final int NEARLY_THERE = 40;
 	/** Ticks spent standing still at a patch, getting energy back. */
 	private static final int WORK_TICKS = 25;
 	/** From one patch to the next at the same place. */

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.49.2
+
+From a review of the whole plugin.
+
+- **Restarting the game halfway through a run.** Once you'd paid for a boat, eaten a pie or used a rune, the plugin thought you had banked your things, and sent you off to pack again. Now it goes on where you were.
+- **Switched on while you're already playing?** Your inventory and what you're wearing are known right away, and not only after something in there changes.
+- **No stamina reminder for a few steps.** With less than 40 tiles to go on foot, it doesn't tell you to drink.
+- **Prices on the early skill pages.** If you opened one before RuneLite had loaded the Grand Exchange prices, they stayed at 0 until you restarted.
+- Tidied up some repeated and leftover code.
+
 ## 0.49.1
 
 From watching the second trip of a full run.

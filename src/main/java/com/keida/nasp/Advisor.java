@@ -122,7 +122,7 @@ final class Advisor
 
 	private static String count(int n, String thing)
 	{
-		return n + " " + thing + (n == 1 ? "" : thing.endsWith("ch") ? "es" : "s");
+		return n + " " + thing + (n == 1 ? "" : "s");
 	}
 
 	private static void say(View view, String headline, String detail)
