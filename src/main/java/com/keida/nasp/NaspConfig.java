@@ -221,7 +221,7 @@ public interface NaspConfig extends Config
 	}
 
 	@ConfigItem(keyName = "leftClickTeleports", name = "Left-click the next step",
-		description = "While you're being shown the way, a left click uses the teleport to the next stop, travels with whoever has the boat, pays the gardener, and uses herbs and fruit when it's time to have them noted. Hold shift for the usual click.",
+		description = "While you're being shown the way, a left click uses the teleport to the next stop, travels with whoever has the boat, and pays the gardener. Hold shift for the usual click.",
 		position = 207, section = GUIDE)
 	default boolean leftClickTeleports()
 	{

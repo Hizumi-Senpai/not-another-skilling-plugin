@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.2
+
+- **Planting your last seed no longer sends you to the bank.** For a moment it looked like you had run out, so at the Farming Guild you were pointed to the bank for more until the patch caught up.
+- **Only the right place is outlined in travel menus.** Taking Boaty to Molch also outlined Molch Island.
+- **No more dead end with a full inventory.** At a herb patch, taking compost back could use up your last slot. Compost now waits until you're done picking.
+- **No more flash of "Click a herb".** When the last herb filled your inventory, you were told to note it for a moment, before it changed to planting.
+- **The count at the end is right.** A patch that was only there for a contract is left empty, and wasn't counted.
+- **The nearest bank in Varlamore.** A run started there could send you to a bank much further away.
+- *Left-click the next step* no longer changes the click on herbs, fruit or the tool leprechaun. What to click there is still outlined.
+
 ## 0.33.1
 
 - **The right amounts in the bank.** The empty slot your bank leaves behind for an item no longer counts as having one, so nothing comes up one short.

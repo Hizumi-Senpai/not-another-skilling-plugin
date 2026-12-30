@@ -202,4 +202,16 @@ public class TravelTest
 		assertEquals("at the cave", 2, NextClick.passed(clicks, 2, new WorldPoint(3046, 2996, 0)));
 		assertEquals("inside, however it was done", 3, NextClick.passed(clicks, 0, new WorldPoint(3043, 9398, 0)));
 	}
+
+	@Test
+	public void onlyTheRightPlaceIsPointedOut()
+	{
+		List<String> boaty = List.of("Where would you like to go?", "Molch Island", "Molch", "Battlefront", "Cancel");
+		assertEquals(Set.of(2), DestinationOverlay.matches(boaty, Set.of("molch")));
+		assertEquals(Set.of(1), DestinationOverlay.matches(boaty, Set.of("molch island")));
+		assertEquals("numbered", Set.of(1), DestinationOverlay.matches(List.of("5. Nemus Retreat East", "<col=ff>6. Nemus Retreat</col>"), Set.of("nemus retreat")));
+		assertEquals("with more to it", Set.of(0), DestinationOverlay.matches(List.of("Go to Falador (tree)", "Varrock"), Set.of("falador")));
+		assertEquals("several ways", Set.of(0, 1), DestinationOverlay.matches(List.of("J: Falador", "Varrock", ""), Set.of("falador", "varrock")));
+		assertEquals(Set.of(), DestinationOverlay.matches(boaty, Set.of()));
+	}
 }

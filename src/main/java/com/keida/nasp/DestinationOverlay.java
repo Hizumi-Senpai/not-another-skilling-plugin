@@ -5,9 +5,13 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
@@ -140,21 +144,32 @@ class DestinationOverlay extends Overlay
 		for (int id : MENUS)
 		{
 			Widget menu = client.getWidget(id);
-			Widget[] options = menu == null || menu.isHidden() ? null : menu.getDynamicChildren();
-			for (Widget option : options == null ? new Widget[0] : options)
+			Widget[] options = menu == null || menu.isHidden() || menu.getDynamicChildren() == null ? new Widget[0] : menu.getDynamicChildren();
+			List<String> texts = Arrays.stream(options).map(o -> o == null || o.isHidden() || o.getText() == null ? "" : o.getText()).collect(Collectors.toList());
+			for (int i : matches(texts, choices))
 			{
-				String text = option == null || option.isHidden() || option.getText() == null ? "" : Text.removeTags(option.getText()).toLowerCase(Locale.ENGLISH);
-				if (choices.stream().anyMatch(text::contains))
+				// Leaves nothing to draw when it's scrolled out of sight.
+				Rectangle spot = options[i].getBounds().intersection(menu.getBounds());
+				if (!spot.isEmpty())
 				{
-					// Leaves nothing to draw when it's scrolled out of sight.
-					Rectangle spot = option.getBounds().intersection(menu.getBounds());
-					if (!spot.isEmpty())
-					{
-						outline(graphics, spot);
-					}
+					outline(graphics, spot);
 				}
 			}
 		}
+	}
+
+	/** Which options go to one of these places: the ones called exactly that, or else the ones that mention it. "Molch" isn't "Molch Island". */
+	static Set<Integer> matches(List<String> options, Set<String> choices)
+	{
+		// Some are numbered or have a key, such as "6. Nemus Retreat" and "J: Falador".
+		List<String> texts = options.stream().map(o -> Text.removeTags(o).toLowerCase(Locale.ENGLISH).trim()).collect(Collectors.toList());
+		Set<Integer> found = new TreeSet<>();
+		for (String choice : choices)
+		{
+			List<Integer> exact = IntStream.range(0, texts.size()).filter(i -> texts.get(i).replaceFirst("^\\w{1,2}[.:] *", "").equals(choice)).boxed().collect(Collectors.toList());
+			found.addAll(!exact.isEmpty() ? exact : IntStream.range(0, texts.size()).filter(i -> texts.get(i).contains(choice)).boxed().collect(Collectors.toList()));
+		}
+		return found;
 	}
 
 	private static void draw(Graphics2D graphics, Widget parent, Rectangle window, String stop)

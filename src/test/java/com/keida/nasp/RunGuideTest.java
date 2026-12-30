@@ -479,6 +479,18 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void compostWaitsWhenPickingNeedsTheRoom()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.stored = 5;
+		bag.empty = 1;
+		assertNull("the only slot there is", errand(bag, Errand.Moment.PICKING, 4, true));
+		assertEquals(Errand.Kind.TAKE, errand(bag, Errand.Moment.COMPOSTING, 4, true).kind);
+		bag.empty = 9;
+		assertEquals("plenty, and he's here anyway", Errand.Kind.TAKE, errand(bag, Errand.Moment.PICKING, 4, true).kind);
+	}
+
+	@Test
 	public void compostNeverTakesTheRoomForTheHerbs()
 	{
 		Errand.Bag bag = new Errand.Bag();

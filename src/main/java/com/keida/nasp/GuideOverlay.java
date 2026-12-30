@@ -32,7 +32,7 @@ class GuideOverlay extends Overlay
 	/** How far from the map icon's tile the patch itself can be. Fossil Island's three patches share one icon. */
 	private static final int SEARCH_TILES = 20;
 	private static final int DOOR_TILES = 5;
-	static final String LEPRECHAUN = "Tool leprechaun";
+	private static final String LEPRECHAUN = "Tool leprechaun";
 	/** How close to where a boat leaves to look for the way on or off it. */
 	private static final int DOCK_TILES = 12;
 

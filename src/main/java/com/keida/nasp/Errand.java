@@ -8,6 +8,8 @@ final class Errand
 {
 	/** What a herb patch gives on a good day. */
 	static final int HARVEST = 9;
+	/** Slots to keep free while picking, so it isn't a walk to the leprechaun for every herb. */
+	private static final int PICKING_ROOM = 3;
 
 	enum Kind
 	{
@@ -92,7 +94,9 @@ final class Errand
 		{
 			return store("");
 		}
-		return open && has && bag.compost < wanted && !full ? take(bag, wanted - bag.compost) : null;
+		// Compost can wait until everything's picked, if it would take up the last of the room.
+		boolean room = bag.empty > (moment == Moment.PICKING ? PICKING_ROOM : 0);
+		return open && has && bag.compost < wanted && room ? take(bag, wanted - bag.compost) : null;
 	}
 
 	/** How many buckets to have on the player: for every patch that's left if they fit next to a harvest, and always one for here. */

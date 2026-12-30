@@ -273,6 +273,8 @@ public class NaspPlugin extends Plugin
 	private int emptySlots = Packing.INVENTORY;
 	/** Slots that come free by having every herb in the inventory noted. */
 	private int notable;
+	/** Whether the inventory was already full while picking. */
+	private boolean pickedFull;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	/** Places that have changed since they were saved. */
@@ -695,15 +697,7 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.swap(getNextHop());
 			RunView now = run;
-			if (now != null && now.isAtLeprechaun())
-			{
-				teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
-				if (now.isNoting())
-				{
-					teleportClick.use(this::isNotable);
-				}
-			}
-			else if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
+			if (now != null && !now.isAtLeprechaun() && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
 				&& (now.step == RunGuide.Step.PAY || now.step == RunGuide.Step.CLEAR))
 			{
 				int id = FarmingPack.gardener(now.stop);
@@ -845,6 +839,13 @@ public class NaspPlugin extends Plugin
 		Errand.Moment moment = step == RunGuide.Step.DONE ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
 			: step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
 		if (!isNear(stop) || !(composted || step == RunGuide.Step.FRUIT) || (tool != null && emptySlots > 0))
+		{
+			return null;
+		}
+		// The last herb arrives a tick before the patch looks empty, and that one can wait until there's something planted.
+		boolean fullBefore = pickedFull;
+		pickedFull = moment == Errand.Moment.PICKING && emptySlots == 0;
+		if (pickedFull && !fullBefore)
 		{
 			return null;
 		}
@@ -1218,8 +1219,13 @@ public class NaspPlugin extends Plugin
 	/** Whether this patch was only here for a contract that has just been completed. */
 	private boolean isContractOver(Slot stop)
 	{
-		boolean wanted = CropPack.isComposted(stop.getKind()) ? stop.getKind().equals(CropPack.HERB) && config.herbs() : config.trees() || !pack.slots().contains(stop);
-		return !wanted && contract() == null;
+		return isForContract(stop) && contract() == null;
+	}
+
+	/** Whether a patch is only on the run for the guildmaster, and is left empty after that. */
+	private boolean isForContract(Slot stop)
+	{
+		return CropPack.isComposted(stop.getKind()) ? !stop.getKind().equals(CropPack.HERB) || !config.herbs() : !config.trees() && pack.slots().contains(stop);
 	}
 
 	/**
@@ -1432,7 +1438,7 @@ public class NaspPlugin extends Plugin
 	private void sumUp()
 	{
 		long now = now();
-		long done = planned.stream().filter(s -> !readPatch(s, now).isDue()).count();
+		long done = planned.stream().filter(s -> !readPatch(s, now).isDue() || (isForContract(s) && readPatch(s, now).getState() == PatchReading.State.EMPTY)).count();
 		lastRun = done == 0 ? "" : done + (done == 1 ? " stop" : " stops") + (startedAt == 0 ? "" : ", "
 			+ Format.number(client.getSkillExperience(pack.skill()) - startXp) + " Farming XP in " + Format.time((now - startedAt + 59) / 60)) + ".";
 		if (!lastRun.isEmpty())

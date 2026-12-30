@@ -18,7 +18,7 @@ final class Banks
 	/** Inside, so only for who can get in. */
 	static final Slot GUILD = bank("Farming Guild bank", 1253, 3741);
 
-	/** Common ground-floor banks that need no quest. Shortest Path picks the quickest one. */
+	/** Common ground-floor banks. The ones that take a quest are in places that take the same quest. Shortest Path picks the quickest one. */
 	static final List<Slot> ALL = Collections.unmodifiableList(Arrays.asList(
 		EXCHANGE,
 		bank("Varrock west bank", 3185, 3436),
@@ -34,6 +34,14 @@ final class Banks
 		bank("Castle Wars bank", 2443, 3083),
 		bank("Ferox Enclave bank", 3130, 3631),
 		bank("Hosidius bank", 1748, 3599),
+		bank("Fortis west bank", 1647, 3118),
+		bank("Fortis east bank", 1780, 3094),
+		bank("Tal Teklan bank", 1243, 3121),
+		bank("Quetzacalli Gorge bank", 1519, 3229),
+		bank("Auburnvale bank", 1416, 3350),
+		bank("Nemus Retreat bank", 1387, 3309),
+		bank("Aldarin bank", 1399, 2925),
+		bank("Mistrock bank", 1380, 2866),
 		GUILD));
 
 	/** Those and one that only sailors get to. */

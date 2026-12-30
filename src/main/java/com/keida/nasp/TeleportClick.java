@@ -6,7 +6,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -24,8 +23,8 @@ import net.runelite.client.util.Text;
 
 /**
  * Puts the next step first in the menu, so a left click does it: the next stop on a teleport, travelling with whoever has the boat,
- * paying the gardener, and using what was picked on the tool leprechaun. The player still has to click, and nothing is taken out
- * of the menu. Works like RuneLite's own Menu Entry Swapper.
+ * and paying the gardener. The player still has to click,
+ * and nothing is taken out of the menu. Works like RuneLite's own Menu Entry Swapper.
  */
 class TeleportClick
 {
@@ -99,26 +98,6 @@ class TeleportClick
 		for (int i = entries.length - 1; i >= 0; i--)
 		{
 			if (entries[i].getNpc() != null && person.test(entries[i].getNpc()) && isAction(entries[i].getOption(), action))
-			{
-				first(menu, entries, i);
-				return;
-			}
-		}
-	}
-
-	/** Makes a left click use an item, for things that are cleaned or eaten otherwise. @param item which ones, by what's in the inventory */
-	void use(IntPredicate item)
-	{
-		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
-		{
-			return;
-		}
-		Menu menu = client.getMenu();
-		MenuEntry[] entries = menu.getMenuEntries();
-		for (int i = entries.length - 1; i >= 0; i--)
-		{
-			Widget spot = entries[i].getWidget();
-			if (spot != null && WidgetUtil.componentToInterface(spot.getId()) == InterfaceID.INVENTORY && "Use".equals(entries[i].getOption()) && item.test(spot.getItemId()))
 			{
 				first(menu, entries, i);
 				return;
