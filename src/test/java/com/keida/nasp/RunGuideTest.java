@@ -829,4 +829,24 @@ public class RunGuideTest
 	{
 		return new RunView(guide, plant, care, List.of(), true, null, null, null, null, null, false);
 	}
+
+	@Test
+	public void theGuildmasterNeedsAFreeSlot()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.notable = 15;
+		assertEquals("Before you go: click what you picked, then the tool leprechaun, to note them",
+			Errand.next(bag, Errand.Moment.LEAVING, Errand.CROPS, true, 1, false).todo);
+		assertEquals(Errand.Kind.NOTE, Errand.forReward(bag, Errand.CROPS).kind);
+		assertTrue(Errand.forReward(bag, Errand.CROPS).todo.startsWith("No room for your reward. Click what you picked"));
+		bag.junk = Map.of(ItemID.BUCKET_EMPTY, 2);
+		assertEquals("quicker", "No room for your reward. Drop your empty buckets", Errand.forReward(bag, Errand.CROPS).todo);
+		bag.junk = Map.of();
+		bag.notable = 0;
+		assertEquals(Errand.Kind.DROP, Errand.forReward(bag, Errand.CROPS).kind);
+		assertTrue(CropPack.isPickedCrop(ItemID.CABBAGE));
+		assertTrue(CropPack.isPickedCrop(ItemID.SWEETCORN));
+		assertFalse("herbs are noted as herbs", CropPack.isPickedCrop(ItemID.RANARR_WEED));
+		assertFalse(CropPack.isPickedCrop(ItemID.SPADE));
+	}
 }

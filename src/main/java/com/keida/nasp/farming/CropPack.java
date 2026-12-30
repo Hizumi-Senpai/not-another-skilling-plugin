@@ -190,6 +190,12 @@ public final class CropPack
 		return kind.equals(HERB) || kind.equals(ALLOTMENT) || kind.equals(FLOWER) || kind.equals(BUSH) || kind.equals(CACTUS);
 	}
 
+	/** Whether an item is what the guild's patches give, apart from herbs. */
+	public static boolean isPickedCrop(int item)
+	{
+		return OPTIONS.stream().anyMatch(o -> !o.getKind().equals(HERB) && PRODUCE_OF.get(o.getKey()) == item);
+	}
+
 	/** Whether a grown crop is picked straight away. Trees, bushes and cacti have their health checked first. */
 	public static boolean isPicked(String kind)
 	{

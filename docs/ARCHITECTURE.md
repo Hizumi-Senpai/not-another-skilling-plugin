@@ -25,6 +25,8 @@ What it does **not** do:
 
 **Menus.** Two options change their order: *Left-click the next step*, which is off by default, in `TeleportClick`, and one for on board a boat, in `DeckClicks`. In the bank's run tab, a left click does nothing on what's already packed. Nothing is taken out of a menu, holding shift gives the usual one, and the player still makes every click. `NaspPlugin.onPostMenuSort` is where it all comes together.
 
+**The Grand Exchange.** While something for a run is missing, `NaspPlugin.onGrandExchangeSearched` answers the search box with those items, if what's typed is how one starts. It doesn't type, pick or buy anything.
+
 **The bank.** To show its tab, `BankTab` switches the bank to *all tabs* on your own screen, because Bank Tags only looks in the tab that's showing. Nothing in the bank is moved.
 
 [`scripts/test_code_guide.py`](../scripts/test_code_guide.py) searches the source for code that would break this list, on every push. It also fails when this guide names a file that is gone, or misses one that is new.

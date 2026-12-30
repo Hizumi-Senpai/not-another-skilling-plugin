@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.48.2
+
+From watching a herb run with a farming contract.
+
+- **Room for Guildmaster Jane's reward.** She won't hand it over with a full inventory, and all you were told was to get a contract. After picking a contract crop such as cabbages, you're now pointed to the tool leprechaun to have them noted. If you still get to her without a free slot, you're told to make room.
+- **One letter finds it in the Grand Exchange.** While you're buying what a run is missing, those items come up in the search box as soon as you type the start of a word, so *r* finds your ranarr seeds. "ultra c" with a space works too. Anything else you search for works like always.
+
 ## 0.48.1
 
 From a review of the whole plugin.

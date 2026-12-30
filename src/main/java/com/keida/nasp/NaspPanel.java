@@ -221,7 +221,7 @@ class NaspPanel extends Page
 				card.add(note("Open it so I can see what you already have."));
 				break;
 			case BUY:
-				card.add(note("About " + Format.gp(packing.getCost()) + ". Collect saplings as items and not as notes, or to your bank and then open it, so I see them arrive."));
+				card.add(note("About " + Format.gp(packing.getCost()) + ". Collect saplings as items and not as notes, or to your bank and then open it, so I see them arrive. In the search box, the first letter is enough."));
 				break;
 			default:
 				card.add(bag(packing));

@@ -74,6 +74,7 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.GrandExchangeSearched;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.MenuOptionClicked;
@@ -85,6 +86,7 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
@@ -329,6 +331,7 @@ public class NaspPlugin extends Plugin
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
 	private int notableFruit;
+	private int notableCrops;
 	/** Empty pots, buckets and weeds in the inventory. */
 	private Map<Integer, Integer> junk = Map.of();
 	/** Where the player was last seen picking. */
@@ -669,6 +672,7 @@ public class NaspPlugin extends Plugin
 			emptySlots = Packing.INVENTORY - used;
 			notable = notable(event.getItemContainer().getItems(), this::isGrimy);
 			notableFruit = notable(event.getItemContainer().getItems(), FRUIT::contains);
+			notableCrops = notable(event.getItemContainer().getItems(), CropPack::isPickedCrop);
 			making.setCarried(Arrays.stream(event.getItemContainer().getItems()).filter(i -> i.getId() > 0 && itemManager.canonicalize(i.getId()) == i.getId())
 				.collect(Collectors.toMap(Item::getId, Item::getQuantity, Integer::sum)), emptySlots);
 			// Notes of them have another number.
@@ -708,7 +712,9 @@ public class NaspPlugin extends Plugin
 	/** Whether this was picked and can be used on the tool leprechaun. Notes of it already have been. */
 	boolean isNotable(int item)
 	{
-		return item > 0 && itemManager.canonicalize(item) == item && (FRUIT.contains(item) || isGrimy(item));
+		RunView now = run;
+		boolean crops = now != null && now.errand != null && now.errand.what.equals(Errand.CROPS);
+		return item > 0 && itemManager.canonicalize(item) == item && (crops ? CropPack.isPickedCrop(item) : FRUIT.contains(item) || isGrimy(item));
 	}
 
 	boolean isGrimy(int item)
@@ -1083,9 +1089,18 @@ public class NaspPlugin extends Plugin
 		boolean all = open && isAllChosen();
 		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, all);
 		RunGuide.Step step = guide.getStep();
+		if (step == RunGuide.Step.TALK)
+		{
+			Errand.Bag bag = bag();
+			bag.notable = Math.max(notable, notableCrops);
+			boolean reward = client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0;
+			Errand room = !reward || bag.empty > 0 ? null : Errand.forReward(bag, notableCrops >= notable ? Errand.CROPS : "a herb");
+			visit = room == null || room.kind != Errand.Kind.NOTE ? List.of() : Visit.steps(List.of(room), null, false, open, all);
+			return room;
+		}
 		boolean herbs = stop.getKind().equals(CropPack.HERB);
 		boolean composted = CropPack.isComposted(stop.getKind()) || step == RunGuide.Step.COMPOST;
-		Errand.Moment moment = step == RunGuide.Step.DONE ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
+		Errand.Moment moment = step == RunGuide.Step.DONE || isContractOver(stop) ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
 			: step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
 		if (stop.getKind().equals(BirdHouses.KIND) && step == RunGuide.Step.RESET)
 		{
@@ -1100,12 +1115,23 @@ public class NaspPlugin extends Plugin
 			return null;
 		}
 		int next = nesting ? 1 : (int) after.stream().filter(s -> CropPack.isComposted(s.getKind())).count();
+		// Cabbages and the like fill up the inventory just as well, before the guildmaster and the patches after her.
+		boolean crops = !herbs && !nesting && moment == Errand.Moment.LEAVING;
+		if (crops && emptySlots == 0 && after.contains(CropPack.JANE))
+		{
+			next = Math.max(1, next);
+		}
 		Errand.Bag bag = bag();
 		boolean fruit = step == RunGuide.Step.FRUIT || (nesting && notableFruit > notable);
 		if (nesting)
 		{
 			bag.notable = Math.max(notable, notableFruit);
 			bag.sack &= !fruit;
+		}
+		if (composted && !herbs && step != RunGuide.Step.FRUIT)
+		{
+			bag.notable = notableCrops;
+			bag.sack = false;
 		}
 		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
 		bag.fresh = moment == Errand.Moment.PICKING && !stop.equals(pickingAt);
@@ -1117,9 +1143,10 @@ public class NaspPlugin extends Plugin
 		{
 			return null;
 		}
-		String picked = fruit ? "the fruit" : herbs || nesting ? "a herb" : "what you picked";
-		Errand errand = Errand.next(bag, moment, picked, herbs || nesting, next, open);
-		visit = Visit.steps(Errand.plan(bag, moment, picked, herbs || nesting, next, open), tool, hasEmptyBuckets(), open, all);
+		String picked = fruit ? "the fruit" : herbs || nesting ? "a herb" : Errand.CROPS;
+		boolean noting = herbs || nesting || crops;
+		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
+		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, all);
 		return errand;
 	}
 
@@ -1465,7 +1492,8 @@ public class NaspPlugin extends Plugin
 			resurrected = null;
 		}
 		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
-		if (guide.getStep() == RunGuide.Step.DONE && !guide.isDone() && !isContractOver(stop))
+		boolean over = isContractOver(stop);
+		if (guide.getStep() == RunGuide.Step.DONE && !guide.isDone() && !over)
 		{
 			guideOverlay.refresh();
 			return;
@@ -1475,9 +1503,9 @@ public class NaspPlugin extends Plugin
 			guideOverlay.refresh();
 			return;
 		}
-		String tool = guide.hasArrived() ? missingTool(stop) : null;
+		String tool = guide.hasArrived() && !over ? missingTool(stop) : null;
 		Errand errand = guide.hasArrived() ? errandAt(stop, tool) : null;
-		if ((guide.getStep() == RunGuide.Step.DONE && errand == null) || isContractOver(stop))
+		if ((guide.getStep() == RunGuide.Step.DONE || over) && errand == null)
 		{
 			if (stop.equals(CropPack.JANE) && guide.hasArrived() && isPlanningContract())
 			{
@@ -1494,7 +1522,7 @@ public class NaspPlugin extends Plugin
 		Supply cure = curing ? cureAtHand(stop) : null;
 		// Something that wasn't packed, or that ran out. Nobody can tell what's in a seed box, so it could be in there.
 		boolean guild = Teleport.areaOf(stop).equals(Teleport.areaOf(CropPack.JANE));
-		boolean lacking = guide.getStep() == RunGuide.Step.PLANT && plant != null && tool == null && (guild || guide.hasArrived()) && !has(plant, BAG)
+		boolean lacking = !over && guide.getStep() == RunGuide.Step.PLANT && plant != null && tool == null && (guild || guide.hasArrived()) && !has(plant, BAG)
 			&& SEED_BOXES.stream().noneMatch(stock.total(BAG)::containsKey);
 		// With the bank open, the ones for the other patches can come out as well.
 		boolean fetching = lacking && has(plant, BANK) || run != null && run.fetching && plant != null && bankTab.isBankOpen() && packingList != null && isToTake(plant);
@@ -1963,6 +1991,31 @@ public class NaspPlugin extends Plugin
 	private void askForBank()
 	{
 		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.ALL);
+	}
+
+	/** Puts what's missing in the results of the Exchange's search box, so one letter finds it. Before RuneLite's own search, which leaves it alone then. */
+	@Subscribe(priority = 1)
+	public void onGrandExchangeSearched(GrandExchangeSearched event)
+	{
+		RunView now = run;
+		if (event.isConsumed() || now == null || now.packing == null || now.packing.getStep() != Packing.Step.BUY)
+		{
+			return;
+		}
+		List<Integer> found = now.packing.search(client.getVarcStrValue(VarClientID.MESLAYERINPUT));
+		if (found.isEmpty())
+		{
+			return;
+		}
+		short[] ids = new short[found.size()];
+		for (int i = 0; i < ids.length; i++)
+		{
+			ids[i] = found.get(i).shortValue();
+		}
+		event.consume();
+		client.setGeSearchResultIndex(0);
+		client.setGeSearchResultCount(ids.length);
+		client.setGeSearchResultIds(ids);
 	}
 
 	/** The teleports on the player. */

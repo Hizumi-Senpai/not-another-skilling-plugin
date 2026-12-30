@@ -6,16 +6,19 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.Stamina;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.runelite.api.gameval.ItemID;
 
 /** Getting ready for a run: look in the bank, buy what's missing, take it all out, and make it fit. */
@@ -317,6 +320,24 @@ final class Packing
 			return lines.stream().filter(l -> l.toBuy > 0).collect(Collectors.toList());
 		}
 		return step == Step.TAKE ? getToTake() : List.of();
+	}
+
+	/** What's missing with a word that starts like this, for the Exchange's search box. Spaces don't matter: "ultra c" is ultracompost too. */
+	List<Integer> search(String typed)
+	{
+		String start = squeezed(typed);
+		return start.isEmpty() ? List.of() : lines.stream().filter(l -> l.toBuy > 0 && isFound(l.need.getName(), start)).map(l -> l.need.getItemId()).collect(Collectors.toList());
+	}
+
+	private static boolean isFound(String name, String start)
+	{
+		String[] words = name.split(" ");
+		return IntStream.range(0, words.length).anyMatch(i -> squeezed(String.join("", Arrays.copyOfRange(words, i, words.length))).startsWith(start));
+	}
+
+	private static String squeezed(String text)
+	{
+		return text == null ? "" : text.toLowerCase(Locale.ENGLISH).replace(" ", "");
 	}
 
 	/** What can come out of the bank right now, even if other things still need buying. */

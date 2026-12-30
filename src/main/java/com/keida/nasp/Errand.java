@@ -16,6 +16,8 @@ final class Errand
 {
 	/** What a farming run leaves behind that's no use to anyone. */
 	static final List<Integer> JUNK = List.of(ItemID.PLANTPOT_EMPTY, ItemID.BUCKET_EMPTY, ItemID.WEEDS);
+	/** What to use on him when it's neither herbs nor fruit. */
+	static final String CROPS = "what you picked";
 	/** What a herb patch gives on a good day, and a fruit tree. */
 	static final int HARVEST = 9;
 	static final int FRUIT = 6;
@@ -209,6 +211,13 @@ final class Errand
 	static Errand clear(Bag bag)
 	{
 		return bag.junk.isEmpty() || !(bag.dropping || bag.empty < HARVEST) ? null : drop(bag, bag.empty == 0 ? "No room left. " : "");
+	}
+
+	/** With the guildmaster, who only gives her reward to who has a free slot. */
+	static Errand forReward(Bag bag, String picked)
+	{
+		String why = "No room for your reward. ";
+		return !bag.junk.isEmpty() ? drop(bag, why) : bag.notable > 0 ? note(picked, why) : new Errand(Kind.DROP, why + "Drop something you don't need", "Make some room first", "", null);
 	}
 
 	private static Errand note(String picked, String why)

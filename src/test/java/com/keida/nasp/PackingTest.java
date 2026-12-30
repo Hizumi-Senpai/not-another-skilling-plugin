@@ -383,4 +383,19 @@ public class PackingTest
 		assertEquals("two isn't enough for a patch", ItemID.COINS, CropPack.orCoins(cabbage, Map.of(ItemID.COINS, 1000, ItemID.CABBAGE_SEED, 2)).getPlant().getItemId());
 		assertEquals("can't pay for it", cabbage, CropPack.orCoins(cabbage, Map.of(ItemID.COINS, CropPack.SEED_MONEY - 1)));
 	}
+
+	@Test
+	public void whatsMissingIsFoundInTheExchange()
+	{
+		Packing buy = packing(Map.of(), Map.of(SAPLING, 2), true, true);
+		assertEquals("only what's missing", List.of(SPINE), buy.search("c"));
+		assertEquals(List.of(SPINE), buy.search("Cactus sp"));
+		assertEquals("without the space", List.of(SPINE), buy.search("cactussp"));
+		assertEquals("by its second word", List.of(SPINE), buy.search("spine"));
+		assertEquals("already has those", List.of(), buy.search("yew"));
+		assertEquals("something else", List.of(), buy.search("rune"));
+		assertEquals("not halfway through a word", List.of(), buy.search("actus"));
+		assertEquals(List.of(), buy.search(""));
+		assertEquals(List.of(), buy.search(null));
+	}
 }
