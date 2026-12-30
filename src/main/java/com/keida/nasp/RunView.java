@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import net.runelite.api.gameval.ItemID;
 
 /** What the panel, box and highlights show about the run in progress. */
 final class RunView
@@ -39,6 +40,10 @@ final class RunView
 	final Supply first;
 	/** What's left to pick on this tree, in words, or null if there's nothing or it can go. */
 	final String fruit;
+	/** Who to buy plant cure from now, or null. */
+	final String seller;
+	/** Whether there's no room left to pick anything. */
+	final boolean full;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -55,13 +60,22 @@ final class RunView
 		this(guide, plant, care, travel, pathFound, null, null, null);
 	}
 
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
+	{
+		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, false);
+	}
+
 	/**
 	 * @param tool what the player has to get from the tool leprechaun first, or null
 	 * @param first a closed herb sack to open first, or a pie to eat, or null
 	 * @param fruit what's left to pick before the tree can go, or null
+	 * @param seller who by the patch sells what cures this crop, or null if there's no need to buy it
+	 * @param full whether there's no room left to pick anything
 	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, String seller, boolean full)
 	{
+		this.seller = seller;
+		this.full = full && first == null;
 		this.plant = plant;
 		this.tool = tool;
 		this.first = first;
@@ -75,7 +89,11 @@ final class RunView
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
-		todo = first != null ? firstThing() : fruit != null ? "Pick the fruit. " + fruit : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+		todo = first != null ? firstThing()
+			: this.full ? "No room left. Use what you picked on the tool leprechaun to note it, or drop something"
+			: fruit != null ? "Pick the fruit. " + fruit
+			: seller != null ? "Buy a plant cure from " + seller
+			: tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -89,6 +107,8 @@ final class RunView
 		tool = null;
 		first = null;
 		fruit = null;
+		seller = null;
+		full = false;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -120,7 +140,7 @@ final class RunView
 	private List<String> after(Option plant)
 	{
 		List<String> after = new ArrayList<>();
-		if (plant != null && plant.getLevel() > 1 && step.ordinal() < RunGuide.Step.PLANT.ordinal())
+		if (plant != null && plant.getLevel() > 1 && step.ordinal() < RunGuide.Step.PLANT.ordinal() && step != RunGuide.Step.CURE)
 		{
 			after.add("Plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
 			if (plant.getPayment() != null)
@@ -140,20 +160,30 @@ final class RunView
 	/** What the sign says: the step in a few words. */
 	String getSign()
 	{
-		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : tool != null ? "Get " + tool + " here"
+		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick"
+			: full ? "Use what you picked on him"
+			: seller != null ? "Buy a plant cure here"
+			: tool != null ? "Get " + tool + " here"
+			: step == RunGuide.Step.CURE && use != null ? use.getItemId() == ItemID.PLANT_CURE ? "Use it here" : "Prune it here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether it's time to use the item right now. */
 	boolean isUsing()
 	{
-		return first != null || arrived && tool == null && use != null && step != RunGuide.Step.CLEAR
-			&& (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET);
+		return isNaming() && (first != null || arrived && step != RunGuide.Step.CLEAR);
+	}
+
+	/** Whether this step takes an item. What goes in here after it would look like the name of what's growing here now. */
+	boolean isNaming()
+	{
+		return use != null && (first != null
+			|| tool == null && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET));
 	}
 
 	private static boolean isCaring(RunGuide.Step step)
 	{
-		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED || step == RunGuide.Step.CLEAR;
+		return step == RunGuide.Step.PAY || step == RunGuide.Step.COMPOST || step == RunGuide.Step.FEED || step == RunGuide.Step.CLEAR || step == RunGuide.Step.CURE;
 	}
 
 	/** "a willow sapling" or "an oak sapling". */
@@ -179,6 +209,8 @@ final class RunView
 				return step.getLabel() + (use.isStacking() && use.getQuantity() > 1 ? " " + use.getQuantity() + " x " + name : " " + one(name));
 			case PAY:
 				return step.getLabel() + " " + use.getQuantity() + " x " + use.getName();
+			case CURE:
+				return use.getItemId() == ItemID.PLANT_CURE ? "Use the plant cure on it" : "Prune it with your secateurs";
 			case FEED:
 				return "Add " + use.getQuantity() + " x " + name;
 			case BUILD:

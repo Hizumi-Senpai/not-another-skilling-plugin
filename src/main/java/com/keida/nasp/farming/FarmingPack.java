@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
@@ -30,6 +31,8 @@ public final class FarmingPack implements SkillPack
 	public static final String CELASTRUS = "CELASTRUS";
 	public static final String REDWOOD = "REDWOOD";
 
+	/** What secateurs cure. Everything else takes plant cure. */
+	private static final Set<String> PRUNED = Set.of(TREE, FRUIT, CALQUAT, CropPack.BUSH);
 	/** Who looks after each patch, by slot key. */
 	private static final Map<String, Integer> GARDENERS = new HashMap<>();
 
@@ -63,20 +66,21 @@ public final class FarmingPack implements SkillPack
 	private static final Need SUN = Need.quest(Quest.CHILDREN_OF_THE_SUN);
 	private static final Need VOYAGE = Need.quest(Quest.BONE_VOYAGE);
 
+	/** Each with the tile that the line on the ground goes to. At a tree that is right beside the patch, on the side players come from. */
 	private static final List<Slot> SLOTS = Collections.unmodifiableList(Arrays.asList(
 		patch("Farming Guild", NpcID.FARMING_GARDENER_FARMGUILD_T2, TREE, 65, 4922, VarbitID.FARMING_TRANSMIT_G, 1234, 3736),
 		patch("Varrock", NpcID.FARMING_GARDENER_TREE_3_02, TREE, 1, 12854, VarbitID.FARMING_TRANSMIT_A, 3226, 3457),
-		patch("Lumbridge", NpcID.FARMING_GARDENER_TREE_4, TREE, 1, 12594, VarbitID.FARMING_TRANSMIT_A, 3189, 3233),
-		patch("Falador", NpcID.FARMING_GARDENER_TREE_2, TREE, 1, 11828, VarbitID.FARMING_TRANSMIT_A, 3005, 3375),
-		patch("Taverley", NpcID.FARMING_GARDENER_TREE_1, TREE, 1, 11573, VarbitID.FARMING_TRANSMIT_A, 2933, 3436),
-		patch("Gnome Stronghold", NpcID.FARMING_GARDENER_TREE_GNOME, TREE, 1, 9781, VarbitID.FARMING_TRANSMIT_A, 2434, 3418),
-		patch("Nemus Retreat", NpcID.FARMING_GARDENER_TREE_7, TREE, 1, 5427, VarbitID.FARMING_TRANSMIT_A, 1366, 3318, SUN),
+		patch("Lumbridge", NpcID.FARMING_GARDENER_TREE_4, TREE, 1, 12594, VarbitID.FARMING_TRANSMIT_A, 3194, 3229),
+		patch("Falador", NpcID.FARMING_GARDENER_TREE_2, TREE, 1, 11828, VarbitID.FARMING_TRANSMIT_A, 3002, 3372),
+		patch("Taverley", NpcID.FARMING_GARDENER_TREE_1, TREE, 1, 11573, VarbitID.FARMING_TRANSMIT_A, 2935, 3440),
+		patch("Gnome Stronghold", NpcID.FARMING_GARDENER_TREE_GNOME, TREE, 1, 9781, VarbitID.FARMING_TRANSMIT_A, 2437, 3417),
+		patch("Nemus Retreat", NpcID.FARMING_GARDENER_TREE_7, TREE, 1, 5427, VarbitID.FARMING_TRANSMIT_A, 1365, 3319, SUN),
 
 		patch("Farming Guild", NpcID.FARMING_GARDENER_FARMGUILD_T3, FRUIT, 85, 4922, VarbitID.FARMING_TRANSMIT_K, 1242, 3755),
 		patch("Gnome Stronghold", NpcID.FARMING_GARDENER_FRUIT_1, FRUIT, 1, 9781, VarbitID.FARMING_TRANSMIT_B, 2472, 3445),
-		patch("Tree Gnome Village", NpcID.FARMING_GARDENER_FRUIT_2, FRUIT, 1, 9777, VarbitID.FARMING_TRANSMIT_A, 2487, 3181),
+		patch("Tree Gnome Village", NpcID.FARMING_GARDENER_FRUIT_2, FRUIT, 1, 9777, VarbitID.FARMING_TRANSMIT_A, 2490, 3181),
 		patch("Catherby", NpcID.FARMING_GARDENER_FRUIT_4, FRUIT, 1, 11317, VarbitID.FARMING_TRANSMIT_A, 2858, 3432),
-		patch("Brimhaven", NpcID.GARTH, FRUIT, 1, 11058, VarbitID.FARMING_TRANSMIT_A, 2765, 3211),
+		patch("Brimhaven", NpcID.GARTH, FRUIT, 1, 11058, VarbitID.FARMING_TRANSMIT_A, 2766, 3212),
 		patch("Lletya", NpcID.FARMING_GARDENER_FRUIT_TREE_5, FRUIT, 1, 9265, VarbitID.FARMING_TRANSMIT_A, 2342, 3161, Need.started(Quest.MOURNINGS_END_PART_I)),
 		patch("Kastori", NpcID.FARMING_GARDENER_FRUIT_7, FRUIT, 1, 5423, VarbitID.FARMING_TRANSMIT_B, 1347, 3058, SUN),
 
@@ -88,7 +92,7 @@ public final class FarmingPack implements SkillPack
 		patch("Anglers' Retreat", NpcID.FARMING_GARDENER_HARDWOOD_TREE_5, HARDWOOD, 1, 9770, VarbitID.FARMING_TRANSMIT_A, 2472, 2705, Need.level(Skill.SAILING, 51)),
 
 		patch("Tai Bwo Wannai", NpcID.FARMING_GARDENER_CALQUAT, CALQUAT, 1, 11056, VarbitID.FARMING_TRANSMIT_A, 2793, 3099),
-		patch("Kastori", NpcID.FARMING_GARDENER_CALQUAT_2, CALQUAT, 1, 5423, VarbitID.FARMING_TRANSMIT_A, 1365, 3035, SUN),
+		patch("Kastori", NpcID.FARMING_GARDENER_CALQUAT_2, CALQUAT, 1, 5423, VarbitID.FARMING_TRANSMIT_A, 1365, 3032, SUN),
 		// The wiki says partway through is enough, but the game only tells us started or finished.
 		patch("The Summer Shore", NpcID.FARMING_GARDENER_CALQUAT_3, CALQUAT, 1, 12581, VarbitID.FARMING_TRANSMIT_C, 3125, 2403, Need.quest(Quest.TROUBLED_TORTUGANS)),
 
@@ -161,6 +165,12 @@ public final class FarmingPack implements SkillPack
 	public static int gardener(Slot slot)
 	{
 		return GARDENERS.getOrDefault(slot.getKey(), -1);
+	}
+
+	/** What cures a crop, or null if we don't know, going by the OSRS Wiki (read 27 December 2026). */
+	public static Supply cure(String kind)
+	{
+		return kind.equals(REDWOOD) ? null : PRUNED.contains(kind) ? new Supply(ItemID.SECATEURS, "Secateurs", 1) : new Supply(ItemID.PLANT_CURE, "Plant cure", 1);
 	}
 
 	private static Option tree(String key, String name, String kind, int level, double xp, int minutes,

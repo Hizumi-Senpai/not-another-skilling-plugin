@@ -106,6 +106,8 @@ final class WayFinder
 		settings.put("includeBankPath", false);
 		settings.put("costConsumableTeleportationItems", WORTH_A_CHARGE);
 		settings.put("costTeleportationSpells", WORTH_A_CHARGE + SPELL_PENALTY);
+		// Free, but slow to cast, and it would go before a tab whenever it's ready.
+		settings.put("costTeleportationSpellsHome", WORTH_A_CHARGE + SPELL_PENALTY);
 		settings.put("highlightInventoryItems", true);
 		if (!minigames)
 		{
@@ -169,7 +171,8 @@ final class WayFinder
 	void draw(Slot slot)
 	{
 		drawn = true;
-		post.accept(new PluginMessage(SHORTEST_PATH, "path", Map.of("target", tile(slot))));
+		// With the settings again, because another plugin can have wiped them since.
+		post.accept(new PluginMessage(SHORTEST_PATH, "path", adjusted ? Map.of("target", tile(slot), "config", settings) : Map.of("target", tile(slot))));
 	}
 
 	/** Takes away the line but keeps the settings. */

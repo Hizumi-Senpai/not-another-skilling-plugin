@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.farming.PatchReader;
@@ -445,4 +446,46 @@ public class RunGuideTest
 		guide.update(tree(3), true, true);
 		guide.update(tree(48), true, true);
 		assertFalse("an empty patch can look planted too", guide.isDone());
-	}}
+	}
+
+	@Test
+	public void somethingDiseasedNeedsTheRightCure()
+	{
+		assertEquals(ItemID.PLANT_CURE, FarmingPack.cure(CropPack.HERB).getItemId());
+		assertEquals(ItemID.PLANT_CURE, FarmingPack.cure(FarmingPack.HARDWOOD).getItemId());
+		assertEquals(ItemID.SECATEURS, FarmingPack.cure(FarmingPack.FRUIT).getItemId());
+		PatchReading sick = null;
+		for (int i = 0; i < 256 && sick == null; i++)
+		{
+			PatchReading reading = tree(i);
+			sick = reading != null && reading.getState() == PatchReading.State.DISEASED ? reading : null;
+		}
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(sick, false, true);
+		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
+		RunView buying = new RunView(guide, yew, null, List.of(), true, null, null, null, "Lyra", false);
+		assertEquals("Buy a plant cure from Lyra", buying.todo);
+		assertNull("not what's planted after this", buying.getUseName());
+		assertTrue("it grows on, so there's nothing to plant", buying.after.isEmpty());
+		RunView curing = new RunView(guide, yew, FarmingPack.cure(CropPack.HERB), List.of(), true);
+		assertEquals("Use the plant cure on it", curing.todo);
+		assertTrue(curing.isUsing());
+		assertEquals("Prune it with your secateurs", new RunView(guide, yew, FarmingPack.cure(FarmingPack.TREE), List.of(), true).todo);
+		assertEquals("Cure it, or clear it", new RunView(guide, yew, null, List.of(), true).todo);
+	}
+
+	@Test
+	public void noRoomLeftSaysWhatToDo()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		RunView full = new RunView(guide, null, null, List.of(), true, null, null, "3 left on this tree", null, true);
+		assertTrue(full.todo, full.todo.startsWith("No room left. Use what you picked on the tool leprechaun"));
+		assertEquals("Use what you picked on him", full.getSign());
+		Supply sack = new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1);
+		assertFalse("opening the sack makes room", new RunView(guide, null, null, List.of(), true, null, sack, null, null, true).full);
+	}
+}

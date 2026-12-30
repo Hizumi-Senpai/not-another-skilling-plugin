@@ -67,6 +67,12 @@ class GuideOverlay extends Overlay
 		setLayer(OverlayLayer.ABOVE_SCENE);
 	}
 
+	/** Who to click at the patch right now, or null if they aren't in sight. */
+	NPC getGardener()
+	{
+		return gardener;
+	}
+
 	/** Finds the patch and gardener again and moves the arrow. Call on the client thread, once a tick is plenty. */
 	void refresh()
 	{
@@ -146,13 +152,18 @@ class GuideOverlay extends Overlay
 	/** Whoever to talk to for this step, or null if it isn't that kind of step. */
 	private NPC findPerson(RunView run)
 	{
-		if (run.tool != null)
+		if (run.tool != null || run.full)
 		{
 			return Scenery.findNamed(client, WayFinder.tile(run.stop), n -> n.equalsIgnoreCase("Tool leprechaun"));
 		}
 		if (run.step == RunGuide.Step.PAY || (run.step == RunGuide.Step.CLEAR && run.use != null))
 		{
-			return Scenery.findNpc(client, FarmingPack.gardener(run.stop), null);
+			int id = FarmingPack.gardener(run.stop);
+			return id <= 0 ? null : Scenery.findGardener(client, id, WayFinder.tile(run.stop));
+		}
+		if (run.seller != null)
+		{
+			return Scenery.findFarmer(client, WayFinder.tile(run.stop));
 		}
 		if (run.step == RunGuide.Step.TALK)
 		{
@@ -235,7 +246,7 @@ class GuideOverlay extends Overlay
 		{
 			return;
 		}
-		boolean using = run.use != null && run.tool == null;
+		boolean using = run.isNaming();
 		BufferedImage icon = using ? itemManager.getImage(run.use.getItemId()) : null;
 		Sign.draw(graphics, icon, using ? run.getUseName() : null, run.getSign(), spot.getX(), spot.getY());
 	}

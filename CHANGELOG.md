@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.33.3
+
+Only fixes, for farming runs.
+
+- **No more dead end with a full inventory.** When there's no room left to pick, you're told what to do and the tool leprechaun is pointed out.
+- **Diseased crops say what cures them.** That's plant cure or secateurs. It's outlined if you have it, and otherwise you're told to get it from the tool leprechaun or buy it from the gardener. Cured herbs no longer ask for compost again.
+- **Only the right place is outlined in travel menus.** Taking Boaty to Molch also outlined Molch Island.
+- **The line stops at the tree.** At eight patches it ran on to the gardener or past the patch.
+- **The nearest bank in Varlamore.** A run started there could send you to a bank much further away.
+- **The right gardener is outlined.** At Locus Oasis it was the patch when it was time to pay.
+- **Any teleport item you're told to use is outlined**, also ones that are never packed, such as an amulet of glory.
+- **Tabs and jewellery go before home teleports**, which are slow to cast.
+- **The count at the end is right.** A patch that was only there for a contract is left empty, and wasn't counted.
+- The sign over a patch no longer names what you'll plant next while you're still picking.
+
 ## 0.32.4
 
 Only fixes for the worst bugs.

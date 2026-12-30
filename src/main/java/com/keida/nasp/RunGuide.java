@@ -235,6 +235,8 @@ final class RunGuide
 		doneFor = step == Step.DONE ? doneFor + 1 : 0;
 		hereFor += arrived ? 1 : 0;
 		worked |= step != Step.LOOK && step != Step.DONE && step != Step.PAY && step != Step.COMPOST;
+		// A herb that's cured was planted on an earlier run, so it has had its compost. A tree can still be paid for.
+		worked &= step != Step.CURE || current == null || !CropPack.isComposted(current.getKind());
 		return arriving || step != last;
 	}
 

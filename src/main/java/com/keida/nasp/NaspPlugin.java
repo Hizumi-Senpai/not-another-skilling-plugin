@@ -55,6 +55,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -264,6 +265,8 @@ public class NaspPlugin extends Plugin
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
 	private int emptySlots = Packing.INVENTORY;
+	/** For how many ticks there has been no room to pick anything. */
+	private int fullTicks;
 	private String packingShown;
 	private int bankSeenAt = -BANK_TICKS;
 	/** Places that have changed since they were saved. */
@@ -656,8 +659,9 @@ public class NaspPlugin extends Plugin
 			if (now != null && now.packing == null && now.arrived && now.tool == null && now.first == null && now.use != null
 				&& (now.step == RunGuide.Step.PAY || now.step == RunGuide.Step.CLEAR))
 			{
-				int gardener = FarmingPack.gardener(now.stop);
-				teleportClick.swap(n -> gardener > 0 && Scenery.isNpc(n, gardener), "Pay");
+				int id = FarmingPack.gardener(now.stop);
+				NPC gardener = guideOverlay.getGardener();
+				teleportClick.swap(n -> gardener != null ? n == gardener : id > 0 && Scenery.isNpc(n, id), "Pay");
 			}
 		}
 	}
@@ -857,6 +861,16 @@ public class NaspPlugin extends Plugin
 		{
 			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
 		}
+		if (step == RunGuide.Step.CURE)
+		{
+			Supply cure = FarmingPack.cure(stop.getKind());
+			if (cure == null || cureAtHand(stop) != null)
+			{
+				return null;
+			}
+			return cure.getItemId() != ItemID.SECATEURS ? client.getVarbitValue(VarbitID.FARMING_TOOLS_PLANTCURE) > 0 ? "a plant cure" : null
+				: client.getVarbitValue(VarbitID.FARMING_TOOLS_SECATEURS) + client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) > 0 ? "secateurs" : null;
+		}
 		boolean digging = step == RunGuide.Step.BURY || step == RunGuide.Step.FIGHT || step == RunGuide.Step.LOOT
 			|| (step == RunGuide.Step.CLEAR && cuttingFee(stop) == null) || (step == RunGuide.Step.PLANT && !seeds && !stop.equals(Hespori.SLOT));
 		if (digging)
@@ -1028,14 +1042,30 @@ public class NaspPlugin extends Plugin
 		}
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
-		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
-		if (changed || run == null || plant != run.plant || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
+		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : reading.getFruit() + " left on this tree";
+		boolean full = isFull(stop);
+		boolean curing = guide.getStep() == RunGuide.Step.CURE;
+		Supply cure = curing ? cureAtHand(stop) : null;
+		String seller = cureSeller(stop, tool);
+		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller)
+			|| (full && first == null) != run.full || (curing && (cure == null) != (run.use == null)) || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
-			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : composting ? compost : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit);
+			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, seller, full);
 			showPanel();
 		}
 		guideOverlay.refresh();
+	}
+
+	/** Whether picking has to wait for some room. The last herb arrives a tick before the patch looks empty, so that one doesn't count yet. */
+	private boolean isFull(Slot stop)
+	{
+		RunGuide.Step step = guide.getStep();
+		boolean picking = step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT;
+		// Herbs go in an open sack instead.
+		boolean sack = stop.getKind().equals(CropPack.HERB) && CropPack.herbSack(stock.total(BAG), Map.of()) != -1;
+		fullTicks = picking && guide.hasArrived() && emptySlots == 0 && !sack ? fullTicks + 1 : 0;
+		return fullTicks > 1;
 	}
 
 	/** A herb sack that has to be opened before the herbs here go in by themselves, or null. */
@@ -1081,6 +1111,27 @@ public class NaspPlugin extends Plugin
 		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
 	}
 
+	/** What the player has on them to cure this crop with, or null. */
+	private Supply cureAtHand(Slot stop)
+	{
+		Supply cure = FarmingPack.cure(stop.getKind());
+		Map<Integer, Integer> bag = stock.total(BAG, WORN);
+		return cure != null && cure.getItemId() == ItemID.SECATEURS && bag.containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) ? new Supply(ItemID.FAIRY_ENCHANTED_SECATEURS, "Magic secateurs", 1)
+			: cure != null && bag.containsKey(cure.getItemId()) ? cure : null;
+	}
+
+	/** Who to buy plant cure from for this crop, or null if that isn't needed or there's nobody. */
+	private String cureSeller(Slot stop, String tool)
+	{
+		Supply cure = FarmingPack.cure(stop.getKind());
+		if (guide.getStep() != RunGuide.Step.CURE || !guide.hasArrived() || tool != null || cure == null || cure.getItemId() != ItemID.PLANT_CURE || cureAtHand(stop) != null)
+		{
+			return null;
+		}
+		NPC farmer = Scenery.findFarmer(client, WayFinder.tile(stop));
+		return farmer == null ? null : farmer.getName();
+	}
+
 	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
 	private Supply careFor(Slot stop, PatchReading reading, Option plant)
 	{
@@ -1112,8 +1163,13 @@ public class NaspPlugin extends Plugin
 	/** Whether this patch was only here for a contract that has just been completed. */
 	private boolean isContractOver(Slot stop)
 	{
-		boolean wanted = CropPack.isComposted(stop.getKind()) ? stop.getKind().equals(CropPack.HERB) && config.herbs() : config.trees() || !pack.slots().contains(stop);
-		return !wanted && contract() == null;
+		return isForContract(stop) && contract() == null;
+	}
+
+	/** Whether a patch is only on the run for the guildmaster, and is left empty after that. */
+	private boolean isForContract(Slot stop)
+	{
+		return CropPack.isComposted(stop.getKind()) ? !stop.getKind().equals(CropPack.HERB) || !config.herbs() : !config.trees() && pack.slots().contains(stop);
 	}
 
 	/** The key of the crop the farming contract asks for, or null without one. */
@@ -1284,7 +1340,7 @@ public class NaspPlugin extends Plugin
 	private void sumUp()
 	{
 		long now = now();
-		long done = planned.stream().filter(s -> !readPatch(s, now).isDue()).count();
+		long done = planned.stream().filter(s -> !readPatch(s, now).isDue() || (isForContract(s) && readPatch(s, now).getState() == PatchReading.State.EMPTY)).count();
 		lastRun = done == 0 ? "" : done + (done == 1 ? " stop" : " stops") + (startedAt == 0 ? "" : ", "
 			+ Format.number(client.getSkillExperience(pack.skill()) - startXp) + " Farming XP in " + Format.time((now - startedAt + 59) / 60)) + ".";
 		if (!lastRun.isEmpty())
@@ -2233,7 +2289,7 @@ public class NaspPlugin extends Plugin
 		Set<Integer> ids = pack.options().stream()
 			.flatMap(o -> Stream.of(o.getPlant().getItemId(), o.getSeedId(), o.getPayment().getItemId()))
 			.collect(Collectors.toSet());
-		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS));
+		ids.addAll(List.of(ItemID.SPADE, ItemID.RAKE, ItemID.COINS, ItemID.DIBBER, ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS, ItemID.PLANT_CURE));
 		ids.addAll(GardenPie.ITEMS);
 		ids.add(ItemID.HESPORI_SEED);
 		Arrays.stream(AXES).forEach(a -> ids.add(a[0]));
