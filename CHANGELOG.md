@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.6
+
+- The test client also gets the newest version when its folder is on a branch that nothing is added to any more.
+
 ## 0.49.5
 
 - **The arrow goes to the stone or stile from further away.** It only did that from 20 tiles off, and was on the patch until then.

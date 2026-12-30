@@ -152,11 +152,16 @@ fi
 
 find_test_home
 
-# Gets the newest version. Git leaves unfinished work in the folder alone, and stops if the update would touch it.
+# Gets the newest version: from the branch the folder is on, and from main if that has gone further since. A branch with work of
+# its own stays as it is, and git never touches changed files.
 update() {
-	git -C "$1" pull --ff-only --quiet && return
-	# A branch that doesn't follow one on GitHub can still go along with main.
-	git -C "$1" pull --ff-only --quiet origin main || echo "  (couldn't update $(basename "$1"), using what's there. The reason is above)"
+	local newer
+	git -C "$1" fetch --quiet origin || echo "  (couldn't look for updates to $(basename "$1"))"
+	for newer in '@{upstream}' origin/main; do
+		if git -C "$1" merge-base --is-ancestor HEAD "$newer" 2>/dev/null; then
+			git -C "$1" merge --ff-only --quiet "$newer" || echo "  (couldn't update $(basename "$1"), using what's there. The reason is above)"
+		fi
+	done
 }
 
 version_of() { sed -n 's/^version=//p'; }
