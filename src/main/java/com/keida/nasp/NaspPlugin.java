@@ -2622,7 +2622,8 @@ public class NaspPlugin extends Plugin
 	/** Asks about a run when there's one to do, if the player has left that on and isn't somewhere they can't farm. */
 	private void offerRun()
 	{
-		if (prompt != null && ticks >= promptUntil)
+		// The run can be started from the panel as well, and then there's nothing left to ask.
+		if (prompt != null && (ticks >= promptUntil || guide.isActive()))
 		{
 			prompt = null;
 			offering = false;

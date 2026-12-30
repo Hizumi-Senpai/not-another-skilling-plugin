@@ -27,6 +27,8 @@ import net.runelite.client.util.ImageUtil;
 /** The side panel: a menu of skills, and behind each one its own page. */
 class Pages extends PluginPanel
 {
+	/** Always on screen, so a screenshot or recording shows which version it's about. */
+	private static final String VERSION = "0.49.3";
 	private static final int SOON_COLUMNS = 7;
 
 	private static final class Skill
@@ -149,7 +151,7 @@ class Pages extends PluginPanel
 		{
 			Ui.clickable(back, () -> go(""));
 		}
-		JPanel top = line(back, null, null);
+		JPanel top = line(back, null, label(VERSION, Ui.DIM));
 		top.setBorder(new EmptyBorder(0, 2, 3, 2));
 		return top;
 	}

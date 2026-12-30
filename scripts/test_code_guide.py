@@ -44,6 +44,11 @@ class CodeGuideTest(unittest.TestCase):
                 self.assertEqual("NaspConfig.GROUP", group, path.stem)
         self.assertIn('String GROUP = "%s"' % re.search(r"group `(\w+)`", GUIDE)[1], SOURCES[MAIN / "NaspConfig.java"])
 
+    def test_the_panel_shows_the_right_version(self):
+        shown = re.search(r'VERSION = "([\d.]+)"', SOURCES[MAIN / "Pages.java"])[1]
+        self.assertIn(f"version = '{shown}'", (ROOT / "build.gradle").read_text(encoding="utf-8"))
+        self.assertIn(f"version={shown}", (ROOT / "runelite-plugin.properties").read_text(encoding="utf-8"))
+
     def test_the_left_click_is_off_by_default(self):
         self.assertRegex(SOURCES[MAIN / "NaspConfig.java"], r"boolean leftClickTeleports\(\)\s*\{\s*return false;")
 

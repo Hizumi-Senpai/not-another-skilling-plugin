@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.3
+
+- **The version is at the top of the panel**, so you can see right away if you have the newest one.
+- **"Farming run ready" goes away when you start the run from the panel.** It stayed up, and you had to click it as well.
+
 ## 0.49.2
 
 From a review of the whole plugin.
