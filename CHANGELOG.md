@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.1
+
+From a review of the whole plugin.
+
+- **Opening the Farming page never starts a run.** While you were sailing, it could start a new one and draw the way there. Now it only goes on with a run you had put aside.
+- **Nothing stays outlined after a run.** If you went on to another skill with your bank open, items to wear could stay outlined.
+- **The way comes back after logging in** for skills like Cooking and Herblore, and when Shortest Path is turned back on. It already did for Farming and Sailing.
+- **XP per hour of those skills starts over on another account.**
+- **Lighter on the game.** The packing list is worked out once a tick and no longer twice, and the on-screen box no longer goes through every plugin you have, every frame.
+
 ## 0.48.0
 
 From watching a tree run.

@@ -77,6 +77,22 @@ If a farming run is ready while you're sailing, you're asked whether to go now.
 - Quests are only checked for their Farming level. Use Quest Helper for the rest.
 - It never clicks or types for you, and makes no network requests of its own.
 
+## How the code works
+
+For reviewers, and anyone curious.
+
+| | |
+|---|---|
+| **Reads** | Levels, XP, quests, inventory, worn gear, the bank and seed vault while they're open, and what Time Tracking knows about your patches |
+| **Saves** | Its own settings, your bank and seed vault contents and the run in progress, through RuneLite |
+| **Never** | Clicks, types, moves or trades for you, or changes another plugin's settings |
+| **Doesn't use** | Network requests, telemetry, files, reflection, native code or extra libraries |
+
+- **Start here:** [`NaspPlugin.onGameTick`](src/main/java/com/keida/nasp/NaspPlugin.java) is what happens every tick, in order.
+- **Menus:** only [`TeleportClick`](src/main/java/com/keida/nasp/TeleportClick.java) and [`DeckClicks`](src/main/java/com/keida/nasp/DeckClicks.java) change their order. The player still makes every click.
+- **Full guide:** [How the code works](docs/ARCHITECTURE.md) has a diagram, every file in one line, and what is tested.
+- **Checked on every push:** a script searches the source for anything that would break the table above.
+
 ## Building
 
 `./gradlew build` compiles and runs the tests, and `./gradlew run` starts RuneLite with the plugin loaded. Gradle needs Java 17 to 23 here. If yours is newer, `scripts/play-test.sh` finds a suitable one. `scripts/test-client.sh --share` lets that test client use your normal plugins and settings, with one set of farming times for both, and `--unshare` undoes it.

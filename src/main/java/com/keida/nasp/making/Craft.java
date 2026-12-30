@@ -1,6 +1,7 @@
 package com.keida.nasp.making;
 
 import java.awt.Color;
+import java.util.Locale;
 import net.runelite.api.Skill;
 
 /** A skill that comes down to buying things and using them up. */
@@ -87,8 +88,8 @@ public enum Craft
 		{
 			return "Use the first on the second, then Make all";
 		}
-		String first = recipe.getInputs().get(0).getName().toLowerCase();
-		String last = recipe.getInputs().get(recipe.getInputs().size() - 1).getName().toLowerCase();
-		return String.format(todo, first, last, recipe.getName().toLowerCase());
+		String first = recipe.getInputs().get(0).getName().toLowerCase(Locale.ENGLISH);
+		String last = recipe.getInputs().get(recipe.getInputs().size() - 1).getName().toLowerCase(Locale.ENGLISH);
+		return String.format(Locale.ENGLISH, todo, first, last, recipe.getName().toLowerCase(Locale.ENGLISH));
 	}
 }

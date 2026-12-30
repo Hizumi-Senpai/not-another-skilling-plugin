@@ -132,6 +132,8 @@ class SailingGuide
 	private Stock stock;
 
 	private List<Courier> couriers = List.of();
+	/** The same by number, since the tasks in hand are looked up many times a tick. */
+	private Map<Integer, Courier> byId = Map.of();
 	private CourierPlanner planner = new CourierPlanner(FIRST_BOAT_SPEED, List.of());
 	private double speed = FIRST_BOAT_SPEED;
 	private boolean loaded;
@@ -425,6 +427,7 @@ class SailingGuide
 		{
 			loaded = true;
 			couriers = CourierReader.read(client);
+			byId = couriers.stream().filter(c -> c.getId() != 0).collect(Collectors.toMap(Courier::getId, c -> c, (first, second) -> first));
 			planner = new CourierPlanner(speed, couriers);
 		}
 		finder.onTick();
@@ -1084,9 +1087,12 @@ class SailingGuide
 		List<Delivery> held = new ArrayList<>();
 		for (int[] slot : SLOTS)
 		{
-			int id = client.getVarbitValue(slot[0]);
-			couriers.stream().filter(c -> id != 0 && c.getId() == id).findFirst()
-				.map(c -> new Delivery(c, client.getVarbitValue(slot[1]), client.getVarbitValue(slot[2]))).filter(d -> d.getLeft() > 0).ifPresent(held::add);
+			Courier task = byId.get(client.getVarbitValue(slot[0]));
+			Delivery delivery = task == null ? null : new Delivery(task, client.getVarbitValue(slot[1]), client.getVarbitValue(slot[2]));
+			if (delivery != null && delivery.getLeft() > 0)
+			{
+				held.add(delivery);
+			}
 		}
 		return held;
 	}

@@ -58,6 +58,8 @@ class MakeGuide
 	private boolean drawn;
 	private GameObject station;
 	private int ticks;
+	/** The stock, bank and place the page was last worked out for, in one number. */
+	private int seen;
 	private int lastXp;
 	/** What's in the inventory and can be used, so without notes, and how many slots are free. */
 	private Map<Integer, Integer> carried = Map.of();
@@ -158,6 +160,19 @@ class MakeGuide
 		}
 	}
 
+	/** Asks for the way again. Call when Shortest Path may have forgotten it. */
+	void askAgain()
+	{
+		asked = "";
+	}
+
+	/** Forgets how fast it went, for another account. */
+	void reset()
+	{
+		pause();
+		meters.clear();
+	}
+
 	void onMessage(PluginMessage message)
 	{
 		wayFinder.onMessage(message);
@@ -243,7 +258,8 @@ class MakeGuide
 			prices.computeIfAbsent(r.getMade(), id -> (long) itemManager.getItemPrice(id));
 			r.getInputs().forEach(i -> prices.computeIfAbsent(i.getItemId(), id -> (long) itemManager.getItemPrice(id)));
 		});
-		return prices;
+		// A copy, because the page reads it on another thread.
+		return new HashMap<>(prices);
 	}
 
 	/** What's worth knowing that the plan doesn't say. */
@@ -290,7 +306,7 @@ class MakeGuide
 			now.step = MakeView.Step.TAKE;
 			// Notes can't be used, and they come out of the bank as the real thing.
 			boolean notes = recipe.getInputs().stream().anyMatch(i -> stock.total(NaspPlugin.BAG).getOrDefault(i.getItemId(), 0) > carried.getOrDefault(i.getItemId(), 0));
-			now.todo = (notes ? "Bank your notes first. " : packing.getSlotsToClear(empty) > 0 ? "Put the rest away first. " : "") + "Take " + packing.getToTake().stream().map(l -> Format.number(l.getTakeNow()) + " x " + l.need.getName().toLowerCase()).collect(Collectors.joining(", "));
+			now.todo = (notes ? "Bank your notes first. " : packing.getSlotsToClear(empty) > 0 ? "Put the rest away first. " : "") + "Take " + packing.getToTake().stream().map(l -> Format.number(l.getTakeNow()) + " x " + l.need.getName().toLowerCase(Locale.ENGLISH)).collect(Collectors.joining(", "));
 			to = Banks.ALL;
 		}
 		else
@@ -365,8 +381,6 @@ class MakeGuide
 	}
 
 	/** Whether the player has something else on them, or has arrived, since the page was worked out. */
-	private int seen;
-
 	private boolean changed()
 	{
 		MakePlan.Leg leg = view == null ? null : view.now();

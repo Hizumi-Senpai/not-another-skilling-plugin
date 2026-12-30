@@ -302,7 +302,7 @@ public class NaspPlugin extends Plugin
 	/** Whether a pie has got the player into this part of the guild. */
 	private boolean letIn;
 	/** Where something died that has been brought back once already, so that's it. */
-	private Slot gone;
+	private Slot resurrected;
 	/** Trees that can go with the fruit still on, on this run. */
 	private final Set<Slot> leaving = ConcurrentHashMap.newKeySet();
 	/** Whether the run is still at the bank and Grand Exchange stage, and which stop it's on. */
@@ -317,6 +317,9 @@ public class NaspPlugin extends Plugin
 	private int trips;
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
+	/** What {@link #followPacking} worked out, and when, so the bank tab doesn't have to do it again in the same tick. */
+	private Packing packed;
+	private int packedAt;
 	/** What the player has on them to plant here, and when that was last so. */
 	private Option inHand;
 	private int inHandAt;
@@ -367,6 +370,8 @@ public class NaspPlugin extends Plugin
 	private int loggedInAt;
 	/** Whether the way has to be asked for again after logging back in. */
 	private boolean resume;
+	/** Whether Shortest Path is on. Kept, because it's drawn every frame and there are hundreds of plugins to go through. */
+	private volatile boolean hasPath;
 
 	@Provides
 	NaspConfig provideConfig(ConfigManager manager)
@@ -423,6 +428,7 @@ public class NaspPlugin extends Plugin
 		overlayManager.add(raceLine);
 		overlayManager.add(healthBox);
 		mouseManager.registerMouseListener(runPrompt.clicks);
+		hasPath = stateOf(Helpers.SHORTEST_PATH) == Helpers.State.ON;
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
 	}
@@ -509,6 +515,7 @@ public class NaspPlugin extends Plugin
 				}
 				resume = guide.isActive();
 				sailing.askAgain();
+				making.askAgain();
 			}
 		}
 	}
@@ -531,6 +538,10 @@ public class NaspPlugin extends Plugin
 	public void onPluginChanged(PluginChanged event)
 	{
 		String name = event.getPlugin().getName();
+		if (name.equals(Helpers.SHORTEST_PATH))
+		{
+			hasPath = stateOf(name) == Helpers.State.ON;
+		}
 		if (name.equals(Helpers.SHORTEST_PATH) || name.equals(Helpers.TIME_TRACKING))
 		{
 			clientThread.invokeLater(() ->
@@ -538,6 +549,7 @@ public class NaspPlugin extends Plugin
 				// Asks for the way again, now that there's someone to answer.
 				resume |= event.isLoaded() && guide.isActive();
 				sailing.askAgain();
+				making.askAgain();
 				showPanel();
 			});
 		}
@@ -558,7 +570,7 @@ public class NaspPlugin extends Plugin
 	/** Whether there's anyone to work out and draw the way. */
 	boolean hasShortestPath()
 	{
-		return stateOf(Helpers.SHORTEST_PATH) == Helpers.State.ON;
+		return hasPath;
 	}
 
 	@Subscribe
@@ -775,7 +787,7 @@ public class NaspPlugin extends Plugin
 		sailing.onChat(event);
 		if ((event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM) && event.getMessage().contains("already resurrected these crops"))
 		{
-			gone = guide.getCurrent();
+			resurrected = guide.getCurrent();
 		}
 		raceLine.onChat(event);
 	}
@@ -817,65 +829,84 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isLeftAlone);
 		}
-		if (config.leftClickTeleports())
+		if (!config.leftClickTeleports())
 		{
-			teleportClick.swap(getNextHop());
-			if (making.getStation() != null)
+			return;
+		}
+		// What comes later ends up on top.
+		Hop next = getNextHop();
+		teleportClick.swap(next);
+		if (making.getStation() != null)
+		{
+			teleportClick.object(making.getView().craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith") || o.equals("Build"));
+		}
+		if (pouch.getStep() == PouchGuide.Step.OPEN)
+		{
+			teleportClick.item(InterfaceID.BANKSIDE, "Configure", Revival.POUCHES::contains);
+		}
+		if (!wear.isEmpty())
+		{
+			teleportClick.item(InterfaceID.BANKSIDE, "Wear", wear::contains);
+			teleportClick.item(InterfaceID.BANKSIDE, "Wield", wear::contains);
+		}
+		RunView now = run;
+		if (now != null)
+		{
+			if (!bankTab.isBankOpen())
 			{
-				teleportClick.object(making.getView().craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith") || o.equals("Build"));
+				sortOnTheWay(now);
 			}
-			if (pouch.getStep() == PouchGuide.Step.OPEN)
+			sortAtStop(now);
+		}
+		if (next != null && next.getFairyCode() != null)
+		{
+			teleportClick.fairyRing(next.getFairyCode());
+		}
+	}
+
+	/** Left clicks for anywhere on a run: opening the bank or the Exchange while packing, and dropping what's empty after that. */
+	private void sortOnTheWay(RunView now)
+	{
+		if (now.packing == null)
+		{
+			teleportClick.item(InterfaceID.INVENTORY, "Drop", Errand.JUNK::contains);
+		}
+		if (now.packing != null || now.fetching)
+		{
+			String action = now.packing != null && now.packing.getStep() == Packing.Step.BUY ? "Exchange" : "Bank";
+			teleportClick.swap(n -> true, action);
+			teleportClick.object("booth", action::equals);
+		}
+	}
+
+	/** Left clicks for whoever or whatever is next at a stop. */
+	private void sortAtStop(RunView now)
+	{
+		NPC person = guideOverlay.getGardener();
+		if (now.isAtLeprechaun())
+		{
+			teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
+			if (now.isNoting())
 			{
-				teleportClick.item(InterfaceID.BANKSIDE, "Configure", Revival.POUCHES::contains);
+				teleportClick.item(InterfaceID.INVENTORY, "Use", this::isNotable);
 			}
-			if (!wear.isEmpty())
-			{
-				teleportClick.item(InterfaceID.BANKSIDE, "Wear", wear::contains);
-				teleportClick.item(InterfaceID.BANKSIDE, "Wield", wear::contains);
-			}
-			RunView now = run;
-			if (now != null && now.packing == null && !bankTab.isBankOpen())
-			{
-				teleportClick.item(InterfaceID.INVENTORY, "Drop", Errand.JUNK::contains);
-			}
-			if (now != null && (now.packing != null || now.fetching) && !bankTab.isBankOpen())
-			{
-				String action = now.packing != null && now.packing.getStep() == Packing.Step.BUY ? "Exchange" : "Bank";
-				teleportClick.swap(n -> true, action);
-				teleportClick.object("booth", action::equals);
-			}
-			if (now != null && now.isAtLeprechaun())
-			{
-				teleportClick.swap(n -> GuideOverlay.LEPRECHAUN.equalsIgnoreCase(n.getName()), "Exchange");
-				if (now.isNoting())
-				{
-					teleportClick.item(InterfaceID.INVENTORY, "Use", this::isNotable);
-				}
-			}
-			else if (now != null && now.isPaying())
-			{
-				int id = FarmingPack.gardener(now.stop);
-				NPC gardener = guideOverlay.getGardener();
-				teleportClick.swap(n -> gardener != null ? n == gardener : id > 0 && Scenery.isNpc(n, id), "Pay");
-			}
-			else if (now != null && now.seller != null)
-			{
-				NPC farmer = guideOverlay.getGardener();
-				teleportClick.swap(n -> n == farmer, "Trade");
-			}
-			else if (now != null && now.arrived && now.first == null && now.step == RunGuide.Step.TALK)
-			{
-				teleportClick.swap(n -> CropPack.JANE_IDS.stream().anyMatch(id -> Scenery.isNpc(n, id)), "Contract");
-			}
-			else if (now != null && now.arrived && now.step == RunGuide.Step.RESET)
-			{
-				teleportClick.object("birdhouse", "Reset"::equals);
-			}
-			Hop next = getNextHop();
-			if (next != null && next.getFairyCode() != null)
-			{
-				teleportClick.fairyRing(next.getFairyCode());
-			}
+		}
+		else if (now.isPaying())
+		{
+			int id = FarmingPack.gardener(now.stop);
+			teleportClick.swap(n -> person != null ? n == person : id > 0 && Scenery.isNpc(n, id), "Pay");
+		}
+		else if (now.seller != null)
+		{
+			teleportClick.swap(n -> n == person, "Trade");
+		}
+		else if (now.arrived && now.first == null && now.step == RunGuide.Step.TALK)
+		{
+			teleportClick.swap(n -> CropPack.JANE_IDS.stream().anyMatch(id -> Scenery.isNpc(n, id)), "Contract");
+		}
+		else if (now.arrived && now.step == RunGuide.Step.RESET)
+		{
+			teleportClick.object("birdhouse", "Reset"::equals);
 		}
 	}
 
@@ -939,6 +970,7 @@ public class NaspPlugin extends Plugin
 	{
 		if (making.isGuiding())
 		{
+			clearPacking();
 			packingList = bankTab.isBankOpen() ? making.getPacking() : null;
 			itemOverlay.refresh();
 			bankTab.refresh(packingList, packingList != null && making.isFetching() && config.openBankTab());
@@ -946,8 +978,7 @@ public class NaspPlugin extends Plugin
 		}
 		if (sailing.isGuiding())
 		{
-			pouch.stop();
-			wear = Set.of();
+			clearPacking();
 			boolean open = bankTab.isBankOpen();
 			packingList = open ? sailing.getPacking() : null;
 			itemOverlay.refresh();
@@ -958,21 +989,27 @@ public class NaspPlugin extends Plugin
 		View now = view;
 		if (now == null || !guide.isActive() || !(packing || bankTab.isBankOpen()))
 		{
-			packingList = null;
-			pouch.stop();
-			wear = Set.of();
+			clearPacking();
 			itemOverlay.refresh();
 			bankTab.refresh(null, false);
 			return;
 		}
 		List<Slot> patches = guide.getLeft();
-		packingList = packingFor(now, patches, !packing || bankChecked, true);
+		packingList = packing && packedAt == ticks && packed != null ? packed : packingFor(now, patches, !packing || bankChecked, true);
 		wear = bankTab.isBankOpen() ? toWear(packingList) : Set.of();
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
 		bankTab.refresh(patches.isEmpty() ? null : packingList,
 			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
+	}
+
+	/** Forgets what to take out, what to put on and what goes in the rune pouch. */
+	private void clearPacking()
+	{
+		packingList = null;
+		wear = Set.of();
+		pouch.stop();
 	}
 
 	private List<List<Slot>> dueTrips(View now)
@@ -1396,14 +1433,7 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		PatchReading reading = readPatch(stop, now());
-		View now = view;
-		Option plant = now == null ? null : now.planting.get(stop.getKey());
-		if (plant != null && !stop.equals(now.contract))
-		{
-			plant = carried(plant, crops, stock.total(BAG), now.level);
-			// Or else what's in the bank.
-			plant = has(plant, BAG) ? plant : carried(plant, crops, stock.total(BANK), now.level);
-		}
+		Option plant = plantFor(stop);
 		Supply care = careFor(stop, reading, plant);
 		if (stop.equals(Hespori.SLOT) && reading.getState() == PatchReading.State.EMPTY && plant == null)
 		{
@@ -1430,9 +1460,9 @@ public class NaspPlugin extends Plugin
 		// By hand, a tree can only be cut down once its fruit is off.
 		boolean picking = cuttingFee(stop) == null || (config.pickFruit() && !leaving.contains(stop));
 		guide.setReviving(reading.getState() == PatchReading.State.DEAD && canRevive(stop, reading.getCrop() == null ? plant : reading.getCrop()));
-		if (stop.equals(gone) && reading.getState() != PatchReading.State.DEAD)
+		if (stop.equals(resurrected) && reading.getState() != PatchReading.State.DEAD)
 		{
-			gone = null;
+			resurrected = null;
 		}
 		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
 		if (guide.getStep() == RunGuide.Step.DONE && !guide.isDone() && !isContractOver(stop))
@@ -1457,21 +1487,7 @@ public class NaspPlugin extends Plugin
 			findNextStop();
 			return;
 		}
-		// Shortest Path doesn't know every deck, and suggests teleporting off the ones it doesn't.
-		Hop next = hopsDone < way.travel.size() ? way.travel.get(hopsDone) : null;
-		boolean aboard = !guide.hasArrived() && client.getTopLevelWorldView().getPlane() > 0 && next != null && next.id > 0 && isAround(next.from, DECK_TILES);
-		if (aboard != onDeck)
-		{
-			onDeck = aboard;
-			if (aboard)
-			{
-				wayFinder.hide();
-			}
-			else if (config.drawPath())
-			{
-				wayFinder.draw(stop);
-			}
-		}
+		followDeck(stop);
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
 		boolean curing = guide.getStep() == RunGuide.Step.CURE;
@@ -1485,15 +1501,7 @@ public class NaspPlugin extends Plugin
 		boolean sold = lacking && !fetching && CropPack.isSoldInGuild(plant) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY;
 		boolean buying = sold && isNear(WayFinder.tile(CropPack.JANE), GUILD_TILES);
 		String seller = buying ? "Amelia" : cureSeller(stop, tool);
-		NPC shop = buying && !toShop ? Scenery.findNpc(client, NpcID.KEBOS_SEED_MERCHANT, null) : null;
-		if (shop != null || (toShop && !buying))
-		{
-			toShop = buying;
-			if (config.drawPath())
-			{
-				wayFinder.drawTo(buying ? shop.getWorldLocation() : WayFinder.tile(stop));
-			}
-		}
+		followShop(stop, buying);
 		if (lacking && !fetching && !sold && errand == null && stock.hasSeen(BANK))
 		{
 			errand = Errand.outOf(plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
@@ -1510,6 +1518,54 @@ public class NaspPlugin extends Plugin
 			showPanel();
 		}
 		guideOverlay.refresh();
+	}
+
+	/** What to plant here: what's in the inventory if that fits, or else what's in the bank, or else what was planned. Null for nothing. */
+	private Option plantFor(Slot stop)
+	{
+		View now = view;
+		Option planned = now == null ? null : now.planting.get(stop.getKey());
+		if (planned == null || stop.equals(now.contract))
+		{
+			return planned;
+		}
+		Option held = carried(planned, crops, stock.total(BAG), now.level);
+		return has(held, BAG) ? held : carried(held, crops, stock.total(BANK), now.level);
+	}
+
+	/** Takes the line away on the deck of a ship. Shortest Path doesn't know every deck, and suggests teleporting off the ones it doesn't. */
+	private void followDeck(Slot stop)
+	{
+		Hop next = hopsDone < way.travel.size() ? way.travel.get(hopsDone) : null;
+		boolean aboard = !guide.hasArrived() && client.getTopLevelWorldView().getPlane() > 0 && next != null && next.id > 0 && isAround(next.from, DECK_TILES);
+		if (aboard == onDeck)
+		{
+			return;
+		}
+		onDeck = aboard;
+		if (aboard)
+		{
+			wayFinder.hide();
+		}
+		else if (config.drawPath())
+		{
+			wayFinder.draw(stop);
+		}
+	}
+
+	/** Draws the line to Amelia's shop while the player has seeds to buy there, and back to the patch after that. */
+	private void followShop(Slot stop, boolean buying)
+	{
+		NPC shop = buying && !toShop ? Scenery.findNpc(client, NpcID.KEBOS_SEED_MERCHANT, null) : null;
+		if (shop == null && (buying || !toShop))
+		{
+			return;
+		}
+		toShop = buying;
+		if (config.drawPath())
+		{
+			wayFinder.drawTo(buying ? shop.getWorldLocation() : WayFinder.tile(stop));
+		}
 	}
 
 	/**
@@ -1536,7 +1592,7 @@ public class NaspPlugin extends Plugin
 	private boolean canRevive(Slot stop, Option crop)
 	{
 		int magic = client.getBoostedSkillLevel(Skill.MAGIC);
-		return config.saveCrops() && !stop.equals(gone) && !stop.equals(Hespori.SLOT) && magic >= Revival.LEVEL && client.getVarbitValue(VarbitID.SPELLBOOK) == Revival.SPELLBOOK
+		return config.saveCrops() && !stop.equals(resurrected) && !stop.equals(Hespori.SLOT) && magic >= Revival.LEVEL && client.getVarbitValue(VarbitID.SPELLBOOK) == Revival.SPELLBOOK
 			&& Revival.hasRunes(runes(), stock.total(WORN).keySet()) && isWorthReviving(crop, magic);
 	}
 
@@ -1860,6 +1916,8 @@ public class NaspPlugin extends Plugin
 		// Once checked it stays checked, however long the shopping takes.
 		bankChecked |= ticks - bankSeenAt < BANK_TICKS;
 		Packing todo = packingFor(now, guide.getLeft(), bankChecked, true);
+		packed = todo;
+		packedAt = ticks;
 		if (todo.getStep() == Packing.Step.READY)
 		{
 			// The bank tab stays until the bank is closed. Otherwise the next click lands on something else.
@@ -2113,11 +2171,18 @@ public class NaspPlugin extends Plugin
 			pauseRun();
 			sailing.start();
 		}
-		else if (page.equals(FARMING_PAGE) && sailing.isGuiding() && now != null && !dueTrips(now).isEmpty()
-			&& (autoRun.isOn() && !autoRun.isSnoozed(now()) || configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN) != null))
+		else if (page.equals(FARMING_PAGE) && sailing.isGuiding() && now != null && isRunWaiting(now))
 		{
 			farm();
 		}
+	}
+
+	/** Whether a run was put aside that can still go on. Just opening a page never starts a new one. */
+	private boolean isRunWaiting(View now)
+	{
+		SavedRun saved = SavedRun.read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, RUN));
+		return saved != null && now() - saved.time <= AWAY_SECONDS
+			&& (!saved.working.isEmpty() || !stillDue(now, saved.left).isEmpty() || !stillDue(now, saved.later).isEmpty());
 	}
 
 	/** Opens a skill's page, unless the player has the menu open. */
@@ -2610,8 +2675,11 @@ public class NaspPlugin extends Plugin
 		later = List.of();
 		trip = 0;
 		packing = false;
-		itemOverlay.refresh();
+		toShop = false;
+		onDeck = false;
+		clearPacking();
 		run = null;
+		itemOverlay.refresh();
 		wayFinder.clear();
 		guideOverlay.refresh();
 		showPanel();
@@ -2664,7 +2732,7 @@ public class NaspPlugin extends Plugin
 		unsaved.clear();
 		stock.clear();
 		sailing.reset();
-		making.pause();
+		making.reset();
 		deck.reset();
 		savedRun = "";
 		lastRun = "";
