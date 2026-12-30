@@ -15,8 +15,8 @@ import net.runelite.client.ui.overlay.OverlayUtil;
 /** Points out the next thing to click on the way: a cave, a ladder, a door, or someone to talk to. */
 final class NextClick
 {
-	/** From how far off to point something out. */
-	private static final int IN_SIGHT = 20;
+	/** From how far off to point something out. That's about as far as the game shows. */
+	private static final int IN_SIGHT = 45;
 	/** How far from its tile in the route something can be. */
 	private static final int AROUND = 4;
 	/** Close enough to have come out on the other side. */

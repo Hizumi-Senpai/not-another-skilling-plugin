@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.5
+
+- **The arrow goes to the stone or stile from further away.** It only did that from 20 tiles off, and was on the patch until then.
+- The test client says which version it starts, and warns you if it couldn't get the newest one.
+
 ## 0.49.4
 
 - **Buying seeds in one click, another try.** The left click in Amelia's shop could still be *Value*. It now goes by the same words you see in the right-click menu, for whichever seed the contract needs. The same goes for plant cure.

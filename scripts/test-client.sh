@@ -152,12 +152,14 @@ fi
 
 find_test_home
 
-# Gets the newest version, but only if there's no unfinished work in the folder.
+# Gets the newest version. Git leaves unfinished work in the folder alone, and stops if the update would touch it.
 update() {
-	if [[ -z "$(git -C "$1" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
-		git -C "$1" pull --ff-only --quiet 2>/dev/null || echo "  (couldn't update $(basename "$1"), using what's there)"
-	fi
+	git -C "$1" pull --ff-only --quiet && return
+	# A branch that doesn't follow one on GitHub can still go along with main.
+	git -C "$1" pull --ff-only --quiet origin main || echo "  (couldn't update $(basename "$1"), using what's there. The reason is above)"
 }
+
+version_of() { sed -n 's/^version=//p'; }
 
 describe() {
 	printf '  %-28s %s\n' "$(sed -n 's/^displayName=//p' "$1/runelite-plugin.properties")" \
@@ -185,6 +187,12 @@ done < <(find "$projects" -maxdepth 4 -name runelite-plugin.properties -not -pat
 echo "Plugins:"
 update "$here"
 describe "$here"
+version="$(version_of <"$here/runelite-plugin.properties")"
+newest="$(git -C "$here" show origin/main:runelite-plugin.properties 2>/dev/null | version_of || true)"
+if [[ -n "$newest" && "$newest" != "$version" && "$(printf '%s\n' "$version" "$newest" | sort -V | tail -n 1)" == "$newest" ]]; then
+	echo "NOT THE NEWEST: this is $version, and $newest is out."
+	command -v notify-send >/dev/null && notify-send -u critical "Plugin test client" "This is version $version of the skilling plugin, and $newest is out. It couldn't be updated. Details are in $log" || true
+fi
 alongside=""
 for plugin in "${!folder_for[@]}"; do
 	folder="${folder_for[$plugin]}"
@@ -202,7 +210,7 @@ if [[ -L "$settings" ]]; then
 	echo "Settings:     shared with $(readlink "$settings")"
 fi
 echo "Starting. The first time takes a few minutes."
-command -v notify-send >/dev/null && notify-send "Plugin test client" "Starting with $((${#folder_for[@]} + 1)) plugins" || true
+command -v notify-send >/dev/null && notify-send "Plugin test client" "Starting with $((${#folder_for[@]} + 1)) plugins, skilling plugin $version" || true
 
 export JAVA_HOME="$java_home"
 cd "$here"
