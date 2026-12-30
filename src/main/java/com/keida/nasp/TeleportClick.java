@@ -112,14 +112,19 @@ class TeleportClick
 	/** Makes a left click do nothing with an item. Everything is still there on a right click, and holding shift gives the usual click. */
 	void nothing(int component, IntPredicate item)
 	{
+		nothing(e -> e.getWidget() != null && e.getWidget().getId() == component && item.test(e.getWidget().getItemId()));
+	}
+
+	/** The same for anything else. @param usual what the click would do now */
+	void nothing(Predicate<MenuEntry> usual)
+	{
 		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
 		{
 			return;
 		}
 		Menu menu = client.getMenu();
 		MenuEntry[] entries = menu.getMenuEntries();
-		Widget spot = entries.length < 2 ? null : entries[entries.length - 1].getWidget();
-		if (spot != null && spot.getId() == component && item.test(spot.getItemId()) && entries[0].getType() == MenuAction.CANCEL)
+		if (entries.length > 1 && entries[0].getType() == MenuAction.CANCEL && usual.test(entries[entries.length - 1]))
 		{
 			menu.setMenuEntries(cancelFirst(entries));
 		}

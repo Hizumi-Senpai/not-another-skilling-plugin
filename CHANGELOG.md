@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.4
+
+- **No more taking too much compost.** In the tool leprechaun's window, a left click on ultracompost does nothing once you have what this run needs, like in the bank's run tab. Fast clicks are counted right away. It also does nothing with *All* chosen, if that would be too many. Hold shift, or right-click, to take more anyway.
+
 ## 0.48.3
 
 - **Putting compost back doesn't finish a patch.** If you took one bucket too many from the tool leprechaun and put it back, the plugin thought you had used it, and sent you to the next patch before this one was treated.

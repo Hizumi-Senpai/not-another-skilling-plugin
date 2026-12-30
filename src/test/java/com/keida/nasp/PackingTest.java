@@ -325,6 +325,15 @@ public class PackingTest
 		clicks.click(SAPLING, "Withdraw-All", 0, 200);
 		clicks.click(SAPLING, "Withdraw-1", 0, 200);
 		assertTrue(clicks.isEnough(SAPLING, 5000, 200));
+
+		// The same with the tool leprechaun, where it's called something else.
+		BankClicks store = new BankClicks();
+		store.click(ItemID.BUCKET_ULTRACOMPOST, "Remove-5", 0, 300);
+		assertFalse(store.isEnough(ItemID.BUCKET_ULTRACOMPOST, 6, 300));
+		store.click(ItemID.BUCKET_ULTRACOMPOST, "Remove-1", 0, 300);
+		assertTrue("before the first ones have arrived", store.isEnough(ItemID.BUCKET_ULTRACOMPOST, 6, 300));
+		store.click(ItemID.BUCKET_ULTRACOMPOST, "Remove-All", 0, 310);
+		assertTrue(store.isEnough(ItemID.BUCKET_ULTRACOMPOST, 1000, 310));
 	}
 
 	@Test

@@ -23,7 +23,7 @@ What it does **not** do:
 - It changes no other plugin's settings.
 - It doesn't look at other players.
 
-**Menus.** Two options change their order: *Left-click the next step*, which is off by default, in `TeleportClick`, and one for on board a boat, in `DeckClicks`. In the bank's run tab, a left click does nothing on what's already packed. Nothing is taken out of a menu, holding shift gives the usual one, and the player still makes every click. `NaspPlugin.onPostMenuSort` is where it all comes together.
+**Menus.** Two options change their order: *Left-click the next step*, which is off by default, in `TeleportClick`, and one for on board a boat, in `DeckClicks`. In the bank's run tab, a left click does nothing on what's already packed, and the same goes for ultracompost in the tool leprechaun's window when the player has enough. Nothing is taken out of a menu, holding shift gives the usual one, and the player still makes every click. `NaspPlugin.onPostMenuSort` is where it all comes together.
 
 **The Grand Exchange.** While something for a run is missing, `NaspPlugin.onGrandExchangeSearched` answers the search box with those items, if what's typed is how one starts. It doesn't type, pick or buy anything.
 
@@ -91,7 +91,7 @@ All in `src/main/java/com/keida/nasp`.
 | `Packing`, `Stock`, `Banks` | What to take, what the player has, and which bank to go to |
 | `Errand`, `Visit` | What the tool leprechaun is needed for, and what to click there |
 | `Wardrobe`, `PouchGuide` | What to put on at the bank, and runes for the rune pouch |
-| `BankClicks` | Counts quick clicks in the bank, so nothing comes out twice |
+| `BankClicks` | Counts quick clicks in the bank and with the tool leprechaun, so nothing comes out twice |
 
 **The way there**
 

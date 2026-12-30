@@ -5,10 +5,10 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Counts what's been clicked out of the bank. The game takes a moment to hand it over, and quick clicks would go over in that time. */
+/** Counts what's been clicked out of the bank, or out of the tool leprechaun's window. The game takes a moment to hand it over, and quick clicks would go over in that time. */
 final class BankClicks
 {
-	private static final Pattern AMOUNT = Pattern.compile("Withdraw-([\\d,]+)");
+	private static final Pattern AMOUNT = Pattern.compile("(?:Withdraw|Remove)-([\\d,]+)");
 	/** Ticks after the last click until what's in the inventory can be trusted again, also when a click came to nothing. */
 	static final int SETTLED = 3;
 
@@ -20,7 +20,7 @@ final class BankClicks
 	void click(int item, String option, int carried, int tick)
 	{
 		Matcher amount = AMOUNT.matcher(option);
-		boolean all = option.startsWith("Withdraw-All");
+		boolean all = option.startsWith("Withdraw-All") || option.startsWith("Remove-All");
 		if (all || amount.matches())
 		{
 			coming.put(item, all ? Integer.MAX_VALUE : (int) Math.min(Integer.MAX_VALUE, (isRecent(item, tick) ? coming.get(item) : carried) + Long.parseLong(amount.group(1).replace(",", ""))));

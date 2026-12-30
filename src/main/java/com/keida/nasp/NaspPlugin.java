@@ -63,6 +63,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
 import net.runelite.api.Player;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
@@ -88,6 +89,7 @@ import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetUtil;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -110,6 +112,7 @@ import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.Text;
 
 /** Watches the account, plans on a background thread, and hands the result to the panel and overlays. */
 @PluginDependency(BankTagsPlugin.class)
@@ -326,6 +329,9 @@ public class NaspPlugin extends Plugin
 	private Option inHand;
 	private int inHandAt;
 	private final BankClicks bankClicks = new BankClicks();
+	private final BankClicks storeClicks = new BankClicks();
+	/** How much compost to have at this stop, or -1 when it doesn't matter. */
+	private int compostWanted = -1;
 	private List<Visit.Step> visit = List.of();
 	private int emptySlots = Packing.INVENTORY;
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
@@ -821,6 +827,10 @@ public class NaspPlugin extends Plugin
 		{
 			bankClicks.click(line.need.getItemId(), event.getMenuOption(), line.need.getQuantity() - line.toTake, ticks);
 		}
+		if (isTakingCompost(event.getMenuEntry()))
+		{
+			storeClicks.click(ItemID.BUCKET_ULTRACOMPOST, event.getMenuOption(), stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0), ticks);
+		}
 	}
 
 	/** After the swaps the player set up themselves, so this one ends up on top. */
@@ -834,6 +844,10 @@ public class NaspPlugin extends Plugin
 		if (bankTab.isActive())
 		{
 			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isLeftAlone);
+		}
+		if (compostWanted >= 0 && run != null)
+		{
+			teleportClick.nothing(e -> isTakingCompost(e) && isTooMuch(e.getOption()));
 		}
 		if (!config.leftClickTeleports())
 		{
@@ -1064,6 +1078,21 @@ public class NaspPlugin extends Plugin
 		return client.getVarbitValue(VarbitID.FARMING_TOOLS_BOTTOMLESS_BUCKET_QUANTITY) > 0;
 	}
 
+	/** Whether this takes ultracompost out of the tool leprechaun's window. */
+	private static boolean isTakingCompost(MenuEntry entry)
+	{
+		return entry.getWidget() != null && WidgetUtil.componentToInterface(entry.getWidget().getId()) == WidgetUtil.componentToInterface(InterfaceID.FarmingTools.FRAME)
+			&& entry.getOption() != null && entry.getOption().startsWith("Remove-") && entry.getTarget() != null && Text.removeTags(entry.getTarget()).equals("Ultracompost");
+	}
+
+	/** Whether the player has all the compost there's a use or room for, or would get more than that by taking all of it. */
+	private boolean isTooMuch(String option)
+	{
+		int carried = stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
+		return carried >= compostWanted || storeClicks.isEnough(ItemID.BUCKET_ULTRACOMPOST, compostWanted, ticks)
+			|| option.startsWith("Remove-All") && carried + client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) > compostWanted;
+	}
+
 	/** What matters for a visit to the tool leprechaun. */
 	private Errand.Bag bag()
 	{
@@ -1145,6 +1174,7 @@ public class NaspPlugin extends Plugin
 		}
 		String picked = fruit ? "the fruit" : herbs || nesting ? "a herb" : Errand.CROPS;
 		boolean noting = herbs || nesting || crops;
+		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
 		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, all);
 		return errand;
@@ -1449,6 +1479,7 @@ public class NaspPlugin extends Plugin
 	/** Checks the current stop and moves on once it's finished. */
 	private void followRun()
 	{
+		compostWanted = -1;
 		if (packing)
 		{
 			followPacking();
