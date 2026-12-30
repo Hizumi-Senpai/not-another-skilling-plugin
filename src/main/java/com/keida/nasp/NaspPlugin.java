@@ -1057,11 +1057,11 @@ public class NaspPlugin extends Plugin
 		guideOverlay.refresh();
 	}
 
-	/** Whether picking has to wait for some room. The last herb arrives a tick before the patch looks empty, so that one doesn't count yet. */
+	/** Whether picking, or the guildmaster's reward, has to wait for some room. The last herb arrives a tick before the patch looks empty, so that one doesn't count yet. */
 	private boolean isFull(Slot stop)
 	{
 		RunGuide.Step step = guide.getStep();
-		boolean picking = step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT;
+		boolean picking = step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT || (step == RunGuide.Step.TALK && client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0);
 		// Herbs go in an open sack instead.
 		boolean sack = stop.getKind().equals(CropPack.HERB) && CropPack.herbSack(stock.total(BAG), Map.of()) != -1;
 		fullTicks = picking && guide.hasArrived() && emptySlots == 0 && !sack ? fullTicks + 1 : 0;
