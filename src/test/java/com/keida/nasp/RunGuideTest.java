@@ -465,7 +465,7 @@ public class RunGuideTest
 		guide.goTo(varrock);
 		guide.update(sick, false, true);
 		Option yew = pack.options().stream().filter(o -> o.getKey().equals("YEW")).findFirst().get();
-		RunView buying = new RunView(guide, yew, null, List.of(), true, null, null, null, "Lyra", false);
+		RunView buying = new RunView(guide, yew, null, List.of(), true, null, null, null, "Lyra", false, 0);
 		assertEquals("Buy a plant cure from Lyra", buying.todo);
 		assertNull("not what's planted after this", buying.getUseName());
 		assertTrue("it grows on, so there's nothing to plant", buying.after.isEmpty());
@@ -482,11 +482,11 @@ public class RunGuideTest
 		RunGuide guide = new RunGuide();
 		guide.start(List.of(varrock));
 		guide.goTo(varrock);
-		RunView full = new RunView(guide, null, null, List.of(), true, null, null, "3 left on this tree", null, true);
+		RunView full = new RunView(guide, null, null, List.of(), true, null, null, "3 left on this tree", null, true, 0);
 		assertTrue(full.todo, full.todo.startsWith("No room left. Use what you picked on the tool leprechaun"));
 		assertEquals("Use what you picked on him", full.getSign());
 		Supply sack = new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1);
-		assertFalse("opening the sack makes room", new RunView(guide, null, null, List.of(), true, null, sack, null, null, true).full);
+		assertFalse("opening the sack makes room", new RunView(guide, null, null, List.of(), true, null, sack, null, null, true, 0).full);
 	}
 
 	@Test
@@ -501,5 +501,19 @@ public class RunGuideTest
 		guide.putAway();
 		assertFalse("put one back with the tool leprechaun", guide.sawPayment(5, 1));
 		assertTrue("used one", guide.sawPayment(4, 1));
+	}
+
+	@Test
+	public void clearingATreeWithoutEnoughCoins()
+	{
+		RunGuide guide = new RunGuide();
+		Slot tree = new FarmingPack().slots().stream().filter(s -> s.getKind().equals(FarmingPack.FRUIT)).findFirst().orElseThrow();
+		guide.start(List.of(tree));
+		guide.goTo(tree);
+		guide.update(PatchReading.of(PatchReading.State.CHECKED, 0), false, true);
+		RunView broke = new RunView(guide, null, null, List.of(), true, null, null, null, null, false, 200);
+		assertEquals("Get 200 coins from a bank to clear the old tree, or press Next stop", broke.todo);
+		assertEquals("Needs 200 coins", broke.getSign());
+		assertEquals("with an axe", "Chop the old tree down, then dig up the stump", new RunView(guide, null, null, List.of(), true).todo);
 	}
 }

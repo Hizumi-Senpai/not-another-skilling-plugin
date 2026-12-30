@@ -44,6 +44,8 @@ final class RunView
 	final String seller;
 	/** Whether there's no room left to pick anything. */
 	final boolean full;
+	/** What clearing the old tree costs if the player can't, or 0. */
+	final int unpaid;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -62,7 +64,7 @@ final class RunView
 
 	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit)
 	{
-		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, false);
+		this(guide, plant, care, travel, pathFound, tool, first, fruit, null, false, 0);
 	}
 
 	/**
@@ -71,9 +73,11 @@ final class RunView
 	 * @param fruit what's left to pick before the tree can go, or null
 	 * @param seller who by the patch sells what cures this crop, or null if there's no need to buy it
 	 * @param full whether there's no room left to pick anything
+	 * @param unpaid what clearing the old tree costs, if the player can't pay for it and has no axe either, or 0
 	 */
-	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, String seller, boolean full)
+	RunView(RunGuide guide, Option plant, Supply care, List<Hop> travel, boolean pathFound, String tool, Supply first, String fruit, String seller, boolean full, int unpaid)
 	{
+		this.unpaid = unpaid;
 		this.seller = seller;
 		this.full = full && first == null;
 		this.plant = plant;
@@ -93,6 +97,7 @@ final class RunView
 			: this.full ? "No room left. Use what you picked on the tool leprechaun to note it, or drop something"
 			: fruit != null ? "Pick the fruit. " + fruit
 			: seller != null ? "Buy a plant cure from " + seller
+			: unpaid > 0 ? "Get " + unpaid + " coins from a bank to clear the old tree, or press Next stop"
 			: tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
@@ -109,6 +114,7 @@ final class RunView
 		fruit = null;
 		seller = null;
 		full = false;
+		unpaid = 0;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -164,6 +170,7 @@ final class RunView
 			: full ? "Use what you picked on him"
 			: seller != null ? "Buy a plant cure here"
 			: tool != null ? "Get " + tool + " here"
+			: unpaid > 0 ? "Needs " + unpaid + " coins"
 			: step == RunGuide.Step.CURE && use != null ? use.getItemId() == ItemID.PLANT_CURE ? "Use it here" : "Prune it here"
 			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}

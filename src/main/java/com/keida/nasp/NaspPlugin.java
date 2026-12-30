@@ -131,7 +131,8 @@ public class NaspPlugin extends Plugin
 	/** How far from a patch still counts as being in its area. */
 	private static final int AROUND_TILES = 60;
 	/** From Ardougne to Brimhaven. */
-	private static final int BOAT_FARE = 30;
+	/** There and back. */
+	private static final int BOAT_FARES = 60;
 	private static final int DECK_TILES = 12;
 	/** How far from a patch in the Farming Guild its entrance can be. */
 	private static final int GUILD_TILES = 45;
@@ -949,7 +950,7 @@ public class NaspPlugin extends Plugin
 		long now = now();
 		List<Slot> trees = patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).collect(Collectors.toList());
 		boolean boat = patches.stream().map(Teleport::areaOf).anyMatch(a -> a.equals("Brimhaven") || a.equals("Tai Bwo Wannai"));
-		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARE : 0);
+		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARES : 0);
 		int coins = Math.min(fees, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
 		{
@@ -1052,11 +1053,12 @@ public class NaspPlugin extends Plugin
 		boolean curing = guide.getStep() == RunGuide.Step.CURE;
 		Supply cure = curing ? cureAtHand(stop) : null;
 		String seller = cureSeller(stop, tool);
+		int unpaid = guide.getStep() == RunGuide.Step.CLEAR && guide.hasArrived() && cuttingFee(stop) == null && !hasAxe() ? FarmingPack.cuttingFee(stop) : 0;
 		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller)
-			|| (full && first == null) != run.full || (curing && (cure == null) != (run.use == null)) || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
+			|| (full && first == null) != run.full || unpaid != run.unpaid || (curing && (cure == null) != (run.use == null)) || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
 		{
 			run = new RunView(guide, plant, guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, seller, full);
+				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, seller, full, unpaid);
 			showPanel();
 		}
 		guideOverlay.refresh();
@@ -1114,6 +1116,12 @@ public class NaspPlugin extends Plugin
 		int fee = FarmingPack.cuttingFee(stop);
 		// Nobody can cut down a redwood by themselves, so that's what to do with or without the coins.
 		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
+	}
+
+	private boolean hasAxe()
+	{
+		Map<Integer, Integer> carried = stock.total(BAG, WORN);
+		return Arrays.stream(AXES).anyMatch(a -> carried.containsKey(a[0]));
 	}
 
 	/** What the player has on them to cure this crop with, or null. */
