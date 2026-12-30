@@ -14,6 +14,9 @@ Only fixes, for farming runs.
 - **Any teleport item you're told to use is outlined**, also ones that are never packed, such as an amulet of glory.
 - **Tabs and jewellery go before home teleports**, which are slow to cast.
 - **The count at the end is right.** A patch that was only there for a contract is left empty, and wasn't counted.
+- **Enough coins for the boat back.** A run with Brimhaven or Tai Bwo Wannai only packed the fare one way, so the last tree couldn't be paid for.
+- **Short of coins at a tree?** You're told to get them from a bank. It used to say to chop the tree down, also without an axe.
+- **Told to make room at the bank** also when something still has to be bought.
 - The sign over a patch no longer names what you'll plant next while you're still picking.
 
 ## 0.32.4
