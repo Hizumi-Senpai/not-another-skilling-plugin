@@ -488,4 +488,18 @@ public class RunGuideTest
 		Supply sack = new Supply(ItemID.SLAYER_HERB_SACK, "Herb sack", 1);
 		assertFalse("opening the sack makes room", new RunView(guide, null, null, List.of(), true, null, sack, null, null, true).full);
 	}
+
+	@Test
+	public void compostPutBackWasntUsed()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock));
+		guide.goTo(varrock);
+		guide.update(tree(3), false, true);
+		guide.update(tree(48), false, true);
+		assertFalse(guide.sawPayment(6, 1));
+		guide.putAway();
+		assertFalse("put one back with the tool leprechaun", guide.sawPayment(5, 1));
+		assertTrue("used one", guide.sawPayment(4, 1));
+	}
 }

@@ -6,6 +6,7 @@ Only fixes, for farming runs.
 
 - **No more dead end with a full inventory.** When there's no room left to pick, you're told what to do and the tool leprechaun is pointed out. The same goes for Guildmaster Jane, who won't hand over your contract reward without a free slot.
 - **Diseased crops say what cures them.** That's plant cure or secateurs. It's outlined if you have it, and otherwise you're told to get it from the tool leprechaun or buy it from the gardener. Cured herbs no longer ask for compost again.
+- **Putting compost back doesn't finish a patch.** Leaving a bucket with the tool leprechaun, or a payment in the bank, looked like you had used it, so you were sent on too early.
 - **Only the right place is outlined in travel menus.** Taking Boaty to Molch also outlined Molch Island.
 - **The line stops at the tree.** At eight patches it ran on to the gardener or past the patch.
 - **The nearest bank in Varlamore.** A run started there could send you to a bank much further away.
