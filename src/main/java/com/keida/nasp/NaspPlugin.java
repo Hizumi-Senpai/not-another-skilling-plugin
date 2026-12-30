@@ -141,6 +141,8 @@ public class NaspPlugin extends Plugin
 	private static final int BANK_TICKS = 500;
 	/** After this long logged out, a run in progress is started afresh. */
 	private static final int AWAY_SECONDS = 30 * 60;
+	/** How long it can take before something that was just planted shows. */
+	private static final int PLANTED_TICKS = 10;
 	/** Lets the game settle after logging in before a run starts by itself. */
 	private static final int SETTLE_TICKS = 8;
 	/** How long the "run ready" message stays up: a minute. */
@@ -270,6 +272,9 @@ public class NaspPlugin extends Plugin
 	private int trips;
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
+	/** What the player has on them to plant here, and when that was last so. */
+	private Option inHand;
+	private int inHandAt;
 	private int emptySlots = Packing.INVENTORY;
 	/** Slots that come free by having every herb in the inventory noted. */
 	private int notable;
@@ -1099,6 +1104,11 @@ public class NaspPlugin extends Plugin
 			guideOverlay.refresh();
 			return;
 		}
+		if (isPlanted(plant))
+		{
+			guideOverlay.refresh();
+			return;
+		}
 		String tool = guide.hasArrived() ? missingTool(stop) : null;
 		Errand errand = guide.hasArrived() ? errandAt(stop, tool) : null;
 		if ((guide.getStep() == RunGuide.Step.DONE && errand == null) || isContractOver(stop))
@@ -1142,6 +1152,26 @@ public class NaspPlugin extends Plugin
 			showPanel();
 		}
 		guideOverlay.refresh();
+	}
+
+	/**
+	 * Whether what was to go in here has just left the inventory. Time Tracking takes a moment to see that it's in the ground,
+	 * and until then it looks like there's none left and more has to come from the bank.
+	 */
+	private boolean isPlanted(Option plant)
+	{
+		if (guide.getStep() != RunGuide.Step.PLANT || !guide.hasArrived())
+		{
+			inHand = null;
+			return false;
+		}
+		if (inHand != null && !has(inHand, BAG))
+		{
+			return ticks - inHandAt < PLANTED_TICKS;
+		}
+		inHand = plant != null && has(plant, BAG) ? plant : null;
+		inHandAt = ticks;
+		return false;
 	}
 
 	/** A herb sack that has to be opened before the herbs here go in by themselves, or null. */
