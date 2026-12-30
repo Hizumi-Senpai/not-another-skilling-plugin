@@ -55,6 +55,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.Quest;
@@ -130,8 +131,7 @@ public class NaspPlugin extends Plugin
 	private static final int NEAR_TILES = 15;
 	/** How far from a patch still counts as being in its area. */
 	private static final int AROUND_TILES = 60;
-	/** From Ardougne to Brimhaven. */
-	/** There and back. */
+	/** From Ardougne to Brimhaven and back. */
 	private static final int BOAT_FARES = 60;
 	private static final int DECK_TILES = 12;
 	/** How far from a patch in the Farming Guild its entrance can be. */
@@ -534,7 +534,11 @@ public class NaspPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
-		int id = event.getContainerId();
+		read(event.getContainerId(), event.getItemContainer().getItems());
+	}
+
+	private void read(int id, Item[] all)
+	{
 		String place = id == InventoryID.BANK ? BANK : id == InventoryID.SEED_VAULT ? VAULT : id == InventoryID.INV ? BAG
 			: id == InventoryID.WORN ? WORN : null;
 		if (place == null)
@@ -544,7 +548,7 @@ public class NaspPlugin extends Plugin
 		Map<Integer, Integer> items = new HashMap<>();
 		Map<Integer, Integer> notes = new HashMap<>();
 		int used = 0;
-		for (Item item : event.getItemContainer().getItems())
+		for (Item item : all)
 		{
 			// What's left behind in a bank for an item that's gone counts as one of it, but it isn't.
 			if (item.getId() > 0 && item.getQuantity() > 0 && itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() <= 0)
@@ -1600,10 +1604,16 @@ public class NaspPlugin extends Plugin
 		{
 			return false;
 		}
-		// Partway through a run, the teleport that led here is gone and that's fine.
+		// Partway through a run, the teleport that led here is gone and that's fine. So are the coins for the boat, and having no rake for a patch that was just picked.
 		boolean midway = !paused || left.stream().anyMatch(this::isNear);
 		return packingFor(now, left, true).getLines().stream().filter(l -> l.toTake > 0).map(l -> l.need.getItemId())
-			.anyMatch(id -> !Stamina.allItems().contains(id) && !(midway && Teleport.allItems().contains(id)));
+			.anyMatch(id -> !Stamina.allItems().contains(id) && !(midway && isUsedUp(id)));
+	}
+
+	/** Whether there's less of something as the run goes on, apart from what goes in the patches. */
+	static boolean isUsedUp(int item)
+	{
+		return item == ItemID.RAKE || item == ItemID.COINS || GardenPie.ITEMS.contains(item) || Teleport.allItems().contains(item);
 	}
 
 	private static List<Slot> stillDue(View now, List<String> keys)
@@ -1983,6 +1993,15 @@ public class NaspPlugin extends Plugin
 		wasSailing = sailing.isOn();
 		stock.load(BANK, configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK));
 		stock.load(VAULT, configManager.getRSProfileConfiguration(NaspConfig.GROUP, VAULT));
+		// The game only tells about these when they change, so this is for a plugin that's switched on halfway through playing.
+		for (int id : new int[]{InventoryID.INV, InventoryID.WORN})
+		{
+			ItemContainer held = client.getItemContainer(id);
+			if (held != null)
+			{
+				read(id, held.getItems());
+			}
+		}
 		dirty = true;
 		plannedAt = ticks - REPLAN_TICKS;
 	}

@@ -16,6 +16,8 @@ Only fixes, for farming runs.
 - **The count at the end is right.** A patch that was only there for a contract is left empty, and wasn't counted.
 - **Enough coins for the boat back.** A run with Brimhaven or Tai Bwo Wannai only packed the fare one way, so the last tree couldn't be paid for.
 - **Short of coins at a tree?** You're told to get them from a bank. It used to say to chop the tree down, also without an axe.
+- **Restarting the game halfway through a run** no longer sends you back to pack once you've paid for a boat or eaten a pie.
+- **Your inventory is known right away** when you turn the plugin on while you're already playing.
 - **Told to make room at the bank** also when something still has to be bought.
 - The sign over a patch no longer names what you'll plant next while you're still picking.
 

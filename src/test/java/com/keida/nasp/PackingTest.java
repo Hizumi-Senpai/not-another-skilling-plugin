@@ -233,4 +233,15 @@ public class PackingTest
 		assertEquals("Palm sapling</br>Already packed", BankLabels.hover(new Packing.Line(palm, 4, 4, 0, false, false), false));
 		assertNull("the game names what's in the bank", BankLabels.hover(new Packing.Line(palm, 0, 4, 0, false, false), false));
 	}
+
+	@Test
+	public void whatRunsOutOnTheWayIsNoReasonToPackAgain()
+	{
+		for (int item : new int[]{ItemID.COINS, ItemID.RAKE, ItemID.HALF_GARDEN_PIE, ItemID.POH_TABLET_VARROCKTELEPORT})
+		{
+			assertTrue("less of it after a while: " + item, NaspPlugin.isUsedUp(item));
+		}
+		assertFalse("without it there's nothing to plant with", NaspPlugin.isUsedUp(ItemID.SPADE));
+		assertFalse("only gone when it's in the ground or in the bank", NaspPlugin.isUsedUp(ItemID.PLANTPOT_YEW_SAPLING));
+	}
 }
