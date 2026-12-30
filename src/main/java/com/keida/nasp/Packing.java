@@ -161,12 +161,8 @@ final class Packing
 				payments.add(option.getPayment().getItemId());
 			}
 		}
-		// Nothing to plant means nothing worth a trip to the bank.
-		if (!needs.isEmpty())
-		{
-			extras.forEach(e -> e.addTo(needs));
-			extras.forEach(e -> extraItems.add(e.getItemId()));
-		}
+		extras.forEach(e -> e.addTo(needs));
+		extras.forEach(e -> extraItems.add(e.getItemId()));
 		for (Supply need : needs.values())
 		{
 			int id = need.getItemId();
@@ -191,6 +187,12 @@ final class Packing
 			// An ironman who's short takes what there is and goes.
 			step = lines.stream().anyMatch(l -> l.getTakeNow() > 0) ? Step.TAKE : Step.READY;
 		}
+	}
+
+	/** Only what the player has. For when there's nothing to plant: that's worth a stop at the bank for a teleport, but not a trip to the Exchange. */
+	static List<Supply> owned(Collection<Supply> extras, Map<Integer, Integer> owned)
+	{
+		return extras.stream().filter(e -> owned.getOrDefault(e.getItemId(), 0) >= e.getQuantity()).collect(Collectors.toList());
 	}
 
 	/** Gear for something other than farming. Whatever isn't in the bank has to come from elsewhere. */

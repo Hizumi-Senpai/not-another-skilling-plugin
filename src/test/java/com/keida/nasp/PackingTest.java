@@ -214,12 +214,6 @@ public class PackingTest
 	}
 
 	@Test
-	public void nothingToPlantNeedsNoPacking()
-	{
-		assertEquals(Packing.Step.READY, new Packing(List.of(), List.of(new Supply(ItemID.SPADE, "Spade", 1)), Map.of(), Map.of(), false, true, Map.of()).getStep());
-	}
-
-	@Test
 	public void readyTreesAreToldOnce()
 	{
 		PatchReader reader = new PatchReader(pack.options());
@@ -417,5 +411,16 @@ public class PackingTest
 		}
 		assertFalse("without it there's nothing to plant with", NaspPlugin.isUsedUp(ItemID.SPADE));
 		assertFalse("only gone when it's in the ground or in the bank", NaspPlugin.isUsedUp(ItemID.PLANTPOT_YEW_SAPLING));
+	}
+
+	@Test
+	public void withNothingToPlantATeleportIsStillWorthTheBank()
+	{
+		Supply necklace = new Supply(ItemID.JEWL_NECKLACE_OF_SKILLS_4, "Skills necklace", 1);
+		Supply potion = new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", 3);
+		Map<Integer, Integer> bank = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1, ItemID.BUCKET_ULTRACOMPOST, 1);
+		assertEquals("what they're short of can stay where it is", List.of(necklace), Packing.owned(List.of(necklace, potion), bank));
+		assertEquals(Packing.Step.TAKE, new Packing(List.of(), List.of(necklace), Map.of(), bank, true, true, Map.of()).getStep());
+		assertEquals("on hand already", Packing.Step.READY, new Packing(List.of(), List.of(necklace), bank, bank, false, true, Map.of()).getStep());
 	}
 }

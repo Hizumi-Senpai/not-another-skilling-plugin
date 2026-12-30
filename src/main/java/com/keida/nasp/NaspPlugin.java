@@ -1270,6 +1270,12 @@ public class NaspPlugin extends Plugin
 		{
 			extras.add(new Supply(runePouch(), "Rune pouch", 1));
 		}
+		if (planting.isEmpty())
+		{
+			// Someone who's there already can go right ahead.
+			String area = areaAround();
+			extras = patches.stream().allMatch(s -> Teleport.areaOf(s).equals(area)) ? List.of() : stock.hasSeen(BANK) ? Packing.owned(extras, atHand) : extras;
+		}
 		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
 		List<Supply> runes = isReviving(now, patches) ? pouch.pack(stock.total(BAG), stock.total(BAG, BANK), stock.total(WORN).keySet()) : List.of();
 		if (!runes.isEmpty() && list.isFitting())
@@ -1697,7 +1703,7 @@ public class NaspPlugin extends Plugin
 	{
 		int magic = client.getRealSkillLevel(Skill.MAGIC);
 		return config.saveCrops() && magic >= Revival.LEVEL && client.getVarbitValue(VarbitID.SPELLBOOK) == Revival.SPELLBOOK
-			&& patches.stream().filter(s -> CropPack.isComposted(s.getKind())).anyMatch(s -> isWorthReviving(now.planting.get(s.getKey()), magic));
+			&& patches.stream().filter(s -> CropPack.isComposted(s.getKind()) && now.planting.containsKey(s.getKey())).anyMatch(s -> isWorthReviving(now.planting.get(s.getKey()), magic));
 	}
 
 	private boolean isWorthReviving(Option crop, int magic)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.7
+
+- **A run with nothing to plant also packs a teleport.** With only a farming contract to pick up, it skipped the bank and had you walk all the way. Now it takes out what you own for the trip, and what you need to plant the next contract. If you're already in the guild, it goes right ahead.
+
 ## 0.49.6
 
 - The test client also gets the newest version when its folder is on a branch that nothing is added to any more.
