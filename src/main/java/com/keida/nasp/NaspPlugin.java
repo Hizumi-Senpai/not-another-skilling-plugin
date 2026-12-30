@@ -74,6 +74,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -1002,7 +1003,11 @@ public class NaspPlugin extends Plugin
 			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class)));
 		// A celastrus gives more bark with compost, and still has a gardener to pay after that.
 		Supply compost = stop.getKind().equals(FarmingPack.CELASTRUS) ? compostAtHand() : null;
-		if (compost != null && guide.getStep() == RunGuide.Step.COMPOST)
+		if (isPuttingAway())
+		{
+			guide.putAway();
+		}
+		else if (compost != null && guide.getStep() == RunGuide.Step.COMPOST)
 		{
 			guide.sawPayment(stock.total(BAG).getOrDefault(compost.getItemId(), 0), 1);
 		}
@@ -1130,6 +1135,13 @@ public class NaspPlugin extends Plugin
 		}
 		NPC farmer = Scenery.findFarmer(client, WayFinder.tile(stop));
 		return farmer == null ? null : farmer.getName();
+	}
+
+	/** Whether the tool leprechaun's window or the bank is open, where compost and payments can be put back. */
+	private boolean isPuttingAway()
+	{
+		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
+		return bankTab.isBankOpen() || window != null && !window.isHidden();
 	}
 
 	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */

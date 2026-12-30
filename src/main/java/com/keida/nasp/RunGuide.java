@@ -240,6 +240,12 @@ final class RunGuide
 		return arriving || step != last;
 	}
 
+	/** While the player can put things away, having less of the payment doesn't mean it was used. */
+	void putAway()
+	{
+		mostHeld = 0;
+	}
+
 	/**
 	 * Notices the payment, or the compost, leaving the inventory. Time Tracking only knows a gardener is paid when they say
 	 * one of the lines it expects.
