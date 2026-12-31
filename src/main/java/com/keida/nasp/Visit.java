@@ -34,9 +34,9 @@ final class Visit
 	 * @param tool what else to get from him, or null
 	 * @param buckets whether there are empty buckets to leave with him
 	 * @param open whether his window is open
-	 * @param all whether All is chosen in there
+	 * @param chosen which of the four amounts is chosen in there, or -1 if that's not known
 	 */
-	static List<Step> steps(List<Errand> plan, String tool, boolean buckets, boolean open, boolean all)
+	static List<Step> steps(List<Errand> plan, String tool, boolean buckets, boolean open, int chosen)
 	{
 		List<Step> steps = new ArrayList<>();
 		boolean noting = !plan.isEmpty() && plan.get(0).kind == Errand.Kind.NOTE;
@@ -56,15 +56,17 @@ final class Visit
 		{
 			if (errand.kind == Errand.Kind.STORE)
 			{
-				steps.add(all ? new Step("Put in your ultracompost", InterfaceID.FarmingToolsSide.ULTRACOMPOST)
+				steps.add(chosen == InterfaceID.FarmingTools.QUANTITY_ALL ? new Step("Put in your ultracompost", InterfaceID.FarmingToolsSide.ULTRACOMPOST)
 					: new Step("Click All, then your ultracompost", InterfaceID.FarmingTools.QUANTITY_ALL, InterfaceID.FarmingToolsSide.ULTRACOMPOST));
-				all = true;
+				chosen = InterfaceID.FarmingTools.QUANTITY_ALL;
 			}
 			else if (errand.kind == Errand.Kind.TAKE)
 			{
 				int spot = errand.bottomless ? InterfaceID.FarmingTools.BOTTOMLESS_BUCKET : InterfaceID.FarmingTools.ULTRACOMPOST;
 				// All of it would take up the room for the herbs.
-				steps.add(all && errand.some ? new Step("Click 1, then take " + errand.what, InterfaceID.FarmingTools.QUANTITY_1, spot) : new Step("Take " + errand.what, spot));
+				steps.add(errand.some && (chosen == InterfaceID.FarmingTools.QUANTITY_ALL || chosen == InterfaceID.FarmingTools.QUANTITY_5 && errand.amount < 5)
+					? new Step("Click 1, then take " + errand.what, InterfaceID.FarmingTools.QUANTITY_1, spot)
+					: new Step(chosen == InterfaceID.FarmingTools.QUANTITY_1 && errand.amount > 1 ? "Click the ultracompost " + errand.amount + " times" : "Take " + errand.what, spot));
 			}
 			else if (errand.kind == Errand.Kind.NOTE)
 			{

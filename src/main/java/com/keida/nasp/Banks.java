@@ -47,6 +47,9 @@ final class Banks
 	/** Those and one that only sailors get to. */
 	static final List<Slot> SAILOR = Collections.unmodifiableList(Stream.concat(ALL.stream(), Stream.of(bank("The Pandemonium bank", 3038, 3000))).collect(Collectors.toList()));
 
+	/** Those and the one on Fossil Island, for who has built it. */
+	static final List<Slot> ISLAND = Collections.unmodifiableList(Stream.concat(ALL.stream(), Stream.of(bank("Fossil Island bank", 3741, 3805))).collect(Collectors.toList()));
+
 	private Banks()
 	{
 	}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.50.2
+
+- **No more jump into the swamp on Fossil Island.** Shortest Path sends you over a mushroom that does 40 damage or more. You're now led to the mushtree in the meadow instead, which takes about as long.
+- **Bird houses aren't outlined in your inventory**, since a click on the spot places them. The seeds that go in after that still are.
+- **The bird houses and seeds you packed are the ones it asks for**, also when you gain a Hunter level on the way.
+- **"Rake the weeds" and "Plant" are separate steps.** Your seed or sapling is only outlined once the patch is clean.
+- **Fewer walks to the tool leprechaun.** When you've just taken compost and your herbs have to be noted before you go, it asks for that while you're still next to him.
+- **"Click the ultracompost 3 times"** instead of "Take 3 ultracompost" when his window gives you one at a time.
+- **The bank on Fossil Island counts as one**, if you've built it, so your next trip can start there.
+
 ## 0.50.1
 
 - **A sign when there's something to drop.** It's right above your inventory and says what: empty pots, buckets or weeds. The outlines for them no longer come a moment late, and they stay until you've checked the tree.

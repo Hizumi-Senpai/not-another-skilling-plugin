@@ -57,6 +57,8 @@ final class Errand
 		boolean dropping;
 		/** Whether herbs go in a sack and not in the inventory. */
 		boolean sack;
+		/** Whether the player is standing next to him. */
+		boolean beside;
 		/** Ultracompost he has, and whether he has a bottomless bucket with some in it. */
 		int stored;
 		boolean bottomless;
@@ -77,7 +79,7 @@ final class Errand
 	/** Whether it's a bottomless bucket to take, and whether he keeps some of what there is. */
 	boolean bottomless;
 	boolean some;
-	private int amount;
+	int amount;
 	/** What to click for it, or null. */
 	final Supply use;
 
@@ -136,7 +138,12 @@ final class Errand
 		{
 			return junk > 0 && (tight ? enough : full) ? drop(bag, why) : tight || (full && bag.notable > 0) ? note(picked, why) : bag.notedCompost > 0 ? store(why) : take(bag, wanted);
 		}
-		return open && has && bag.compost < wanted && room ? take(bag, wanted - bag.compost) : null;
+		if (open && has && bag.compost < wanted && room)
+		{
+			return take(bag, wanted - bag.compost);
+		}
+		// They'd have to be noted before leaving anyway, and that would be another walk back to him.
+		return moment == Moment.COMPOSTING && bag.beside && tight && !enough ? note(picked, "") : null;
 	}
 
 	/** Everything he's needed for now, in order, by working out what's next after each. The bag isn't the same afterwards. */

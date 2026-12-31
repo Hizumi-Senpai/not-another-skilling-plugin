@@ -200,6 +200,7 @@ public class NaspPlugin extends Plugin
 	private static final int TRIPS_TICKS = 25;
 	/** The varbit value for weeds switched off, bought from the Tithe Farm. */
 	private static final int AUTOWEED_ON = 2;
+	private static final int NEAR_MUSHTREE = 5;
 	/** The varbit value for planting seeds without a dibber, learned from Otto. */
 	private static final int BARE_HANDED = 3;
 
@@ -350,6 +351,8 @@ public class NaspPlugin extends Plugin
 	private int notable;
 	private int notableFruit;
 	private int notableCrops;
+	/** Whether the line goes to the mushtree in the meadow first, and not through the swamp. */
+	private boolean detour;
 	/** Empty pots, buckets and weeds in the inventory. */
 	private Map<Integer, Integer> junk = Map.of();
 	/** Where the player was last seen picking. */
@@ -1166,8 +1169,8 @@ public class NaspPlugin extends Plugin
 	{
 		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
 		boolean open = window != null && !window.isHidden();
-		boolean all = open && isAllChosen();
-		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, all);
+		int chosen = open ? chosenAmount() : -1;
+		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, chosen);
 		RunGuide.Step step = guide.getStep();
 		if (step == RunGuide.Step.TALK)
 		{
@@ -1175,7 +1178,7 @@ public class NaspPlugin extends Plugin
 			bag.notable = Math.max(notable, notableCrops);
 			boolean reward = client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0;
 			Errand room = !reward || bag.empty > 0 ? null : Errand.forReward(bag, notableCrops >= notable ? Errand.CROPS : "a herb");
-			visit = room == null || room.kind != Errand.Kind.NOTE ? List.of() : Visit.steps(List.of(room), null, false, open, all);
+			visit = room == null || room.kind != Errand.Kind.NOTE ? List.of() : Visit.steps(List.of(room), null, false, open, chosen);
 			return room;
 		}
 		boolean herbs = stop.getKind().equals(CropPack.HERB);
@@ -1192,7 +1195,7 @@ public class NaspPlugin extends Plugin
 			&& after.stream().allMatch(s -> Teleport.areaOf(s).equals(BirdHouses.AREA));
 		// So does the next stop, and he's here now.
 		nesting |= step == RunGuide.Step.DONE && !composted && !after.isEmpty() && notableFruit > 1 && isNear(stop)
-			&& Scenery.findNamed(client, WayFinder.tile(stop), n -> n.equalsIgnoreCase(GuideOverlay.LEPRECHAUN)) != null;
+			&& leprechaun(stop) != null;
 		boolean bark = stop.getKind().equals(FarmingPack.CELASTRUS);
 		if (!isNear(stop) || !(composted || nesting || isOffTree(step)) || (tool != null && emptySlots > 0))
 		{
@@ -1219,6 +1222,8 @@ public class NaspPlugin extends Plugin
 		}
 		bag.ahead = after.stream().mapToInt(this::gives).max().orElse(0);
 		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
+		NPC leprechaun = leprechaun(stop);
+		bag.beside = leprechaun != null && isNear(leprechaun.getWorldLocation(), 2);
 		bag.fresh = moment == Errand.Moment.PICKING && !stop.equals(pickingAt);
 		pickingAt = moment == Errand.Moment.PICKING ? stop : null;
 		// The last herb arrives a tick before the patch looks empty, and that one can wait until there's something planted.
@@ -1236,24 +1241,30 @@ public class NaspPlugin extends Plugin
 		boolean noting = herbs || nesting || crops || bark;
 		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
-		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, all);
+		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, chosen);
 		// He's right here, so what else was picked can go too. Not once the player goes on picking.
 		int rest = fruit ? notable : notableFruit;
 		if (errand == null && run != null && run.isNoting() && step != RunGuide.Step.DONE && !open && rest > 1 && (fruit ? notableFruit : notable) == 0)
 		{
 			errand = Errand.also(fruit ? "a herb" : "the fruit");
-			visit = Visit.steps(List.of(errand), null, false, false, all);
+			visit = Visit.steps(List.of(errand), null, false, false, chosen);
 		}
 		return errand;
 	}
 
-	/** Whether All is the one of the four amounts in the tool leprechaun's window that looks different from the others. */
-	private boolean isAllChosen()
+	private NPC leprechaun(Slot stop)
 	{
-		List<List<Integer>> looks = IntStream.of(InterfaceID.FarmingTools.QUANTITY_1, InterfaceID.FarmingTools.QUANTITY_5, InterfaceID.FarmingTools.QUANTITY_X, InterfaceID.FarmingTools.QUANTITY_ALL)
-			.mapToObj(client::getWidget).filter(Objects::nonNull)
-			.map(w -> Stream.concat(Stream.of(w), DestinationOverlay.children(w).stream()).map(Widget::getSpriteId).collect(Collectors.toList())).collect(Collectors.toList());
-		return looks.size() == 4 && !looks.get(3).equals(looks.get(0)) && looks.get(0).equals(looks.get(1)) && looks.get(0).equals(looks.get(2));
+		return Scenery.findNamed(client, WayFinder.tile(stop), n -> n.equalsIgnoreCase(GuideOverlay.LEPRECHAUN));
+	}
+
+	/** Which of the four amounts is chosen in the tool leprechaun's window: the one that looks different from the others. -1 if none does. */
+	private int chosenAmount()
+	{
+		int[] amounts = {InterfaceID.FarmingTools.QUANTITY_1, InterfaceID.FarmingTools.QUANTITY_5, InterfaceID.FarmingTools.QUANTITY_X, InterfaceID.FarmingTools.QUANTITY_ALL};
+		List<List<Integer>> looks = IntStream.of(amounts).mapToObj(client::getWidget)
+			.map(w -> w == null ? List.<Integer>of() : Stream.concat(Stream.of(w), DestinationOverlay.children(w).stream()).map(Widget::getSpriteId).collect(Collectors.toList()))
+			.collect(Collectors.toList());
+		return new HashSet<>(looks).size() != 2 ? -1 : IntStream.range(0, amounts.length).filter(i -> Collections.frequency(looks, looks.get(i)) == 1).map(i -> amounts[i]).findFirst().orElse(-1);
 	}
 
 	/** What to click at the tool leprechaun, in order. Empty if he isn't needed. */
@@ -1598,6 +1609,10 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
+		if (detour && !guide.hasArrived() && Mushtrees.TREES.stream().anyMatch(t -> isNear(t, NEAR_MUSHTREE)))
+		{
+			askWhereNext();
+		}
 		PatchReading reading = readPatch(stop, now());
 		Option plant = plantFor(stop);
 		Supply care = careFor(stop, reading, plant);
@@ -1634,7 +1649,11 @@ public class NaspPlugin extends Plugin
 		{
 			resurrected = null;
 		}
-		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops();
+		boolean weedyBefore = guide.isWeedy();
+		// Time Tracking saves what the patch looks like by number, and up to 2 is how far it's been raked.
+		String seen = configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey());
+		guide.setWeedy(seen != null && seen.matches("[0-2]:.*"));
+		boolean changed = guide.update(reading, paid, isNear(stop), picking, composting) | countHops() | weedyBefore != guide.isWeedy();
 		boolean over = isContractOver(stop);
 		if (guide.getStep() == RunGuide.Step.DONE && !guide.isDone() && !over)
 		{
@@ -1716,6 +1735,11 @@ public class NaspPlugin extends Plugin
 		{
 			return planned;
 		}
+		if (stop.getKind().equals(BirdHouses.KIND))
+		{
+			// A level on the way can make for a better house, and other seeds can be enough for what's left. These are the ones on the player.
+			return BirdHouses.held(planned, stock.total(BAG));
+		}
 		Option held = carried(planned, crops, stock.total(BAG), now.level);
 		return has(held, BAG) ? held : carried(held, crops, stock.total(BANK), now.level);
 	}
@@ -1736,8 +1760,18 @@ public class NaspPlugin extends Plugin
 		}
 		else if (config.drawPath())
 		{
-			wayFinder.draw(stop);
+			drawWay(stop);
 		}
+	}
+
+	private void drawWay(Slot stop)
+	{
+		if (detour)
+		{
+			wayFinder.drawTo(Mushtrees.MEADOW);
+			return;
+		}
+		wayFinder.draw(stop);
 	}
 
 	/** Draws the line to Amelia's shop while the player has seeds to buy there, and back to the patch after that. */
@@ -2143,6 +2177,12 @@ public class NaspPlugin extends Plugin
 	/** Asks for the quickest stop, but finishes what's around here first. */
 	private void askWhereNext()
 	{
+		if (detour)
+		{
+			detour = false;
+			wayFinder.clear();
+			setTravel();
+		}
 		String area = areaAround();
 		List<Slot> left = Teleport.farmFirst(stopsLeft(), area, stock.total(BAG, WORN));
 		List<Slot> around = Teleport.nearby(left, area);
@@ -2227,7 +2267,7 @@ public class NaspPlugin extends Plugin
 	/** The nearest bank first, to see what's there. The Exchange is only for what's really missing. */
 	private void askForBank()
 	{
-		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.ALL);
+		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : client.getVarbitValue(VarbitID.FOSSIL_BANK) > 0 ? Banks.ISLAND : Banks.ALL);
 	}
 
 	/** Puts what's missing in the results of the Exchange's search box, so one letter finds it. Before RuneLite's own search, which leaves it alone then. */
@@ -2368,6 +2408,7 @@ public class NaspPlugin extends Plugin
 		trip++;
 		trips = trip + split.size() - 1;
 		guide.start(split.get(0));
+		detour = false;
 		setTravel();
 		poolGuide.reset();
 		packing = true;
@@ -2392,7 +2433,7 @@ public class NaspPlugin extends Plugin
 	private void setTravel()
 	{
 		Map<String, Object> settings = config.packTeleports() ? WayFinder.itemSettings(config.minigameTeleports(), spells().canCast(Teleport.VARROCK_TAB)) : new HashMap<>();
-		if (mushtrees.isMissing())
+		if (detour || mushtrees.isMissing())
 		{
 			// It's all of them or none.
 			settings.put("useMagicMushtrees", false);
@@ -2430,6 +2471,13 @@ public class NaspPlugin extends Plugin
 			wayFinder.ask(stopsLeft());
 			return;
 		}
+		if (next.travel.stream().anyMatch(Mushtrees::isJump))
+		{
+			// Without the mushtrees there's no way out of the swamp, so then the line doesn't go through it.
+			detour = true;
+			setTravel();
+			next.goAround();
+		}
 		way = next;
 		run = null;
 		if (next.tiles > 0)
@@ -2440,7 +2488,7 @@ public class NaspPlugin extends Plugin
 		onDeck = false;
 		if (config.drawPath())
 		{
-			wayFinder.draw(next.slot);
+			drawWay(next.slot);
 		}
 		followRun();
 		itemOverlay.refresh();

@@ -26,6 +26,7 @@ final class WayFinder
 	private static final int WORTH_A_CHARGE = 40;
 	/** How many more a spell has to save when tabs were packed, so those come first. */
 	private static final int SPELL_PENALTY = 30;
+	private static final int NEARBY = 10;
 	/** Ticks to wait for an answer before carrying on without one. */
 	static final int PATIENCE = 10;
 
@@ -34,7 +35,7 @@ final class WayFinder
 	{
 		final Slot slot;
 		/** Teleports and transport in order. Empty means on foot. */
-		final List<Hop> travel;
+		List<Hop> travel;
 		/** Whether Shortest Path worked it out. */
 		final boolean found;
 		/** Tiles on foot, or 0 if unknown. */
@@ -55,6 +56,14 @@ final class WayFinder
 			this.slot = slot;
 			this.travel = travel;
 			this.found = found;
+		}
+
+		/** Leaves out the jump into the swamp, for going to the mushtree in the meadow instead. What that one would lead to is there already. */
+		void goAround()
+		{
+			Hop jump = travel.stream().filter(Mushtrees::isJump).findFirst().get();
+			travel = travel.stream().filter(h -> h != jump && !(jump.isBefore(h) && h.to != null && h.to.distanceTo(Mushtrees.MEADOW) < NEARBY)).collect(Collectors.toList());
+			clicks = clicks.stream().filter(h -> h.isBefore(jump)).collect(Collectors.toList());
 		}
 	}
 

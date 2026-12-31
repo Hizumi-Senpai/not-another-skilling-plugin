@@ -7,7 +7,9 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.runelite.api.Client;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.util.Text;
@@ -27,6 +29,10 @@ class Mushtrees
 	private static final Set<String> USED = Set.of(VALLEY, PLACES.get(3));
 	private static final String SAVED = "mushtreesToFind";
 
+	/** Where to stand for the ones in the meadow and the swamp, from Shortest Path (BSD 2-Clause). */
+	static final WorldPoint MEADOW = new WorldPoint(3676, 3871, 0);
+	static final List<WorldPoint> TREES = List.of(MEADOW, new WorldPoint(3676, 3755, 0));
+
 	private final Client client;
 	private final ConfigManager configManager;
 	private boolean told;
@@ -35,6 +41,12 @@ class Mushtrees
 	{
 		this.client = client;
 		this.configManager = configManager;
+	}
+
+	/** The mushroom that throws you into the swamp. That's 40 damage or more, unless there are nine mushrooms in the pit there. */
+	static boolean isJump(Hop hop)
+	{
+		return hop.id == ObjectID.FOSSIL_JUMPSHROOM;
 	}
 
 	/** Reads the window if it's open. @return whether that was news */

@@ -13,6 +13,8 @@ import net.runelite.api.gameval.ItemID;
 /** What the panel, box and highlights show about the run in progress. */
 final class RunView
 {
+	private static final String RAKE = "Rake the weeds";
+
 	final Slot stop;
 	final int number;
 	final int total;
@@ -46,6 +48,8 @@ final class RunView
 	final String seller;
 	/** Whether what goes in here has to come out of a bank first. */
 	final boolean fetching;
+	/** Whether there are weeds to rake here before anything can be planted. */
+	final boolean weedy;
 	/** What comes after this step at the same stop, in words. */
 	final List<String> after;
 	/** Whether Shortest Path answered. */
@@ -76,13 +80,14 @@ final class RunView
 		number = guide.getStopNumber();
 		total = guide.getTotal();
 		step = guide.getStep();
+		weedy = guide.isWeedy();
 		packing = null;
 		use = first != null ? first : errand != null ? errand.use : isCaring(step) ? care : plant == null ? null : plant.getPlant();
 		slotsToClear = 0;
 		trip = null;
 		arrived = guide.hasArrived();
 		todo = first != null ? firstThing() : errand != null ? errand.todo : fruit != null ? "Pick the fruit. " + fruit
-			: seller != null ? "Buy " + (isBuyingSeeds() ? amount(use) : "a plant cure") + " from " + seller : fetching && tool == null ? "Get " + amount(use) + " from the bank first, or press Next stop" : tool == null ? todo(step, use) : "Get " + tool + " from the tool leprechaun first";
+			: seller != null ? "Buy " + (isBuyingSeeds() ? amount(use) : "a plant cure") + " from " + seller : fetching && tool == null ? "Get " + amount(use) + " from the bank first, or press Next stop" : tool == null ? planting(todo(step, use)) : "Get " + tool + " from the tool leprechaun first";
 		after = after(plant);
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
@@ -99,6 +104,7 @@ final class RunView
 		errand = null;
 		seller = null;
 		fetching = false;
+		weedy = false;
 		stop = bank;
 		number = 0;
 		total = 0;
@@ -152,7 +158,13 @@ final class RunView
 	{
 		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : seller != null ? isBuyingSeeds() ? "Buy " + amount(use) + " here" : "Buy a plant cure here" : fetching && tool == null ? "Get this from the bank" : tool != null ? "Get " + tool + " here"
 			: step == RunGuide.Step.CURE && use != null ? use.getItemId() == ItemID.PLANT_CURE ? "Use it here" : "Prune it here"
-			: step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+			: step == RunGuide.Step.PLANT ? !arrived ? step.getLabel() : weedy ? RAKE : "Plant it here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+	}
+
+	/** Whether to rake is only a question until the player gets there. */
+	private String planting(String todo)
+	{
+		return step != RunGuide.Step.PLANT || !arrived ? todo : weedy ? RAKE : use == null ? "Plant it" : "Plant " + amount(use);
 	}
 
 	/** Whether the seeds for this patch come from the shop in the Farming Guild. */
@@ -197,11 +209,17 @@ final class RunView
 		return isNaming() && (first != null || errand != null || arrived && step != RunGuide.Step.CLEAR);
 	}
 
+	/** Whether the item itself has to be clicked for that. The gardener takes his pay himself, and a bird house goes up with a click on the spot. */
+	boolean isClickingItem()
+	{
+		return isUsing() && !isPaying() && (first != null || errand != null || step != RunGuide.Step.RESET && step != RunGuide.Step.BUILD);
+	}
+
 	/** Whether this step takes an item. What goes in here after it would look like the name of what's growing here now. */
 	boolean isNaming()
 	{
 		return use != null && (first != null || errand != null
-			|| tool == null && (isCaring(step) || step == RunGuide.Step.PLANT || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET));
+			|| tool == null && (isCaring(step) || step == RunGuide.Step.PLANT && !weedy || step == RunGuide.Step.BUILD || step == RunGuide.Step.RESET));
 	}
 
 	private static boolean isCaring(RunGuide.Step step)

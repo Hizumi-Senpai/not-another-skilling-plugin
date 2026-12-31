@@ -5,10 +5,12 @@ import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.PatchReading;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.runelite.api.Quest;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
@@ -59,6 +61,9 @@ public final class BirdHouses
 		Supply.stacking(ItemID.ONION_SEED, "Onion seed", SEEDS),
 		Supply.stacking(ItemID.CABBAGE_SEED, "Cabbage seed", SEEDS));
 
+	/** The same one every time, since a new one counts as a change. */
+	private static final Map<Integer, Option> HELD = new HashMap<>();
+
 	private BirdHouses()
 	{
 	}
@@ -98,6 +103,26 @@ public final class BirdHouses
 		int pick = !canBuy && stocked >= 0 ? stocked : best;
 		return new Option("BIRD_HOUSE_" + pick, HOUSES.get(pick).getName(), KIND, LEVELS[pick], 0, MINUTES, HOUSES.get(pick), -1,
 			seeds(spots, owned, prices));
+	}
+
+	/** What was planned, with the house and the seeds that are in the inventory if those are others. */
+	public static Option held(Option planned, Map<Integer, Integer> bag)
+	{
+		Supply house = pick(HOUSES, planned.getPlant(), bag);
+		Supply seeds = pick(SEED_KINDS, planned.getPayment(), bag);
+		if (house == planned.getPlant() && seeds == planned.getPayment())
+		{
+			return planned;
+		}
+		int kind = HOUSES.indexOf(house);
+		return HELD.computeIfAbsent(kind * SEED_KINDS.size() + SEED_KINDS.indexOf(seeds),
+			k -> new Option("BIRD_HOUSE_" + kind, house.getName(), KIND, LEVELS[kind], 0, MINUTES, house, -1, seeds));
+	}
+
+	private static Supply pick(List<Supply> kinds, Supply planned, Map<Integer, Integer> bag)
+	{
+		Predicate<Supply> held = s -> bag.getOrDefault(s.getItemId(), 0) >= s.getQuantity();
+		return held.test(planned) ? planned : kinds.stream().filter(held).findFirst().orElse(planned);
 	}
 
 	/**

@@ -1,9 +1,9 @@
 package com.keida.nasp;
 
-import com.keida.nasp.farming.Revival;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.keida.nasp.core.Option;
@@ -14,6 +14,8 @@ import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.farming.Revival;
+import com.keida.nasp.hunter.BirdHouses;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -536,9 +538,9 @@ public class RunGuideTest
 		assertEquals("plenty, and he's here anyway", Errand.Kind.TAKE, errand(bag, Errand.Moment.PICKING, 4, true).kind);
 	}
 
-	private static List<String> visit(Errand.Bag bag, Errand.Moment moment, int next, String tool, boolean buckets, boolean open, boolean all)
+	private static List<String> visit(Errand.Bag bag, Errand.Moment moment, int next, String tool, boolean buckets, boolean open, int chosen)
 	{
-		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, all).stream().map(s -> s.text).collect(Collectors.toList());
+		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, chosen).stream().map(s -> s.text).collect(Collectors.toList());
 	}
 
 	@Test
@@ -548,26 +550,112 @@ public class RunGuideTest
 		bag.empty = 12;
 		bag.notedCompost = 8;
 		assertEquals(List.of("Exchange with the tool leprechaun", "Put in your empty buckets", "Click All, then your ultracompost", "Click 1, then take 4 ultracompost"),
-			visit(bag, Errand.Moment.COMPOSTING, 3, null, true, false, false));
+			visit(bag, Errand.Moment.COMPOSTING, 3, null, true, false, -1));
 
 		bag = new Errand.Bag();
 		bag.empty = 12;
 		bag.notedCompost = 4;
-		assertEquals("all of it fits, so All is fine", List.of("Put in your ultracompost", "Take 4 ultracompost", "Take a spade"), visit(bag, Errand.Moment.COMPOSTING, 3, "a spade", false, true, true));
+		assertEquals("all of it fits, so All is fine", List.of("Put in your ultracompost", "Take 4 ultracompost", "Take a spade"), visit(bag, Errand.Moment.COMPOSTING, 3, "a spade", false, true, InterfaceID.FarmingTools.QUANTITY_ALL));
 
 		bag = new Errand.Bag();
 		bag.empty = 4;
 		bag.notable = 7;
 		bag.compost = 3;
-		assertEquals(List.of("Click a herb", "Click the tool leprechaun"), visit(bag, Errand.Moment.LEAVING, 3, null, true, false, false));
+		assertEquals(List.of("Click a herb", "Click the tool leprechaun"), visit(bag, Errand.Moment.LEAVING, 3, null, true, false, -1));
 		assertEquals("his window was opened first", List.of("Put in your empty buckets", "Close this window", "Click a herb", "Click the tool leprechaun"),
-			visit(leaving(), Errand.Moment.LEAVING, 3, null, true, true, true));
+			visit(leaving(), Errand.Moment.LEAVING, 3, null, true, true, InterfaceID.FarmingTools.QUANTITY_ALL));
 
 		bag = leaving();
 		bag.compost = 0;
 		bag.stored = 9;
 		assertEquals("no need to open it twice", List.of("Click 1, then take 2 ultracompost", "Close this window", "Click a herb", "Click the tool leprechaun"),
-			visit(bag, Errand.Moment.LEAVING, 3, null, false, true, true));
+			visit(bag, Errand.Moment.LEAVING, 3, null, false, true, InterfaceID.FarmingTools.QUANTITY_ALL));
+	}
+
+	@Test
+	public void itSaysHowOftenToClickForMoreThanOne()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 12;
+		bag.stored = 3;
+		assertEquals(List.of("Click the ultracompost 3 times"), visit(bag, Errand.Moment.COMPOSTING, 3, null, false, true, InterfaceID.FarmingTools.QUANTITY_1));
+		bag = new Errand.Bag();
+		bag.empty = 12;
+		bag.stored = 9;
+		assertEquals("five would be too many", List.of("Click 1, then take 4 ultracompost"), visit(bag, Errand.Moment.COMPOSTING, 3, null, false, true, InterfaceID.FarmingTools.QUANTITY_5));
+		bag = new Errand.Bag();
+		bag.empty = 12;
+		bag.stored = 9;
+		assertEquals(List.of("Take 1 ultracompost"), visit(bag, Errand.Moment.COMPOSTING, 0, null, false, true, InterfaceID.FarmingTools.QUANTITY_1));
+	}
+
+	@Test
+	public void herbsAreNotedWhileStandingNextToTheLeprechaun()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 5;
+		bag.notable = 4;
+		bag.compost = 1;
+		assertNull("on the way back to the patch", errand(bag, Errand.Moment.COMPOSTING, 3, false));
+		bag.beside = true;
+		assertEquals(Errand.Kind.NOTE, errand(bag, Errand.Moment.COMPOSTING, 3, false).kind);
+		assertNull("nothing left to pick after this", errand(bag, Errand.Moment.COMPOSTING, 0, false));
+		assertEquals("and after opening his window for compost", List.of("Click the ultracompost 3 times", "Close this window", "Click a herb", "Click the tool leprechaun"),
+			visit(beside(), Errand.Moment.COMPOSTING, 5, null, false, true, InterfaceID.FarmingTools.QUANTITY_1));
+	}
+
+	private static Errand.Bag beside()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 7;
+		bag.notable = 4;
+		bag.stored = 9;
+		bag.beside = true;
+		return bag;
+	}
+
+	@Test
+	public void onlyWhatHasToBeClickedIsPointedOut()
+	{
+		RunGuide guide = new RunGuide();
+		Slot house = BirdHouses.slots().get(0);
+		Option oak = BirdHouses.best(14, 4, Map.of(), Map.of(), true);
+		guide.start(List.of(house));
+		guide.goTo(house);
+		guide.update(PatchReading.of(PatchReading.State.READY, 0), false, true);
+		assertFalse("a click on the spot does it", view(guide, oak, oak.getPayment()).isClickingItem());
+		guide.update(PatchReading.of(PatchReading.State.EMPTY, 0), false, true);
+		assertFalse(view(guide, oak, oak.getPayment()).isClickingItem());
+		guide.update(PatchReading.of(PatchReading.State.BUILT, 0), false, true);
+		assertTrue("seeds are used on it", view(guide, oak, oak.getPayment()).isClickingItem());
+
+		Slot herb = CropPack.herbPatches().get(1);
+		guide.start(List.of(herb));
+		guide.goTo(herb);
+		guide.setWeedy(true);
+		guide.update(PatchReading.of(PatchReading.State.EMPTY, 0), false, false);
+		assertEquals("Rake if needed, then plant an oak bird house", view(guide, oak, null).todo);
+		guide.update(PatchReading.of(PatchReading.State.EMPTY, 0), false, true);
+		assertEquals("Rake the weeds", view(guide, oak, null).todo);
+		assertEquals("Rake the weeds", view(guide, oak, null).getSign());
+		assertFalse(view(guide, oak, null).isClickingItem());
+		guide.setWeedy(false);
+		assertEquals("Plant an oak bird house", view(guide, oak, null).todo);
+		assertEquals("Plant it here", view(guide, oak, null).getSign());
+		assertTrue(view(guide, oak, null).isClickingItem());
+	}
+
+	/** One level on the way made it a willow house, and other seeds. */
+	@Test
+	public void birdHousesUseWhatIsInTheInventory()
+	{
+		Option willow = BirdHouses.best(24, 1, Map.of(ItemID.ASGARNIAN_HOP_SEED, 900), Map.of(), true);
+		Option held = BirdHouses.held(willow, Map.of(ItemID.BIRDHOUSE_OAK, 1, ItemID.ONION_SEED, 10));
+		assertEquals("Oak bird house", held.getPlant().getName());
+		assertEquals("Onion seed", held.getPayment().getName());
+		assertSame("no change to show", held, BirdHouses.held(willow, Map.of(ItemID.BIRDHOUSE_OAK, 1, ItemID.ONION_SEED, 10)));
+		assertSame(willow, BirdHouses.held(willow, Map.of()));
+		assertSame(willow, BirdHouses.held(willow, Map.of(ItemID.BIRDHOUSE_WILLOW, 1, ItemID.ASGARNIAN_HOP_SEED, 10, ItemID.BIRDHOUSE_OAK, 2)));
 	}
 
 	private static Errand.Bag leaving()

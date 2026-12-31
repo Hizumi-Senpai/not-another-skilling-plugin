@@ -116,8 +116,8 @@ class RunItemOverlay extends WidgetItemOverlay
 				items = plugin.getLitter() == null ? teleports : Stream.concat(teleports.stream(), Errand.JUNK.stream()).collect(Collectors.toSet());
 				return;
 			}
-			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake. The gardener takes his pay himself.
-			items = plugin.getDropping() != null ? new HashSet<>(Errand.JUNK) : run.isUsing() && !run.isPaying() ? Set.of(run.use.getItemId()) : Set.of();
+			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.
+			items = plugin.getDropping() != null ? new HashSet<>(Errand.JUNK) : run.isClickingItem() ? Set.of(run.use.getItemId()) : Set.of();
 			return;
 		}
 		// Nothing's going on, so nothing to point out.

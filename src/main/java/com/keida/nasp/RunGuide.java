@@ -75,6 +75,7 @@ final class RunGuide
 	private boolean composted;
 	/** Whether the player can try to bring back something that died. */
 	private boolean reviving;
+	private boolean weedy;
 	/** Planted before the run was put aside, so there's still something to do there although it's growing. */
 	private Slot halfDone;
 
@@ -180,6 +181,18 @@ final class RunGuide
 	void setReviving(boolean reviving)
 	{
 		this.reviving = reviving;
+	}
+
+	/** Call before looking at the patch. */
+	void setWeedy(boolean weedy)
+	{
+		this.weedy = weedy;
+	}
+
+	/** Whether raking is what's next. */
+	boolean isWeedy()
+	{
+		return weedy && arrived && step == Step.PLANT;
 	}
 
 	boolean isComposted()
