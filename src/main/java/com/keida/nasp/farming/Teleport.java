@@ -97,7 +97,8 @@ public enum Teleport
 		// There's a boat from Ardougne. A Brimhaven tab can't be bought.
 		NEAR.put("Brimhaven", new Teleport[]{BRIMHAVEN_TAB, ARDOUGNE_TAB});
 		NEAR.put("Lletya", new Teleport[]{ETERNAL_CRYSTAL, TELEPORT_CRYSTAL});
-		NEAR.put("Fossil Island", new Teleport[]{DIGSITE_PENDANT});
+		// The barge to it is a run east of Varrock.
+		NEAR.put("Fossil Island", new Teleport[]{DIGSITE_PENDANT, VARROCK_TAB});
 		NEAR.put("Ardougne", new Teleport[]{ARDOUGNE_CLOAK, ARDOUGNE_TAB});
 		NEAR.put("Morytania", new Teleport[]{ECTOPHIAL});
 		NEAR.put("Hosidius", new Teleport[]{XERICS_TALISMAN, KOUREND_TAB});
@@ -269,7 +270,7 @@ public enum Teleport
 					cast = true;
 					break;
 				}
-				if (teleport == CIVITAS_TAB && visits < homeward && house.goesToCivitas())
+				if (visits < homeward && (teleport == CIVITAS_TAB && house.goesToCivitas() || teleport == VARROCK_TAB && house.goesTo("Varrock")))
 				{
 					housed = true;
 					break;

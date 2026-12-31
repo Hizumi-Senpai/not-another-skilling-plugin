@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -25,7 +26,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.util.Text;
 
 /**
- * Points out what to pick in a window during a guided run: a destination on the quetzal map or in jewellery and spirit tree menus,
+ * Points out what to pick in a window during a guided run: a destination on the quetzal or glider map or in jewellery and spirit tree menus,
  * and what to store or take out at the tool leprechaun.
  */
 class DestinationOverlay extends Overlay
@@ -40,10 +41,15 @@ class DestinationOverlay extends Overlay
 		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
 	/** How the player says yes to a gardener. */
 	private static final List<String> AGREE = List.of("yes", "okay, it's a deal", "here's 200 coins", "would you chop", "would you look after");
-	/** The magic mushtree's four places, in the order they're numbered in its window. */
-	private static final List<String> MUSHTREES = List.of("house on the hill", "verdant valley", "sticky swamp", "mushroom meadow");
-	private static final int[] MUSHTREE_SPOTS = {InterfaceID.FossilMushtrees.TREE_LAYER_1, InterfaceID.FossilMushtrees.TREE_LAYER_2, InterfaceID.FossilMushtrees.TREE_LAYER_3,
-		InterfaceID.FossilMushtrees.TREE_LAYER_4};
+	/** The gnome glider's map: what to click for each place, and the picture under it. */
+	private static final Map<String, int[]> GLIDERS = Map.of(
+		"Ta Quir Priw", new int[]{InterfaceID.Glidermap.GRANDTREE_BUTTON, InterfaceID.Glidermap.GRANDTREE_MODEL},
+		"Sindarpos", new int[]{InterfaceID.Glidermap.WHITEWOLFMOUNTAIN_BUTTON, InterfaceID.Glidermap.WHITEWOLFMOUNTAIN_MODEL},
+		"Lemanto Andra", new int[]{InterfaceID.Glidermap.VARROCK_BUTTON, InterfaceID.Glidermap.VARROCK_MODEL},
+		"Kar-Hewo", new int[]{InterfaceID.Glidermap.ALKHARID_BUTTON, InterfaceID.Glidermap.ALKHARID_MODEL},
+		"Gandius", new int[]{InterfaceID.Glidermap.KARAMJA_BUTTON, InterfaceID.Glidermap.KARAMJA_MODEL},
+		"Lemantolly Undri", new int[]{InterfaceID.Glidermap.OGREAREA_BUTTON, InterfaceID.Glidermap.OGREAREA_MODEL},
+		"Ookookolly Undri", new int[]{InterfaceID.Glidermap.APEATOLL_BUTTON, InterfaceID.Glidermap.APEATOLL_MODEL});
 	/** The fairy rings the player has been to, and their favourites. */
 	private static final int[] RINGS = {InterfaceID.FairyringsLog.CONTENTS, InterfaceID.FairyringsLog.FAVES};
 	private static final int MARGIN = 4;
@@ -112,7 +118,8 @@ class DestinationOverlay extends Overlay
 			outline(graphics, InterfaceID.MagicSpellbook.TELEPORT_TO_YOUR_HOUSE);
 		}
 		outlineChoice(graphics, next.getChoices());
-		mushtree(graphics, next.getChoices());
+		outline(graphics, Mushtrees.spotOf(next.getChoices()));
+		glider(graphics, next.place);
 		if (next.getFairyCode() != null)
 		{
 			fairyRing(graphics, next.getFairyCode());
@@ -233,13 +240,16 @@ class DestinationOverlay extends Overlay
 		return spot == null || spot.isHidden() ? null : spot.getBounds();
 	}
 
-	private void mushtree(Graphics2D graphics, Set<String> choices)
+	private void glider(Graphics2D graphics, String place)
 	{
-		for (int i = 0; i < MUSHTREE_SPOTS.length; i++)
+		for (int id : place == null ? new int[0] : GLIDERS.getOrDefault(place, new int[0]))
 		{
-			if (choices.contains(MUSHTREES.get(i)))
+			Rectangle spot = bounds(id);
+			if (spot != null && !spot.isEmpty())
 			{
-				outline(graphics, MUSHTREE_SPOTS[i]);
+				outline(graphics, spot);
+				Sign.drawAt(graphics, "Fly to " + place, (int) spot.getCenterX(), Math.max(0, spot.y - SIGN_HEIGHT));
+				return;
 			}
 		}
 	}

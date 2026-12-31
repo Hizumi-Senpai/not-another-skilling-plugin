@@ -143,7 +143,7 @@ public class TeleportTest
 		WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), w ->
 		{
 		});
-		finder.preferItems(false, false);
+		finder.adjust(WayFinder.itemSettings(false, false));
 		Map<?, ?> settings = (Map<?, ?>) sent.get(0).getData().get("config");
 		assertEquals("no trip to the bank halfway through a run", false, settings.get("includeBankPath"));
 		int charge = (Integer) settings.get("costConsumableTeleportationItems");
@@ -156,7 +156,7 @@ public class TeleportTest
 		assertEquals("only settings, so no line is drawn", 1, sent.get(0).getData().size());
 		finder.clear();
 		assertEquals("clear", sent.get(1).getName());
-		finder.preferItems(true, false);
+		finder.adjust(WayFinder.itemSettings(true, false));
 		assertTrue(!((Map<?, ?>) sent.get(2).getData().get("config")).containsKey("useTeleportationMinigames"));
 	}
 
@@ -175,10 +175,12 @@ public class TeleportTest
 
 		settings.put("pohJewelleryBoxTier", "NONE");
 		settings.put("pohMountedItems", "[]");
-		assertEquals(List.of("1 Skills necklace"), names(Teleport.pack(places("Farming Guild", "Fossil Island east"), newcomer, Map.of(), Map.of(), ANYTHING,
+		assertEquals("by way of Varrock", List.of("1 Teleport to house", "1 Skills necklace"), names(Teleport.pack(places("Farming Guild", "Fossil Island east"), newcomer, Map.of(), Map.of(), ANYTHING,
 			House.read(settings::get), Spells.none())));
 		settings.put("usePoh", "false");
 		assertFalse(House.read(settings::get).isUsed());
+		assertEquals(List.of("1 Varrock teleport"), names(Teleport.pack(places("Fossil Island east"), newcomer, Map.of(), Map.of(), ANYTHING, House.NONE, Spells.none())));
+		assertEquals(List.of("1 Digsite pendant"), names(Teleport.pack(places("Fossil Island east"), newcomer, Map.of(), Map.of(ItemID.NECKLACE_OF_DIGSITE_3, 1), ANYTHING, House.NONE, Spells.none())));
 		assertEquals(List.of("1 Varrock teleport"), names(Teleport.pack(places("Varrock"), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get), Spells.none())));
 	}
 
@@ -276,7 +278,7 @@ public class TeleportTest
 		WayFinder finder = new WayFinder("farming", m -> sent.add((PluginMessage) m), w ->
 		{
 		});
-		finder.preferItems(false, false);
+		finder.adjust(WayFinder.itemSettings(false, false));
 		finder.hide();
 		assertEquals("nothing drawn yet", 1, sent.size());
 		finder.draw(places("Brimhaven").get(0));
@@ -362,7 +364,7 @@ public class TeleportTest
 		assertEquals(Banks.ALL.size(), ((java.util.Collection<?>) sent.get(0).getData().get("target")).size());
 		finder.draw(Banks.GUILD);
 		assertEquals(WayFinder.tile(Banks.GUILD), sent.get(1).getData().get("target"));
-		finder.preferItems(false, false);
+		finder.adjust(WayFinder.itemSettings(false, false));
 		finder.draw(Banks.GUILD);
 		assertEquals("our settings go along, in case they were wiped", sent.get(2).getData().get("config"), sent.get(3).getData().get("config"));
 	}

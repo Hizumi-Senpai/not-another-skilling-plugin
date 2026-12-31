@@ -168,6 +168,8 @@ public class NaspPlugin extends Plugin
 	private static final int AWAY_SECONDS = 30 * 60;
 	/** How long it can take before something that was just planted shows. */
 	private static final int PLANTED_TICKS = 10;
+	/** How long a tree can still be there after the gardener was paid to cut it down. */
+	private static final int PAID_TICKS = 3;
 	/** Lets the game settle after logging in before a run starts by itself. */
 	private static final int SETTLE_TICKS = 8;
 	/** How long the "run ready" message stays up: a minute. */
@@ -296,6 +298,7 @@ public class NaspPlugin extends Plugin
 
 	private final RunGuide guide = new RunGuide();
 	private WayFinder wayFinder;
+	private Mushtrees mushtrees;
 	private WayFinder.Way way;
 	/** How many of the jumps on the way have been made. */
 	private int hopsDone;
@@ -330,6 +333,8 @@ public class NaspPlugin extends Plugin
 	/** What the player has on them to plant here, and when that was last so. */
 	private Option inHand;
 	private int inHandAt;
+	/** When the player last had enough for the gardener to cut a tree down. */
+	private int feeAt = -PAID_TICKS;
 	private final BankClicks bankClicks = new BankClicks();
 	private final BankClicks storeClicks = new BankClicks();
 	/** How much compost to have at this stop, or -1 when it doesn't matter. */
@@ -397,6 +402,7 @@ public class NaspPlugin extends Plugin
 			this::showTheWay, this::setSkipped, this::setExtra, this::startRun, this::nextStop, this::snooze, this::turnOff, this::setGoal, this::pick);
 		panel.setHespori(this::startHespori);
 		wayFinder = new WayFinder("farming", eventBus::post, this::go);
+		mushtrees = new Mushtrees(client, configManager);
 		pouch = new PouchGuide(client);
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
@@ -745,6 +751,10 @@ public class NaspPlugin extends Plugin
 		if (guide.isActive())
 		{
 			wayFinder.onTick();
+			if (mushtrees.look())
+			{
+				findOtherWay();
+			}
 			followPool();
 			followRun();
 		}
@@ -790,6 +800,11 @@ public class NaspPlugin extends Plugin
 		if ((event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM) && event.getMessage().contains("already resurrected these crops"))
 		{
 			resurrected = guide.getCurrent();
+		}
+		Hop next = guide.isActive() ? getNextHop() : null;
+		if (next != null && mushtrees.onChat(event.getMessage(), next.getChoices()))
+		{
+			findOtherWay();
 		}
 		raceLine.onChat(event);
 	}
@@ -1223,9 +1238,11 @@ public class NaspPlugin extends Plugin
 		carried.merge(ItemID.BUCKET_ULTRACOMPOST, notedCompost == null ? 0 : notedCompost, Integer::sum);
 		List<Supply> extras = patches.contains(Hespori.SLOT) ? hesporiTools(planting) : extras(patches, atHand);
 		String tip = null;
+		String area = areaAround();
+		boolean there = patches.stream().allMatch(s -> Teleport.areaOf(s).equals(area));
 		Spells spells = spells();
 		IntPredicate canBuy = id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable();
-		if (config.packTeleports())
+		if (config.packTeleports() && !there)
 		{
 			House house = house();
 			int tools = extras.size();
@@ -1273,8 +1290,7 @@ public class NaspPlugin extends Plugin
 		if (planting.isEmpty())
 		{
 			// Someone who's there already can go right ahead.
-			String area = areaAround();
-			extras = patches.stream().allMatch(s -> Teleport.areaOf(s).equals(area)) ? List.of() : stock.hasSeen(BANK) ? Packing.owned(extras, atHand) : extras;
+			extras = there ? List.of() : stock.hasSeen(BANK) ? Packing.owned(extras, atHand) : extras;
 		}
 		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
 		List<Supply> runes = isReviving(now, patches) ? pouch.pack(stock.total(BAG), stock.total(BAG, BANK), stock.total(WORN).keySet()) : List.of();
@@ -1558,7 +1574,7 @@ public class NaspPlugin extends Plugin
 			guideOverlay.refresh();
 			return;
 		}
-		if (isPlanted(plant))
+		if (isPlanted(plant) || isJustPaid(stop))
 		{
 			guideOverlay.refresh();
 			return;
@@ -1580,6 +1596,11 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		followDeck(stop);
+		String tip = guide.hasArrived() ? mushtrees.getTip(stop.getPlace()) : null;
+		if (tip != null)
+		{
+			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", tip, null);
+		}
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
 		boolean curing = guide.getStep() == RunGuide.Step.CURE;
@@ -1685,6 +1706,22 @@ public class NaspPlugin extends Plugin
 		inHand = plant != null && has(plant, BAG) ? plant : null;
 		inHandAt = ticks;
 		return false;
+	}
+
+	/** Whether the gardener has just been paid to cut down what's here: the coins are gone, but the tree isn't yet. */
+	private boolean isJustPaid(Slot stop)
+	{
+		if (guide.getStep() != RunGuide.Step.CLEAR || !guide.hasArrived())
+		{
+			feeAt = -PAID_TICKS;
+			return false;
+		}
+		if (cuttingFee(stop) != null)
+		{
+			feeAt = ticks;
+			return false;
+		}
+		return ticks - feeAt < PAID_TICKS;
 	}
 
 	/** Whether Resurrect Crops can be tried on what died here, and is worth the runes. It only works once on the same crop. */
@@ -2215,10 +2252,7 @@ public class NaspPlugin extends Plugin
 		trip++;
 		trips = trip + split.size() - 1;
 		guide.start(split.get(0));
-		if (config.packTeleports())
-		{
-			wayFinder.preferItems(config.minigameTeleports(), spells().canCast(Teleport.VARROCK_TAB));
-		}
+		setTravel();
 		poolGuide.reset();
 		packing = true;
 		packingStep = null;
@@ -2226,6 +2260,31 @@ public class NaspPlugin extends Plugin
 		viewBefore = null;
 		run = null;
 		followRun();
+	}
+
+	/** For when what there is to travel with has changed. */
+	private void findOtherWay()
+	{
+		setTravel();
+		if (!packing && !guide.hasArrived())
+		{
+			askWhereNext();
+		}
+	}
+
+	/** Tells Shortest Path what to travel with on this run. */
+	private void setTravel()
+	{
+		Map<String, Object> settings = config.packTeleports() ? WayFinder.itemSettings(config.minigameTeleports(), spells().canCast(Teleport.VARROCK_TAB)) : new HashMap<>();
+		if (mushtrees.isMissing())
+		{
+			// It's all of them or none.
+			settings.put("useMagicMushtrees", false);
+		}
+		if (!settings.isEmpty())
+		{
+			wayFinder.adjust(settings);
+		}
 	}
 
 	/** Heads for a patch. Called when Shortest Path answers, or when it doesn't. */
@@ -2665,10 +2724,7 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		if (config.packTeleports())
-		{
-			wayFinder.preferItems(config.minigameTeleports(), spells().canCast(Teleport.VARROCK_TAB));
-		}
+		setTravel();
 		if (packing)
 		{
 			packingStep = null;

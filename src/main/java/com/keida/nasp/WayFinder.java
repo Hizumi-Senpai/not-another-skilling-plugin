@@ -88,17 +88,11 @@ final class WayFinder
 	}
 
 	/**
-	 * Has Shortest Path use the tabs and jewellery being carried until {@link #clear}. Its own default leaves out
-	 * anything that gets used up. This doesn't touch the player's saved settings.
+	 * Shortest Path settings that put the tabs and jewellery being carried first, but not for a few steps. Its own default
+	 * leaves out anything that gets used up.
 	 *
 	 * @param casting whether spells take the place of tabs
 	 */
-	void preferItems(boolean minigames, boolean casting)
-	{
-		adjust(itemSettings(minigames, casting));
-	}
-
-	/** Shortest Path settings that put tabs and jewellery first, but not for a few steps. */
 	static Map<String, Object> itemSettings(boolean minigames, boolean casting)
 	{
 		Map<String, Object> settings = new HashMap<>();
@@ -120,7 +114,7 @@ final class WayFinder
 		return settings;
 	}
 
-	/** Changes Shortest Path's settings until {@link #clear}, in place of any earlier changes. */
+	/** Changes Shortest Path's settings until {@link #clear}, in place of any earlier changes. This doesn't touch the ones the player saved. */
 	void adjust(Map<String, Object> settings)
 	{
 		adjusted = true;

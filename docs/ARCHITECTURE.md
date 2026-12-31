@@ -99,6 +99,7 @@ All in `src/main/java/com/keida/nasp`.
 |---|---|
 | `WayFinder` | Asks Shortest Path for the quickest stop, and to draw the line |
 | `Hop`, `NextClick` | One jump on the way, and what to click for it |
+| `Mushtrees` | Which magic mushtrees on Fossil Island still have to be found |
 | `QuetzalMap` | Where a landing site is on the quetzal map |
 | `Scenery` | Finds objects and NPCs nearby |
 | `PoolGuide` | A drink from the pool at home, in place of stamina potions |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.49.9
+
+- **You're no longer sent through a magic mushtree you haven't found.** Shortest Path takes all of them for found. Now the plugin reads it off the mushtree's window, remembers it, and has you walk there if that's the only way. In the valley it tells you once to click the mushtree there, so your next runs can teleport straight to it.
+- **The glider's map points out where to fly**, just like the quetzal's map.
+- **Fossil Island without a digsite pendant: a Varrock teleport gets packed.** Before, there was nothing for it, and you had to wait for your home teleport.
+- Teleports aren't packed any more when all your stops are right where you are.
+- No more flash of "Get 200 coins from the bank first" after paying a gardener with your last coins.
+
 ## 0.49.8
 
 - **The stop count is right when Guildmaster Jane can be skipped.** With a contract that isn't done yet, it went from 1/8 to 3/8, and the message at the end counted her too.
