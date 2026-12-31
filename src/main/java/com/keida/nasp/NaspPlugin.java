@@ -858,6 +858,11 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isLeftAlone);
 		}
+		else if (bankTab.isBankOpen() && config.leftClickTeleports())
+		{
+			// Anywhere else in the bank it's only the clicks right after the last one that was needed.
+			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isComing);
+		}
 		if (compostWanted >= 0 && run != null)
 		{
 			teleportClick.nothing(e -> isTakingCompost(e) && isTooMuch(e.getOption()));
@@ -1454,7 +1459,14 @@ public class NaspPlugin extends Plugin
 	private boolean isLeftAlone(int item)
 	{
 		Packing.Line line = lineFor(item);
-		return line != null && (line.isTaken() || isWrongWay(line) || bankClicks.isEnough(line.need.getItemId(), line.need.getQuantity(), ticks));
+		return line != null && (line.isTaken() || isWrongWay(line) || isComing(item));
+	}
+
+	/** Whether enough has just been clicked out of the bank. */
+	private boolean isComing(int item)
+	{
+		Packing.Line line = lineFor(item);
+		return line != null && bankClicks.isEnough(line.need.getItemId(), line.need.getQuantity(), ticks);
 	}
 
 	/** How many of something in the bank still have to come out, or 0 if that's none, or not like this. */

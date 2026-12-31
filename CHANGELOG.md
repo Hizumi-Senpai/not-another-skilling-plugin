@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.5
+
+- **Clicking as fast as you can in the bank is safe.** Clicks still count when the game takes up to 3 seconds to hand things over. Once you have enough, extra clicks do nothing for a moment, also outside the plugin's own bank tab.
+
 ## 0.50.4
 
 - **Your own X amount in the bank is kept.** With 100 set, a left click takes hundreds, then tens, fives and ones, and the box for typing an amount never opens for less than 200. Before, that was from 11 clicks, and what you typed replaced your 100.

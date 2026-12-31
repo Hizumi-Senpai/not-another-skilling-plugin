@@ -15,7 +15,7 @@ final class BankClicks
 {
 	private static final Pattern AMOUNT = Pattern.compile("(?:Withdraw|Remove)-([\\d,]+)");
 	/** Ticks after the last click until what's in the inventory can be trusted again, also when a click came to nothing. */
-	static final int SETTLED = 3;
+	static final int SETTLED = 5;
 	/** More clicks than this for one item is too many. With 100 as the player's own amount, that's nothing below 200. */
 	private static final int MANY = 15;
 
