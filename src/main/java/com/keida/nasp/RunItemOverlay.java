@@ -36,6 +36,8 @@ class RunItemOverlay extends WidgetItemOverlay
 	private final Client client;
 	private final TooltipManager tooltips;
 	private Set<Integer> items = Set.of();
+	/** What still has to come out of the bank. */
+	private Set<Integer> taking = Set.of();
 	/** The packing list by item, while there's packing to do. */
 	private Map<Integer, Packing.Line> lines = Map.of();
 	/** The first of what to take as notes in the run tab, or -1. */
@@ -87,11 +89,12 @@ class RunItemOverlay extends WidgetItemOverlay
 		{
 			firstNoted = packing.getItems(true).stream().findFirst().orElse(-1);
 			lines = packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
-			items = packing.getToTake().stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
-			items.addAll(teleports);
+			taking = packing.getToTake().stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
+			items = teleports;
 			return;
 		}
 		lines = Map.of();
+		taking = Set.of();
 		MakeView make = plugin.getMaking() == null ? null : plugin.getMaking().getView();
 		if (make != null && make.now() != null)
 		{
@@ -113,8 +116,8 @@ class RunItemOverlay extends WidgetItemOverlay
 				items = plugin.getLitter() == null ? teleports : Stream.concat(teleports.stream(), Errand.JUNK.stream()).collect(Collectors.toSet());
 				return;
 			}
-			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.
-			items = run.isDropping() ? new HashSet<>(Errand.JUNK) : run.isUsing() ? Set.of(run.use.getItemId()) : Set.of();
+			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake. The gardener takes his pay himself.
+			items = plugin.getDropping() != null ? new HashSet<>(Errand.JUNK) : run.isUsing() && !run.isPaying() ? Set.of(run.use.getItemId()) : Set.of();
 			return;
 		}
 		// Nothing's going on, so nothing to point out.
@@ -140,9 +143,10 @@ class RunItemOverlay extends WidgetItemOverlay
 		int id = itemManager.canonicalize(itemId);
 		Rectangle spot = item.getCanvasBounds();
 		Packing.Line line = lines.get(id);
-		// With the saplings noted, the bank only has an empty spot for them, so the note is what to click.
-		boolean empty = line != null && line.isSwap() && item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
-		if (config.highlightItems() && !empty && (items.contains(id) || isOther(id) || (noting && plugin.isNotable(itemId))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
+		// Clicking what's in the inventory would put it back in the bank. But saplings that are noted only leave an empty spot there, so the note is what to click.
+		boolean swap = line != null && line.isSwap();
+		boolean take = taking.contains(id) && plugin.isBankOpen() && swap != (item.getWidget().getId() == InterfaceID.Bankmain.ITEMS);
+		if (config.highlightItems() && (take || items.contains(id) || isOther(id) || (noting && plugin.isNotable(itemId))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);

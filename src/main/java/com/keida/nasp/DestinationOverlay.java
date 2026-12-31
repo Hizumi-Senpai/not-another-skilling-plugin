@@ -27,7 +27,7 @@ import net.runelite.client.util.Text;
 
 /**
  * Points out what to pick in a window during a guided run: a destination on the quetzal or glider map or in jewellery and spirit tree menus,
- * and what to store or take out at the tool leprechaun.
+ * what to store or take out at the tool leprechaun, and what to drop.
  */
 class DestinationOverlay extends Overlay
 {
@@ -57,10 +57,12 @@ class DestinationOverlay extends Overlay
 
 	private final Client client;
 	private final NaspPlugin plugin;
+	private final NaspConfig config;
 
 	@Inject
-	DestinationOverlay(Client client, NaspPlugin plugin)
+	DestinationOverlay(Client client, NaspPlugin plugin, NaspConfig config)
 	{
+		this.config = config;
 		this.client = client;
 		this.plugin = plugin;
 		setPosition(OverlayPosition.DYNAMIC);
@@ -75,6 +77,7 @@ class DestinationOverlay extends Overlay
 			pouch(graphics, plugin.getPouch());
 			return null;
 		}
+		drop(graphics);
 		RunView run = plugin.getRun();
 		if (run != null && run.isAtLeprechaun())
 		{
@@ -139,6 +142,16 @@ class DestinationOverlay extends Overlay
 			}
 		}
 		return null;
+	}
+
+	/** Says what the outlines in the inventory are for when there's something to drop. */
+	private void drop(Graphics2D graphics)
+	{
+		Rectangle bag = plugin.getDropping() == null || !config.highlightItems() ? null : bounds(InterfaceID.Inventory.ITEMS);
+		if (bag != null)
+		{
+			Sign.draw(graphics, null, "Drop your " + plugin.getDropping(), "Highlighted in your inventory", (int) bag.getCenterX(), bag.y);
+		}
 	}
 
 	/** What to do with the rune pouch at the bank. */

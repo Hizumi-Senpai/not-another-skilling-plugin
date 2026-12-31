@@ -1005,7 +1005,14 @@ public class NaspPlugin extends Plugin
 	String getLitter()
 	{
 		RunView now = run;
-		return now == null || now.packing != null || now.arrived || junk.isEmpty() ? null : Errand.junk(junk.keySet());
+		return now == null || now.packing != null || now.arrived && now.step != RunGuide.Step.CHECK || junk.isEmpty() ? null : Errand.junk(junk.keySet());
+	}
+
+	/** What to drop now, on the way or to make room at a patch, in words, or null. */
+	String getDropping()
+	{
+		RunView now = run;
+		return now != null && now.isDropping() && !junk.isEmpty() ? Errand.junk(junk.keySet()) : getLitter();
 	}
 
 	boolean isBankOpen()
@@ -1210,6 +1217,7 @@ public class NaspPlugin extends Plugin
 			bag.notable = bark ? notableFruit : notableCrops;
 			bag.sack = false;
 		}
+		bag.ahead = after.stream().mapToInt(this::gives).max().orElse(0);
 		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
 		bag.fresh = moment == Errand.Moment.PICKING && !stop.equals(pickingAt);
 		pickingAt = moment == Errand.Moment.PICKING ? stop : null;
@@ -2435,6 +2443,7 @@ public class NaspPlugin extends Plugin
 			wayFinder.draw(next.slot);
 		}
 		followRun();
+		itemOverlay.refresh();
 	}
 
 	private void startRun()

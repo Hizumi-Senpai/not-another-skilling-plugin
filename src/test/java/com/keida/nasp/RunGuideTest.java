@@ -496,6 +496,21 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void herbsAreNotedWhenTheNextTreeNeedsTheRoom()
+	{
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 5;
+		bag.notable = 7;
+		assertNull("nothing left to pick", errand(bag, Errand.Moment.LEAVING, 0, false));
+		bag.ahead = Errand.FRUIT;
+		assertEquals("a fruit tree after this", Errand.Kind.NOTE, errand(bag, Errand.Moment.LEAVING, 0, false).kind);
+		bag.junk = Map.of(ItemID.PLANTPOT_EMPTY, 1);
+		assertEquals("one pot makes enough room", Errand.Kind.JUNK, errand(bag, Errand.Moment.LEAVING, 0, false).kind);
+		bag.empty = 6;
+		assertNull("it all fits", errand(bag, Errand.Moment.LEAVING, 0, false));
+	}
+
+	@Test
 	public void emptyPotsGoBeforeTheBirdHouses()
 	{
 		Errand.Bag bag = new Errand.Bag();

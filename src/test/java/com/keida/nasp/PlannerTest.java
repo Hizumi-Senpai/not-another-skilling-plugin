@@ -71,6 +71,15 @@ public class PlannerTest
 	}
 
 	@Test
+	public void theFirstRunOnlyTakesWhatCanBePlantedNow()
+	{
+		// Just short of level 57 for papayas, and checking any of the trees gets there.
+		Plan plan = planner(SpendStyle.FASTEST, 1, 70, Map.of()).plan(account(56), xp(57) - 1, Map.of(), Set.of());
+		assertTrue(plan.getSteps().stream().filter(s -> s.getDay() == 0).allMatch(s -> s.getOption().getLevel() <= 56));
+		assertTrue("the one after that does", plan.getSteps().stream().anyMatch(s -> s.getDay() == 1 && s.getOption().getLevel() == 57));
+	}
+
+	@Test
 	public void lockedPatchesAreLeftOut()
 	{
 		Plan plan = planner(SpendStyle.FASTEST, 1, 99, Map.of()).plan(account(50), xp(50), Map.of(), Set.of());

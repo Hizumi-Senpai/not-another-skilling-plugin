@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.1
+
+- **A sign when there's something to drop.** It's right above your inventory and says what: empty pots, buckets or weeds. The outlines for them no longer come a moment late, and they stay until you've checked the tree.
+- **Only saplings you can plant right now are packed.** The plugin counted on the levels you'd get during the run, but in another order than you'd do it in. That could be a papaya at level 56.
+- **Nothing in your inventory is outlined for packing any more.** What you still needed more of was, also on the way to the bank, so it looked like something to click. In the bank itself it's as before.
+- **Herbs are noted before a fruit tree** too, if its fruit wouldn't fit next to them. That only happened when another herb patch was coming.
+- What a gardener asks for is no longer outlined, since he takes it himself.
+
 ## 0.50.0
 
 The order of a run, worked out with simulated runs and real walking distances.

@@ -83,6 +83,7 @@ public final class Planner
 			rewarded = true;
 		}
 		xp = Math.max(xp, startingXp());
+		double before = xp;
 		double step = (double) MINUTES_PER_DAY / runsPerDay;
 		for (int run = 0; run < MAX_DAYS * runsPerDay; run++)
 		{
@@ -111,7 +112,8 @@ public final class Planner
 				}
 
 				Slot slot = open.get(i);
-				int level = Experience.getLevelForXp((int) xp);
+				// The first run is packed before any of it is done, and it can go in another order than here.
+				int level = Experience.getLevelForXp((int) (run == 0 ? before : xp));
 				Option best = pack.levelAt(slot, level) < slot.getLevel() ? null : best(slot.getKind(), level);
 				if (best == null)
 				{

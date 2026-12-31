@@ -49,6 +49,8 @@ final class Errand
 		Map<Integer, Integer> junk = Map.of();
 		/** How many slots what's here can take. */
 		int harvest = HARVEST;
+		/** The most that a stop after this one gives, in slots. */
+		int ahead;
 		/** Whether the player is about to pick, and hasn't started. */
 		boolean fresh;
 		/** Whether the player is dropping junk now. One gone makes room, but the rest should go too. */
@@ -99,12 +101,13 @@ final class Errand
 	{
 		boolean full = bag.empty == 0;
 		String why = full ? "No room left. " : "";
-		boolean tight = herbs && next > 0 && !bag.sack && bag.notable > 1 && bag.empty < HARVEST;
+		int needed = next > 0 ? HARVEST : bag.ahead;
+		boolean tight = herbs && !bag.sack && bag.notable > 1 && bag.empty < needed;
 		int wanted = wanted(bag, moment, next);
 		boolean has = bag.stored > 0 || bag.bottomless;
 		int junk = bag.junk.values().stream().mapToInt(n -> n).sum();
 		// Dropping a few things is quicker than a walk to the leprechaun, if that's enough.
-		boolean enough = junk > 0 && bag.empty + junk >= HARVEST;
+		boolean enough = junk > 0 && bag.empty + junk >= (tight ? needed : HARVEST);
 		// Compost can wait until everything's picked, if it would take up the last of the room.
 		boolean room = bag.empty > (moment == Moment.PICKING ? PICKING_ROOM : 0);
 		// With his window open, what goes in and out there comes first, so it doesn't have to be opened again.
