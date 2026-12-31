@@ -48,6 +48,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.BiPredicate;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -1090,7 +1091,12 @@ public class NaspPlugin extends Plugin
 			// Last, so if the nests don't fit next to everything else, only this gets a trip of its own.
 			ordered.sort(Comparator.comparing(s -> Teleport.areaOf(s).equals(BirdHouses.AREA)));
 		}
-		return Packing.trips(ordered, Teleport::areaOf, t -> packingFor(now, t, true).isFitting());
+		BiPredicate<List<Slot>, Integer> fits = (t, spare) -> packingFor(now, t, true).isFitting(spare);
+		List<List<Slot>> trips = Packing.trips(ordered, Teleport::areaOf, t -> fits.test(t, Packing.SPARE));
+		// The nests need whatever room there is, so nothing gets moved to that trip.
+		List<List<Slot>> nesting = ordered.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)) ? trips.subList(trips.size() - 1, trips.size()) : List.of();
+		List<List<Slot>> even = Packing.even(trips.subList(0, trips.size() - nesting.size()), Teleport::areaOf, fits);
+		return Stream.concat(even.stream(), nesting.stream()).collect(Collectors.toList());
 	}
 
 	/** Buckets only do something at a patch when they aren't notes, but the tool leprechaun takes those too. */
@@ -2084,13 +2090,39 @@ public class NaspPlugin extends Plugin
 		{
 			left = others;
 		}
-		if (emptySlots + junk.values().stream().mapToInt(n -> n).sum() >= Errand.HARVEST || CropPack.herbSack(stock.total(BAG), Map.of()) != -1)
+		// Without room for what a place gives, it's walk after walk to the leprechaun. Every sapling in the ground gives a slot, so what fits goes first, and herbs last.
+		for (int room : new int[]{room(), Errand.FRUIT})
 		{
-			return left;
+			Set<String> full = left.stream().filter(s -> gives(s) > room).map(Teleport::areaOf).collect(Collectors.toSet());
+			List<Slot> roomy = left.stream().filter(s -> Teleport.areaOf(s).equals(area) || !full.contains(Teleport.areaOf(s))).collect(Collectors.toList());
+			if (roomy.stream().anyMatch(this::hasSapling))
+			{
+				return roomy;
+			}
 		}
-		// Without room for the herbs it's a walk to the leprechaun for every few of them. Every sapling in the ground gives a slot, so those go first.
-		List<Slot> roomy = left.stream().filter(s -> !s.getKind().equals(CropPack.HERB) || Teleport.areaOf(s).equals(area)).collect(Collectors.toList());
-		return roomy.stream().anyMatch(this::hasSapling) ? roomy : left;
+		return left;
+	}
+
+	/** Free slots, with the junk dropped. */
+	private int room()
+	{
+		return emptySlots + junk.values().stream().mapToInt(n -> n).sum();
+	}
+
+	/** How many slots it takes to pick what's here. */
+	private int gives(Slot stop)
+	{
+		PatchReading reading = view == null ? null : view.patches.get(stop);
+		if (reading != null && !Set.of(PatchReading.State.READY, PatchReading.State.CHECKED, PatchReading.State.UNSEEN).contains(reading.getState()))
+		{
+			return 0;
+		}
+		String kind = stop.getKind();
+		if (kind.equals(CropPack.HERB))
+		{
+			return CropPack.herbSack(stock.total(BAG), Map.of()) != -1 ? 1 : Errand.HARVEST;
+		}
+		return kind.equals(FarmingPack.CELASTRUS) || (config.pickFruit() && FarmingPack.bearsFruit(kind)) ? Errand.FRUIT : 0;
 	}
 
 	/** Whether what goes in here is taking up a slot now. */
@@ -2105,8 +2137,11 @@ public class NaspPlugin extends Plugin
 	{
 		String area = areaAround();
 		List<Slot> left = Teleport.farmFirst(stopsLeft(), area, stock.total(BAG, WORN));
-		List<Slot> nearby = Teleport.nearby(left, area);
-		List<Slot> treed = isNear(WayFinder.tile(Banks.EXCHANGE), SPIRIT_TREE_TILES) ? Teleport.bySpiritTree(left, new Account(Map.of(), quests, false)) : List.of();
+		List<Slot> around = Teleport.nearby(left, area);
+		List<Slot> fitting = around.stream().filter(s -> gives(s) <= room()).collect(Collectors.toList());
+		List<Slot> nearby = fitting.isEmpty() ? around : fitting;
+		boolean exchange = isNear(WayFinder.tile(Banks.EXCHANGE), SPIRIT_TREE_TILES);
+		List<Slot> treed = exchange || around.isEmpty() ? Teleport.bySpiritTree(left, exchange ? Banks.EXCHANGE.getPlace() : area, new Account(Map.of(), quests, false)) : List.of();
 		bySpiritTree = !treed.isEmpty() && treed.size() < left.size();
 		onlyNearby = bySpiritTree || (!nearby.isEmpty() && nearby.size() < left.size());
 		wayFinder.ask(bySpiritTree ? treed : onlyNearby ? nearby : left);

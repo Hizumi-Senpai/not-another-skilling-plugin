@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.0
+
+The order of a run, worked out with simulated runs and real walking distances.
+
+- **What goes where first depends on your free room.** Trees with nothing to pick go first, because each one you plant gives back a slot. Then fruit trees, and herbs last. The fruit tree at the Gnome Stronghold used to be the first stop with a nearly full bag, and that took up to four walks to the tool leprechaun.
+- **Trips are packed evenly.** The first one used to be full to the brim, with next to nothing left for the last. It's the same number of trips nearly always. The one with your bird houses stays as it was, since the nests need the room.
+- **Tree Gnome Village comes right after the Gnome Stronghold**, by spirit tree. It used to be at the very end, and that was a long walk.
+
 ## 0.49.10
 
 From a clan mate's recording of a big run with trees and herbs together.

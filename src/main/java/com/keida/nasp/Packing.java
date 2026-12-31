@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
@@ -27,7 +28,7 @@ final class Packing
 {
 	static final int INVENTORY = 28;
 	/** Slots left alone for whatever else the player likes to carry. */
-	private static final int SPARE = 2;
+	static final int SPARE = 2;
 	/** From this many buckets of compost on, they go along as notes. */
 	private static final int MANY_BUCKETS = 3;
 
@@ -294,7 +295,13 @@ final class Packing
 	/** Whether all of it goes in one inventory with a little room left, and what's left of it next to the nests. */
 	boolean isFitting()
 	{
-		return getSlots() <= INVENTORY - SPARE && (nests == 0 || kept + nests <= INVENTORY);
+		return isFitting(SPARE);
+	}
+
+	/** @param spare how many slots have to be left */
+	boolean isFitting(int spare)
+	{
+		return getSlots() <= INVENTORY - spare && (nests == 0 || kept + nests <= INVENTORY);
 	}
 
 	String getNote()
@@ -416,6 +423,28 @@ final class Packing
 			trips.add(trip);
 		}
 		return trips;
+	}
+
+	/**
+	 * Spreads the load over the same number of trips, so the first one isn't full to the brim with next to nothing on the last.
+	 *
+	 * @param fits whether everything for these patches goes in one inventory with this many slots to spare
+	 */
+	static List<List<Slot>> even(List<List<Slot>> trips, Function<Slot, String> place, BiPredicate<List<Slot>, Integer> fits)
+	{
+		List<Slot> patches = trips.stream().flatMap(List::stream).collect(Collectors.toList());
+		List<List<Slot>> best = trips;
+		for (int spare = SPARE + 1; trips.size() > 1 && spare < INVENTORY; spare++)
+		{
+			int room = spare;
+			List<List<Slot>> even = trips(patches, place, t -> fits.test(t, room));
+			if (even.size() > trips.size())
+			{
+				return best;
+			}
+			best = even;
+		}
+		return best;
 	}
 
 	int amount(Line line)

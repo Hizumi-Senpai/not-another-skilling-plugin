@@ -118,6 +118,10 @@ public enum Teleport
 	/** The one of each pair that has the teleports, so the other is run to from there. */
 	private static final Set<String> RUN_TO = Set.of("Taverley", "Tai Bwo Wannai");
 
+	/** Where to take a spirit tree to, by where the player is. */
+	private static final Map<String, String> SPIRIT_TREES = Map.of("Grand Exchange", "Gnome Stronghold", "Gnome Stronghold", "Tree Gnome Village",
+		"Tree Gnome Village", "Gnome Stronghold");
+
 	/** What also goes near a place, so if it's coming along anyway it saves bringing something else. The ring goes to a spirit tree. */
 	private static final Map<String, Teleport> ALSO = Map.of("Ardougne", SKILLS_NECKLACE, "Hosidius", SKILLS_NECKLACE, "Gnome Stronghold", RING_OF_WEALTH);
 
@@ -193,10 +197,14 @@ public enum Teleport
 		return TO_CABBAGES.stream().filter(t -> t.ownedVersion(carried, owned) != -1).findFirst().map(t -> new Supply(t.ownedVersion(carried, owned), t.label, 1)).orElse(null);
 	}
 
-	/** The patches to do first from the Grand Exchange. There's a spirit tree to them right there, and coming back for it takes another teleport. */
-	public static List<Slot> bySpiritTree(Collection<Slot> left, Account account)
+	/**
+	 * The patches to do next by spirit tree: the Gnome Stronghold's from the Grand Exchange, since coming back for that tree takes
+	 * another teleport, and from there the one at the Tree Gnome Village, which no teleport goes near. Or the other way around.
+	 */
+	public static List<Slot> bySpiritTree(Collection<Slot> left, String from, Account account)
 	{
-		return left.stream().filter(s -> areaOf(s).equals("Gnome Stronghold") && hasSpiritTrees(account)).collect(Collectors.toList());
+		String to = SPIRIT_TREES.get(from);
+		return left.stream().filter(s -> areaOf(s).equals(to) && hasSpiritTrees(account)).collect(Collectors.toList());
 	}
 
 	/** Puts patches that are close to each other, or that share a teleport, side by side. */
@@ -204,7 +212,9 @@ public enum Teleport
 	{
 		List<String> places = new ArrayList<>(NEAR.keySet());
 		List<Slot> ordered = new ArrayList<>(patches);
-		ordered.sort(Comparator.comparingInt(p -> placeOf(p) == null ? places.size() : places.indexOf(placeOf(p))));
+		// Nothing goes near the village except the spirit tree from the stronghold.
+		ordered.sort(Comparator.<Slot>comparingInt(p -> p.getPlace().equals("Tree Gnome Village") ? places.indexOf("Gnome Stronghold")
+			: placeOf(p) == null ? places.size() : places.indexOf(placeOf(p))).thenComparing(p -> placeOf(p) == null));
 		return ordered;
 	}
 

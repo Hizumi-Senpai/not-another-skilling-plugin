@@ -255,9 +255,9 @@ public class TeleportTest
 	@Test
 	public void patchesThatShareATeleportGoTogether()
 	{
-		List<String> order = Teleport.inOrder(places("Catherby", "Tree Gnome Village", "Taverley", "Fossil Island east", "Falador", "Farming Guild")).stream()
+		List<String> order = Teleport.inOrder(places("Catherby", "Tree Gnome Village", "Taverley", "Fossil Island east", "Gnome Stronghold", "Falador", "Farming Guild")).stream()
 			.map(Slot::getPlace).distinct().collect(Collectors.toList());
-		assertEquals(List.of("Farming Guild", "Falador", "Taverley", "Catherby", "Fossil Island east", "Tree Gnome Village"), order);
+		assertEquals(List.of("Farming Guild", "Falador", "Taverley", "Gnome Stronghold", "Tree Gnome Village", "Catherby", "Fossil Island east"), order);
 	}
 
 	private List<String> next(String area, String... left)
@@ -331,9 +331,13 @@ public class TeleportTest
 		List<Slot> left = places("Varrock");
 		left.addAll(places("Gnome Stronghold"));
 		Map<Quest, QuestState> done = Map.of(Quest.TREE_GNOME_VILLAGE, QuestState.FINISHED, Quest.THE_GRAND_TREE, QuestState.FINISHED);
-		List<Slot> first = Teleport.bySpiritTree(left, new Account(Map.of(), done, false));
+		List<Slot> first = Teleport.bySpiritTree(left, "Grand Exchange", new Account(Map.of(), done, false));
 		assertEquals(places("Gnome Stronghold"), first);
-		assertEquals("can't use them yet", List.of(), Teleport.bySpiritTree(left, newcomer));
+		assertEquals("can't use them yet", List.of(), Teleport.bySpiritTree(left, "Grand Exchange", newcomer));
+		left.addAll(places("Tree Gnome Village"));
+		assertEquals(places("Tree Gnome Village"), Teleport.bySpiritTree(left, "Gnome Stronghold", new Account(Map.of(), done, false)));
+		assertEquals(first, Teleport.bySpiritTree(left, "Tree Gnome Village", new Account(Map.of(), done, false)));
+		assertEquals("nothing goes there from here", List.of(), Teleport.bySpiritTree(left, "Varrock", new Account(Map.of(), done, false)));
 	}
 
 	private static List<String> farmFirst(List<Slot> left, String area, Map<Integer, Integer> carried)

@@ -195,6 +195,19 @@ public class PackingTest
 	}
 
 	@Test
+	public void theLoadIsSpreadOverTheTrips()
+	{
+		List<Slot> all = pack.slots().subList(0, 24);
+		List<List<Slot>> full = Packing.trips(all, Slot::getKey, t -> t.size() <= Packing.INVENTORY - Packing.SPARE - 6);
+		assertEquals(List.of(20, 4), full.stream().map(List::size).collect(java.util.stream.Collectors.toList()));
+		List<List<Slot>> even = Packing.even(full, Slot::getKey, (t, spare) -> t.size() + 6 <= Packing.INVENTORY - spare);
+		assertEquals(List.of(12, 12), even.stream().map(List::size).collect(java.util.stream.Collectors.toList()));
+		assertEquals("in the same order", all, even.stream().flatMap(List::stream).collect(java.util.stream.Collectors.toList()));
+		assertEquals("one trip stays one", List.of(all), Packing.even(List.of(all), Slot::getKey, (t, spare) -> false));
+		assertTrue(Packing.even(List.of(), Slot::getKey, (t, spare) -> true).isEmpty());
+	}
+
+	@Test
 	public void onePlaceStaysOnOneTrip()
 	{
 		List<Slot> five = pack.slots().subList(0, 5);
