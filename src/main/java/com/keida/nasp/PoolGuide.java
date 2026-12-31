@@ -58,6 +58,12 @@ class PoolGuide
 			&& (goingHome || Stamina.isTooFar(tiles, client.getEnergy(), client.getRealSkillLevel(Skill.AGILITY), client.getWeight()));
 	}
 
+	/** Whether there's one in the house the player is in. */
+	boolean hasPool()
+	{
+		return pool != null;
+	}
+
 	/** Whether to go home for a drink before the next stop. */
 	boolean isGoingHome()
 	{

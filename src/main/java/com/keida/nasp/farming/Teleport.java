@@ -270,7 +270,8 @@ public enum Teleport
 					cast = true;
 					break;
 				}
-				if (visits < homeward && (teleport == CIVITAS_TAB && house.goesToCivitas() || teleport == VARROCK_TAB && house.goesTo("Varrock")))
+				if (visits < homeward && (teleport == CIVITAS_TAB && house.goesToCivitas() || teleport == VARROCK_TAB && house.goesTo("Varrock")
+					|| teleport == ARDOUGNE_TAB && house.goesTo("Ardougne")))
 				{
 					housed = true;
 					break;
@@ -296,6 +297,11 @@ public enum Teleport
 				continue;
 			}
 			chosen.put(place, found);
+		}
+		if (places.contains("Falador") && (chosen.containsKey("Falador") || house.goesTo("Falador") || spells.canCast(FALADOR_TAB)))
+		{
+			// Hardly quicker than running there from the park, and it takes up a slot.
+			chosen.remove("Taverley");
 		}
 		share(chosen, account, carried);
 		for (Supply found : chosen.values())

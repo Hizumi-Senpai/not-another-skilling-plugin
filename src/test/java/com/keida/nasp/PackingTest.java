@@ -44,6 +44,23 @@ public class PackingTest
 	}
 
 	@Test
+	public void buysForTheOtherTripsToo()
+	{
+		Option oak = pack.options().stream().filter(o -> o.getKey().equals("OAK")).findFirst().get();
+		Packing first = packing(Map.of(), Map.of(SAPLING, 2, SPINE, 15), true, true);
+		Packing all = new Packing(List.of(yew, yew, yew, oak), List.of(), Map.of(), Map.of(SAPLING, 2, SPINE, 15), true, true, Map.of(SAPLING, 1000L, SPINE, 10L));
+		first.buyAlso(all);
+		assertEquals(Packing.Step.BUY, first.getStep());
+		assertEquals(List.of(1, 15, 1, 1), first.getTodo().stream().map(first::amount).collect(Collectors.toList()));
+		assertEquals(1000 + 150, first.getCost());
+		assertEquals("only this trip's come out of the bank", List.of(2, 15), first.getToTake().stream().map(Packing.Line::getTakeNow).collect(Collectors.toList()));
+
+		Packing ready = packing(Map.of(SAPLING, 2, SPINE, 20), Map.of(SAPLING, 3, SPINE, 30), true, true);
+		ready.buyAlso(new Packing(List.of(yew, yew, yew), List.of(), Map.of(), Map.of(SAPLING, 3, SPINE, 30), true, true, Map.of()));
+		assertEquals("nothing's missing", Packing.Step.READY, ready.getStep());
+	}
+
+	@Test
 	public void bankThenBuyThenTakeThenGo()
 	{
 		Packing first = packing(Map.of(), Map.of(SAPLING, 1), false, true);

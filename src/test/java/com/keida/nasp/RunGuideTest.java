@@ -150,7 +150,7 @@ public class RunGuideTest
 		guide.goTo(varrock);
 		guide.update(tree(46), false, true);
 		RunView paying = new RunView(guide, yew, new Supply(ItemID.COINS, "Coins", 200), List.of(), true, null, null, null, null, null, false);
-		assertEquals("Right-click the gardener and pay 200 coins to clear the old tree", paying.todo);
+		assertEquals("Pay the gardener 200 coins to clear the old tree", paying.todo);
 		assertEquals("Pay to clear the old tree", paying.getSign());
 		assertEquals("coins and not the sapling", "200 x Coins", paying.getUseName());
 		RunView broke = new RunView(guide, yew, null, List.of(), true, null, null, null, null, null, false);

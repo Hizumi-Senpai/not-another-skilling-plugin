@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
@@ -109,7 +110,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		{
 			if (!run.arrived && run.first == null)
 			{
-				items = teleports;
+				items = plugin.getLitter() == null ? teleports : Stream.concat(teleports.stream(), Errand.JUNK.stream()).collect(Collectors.toSet());
 				return;
 			}
 			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.

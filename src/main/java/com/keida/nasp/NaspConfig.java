@@ -95,7 +95,7 @@ public interface NaspConfig extends Config
 	}
 
 	@ConfigItem(keyName = "stamina", name = "Stamina",
-		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight. With a pool in your house, you're sent home for a drink instead, but only when that's quicker than walking.", position = 13, section = FARMING)
+		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight. Once a run has taken you past the pool in your house, that's used instead if you can get home by spell or cape: you're sent there for a drink, but only when that's quicker than walking.", position = 13, section = FARMING)
 	default Stamina stamina()
 	{
 		return Stamina.EXTENDED;

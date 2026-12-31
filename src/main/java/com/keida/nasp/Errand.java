@@ -126,7 +126,7 @@ final class Errand
 		}
 		if (moment == Moment.PICKING && full)
 		{
-			return !herbs || bag.notable > 1 ? note(picked, why) : bag.compost > 1 || bag.notedCompost > 0 ? store(why)
+			return bag.notable > (herbs ? 1 : 0) ? note(picked, why) : bag.compost > 1 || bag.notedCompost > 0 ? store(why)
 				: bag.notable > 0 ? note(picked, why) : new Errand(Kind.DROP, why + "Drop something you don't need", "Make some room first", "", null);
 		}
 		if (moment == Moment.COMPOSTING && bag.compost == 0 && (has || bag.notedCompost > 0))

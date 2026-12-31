@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.49.10
+
+From a clan mate's recording of a big run with trees and herbs together.
+
+- **Trees go before herbs when your bag is full.** Every sapling you plant gives back a slot, so there's room by the time you get to the herbs. Before, it could be a walk to the tool leprechaun for every two of them.
+- **Fruit and bark are noted before you leave**, when there isn't much room left. Bark wasn't noted at all.
+- **At the Grand Exchange, you buy for all your trips at once**, so you don't have to come back for the next one.
+- **No stamina potion when you have a pool at home** and can get there by spell or cape. The plugin remembers the pool the first time a run takes you past it.
+- **The Ardougne portal in your house is used to get to Brimhaven**, so there's no Ardougne tab to pack.
+- **No Taverley tab when you also go to Falador**, since you run there from the park.
+- **Reminders on the way:** to drop empty buckets, pots and weeds, and to pray Protect from Missiles on the run to the Troll Stronghold.
+- With no room at all at a fruit tree, it says to drop something. It asked you to note fruit you didn't have.
+- Bird houses and gardeners no longer say to right-click, because a left click does it.
+
 ## 0.49.9
 
 - **You're no longer sent through a magic mushtree you haven't found.** Shortest Path takes all of them for found. Now the plugin reads it off the mushtree's window, remembers it, and has you walk there if that's the only way. In the valley it tells you once to click the mushtree there, so your next runs can teleport straight to it.

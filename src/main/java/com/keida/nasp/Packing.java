@@ -19,6 +19,7 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.runelite.api.gameval.ItemID;
 
 /** Getting ready for a run: look in the bank, buy what's missing, take it all out, and make it fit. */
@@ -126,6 +127,8 @@ final class Packing
 	}
 
 	private final List<Line> lines = new ArrayList<>();
+	/** What the trips after this one need as well, while the player is buying things anyway. */
+	private final List<Line> ahead = new ArrayList<>();
 	private Step step;
 	/** Slots the run has to end with for bird nests, and how many of the ones on the list are still taken by then. */
 	private int nests;
@@ -259,6 +262,19 @@ final class Packing
 		return spare;
 	}
 
+	/** @param all everything to plant on this trip and the ones after it */
+	void buyAlso(Packing all)
+	{
+		all.lines.stream().filter(l -> l.toBuy > lines.stream().filter(o -> o.need.getItemId() == l.need.getItemId()).mapToInt(o -> o.toBuy).sum()).forEach(ahead::add);
+		step = ahead.isEmpty() ? step : Step.BUY;
+	}
+
+	/** What to buy for this trip, and for the ones after it. */
+	private Stream<Line> toBuy()
+	{
+		return Stream.concat(lines.stream().filter(l -> l.toBuy > 0 && ahead.stream().noneMatch(a -> a.need.getItemId() == l.need.getItemId())), ahead.stream());
+	}
+
 	/** Puts something on the list for the way to the Exchange. */
 	void bring(Supply item, Map<Integer, Integer> carried, Map<Integer, Integer> owned)
 	{
@@ -319,7 +335,7 @@ final class Packing
 	{
 		if (step == Step.BUY)
 		{
-			return lines.stream().filter(l -> l.toBuy > 0).collect(Collectors.toList());
+			return toBuy().collect(Collectors.toList());
 		}
 		return step == Step.TAKE ? getToTake() : List.of();
 	}
@@ -328,7 +344,7 @@ final class Packing
 	List<Integer> search(String typed)
 	{
 		String start = squeezed(typed);
-		return start.isEmpty() ? List.of() : lines.stream().filter(l -> l.toBuy > 0 && isFound(l.need.getName(), start)).map(l -> l.need.getItemId()).collect(Collectors.toList());
+		return start.isEmpty() ? List.of() : toBuy().filter(l -> isFound(l.need.getName(), start)).map(l -> l.need.getItemId()).collect(Collectors.toList());
 	}
 
 	private static boolean isFound(String name, String start)
@@ -409,6 +425,6 @@ final class Packing
 
 	long getCost()
 	{
-		return lines.stream().mapToLong(l -> l.toBuy * l.price).sum();
+		return toBuy().mapToLong(l -> l.toBuy * l.price).sum();
 	}
 }

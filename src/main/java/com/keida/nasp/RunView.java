@@ -230,7 +230,7 @@ final class RunView
 	{
 		if (step == RunGuide.Step.CLEAR)
 		{
-			return use == null ? "Chop the old tree down, then dig up the stump" : "Right-click the gardener and pay " + use.getQuantity() + " coins to clear the old tree";
+			return use == null ? "Chop the old tree down, then dig up the stump" : "Pay the gardener " + use.getQuantity() + " coins to clear the old tree";
 		}
 		if (use == null)
 		{

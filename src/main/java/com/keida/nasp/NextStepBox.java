@@ -97,6 +97,14 @@ class NextStepBox extends SignBox
 		{
 			line("Low on energy: drink stamina", Sign.GOLD);
 		}
+		if (plugin.shouldPray())
+		{
+			line("Rocks ahead: pray Protect from Missiles", Sign.GOLD);
+		}
+		if (plugin.getLitter() != null)
+		{
+			line("On the way: drop your " + plugin.getLitter(), Sign.GOLD);
+		}
 		if (run.packing == null)
 		{
 			return run.number + "/" + run.total + "  " + run.stop.getPlace();

@@ -170,6 +170,10 @@ public class NaspPlugin extends Plugin
 	private static final int PLANTED_TICKS = 10;
 	/** How long a tree can still be there after the gardener was paid to cut it down. */
 	private static final int PAID_TICKS = 3;
+	/** For Protect from Missiles. */
+	private static final int PROTECT_LEVEL = 40;
+	/** Whether the player's house was seen to have a pool for run energy. */
+	private static final String POOL = "housePool";
 	/** Lets the game settle after logging in before a run starts by itself. */
 	private static final int SETTLE_TICKS = 8;
 	/** How long the "run ready" message stays up: a minute. */
@@ -187,7 +191,7 @@ public class NaspPlugin extends Plugin
 	private static final List<Integer> STAVES = List.of(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF);
 	/** What grows on fruit trees and calquats. */
 	private static final Set<Integer> FRUIT = Set.of(ItemID.COOKING_APPLE, ItemID.BANANA, ItemID.ORANGE, ItemID.CURRY_LEAF, ItemID.PINEAPPLE, ItemID.PAPAYA,
-		ItemID.COCONUT, ItemID.DRAGONFRUIT, ItemID.CALQUAT_FRUIT);
+		ItemID.COCONUT, ItemID.DRAGONFRUIT, ItemID.CALQUAT_FRUIT, ItemID.CELASTRUS_WOOD);
 	private static final List<Integer> SEED_BOXES = List.of(ItemID.SEED_BOX, ItemID.SEED_BOX_OPEN);
 	/** Skills that will get a page of their own later. */
 	private static final List<Skill> SOON = List.of(Skill.AGILITY, Skill.FISHING, Skill.HUNTER, Skill.MINING, Skill.RUNECRAFT, Skill.THIEVING, Skill.WOODCUTTING);
@@ -967,11 +971,17 @@ public class NaspPlugin extends Plugin
 	private void followPool()
 	{
 		RunView now = run;
-		boolean going = config.stamina() == Stamina.POOL && now != null && now.packing == null && !now.arrived;
+		boolean going = stamina(stock.total(BAG, WORN)) == Stamina.POOL && now != null && now.packing == null && !now.arrived;
+		boolean home = now != null && client.getTopLevelWorldView().isInstance() && Scenery.isHouse(realTile());
 		Set<Integer> ways = Teleport.itemsFor(PoolGuide.HOME.getWays());
 		homeSpell = going && stock.total(BAG, WORN).keySet().stream().noneMatch(ways::contains) && stock.total(BAG).containsKey(runePouch()) && spells().canCast(Teleport.HOUSE_TAB);
-		poolGuide.refresh(going ? now.next : null, way == null ? 0 : way.tiles, going && client.getTopLevelWorldView().isInstance() && Scenery.isHouse(realTile()),
+		poolGuide.refresh(going ? now.next : null, way == null ? 0 : way.tiles, home,
 			homeSpell || stock.total(BAG, WORN).keySet().stream().anyMatch(ways::contains));
+		// Sent through it by Shortest Path, so it's the player's own.
+		if (home && poolGuide.hasPool() && way != null && way.travel.stream().anyMatch(h -> Scenery.isHouse(h.to)) && configManager.getRSProfileConfiguration(NaspConfig.GROUP, POOL) == null)
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, POOL, true);
+		}
 	}
 
 	/** Whether the player is running low on the way somewhere with a stamina potion in their inventory. */
@@ -980,6 +990,21 @@ public class NaspPlugin extends Plugin
 		RunView stop = run;
 		return stop != null && !stop.arrived && (way == null || !way.found || way.tiles >= Stamina.NEARLY_THERE) && client.getEnergy() < Stamina.LOW && client.getVarbitValue(VarbitID.STAMINA_ACTIVE) == 0
 			&& stock.total(BAG).keySet().stream().anyMatch(Stamina.allItems()::contains);
+	}
+
+	/** Whether to pray on the way to the patch in the Troll Stronghold: trolls throw rocks at whoever runs there from Trollheim. */
+	boolean shouldPray()
+	{
+		RunView now = run;
+		return now != null && now.packing == null && !now.arrived && now.next == null && now.stop.getPlace().startsWith("Troll Stronghold") && way != null && way.found && way.tiles >= Stamina.NEARLY_THERE
+			&& client.getRealSkillLevel(Skill.PRAYER) >= PROTECT_LEVEL && client.getBoostedSkillLevel(Skill.PRAYER) > 0 && client.getVarbitValue(VarbitID.PRAYER_PROTECTFROMMISSILES) == 0;
+	}
+
+	/** What to drop while walking to the next stop, in words, or null. */
+	String getLitter()
+	{
+		RunView now = run;
+		return now == null || now.packing != null || now.arrived || junk.isEmpty() ? null : Errand.junk(junk.keySet());
 	}
 
 	boolean isBankOpen()
@@ -1106,7 +1131,7 @@ public class NaspPlugin extends Plugin
 		Map<Integer, Integer> carried = stock.total(BAG);
 		Errand.Bag bag = new Errand.Bag();
 		bag.empty = emptySlots;
-		bag.notable = guide.getStep() == RunGuide.Step.FRUIT ? notableFruit : notable;
+		bag.notable = isOffTree(guide.getStep()) ? notableFruit : notable;
 		bag.junk = junk;
 		bag.dropping = run != null && run.isDropping();
 		bag.compost = CropPack.COMPOST.stream().mapToInt(c -> carried.getOrDefault(c, 0)).sum();
@@ -1115,6 +1140,12 @@ public class NaspPlugin extends Plugin
 		bag.stored = client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST);
 		bag.bottomless = storesBottomlessBucket();
 		return bag;
+	}
+
+	/** Whether this step gives fruit or bark. */
+	private static boolean isOffTree(RunGuide.Step step)
+	{
+		return step == RunGuide.Step.FRUIT || step == RunGuide.Step.BARK;
 	}
 
 	/** What the tool leprechaun is needed for at this stop, or null. */
@@ -1137,7 +1168,7 @@ public class NaspPlugin extends Plugin
 		boolean herbs = stop.getKind().equals(CropPack.HERB);
 		boolean composted = CropPack.isComposted(stop.getKind()) || step == RunGuide.Step.COMPOST;
 		Errand.Moment moment = step == RunGuide.Step.DONE || isContractOver(stop) ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
-			: step == RunGuide.Step.PICK || step == RunGuide.Step.FRUIT ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
+			: step == RunGuide.Step.PICK || isOffTree(step) ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
 		if (stop.getKind().equals(BirdHouses.KIND) && step == RunGuide.Step.RESET)
 		{
 			return Errand.clear(bag());
@@ -1146,7 +1177,11 @@ public class NaspPlugin extends Plugin
 		List<Slot> after = guide.getLeft().stream().filter(s -> !s.equals(stop)).collect(Collectors.toList());
 		boolean nesting = step == RunGuide.Step.DONE && !stop.getKind().equals(CropPack.CONTRACT) && after.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND))
 			&& after.stream().allMatch(s -> Teleport.areaOf(s).equals(BirdHouses.AREA));
-		if (!isNear(stop) || !(composted || nesting || step == RunGuide.Step.FRUIT) || (tool != null && emptySlots > 0))
+		// So does the next stop, and he's here now.
+		nesting |= step == RunGuide.Step.DONE && !composted && !after.isEmpty() && notableFruit > 1 && isNear(stop)
+			&& Scenery.findNamed(client, WayFinder.tile(stop), n -> n.equalsIgnoreCase(GuideOverlay.LEPRECHAUN)) != null;
+		boolean bark = stop.getKind().equals(FarmingPack.CELASTRUS);
+		if (!isNear(stop) || !(composted || nesting || isOffTree(step)) || (tool != null && emptySlots > 0))
 		{
 			return null;
 		}
@@ -1158,15 +1193,15 @@ public class NaspPlugin extends Plugin
 			next = Math.max(1, next);
 		}
 		Errand.Bag bag = bag();
-		boolean fruit = step == RunGuide.Step.FRUIT || (nesting && notableFruit > notable);
+		boolean fruit = isOffTree(step) || (nesting && notableFruit > notable) || bark && step == RunGuide.Step.COMPOST;
 		if (nesting)
 		{
 			bag.notable = Math.max(notable, notableFruit);
 			bag.sack &= !fruit;
 		}
-		if (composted && !herbs && step != RunGuide.Step.FRUIT)
+		if (composted && !herbs && !isOffTree(step))
 		{
-			bag.notable = notableCrops;
+			bag.notable = bark ? notableFruit : notableCrops;
 			bag.sack = false;
 		}
 		bag.harvest = step == RunGuide.Step.FRUIT ? Errand.FRUIT : herbs && bag.sack ? 1 : Errand.HARVEST;
@@ -1179,8 +1214,12 @@ public class NaspPlugin extends Plugin
 		{
 			return null;
 		}
-		String picked = fruit ? "the fruit" : herbs || nesting ? "a herb" : Errand.CROPS;
-		boolean noting = herbs || nesting || crops;
+		if (bark && !after.isEmpty())
+		{
+			next = Math.max(1, next);
+		}
+		String picked = fruit ? bark ? "the bark" : "the fruit" : herbs || nesting ? "a herb" : Errand.CROPS;
+		boolean noting = herbs || nesting || crops || bark;
 		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
 		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, all);
@@ -1227,11 +1266,16 @@ public class NaspPlugin extends Plugin
 		return packingFor(now, patches, checked, false);
 	}
 
+	private static List<Option> planting(View now, Stream<Slot> patches, Map<Integer, Integer> atHand)
+	{
+		return patches.map(s -> now.planting.get(s.getKey())).filter(o -> o != null).map(o -> CropPack.orCoins(o, atHand)).collect(Collectors.toList());
+	}
+
 	/** @param going whether the player is getting ready right now, and may need a way to the Exchange as well */
 	private Packing packingFor(View now, List<Slot> patches, boolean checked, boolean going)
 	{
 		Map<Integer, Integer> atHand = stock.total(BAG, NOTES, WORN, BANK);
-		List<Option> planting = patches.stream().map(s -> now.planting.get(s.getKey())).filter(o -> o != null).map(o -> CropPack.orCoins(o, atHand)).collect(Collectors.toList());
+		List<Option> planting = planting(now, patches.stream(), atHand);
 		Map<Integer, Integer> carried = new HashMap<>(stock.total(BAG, WORN));
 		Map<Integer, Integer> notedSaplings = new HashMap<>(stock.total(NOTES));
 		Integer notedCompost = notedSaplings.remove(ItemID.BUCKET_ULTRACOMPOST);
@@ -1257,7 +1301,7 @@ public class NaspPlugin extends Plugin
 			return Packing.gear(extras, carried, atHand, checked).withNote(Hespori.GEAR);
 		}
 		String note = null;
-		Stamina stamina = config.stamina();
+		Stamina stamina = stamina(atHand);
 		if (stamina == Stamina.EXTENDED && now.ironman && !stamina.isOwned(atHand))
 		{
 			stamina = Stamina.REGULAR;
@@ -1320,6 +1364,15 @@ public class NaspPlugin extends Plugin
 		stays.add(house.getPlant().getItemId());
 		int notes = (int) patches.stream().map(Slot::getKind).filter(k -> k.equals(CropPack.HERB) || k.equals(FarmingPack.FRUIT)).distinct().count();
 		return list.withNests(BirdHouses.room(house.getKey(), full.size(), client.getRealSkillLevel(Skill.HUNTER)) + notes, stays::contains, emptySlots);
+	}
+
+	/** What to do about run energy. Potions stay behind when the player has a pool that's free to get to. */
+	private Stamina stamina(Map<Integer, Integer> atHand)
+	{
+		Stamina stamina = config.stamina();
+		boolean free = stamina != Stamina.NONE && config.packTeleports() && configManager.getRSProfileConfiguration(NaspConfig.GROUP, POOL) != null
+			&& (spells().canCast(Teleport.HOUSE_TAB) || atHand.containsKey(ItemID.SKILLCAPE_CONSTRUCTION) || atHand.containsKey(ItemID.SKILLCAPE_CONSTRUCTION_TRIMMED));
+		return free ? Stamina.POOL : stamina;
 	}
 
 	/** The teleports the player can cast on a run. None if they turned those off in Shortest Path, since it wouldn't use them either. */
@@ -2026,11 +2079,25 @@ public class NaspPlugin extends Plugin
 		}
 		// Bird houses give more nests than fit next to everything else, so they go last.
 		List<Slot> others = left.stream().filter(s -> !Teleport.areaOf(s).equals(BirdHouses.AREA)).collect(Collectors.toList());
-		if (!others.isEmpty() && left.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)) && !BirdHouses.AREA.equals(areaAround()))
+		String area = areaAround();
+		if (!others.isEmpty() && left.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)) && !BirdHouses.AREA.equals(area))
 		{
-			return others;
+			left = others;
 		}
-		return left;
+		if (emptySlots + junk.values().stream().mapToInt(n -> n).sum() >= Errand.HARVEST || CropPack.herbSack(stock.total(BAG), Map.of()) != -1)
+		{
+			return left;
+		}
+		// Without room for the herbs it's a walk to the leprechaun for every few of them. Every sapling in the ground gives a slot, so those go first.
+		List<Slot> roomy = left.stream().filter(s -> !s.getKind().equals(CropPack.HERB) || Teleport.areaOf(s).equals(area)).collect(Collectors.toList());
+		return roomy.stream().anyMatch(this::hasSapling) ? roomy : left;
+	}
+
+	/** Whether what goes in here is taking up a slot now. */
+	private boolean hasSapling(Slot stop)
+	{
+		Option plant = view == null ? null : view.planting.get(stop.getKey());
+		return plant != null && !plant.getPlant().isStacking() && has(plant, BAG);
 	}
 
 	/** Asks for the quickest stop, but finishes what's around here first. */
@@ -2065,6 +2132,12 @@ public class NaspPlugin extends Plugin
 		// Once checked it stays checked, however long the shopping takes.
 		bankChecked |= ticks - bankSeenAt < BANK_TICKS;
 		Packing todo = packingFor(now, guide.getLeft(), bankChecked, true);
+		if (bankChecked && !later.isEmpty() && !now.ironman && (todo.getStep() == Packing.Step.BUY || isNear(WayFinder.tile(Banks.EXCHANGE), EXCHANGE_TILES)))
+		{
+			// The other trips' things too, or it's back to the Exchange for each of them.
+			todo.buyAlso(new Packing(planting(now, Stream.concat(guide.getLeft().stream(), later.stream()), stock.total(BAG, NOTES, WORN, BANK)), List.of(), Map.of(),
+				stock.total(BAG, NOTES, WORN, BANK), true, true, now.prices));
+		}
 		packed = todo;
 		packedAt = ticks;
 		if (todo.getStep() == Packing.Step.READY)

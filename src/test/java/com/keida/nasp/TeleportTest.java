@@ -64,8 +64,9 @@ public class TeleportTest
 		assertEquals(List.of("1 Ring of wealth"), names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), Map.of(), ANYTHING)));
 		assertEquals(List.of("1 Taverley teleport"), names(Teleport.pack(places("Taverley"), newcomer, Map.of(), Map.of(), ANYTHING)));
 		Map<Integer, Integer> tab = Map.of(ItemID.NZONE_TELETAB_TAVERLEY, 1);
-		assertEquals("one that's lying around is still used", List.of("1 Ring of wealth", "1 Taverley teleport"),
+		assertEquals("it's a short run from the park", List.of("1 Ring of wealth"),
 			names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), tab, ANYTHING)));
+		assertEquals("unless that's all there is", List.of("1 Taverley teleport"), names(Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), tab, id -> false)));
 		assertTrue("ironmen can't buy", Teleport.pack(places("Falador", "Taverley"), newcomer, Map.of(), Map.of(), id -> false).isEmpty());
 	}
 
@@ -168,6 +169,9 @@ public class TeleportTest
 		String[] run = {"Farming Guild", "Varrock", "Lumbridge", "Falador", "Taverley", "Gnome Stronghold", "Catherby", "Fossil Island east", "Brimhaven"};
 		assertEquals("mounted items count unless they're turned off", List.of("7 Teleport to house", "1 Brimhaven teleport"),
 			names(Teleport.pack(places(run), newcomer, Map.of(), Map.of(), ANYTHING, House.read(settings::get), Spells.none())));
+		Map<String, String> ardougne = Map.of("usePoh", "true", "pohNexusPortals", "[\"ARDOUGNE\"]");
+		assertEquals("by portal and then the boat", List.of("1 Teleport to house"),
+			names(Teleport.pack(places("Brimhaven"), new Account(Map.of(), Map.of(Quest.PLAGUE_CITY, QuestState.FINISHED), false), Map.of(), Map.of(ItemID.POH_TABLET_ARDOUGNETELEPORT, 5), ANYTHING, House.read(ardougne::get), Spells.none())));
 		assertEquals(List.of("1 Construction cape", "1 Brimhaven teleport"), names(Teleport.pack(places(run), newcomer, Map.of(),
 			Map.of(ItemID.SKILLCAPE_CONSTRUCTION, 1), ANYTHING, House.read(settings::get), Spells.none())));
 		assertEquals("only as often as there are tabs for", List.of("1 Teleport to house"), names(Teleport.pack(places("Varrock", "Lumbridge"), newcomer, Map.of(),

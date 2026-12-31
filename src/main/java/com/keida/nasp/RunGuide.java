@@ -31,7 +31,7 @@ final class RunGuide
 		PAY("Pay the gardener"),
 		PICK("Pick it"),
 		COMPOST("Treat it with compost"),
-		RESET("Right-click it and choose Reset"),
+		RESET("Reset it"),
 		BUILD("Build it here"),
 		FEED("Add seeds"),
 		TALK("Get a farming contract"),
