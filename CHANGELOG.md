@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.4
+
+- **Your own X amount in the bank is kept.** With 100 set, a left click takes hundreds, then tens, fives and ones, and the box for typing an amount never opens for less than 200. Before, that was from 11 clicks, and what you typed replaced your 100.
+
 ## 0.50.3
 
 - **One left click takes the right amount out of the bank.** For 50 of something that's 50 at once if you've typed it before, or else 10 at a time, then 5 and 1. It never takes too many. Above 10 clicks it opens the box to type the amount. It's part of "Left-click the next step", and holding shift gives your usual click.

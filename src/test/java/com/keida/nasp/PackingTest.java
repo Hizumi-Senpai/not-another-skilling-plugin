@@ -478,6 +478,19 @@ public class PackingTest
 		assertNull("nothing to take with", BankClicks.best(Set.of("Examine"), 5, 900));
 	}
 
+	/** Opening the box would replace the amount the player chose. */
+	@Test
+	public void anAmountOfTheirOwnIsKept()
+	{
+		Set<String> hundred = Set.of("Withdraw-1", "Withdraw-5", "Withdraw-10", "Withdraw-100", "Withdraw-X", "Withdraw-All");
+		for (int missing = 1; missing < 200; missing++)
+		{
+			assertFalse(missing + "", "Withdraw-X".equals(BankClicks.best(hundred, missing, 9000)));
+		}
+		assertEquals("Withdraw-100", BankClicks.best(hundred, 1000, 9000));
+		assertEquals("Withdraw-1,000", BankClicks.best(Set.of("Withdraw-1", "Withdraw-10", "Withdraw-1,000", "Withdraw-X"), 3000, 90000));
+	}
+
 	@Test
 	public void quickClicksCountBeforeTheItemsArrive()
 	{

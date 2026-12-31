@@ -16,8 +16,8 @@ final class BankClicks
 	private static final Pattern AMOUNT = Pattern.compile("(?:Withdraw|Remove)-([\\d,]+)");
 	/** Ticks after the last click until what's in the inventory can be trusted again, also when a click came to nothing. */
 	static final int SETTLED = 3;
-	/** More clicks than this for one item is too many. */
-	private static final int MANY = 10;
+	/** More clicks than this for one item is too many. With 100 as the player's own amount, that's nothing below 200. */
+	private static final int MANY = 15;
 
 	/** By item: how many there will be once every click has gone through, and when the last one was. */
 	private final Map<Integer, Integer> coming = new HashMap<>();
@@ -61,15 +61,23 @@ final class BankClicks
 		{
 			return "Withdraw-All";
 		}
-		List<Integer> amounts = options.stream().map(AMOUNT::matcher).filter(Matcher::matches).map(m -> Long.parseLong(m.group(1).replace(",", "")))
-			.filter(n -> n > 0 && n <= missing).map(Long::intValue).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+		List<Integer> amounts = options.stream().map(BankClicks::offered).filter(n -> n > 0 && n <= missing).map(Long::intValue)
+			.sorted(Comparator.reverseOrder()).collect(Collectors.toList());
 		int first = IntStream.range(0, amounts.size()).boxed().min(Comparator.comparingInt(n -> clicks(amounts.subList(n, amounts.size()), missing))).orElse(-1);
 		if (first == -1)
 		{
 			return null;
 		}
 		// Typing it once beats clicking all day, and from then on that amount has an option of its own.
-		return clicks(amounts.subList(first, amounts.size()), missing) > MANY && options.contains("Withdraw-X") ? "Withdraw-X" : "Withdraw-" + amounts.get(first);
+		return clicks(amounts.subList(first, amounts.size()), missing) > MANY && options.contains("Withdraw-X") ? "Withdraw-X"
+			: options.stream().filter(o -> offered(o) == amounts.get(first)).findFirst().orElse(null);
+	}
+
+	/** The number in "Withdraw-1,000", or 0 without one. */
+	private static long offered(String option)
+	{
+		Matcher amount = AMOUNT.matcher(option);
+		return amount.matches() ? Long.parseLong(amount.group(1).replace(",", "")) : 0;
 	}
 
 	/** How many clicks it takes with these amounts, from high to low. */
