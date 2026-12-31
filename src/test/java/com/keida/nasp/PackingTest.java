@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -452,5 +453,41 @@ public class PackingTest
 		assertEquals("what they're short of can stay where it is", List.of(necklace), Packing.owned(List.of(necklace, potion), bank));
 		assertEquals(Packing.Step.TAKE, new Packing(List.of(), List.of(necklace), Map.of(), bank, true, true, Map.of()).getStep());
 		assertEquals("on hand already", Packing.Step.READY, new Packing(List.of(), List.of(necklace), bank, bank, false, true, Map.of()).getStep());
+	}
+
+	@Test
+	public void theFewestClicksForTheRightAmount()
+	{
+		Set<String> usual = Set.of("Withdraw-1", "Withdraw-5", "Withdraw-10", "Withdraw-X", "Withdraw-All", "Withdraw-All-but-1", "Examine");
+		assertEquals("Withdraw-10", BankClicks.best(usual, 50, 900));
+		assertEquals("Withdraw-10", BankClicks.best(usual, 13, 900));
+		assertEquals("Withdraw-1", BankClicks.best(usual, 3, 900));
+		assertEquals("Withdraw-5", BankClicks.best(usual, 7, 900));
+		assertEquals("never more than there's a use for", "Withdraw-All", BankClicks.best(usual, 7, 7));
+		assertEquals("Withdraw-5", BankClicks.best(usual, 7, 8));
+		assertEquals("typed once instead of 100 clicks", "Withdraw-X", BankClicks.best(usual, 1000, 90000));
+		Set<String> typed = new HashSet<>(usual);
+		typed.add("Withdraw-50");
+		assertEquals("Withdraw-50", BankClicks.best(typed, 50, 900));
+		assertEquals("Withdraw-50", BankClicks.best(typed, 60, 900));
+		assertEquals("Withdraw-10", BankClicks.best(typed, 49, 900));
+		typed.add("Withdraw-14");
+		typed.remove("Withdraw-50");
+		assertEquals("five tens, and not three of these and then some", "Withdraw-10", BankClicks.best(typed, 50, 900));
+		assertEquals("Withdraw-14", BankClicks.best(typed, 28, 900));
+		assertNull("nothing to take with", BankClicks.best(Set.of("Examine"), 5, 900));
+	}
+
+	@Test
+	public void quickClicksCountBeforeTheItemsArrive()
+	{
+		BankClicks clicks = new BankClicks();
+		assertEquals(13, clicks.missing(SAPLING, 13, 0, 5));
+		clicks.click(SAPLING, "Withdraw-10", 0, 5);
+		assertEquals(3, clicks.missing(SAPLING, 13, 0, 5));
+		clicks.click(SAPLING, "Withdraw-1", 0, 6);
+		assertEquals(2, clicks.missing(SAPLING, 13, 0, 6));
+		clicks.click(SAPLING, "Withdraw-All", 0, 6);
+		assertEquals(0, clicks.missing(SAPLING, 13, 0, 7));
 	}
 }

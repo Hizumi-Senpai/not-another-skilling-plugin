@@ -866,6 +866,10 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
+		if (bankTab.isBankOpen())
+		{
+			teleportClick.withdraw(this::missing);
+		}
 		// What comes later ends up on top.
 		Hop next = getNextHop();
 		teleportClick.swap(next);
@@ -1451,6 +1455,13 @@ public class NaspPlugin extends Plugin
 	{
 		Packing.Line line = lineFor(item);
 		return line != null && (line.isTaken() || isWrongWay(line) || bankClicks.isEnough(line.need.getItemId(), line.need.getQuantity(), ticks));
+	}
+
+	/** How many of something in the bank still have to come out, or 0 if that's none, or not like this. */
+	private int missing(int item)
+	{
+		Packing.Line line = lineFor(item);
+		return line == null || line.isTaken() || isWrongWay(line) ? 0 : bankClicks.missing(line.need.getItemId(), line.need.getQuantity(), line.need.getQuantity() - line.toTake, ticks);
 	}
 
 	/** What the packing list says about something in the bank, or null if it isn't on there. */

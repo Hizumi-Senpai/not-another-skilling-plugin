@@ -5,8 +5,10 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.IntPredicate;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -100,6 +102,19 @@ class TeleportClick
 	void item(int window, String option, IntPredicate item)
 	{
 		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == window && option.equals(e.getOption()) && item.test(e.getWidget().getItemId()));
+	}
+
+	/** Makes a left click take out the right amount. @param missing how many of an item still have to come out of the bank, or 0 to leave it alone */
+	void withdraw(IntUnaryOperator missing)
+	{
+		MenuEntry[] entries = client.getMenu().getMenuEntries();
+		Widget spot = entries.length == 0 ? null : entries[entries.length - 1].getWidget();
+		int amount = spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? 0 : missing.applyAsInt(spot.getItemId());
+		String best = amount == 0 ? null : BankClicks.best(Arrays.stream(entries).map(MenuEntry::getOption).filter(Objects::nonNull).collect(Collectors.toSet()), amount, spot.getItemQuantity());
+		if (best != null)
+		{
+			raise(e -> best.equals(e.getOption()));
+		}
 	}
 
 	/** Makes a left click buy one of these. Goes by the words in the menu, since those are the same in every shop. */

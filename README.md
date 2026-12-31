@@ -44,7 +44,7 @@ A herb sack you own is packed for the herbs, with a reminder to open it. Without
 
 Teleports that land near your patches and stamina potions are on the packing list too, and both can be turned off. With a pool that restores run energy in your house, you can have that instead of potions. Have portals, a jewellery box or a spirit tree in your house? Tick them in Shortest Path's settings under **Player-Owned House**, and it packs house teleports in place of the tabs they replace. On the standard spellbook with the runes in your rune pouch, you're told to cast teleports and the tabs stay home. Shortest Path is told to use the teleports you carry for as long as the run lasts. Your saved settings for it aren't changed.
 
-**Left-click the next step**, off by default, puts the next stop first on the teleport that goes there, *Travel* on whoever has the boat, *Pay* on the gardener, *Reset* on a full bird house and *Configure* on a fairy ring, so one left click does it. Hold shift for the usual click. It's in the settings under **Showing the way**.
+**Left-click the next step**, off by default, puts the next stop first on the teleport that goes there, *Travel* on whoever has the boat, *Pay* on the gardener, *Reset* on a full bird house, *Configure* on a fairy ring and the right amount on what to take out of the bank, so one left click does it. Hold shift for the usual click. It's in the settings under **Showing the way**.
 
 You only press the button once. From then on, a message tells you when a run is ready, also when you log in. Press **Go now** and it takes you to the nearest bank first, to see what you have, unless you already carry everything. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.3
+
+- **One left click takes the right amount out of the bank.** For 50 of something that's 50 at once if you've typed it before, or else 10 at a time, then 5 and 1. It never takes too many. Above 10 clicks it opens the box to type the amount. It's part of "Left-click the next step", and holding shift gives your usual click.
+
 ## 0.50.2
 
 - **No more jump into the swamp on Fossil Island.** Shortest Path sends you over a mushroom that does 40 damage or more. You're now led to the mushtree in the meadow instead, which takes about as long.

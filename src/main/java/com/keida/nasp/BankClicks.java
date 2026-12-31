@@ -1,9 +1,14 @@
 package com.keida.nasp;
 
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Counts what's been clicked out of the bank, or out of the tool leprechaun's window. The game takes a moment to hand it over, and quick clicks would go over in that time. */
 final class BankClicks
@@ -11,6 +16,8 @@ final class BankClicks
 	private static final Pattern AMOUNT = Pattern.compile("(?:Withdraw|Remove)-([\\d,]+)");
 	/** Ticks after the last click until what's in the inventory can be trusted again, also when a click came to nothing. */
 	static final int SETTLED = 3;
+	/** More clicks than this for one item is too many. */
+	private static final int MANY = 10;
 
 	/** By item: how many there will be once every click has gone through, and when the last one was. */
 	private final Map<Integer, Integer> coming = new HashMap<>();
@@ -32,6 +39,50 @@ final class BankClicks
 	boolean isEnough(int item, int needed, int tick)
 	{
 		return isRecent(item, tick) && coming.get(item) >= needed;
+	}
+
+	/** How many still have to be clicked out. @param carried how many the player has as far as we know */
+	int missing(int item, int needed, int carried, int tick)
+	{
+		return Math.max(0, needed - (isRecent(item, tick) ? coming.get(item) : carried));
+	}
+
+	/**
+	 * What to click to have the right amount with as few clicks as possible, and never too many.
+	 *
+	 * @param options what the bank offers for this item, such as "Withdraw-10"
+	 * @param missing how many to take, more than 0
+	 * @param stock how many there are in the bank
+	 * @return null to leave the usual click
+	 */
+	static String best(Collection<String> options, int missing, int stock)
+	{
+		if (stock <= missing && options.contains("Withdraw-All"))
+		{
+			return "Withdraw-All";
+		}
+		List<Integer> amounts = options.stream().map(AMOUNT::matcher).filter(Matcher::matches).map(m -> Long.parseLong(m.group(1).replace(",", "")))
+			.filter(n -> n > 0 && n <= missing).map(Long::intValue).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+		int first = IntStream.range(0, amounts.size()).boxed().min(Comparator.comparingInt(n -> clicks(amounts.subList(n, amounts.size()), missing))).orElse(-1);
+		if (first == -1)
+		{
+			return null;
+		}
+		// Typing it once beats clicking all day, and from then on that amount has an option of its own.
+		return clicks(amounts.subList(first, amounts.size()), missing) > MANY && options.contains("Withdraw-X") ? "Withdraw-X" : "Withdraw-" + amounts.get(first);
+	}
+
+	/** How many clicks it takes with these amounts, from high to low. */
+	private static int clicks(List<Integer> amounts, int missing)
+	{
+		int clicks = 0;
+		int left = missing;
+		for (int amount : amounts)
+		{
+			clicks += left / amount;
+			left %= amount;
+		}
+		return clicks;
 	}
 
 	private boolean isRecent(int item, int tick)
