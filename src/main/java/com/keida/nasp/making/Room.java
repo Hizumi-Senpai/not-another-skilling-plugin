@@ -53,6 +53,12 @@ public enum Room
 		return label;
 	}
 
+	/** The ones the player keeps using once they're done training. The garden with the portal has four sides, so these are what goes around it. */
+	public boolean isByPortal()
+	{
+		return this == QUEST_HALL || this == SUPERIOR_GARDEN || this == PORTAL_NEXUS || this == ACHIEVEMENT_GALLERY;
+	}
+
 	int getLevel()
 	{
 		return level;

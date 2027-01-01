@@ -789,6 +789,7 @@ class MakeGuide
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
 			: !early.isEmpty() ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
+			: room != null && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free."
 			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
 			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";
@@ -800,6 +801,11 @@ class MakeGuide
 		int needed = recipe.getLevel() - (building != null && building.isSawn() && boosts().contains(Boost.SAW) ? Boost.SAW.getLevels() : 0);
 		return !recipe.isForHouse() || client.getBoostedSkillLevel(Skill.CONSTRUCTION) >= needed ? ""
 			: boosts().contains(Boost.TEA) ? Tea.next(carried) + "." : "First " + (boosts().contains(Boost.STEW) ? "eat spicy stews" : "wait") + " until your Construction is " + needed + ".";
+	}
+
+	private TileObject findDoor(Room room)
+	{
+		return Scenery.findDoor(client, Room.DOORS, HOUSE_TILES, room.isByPortal());
 	}
 
 	private TileObject findStation(Recipe recipe)
@@ -816,7 +822,7 @@ class MakeGuide
 		{
 			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 || missingRoom(recipe) == null && !early(recipe).isEmpty() ? null
 				: missingRoom(recipe) == null ? Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, recipe.getSpots())
-				: isPlacing() ? null : Scenery.findDoor(client, Room.DOORS, HOUSE_TILES);
+				: isPlacing() ? null : findDoor(missingRoom(recipe));
 		}
 		String name = recipe.getPlace() == Craft.BLAST_FURNACE ? "Conveyor belt" : recipe.getCraft().getStation();
 		return name == null ? null : Scenery.find(client, client.getLocalPlayer().getWorldLocation(), recipe.getCraft().isAtHome() ? HOUSE_TILES : NEAR, o -> isNamed(o, name));

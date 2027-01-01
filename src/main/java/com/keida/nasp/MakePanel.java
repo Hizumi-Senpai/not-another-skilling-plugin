@@ -172,6 +172,10 @@ class MakePanel extends Page
 			}
 		}
 		wanted.forEach(u -> card.add(step(u, rooms)));
+		if (view.rooms.stream().anyMatch(Room::isByPortal))
+		{
+			card.add(note("The quest hall, superior garden, portal nexus and achievement gallery go around your portal. What you train in goes behind another room, so it's not in the way."));
+		}
 		if (view.cost > view.coins && !view.ironman)
 		{
 			card.add(note("All of it takes about " + Format.gp(view.cost) + " more in supplies and rooms. You have " + Format.gp(view.coins) + "."));

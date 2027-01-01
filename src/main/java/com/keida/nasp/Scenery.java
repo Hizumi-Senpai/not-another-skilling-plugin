@@ -116,10 +116,22 @@ final class Scenery
 		return seen;
 	}
 
-	/** The closest white door with nothing but grass behind it. Any other one asks to remove the room that's there. */
-	static TileObject findDoor(Client client, Set<Integer> doors, int range)
+	/**
+	 * The closest white door with nothing but grass behind it, in the garden with the portal or anywhere else. Any other one asks to
+	 * remove the room that's there. Null if the garden is full, and a room for training still goes there if there's no other door.
+	 */
+	static TileObject findDoor(Client client, Set<Integer> doors, int range, boolean byPortal)
 	{
-		return closest(client, client.getLocalPlayer().getWorldLocation(), range, Scenery::on, o -> o != null && doors.contains(o.getId()) && isFree(client, o));
+		WorldPoint at = client.getLocalPlayer().getWorldLocation();
+		TileObject portal = closest(client, at, range, Scenery::on, o -> o != null && nameOf(client, o).equals("portal"));
+		Predicate<TileObject> free = o -> o != null && doors.contains(o.getId()) && isFree(client, o);
+		TileObject door = closest(client, at, range, Scenery::on, free.and(o -> portal == null || byPortal == isSameRoom(o.getLocalLocation(), portal.getLocalLocation())));
+		return door != null || byPortal ? door : closest(client, at, range, Scenery::on, free);
+	}
+
+	private static boolean isSameRoom(LocalPoint one, LocalPoint other)
+	{
+		return one.getSceneX() / ROOM == other.getSceneX() / ROOM && one.getSceneY() / ROOM == other.getSceneY() / ROOM;
 	}
 
 	/** Every room is 8 by 8 tiles, and the doors are on the edge. */

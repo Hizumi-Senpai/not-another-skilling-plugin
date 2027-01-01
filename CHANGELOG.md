@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.31
+
+- New rooms go where they're best in the end. The quest hall, superior garden, portal nexus and achievement gallery go around the garden with your portal, so every teleport and pool is one room away. What you only train in goes behind another room.
+- When there's no side left for one of those, it says to move a room you trained in first, which is free.
+
 ## 0.50.30
 
 - For Construction, and for bones at your own altar, the teleports are on your list and in the bank tab: tablets to your house, and a ring of wealth to get back to a bank. An inventory leaves room for them.
