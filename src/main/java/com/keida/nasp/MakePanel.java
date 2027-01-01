@@ -209,7 +209,8 @@ class MakePanel extends Page
 
 	private JPanel step(Upgrade upgrade, Set<Room> rooms)
 	{
-		JPanel words = words(at(view.levelFor(upgrade)) + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms), GREEN);
+		String source = view.sources.get(upgrade);
+		JPanel words = words(at(view.levelFor(upgrade)) + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms) + (source == null ? "" : ". Takes " + source), source == null ? GREEN : GOLD);
 		return withIcon(words, upgrade.getIcon());
 	}
 

@@ -6,6 +6,7 @@ import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Room;
 import com.keida.nasp.making.Upgrade;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,8 @@ final class MakeView
 	int nexusFits;
 	/** What's still to be built of that, and the rooms that have to be added for it or for training. */
 	List<Upgrade> wanted = List.of();
+	/** How to get what some of it takes that isn't sold and isn't there yet. */
+	final Map<Upgrade, String> sources = new HashMap<>();
 	Set<Room> rooms = Set.of();
 	long coins;
 	/** What's still to be bought for all of it, rooms too, and how farm runs can pay for what's short. */

@@ -64,15 +64,15 @@ public final class Recipe
 	}
 
 	/** Something for the player's house, to build once. @param where the name, room and spots, as in the file */
-	static Recipe forHouse(int level, int icon, String materials, boolean sawn, String where)
+	static Recipe forHouse(int level, int icon, String materials, String tools, String where)
 	{
-		return new Recipe(new String[]{"CONSTRUCTION", Integer.toString(level), "0", "1", "1", Integer.toString(icon), materials, sawn ? "8794:1:Saw,2347:1:Hammer" : "-", where});
+		return new Recipe(new String[]{"CONSTRUCTION", Integer.toString(level), "0", "1", "1", Integer.toString(icon), materials, tools, where});
 	}
 
 	/** Hiring someone for the player's house, as the next thing to do. */
 	public static Recipe hire(String name, int level, int pay)
 	{
-		return forHouse(level, ItemID.POH_BED_1, ItemID.COINS + ":" + pay + ":Coins", false, name + "@guild");
+		return forHouse(level, ItemID.POH_BED_1, ItemID.COINS + ":" + pay + ":Coins", "-", name + "@guild");
 	}
 
 	public boolean isHiring()

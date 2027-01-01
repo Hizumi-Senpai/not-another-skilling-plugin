@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.50.43
+
+The whole way to a finished house, checked from start to end.
+
+- **Rooms up to 3 levels sooner:** tea and spicy stew help with a superior garden, portal nexus and achievement gallery too. With tea that's 63, 69 and 77.
+- **Tea counts from the start.** It waited for the best shelves before.
+- **A fairy ring and a spirit tree:** each takes a garden of its own, so you're shown where the second one goes. You could get stuck there.
+- **Watering can:** it's on the list for those now, with a bucket of water if yours is empty.
+- **What you can't buy** says how to get it, such as a fairy enchantment or a curator's medallion.
+- **With a servant,** you're sent to get what's next for your house once your planks run out, in place of training on.
+- **Goal reached:** training stops there, and doesn't go on to the next level.
+- **Fixed:** the rings for a jewellery box were the same ones as your way back to the bank, and a trip could ask for a crystal saw it didn't need.
+
 ## 0.50.42
 
 - **Nexus teleports:** pick what goes in your portal nexus, or all the ones for farm runs at once. The runes are on your list and in the total, and you're shown how to put them in.

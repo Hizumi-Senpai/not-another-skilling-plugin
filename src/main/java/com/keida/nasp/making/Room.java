@@ -19,6 +19,8 @@ public enum Room
 	QUEST_HALL("quest hall", 35, 25_000, 15387, 15397, 13510, 13527),
 	DUNGEON("dungeon", 70, 7_500, 15323, 15341, 13344, 13355),
 	SUPERIOR_GARDEN("superior garden", 65, 75_000, 29120, 29139, 29227, 29277),
+	/** One garden has room for a spirit tree or a fairy ring, and not both. */
+	SECOND_GARDEN("second superior garden", 65, 75_000),
 	PORTAL_NEXUS("portal nexus", 72, 200_000, 33346, 33353, 33408, 33420),
 	ACHIEVEMENT_GALLERY("achievement gallery", 80, 200_000, 29140, 29145, 29151, 29222);
 
@@ -56,13 +58,19 @@ public enum Room
 		return label;
 	}
 
+	/** "a kitchen", or "an achievement gallery". */
+	public String getWithArticle()
+	{
+		return (label.startsWith("a") ? "an " : "a ") + label;
+	}
+
 	/** The ones the player keeps using once they're done training. The garden with the portal has four sides, so these are what goes around it. */
 	public boolean isByPortal()
 	{
 		return this == QUEST_HALL || this == SUPERIOR_GARDEN || this == PORTAL_NEXUS || this == ACHIEVEMENT_GALLERY;
 	}
 
-	int getLevel()
+	public int getLevel()
 	{
 		return level;
 	}

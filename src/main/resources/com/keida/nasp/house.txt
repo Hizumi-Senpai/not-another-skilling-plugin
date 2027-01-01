@@ -1,4 +1,4 @@
-# what it's part of, level, whether it takes a saw, room, icon, what it looks like once it's built, materials, the spots to build it on, name@what else it takes. Each line builds on the one above it with the same first word
+# what it's part of, level, whether it takes a saw (with a hammer) or a watering can, room, icon, what it looks like once it's built, materials, the spots to build it on, name@what else it takes. Each line builds on the one above it with the same first word
 POOL 65 saw superior_garden 20639 pool_of_restoration 3420:5:Limestone_brick,1929:5:Bucket_of_water,566:1000:Soul_rune,559:1000:Body_rune 29122 Restoration pool
 POOL 70 saw superior_garden 20640 pool_of_revitalisation 12625:10:Stamina_potion(4) 29237 Revitalisation pool
 POOL 80 saw superior_garden 20641 pool_of_rejuvenation 2434:10:Prayer_potion(4) 29238 Rejuvenation pool
@@ -10,8 +10,8 @@ NEXUS 92 saw portal_nexus 22707 33410 8788:2:Magic_stone,8784:2:Gold_leaf 33409 
 BOX 81 saw achievement_gallery 3853 basic_jewellery_box 8790:1:Bolt_of_cloth,2353:1:Steel_bar,3853:3:Games_necklace(8),2552:3:Ring_of_dueling(8) 29142 Basic jewellery box
 BOX 86 saw achievement_gallery 11105 fancy_jewellery_box 8784:1:Gold_leaf,11105:5:Skills_necklace(4),11118:5:Combat_bracelet(4) 29154 Fancy jewellery box
 BOX 91 saw achievement_gallery 11980 ornate_jewellery_box 8784:2:Gold_leaf,1712:8:Amulet_of_glory(4),11980:8:Ring_of_wealth_(5) 29155 Ornate jewellery box
-RING 85 - superior_garden 20636 fairy_ring/spiritual_fairy_tree 6004:10:Mushroom,20609:1:Fairy_enchantment 29120 Fairy ring@Fairytale II and a filled watering can
-TREE 75 - superior_garden 20635 spirit_tree/christmas-spirit_tree/spiritual_fairy_tree 5375:1:Spirit_sapling 29120 Spirit tree@83 Farming and a filled watering can
+RING 85 can superior_garden 20636 fairy_ring/spiritual_fairy_tree 6004:10:Mushroom,20609:1:Fairy_enchantment 29120 Fairy ring@Fairytale II
+TREE 75 can superior_garden 20635 spirit_tree/christmas-spirit_tree/spiritual_fairy_tree 5375:1:Spirit_sapling 29120 Spirit tree@83 Farming
 GLORY 47 saw quest_hall 1704 amulet_of_glory/13523 8780:3:Teak_plank,1704:1:Amulet_of_glory 15394;13522,13524,31986 Mounted glory
 XERIC 72 saw portal_nexus 13393 xeric's_talisman 8782:1:Mahogany_plank,8784:1:Gold_leaf,13391:5000:Lizardman_fang,13392:1:Xeric's_talisman_(inert) 33352,33353 Xeric's talisman
 DIGSITE 82 saw portal_nexus 22709 digsite_pendant 8782:1:Mahogany_plank,8784:1:Gold_leaf,22710:1:Curator's_medallion 33352,33353 Digsite pendant

@@ -10,7 +10,9 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.runelite.api.Quest;
+import net.runelite.api.gameval.ItemID;
 
 /** Something in the player's house that gets them around or restores them, such as a pool. */
 public final class Upgrade
@@ -26,6 +28,12 @@ public final class Upgrade
 	private static final int[] FITS = {4, 8, 41};
 	/** Between a part and how many of its steps the player wants, as in "POOL:2". */
 	private static final String STOP = ":";
+	/** Every watering can with water in it, the fullest first. */
+	public static final List<Integer> FILLED_CANS = List.of(ItemID.WATERING_CAN_8, ItemID.WATERING_CAN_7, ItemID.WATERING_CAN_6, ItemID.WATERING_CAN_5, ItemID.WATERING_CAN_4, ItemID.WATERING_CAN_3, ItemID.WATERING_CAN_2, ItemID.WATERING_CAN_1);
+	/** Where a tree or a fairy ring goes. There's one in each garden. */
+	public static final String TREE_SPACE = "29120";
+	/** How to get what nobody sells, by item. */
+	private static final Map<Integer, String> EARNED = Lines.of("earned.txt").stream().map(l -> l.split(" ", 2)).collect(Collectors.toMap(l -> Integer.parseInt(l[0]), l -> l[1]));
 	private static final List<Upgrade> ALL = Lines.of("house.txt").stream().map(l -> new Upgrade(l.split(" ", 9))).collect(Collectors.toList());
 
 	/** What it's part of. Every pool is built on top of the one before it. */
@@ -54,7 +62,7 @@ public final class Upgrade
 		String[] words = parts[8].split("@");
 		name = words[0];
 		also = words.length == 1 ? "" : words[1];
-		recipe = Recipe.forHouse(level, icon, parts[6], sawn, name + "@" + room.getLabel() + ":" + parts[7]);
+		recipe = Recipe.forHouse(level, icon, parts[6], sawn ? "8794:1:Saw,2347:1:Hammer" : parts[2].equals("can") ? ItemID.WATERING_CAN_0 + ":1:Watering_can" : "-", name + "@" + room.getLabel() + ":" + parts[7]);
 	}
 
 	/** The parts, in order, such as "POOL". */
@@ -136,7 +144,9 @@ public final class Upgrade
 	/** Everything to keep count of. */
 	public static Set<Integer> items()
 	{
-		return ALL.stream().flatMap(u -> u.materials.stream()).map(Supply::getItemId).collect(Collectors.toSet());
+		Set<Integer> items = ALL.stream().flatMap(u -> Stream.concat(u.materials.stream(), u.recipe.getTools().stream())).map(Supply::getItemId).collect(Collectors.toSet());
+		items.addAll(FILLED_CANS);
+		return items;
 	}
 
 	public Recipe getRecipe()
@@ -159,12 +169,24 @@ public final class Upgrade
 		return part;
 	}
 
-	/** The level it takes with these boosts. Not before the room can be there. */
+	/** Whether it goes where a tree or a fairy ring does. */
+	public boolean isPlanted()
+	{
+		return recipe.getSpots().contains(Integer.parseInt(TREE_SPACE));
+	}
+
+	/** How to get what it takes that isn't sold and that the player doesn't have, or null if there's nothing like that. */
+	public String getSource(Map<Integer, Integer> owned)
+	{
+		return materials.stream().map(Supply::getItemId).filter(id -> EARNED.containsKey(id) && !owned.containsKey(id)).map(EARNED::get).findFirst().orElse(null);
+	}
+
+	/** The level it takes with these boosts. Tea and stew help with the room for it as well, and a saw doesn't. */
 	public int getLevel(Collection<Boost> picked)
 	{
 		// There's no tea yet while the kitchen is being built.
 		Collection<Boost> boosts = room != Room.KITCHEN ? picked : picked.stream().filter(b -> b != Boost.TEA).collect(Collectors.toList());
-		return IntStream.range(room.getLevel(), level).filter(l -> l + Boost.levels(boosts, sawn, l) >= level).findFirst().orElse(level);
+		return IntStream.range(1, level).filter(l -> l + Boost.levels(boosts, sawn, l) >= level && l + Boost.levels(picked, false, l) >= room.getLevel()).findFirst().orElse(level);
 	}
 
 	public int getIcon()

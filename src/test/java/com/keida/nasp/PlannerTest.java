@@ -363,7 +363,10 @@ public class PlannerTest
 		assertEquals("no trimmed cups at 42", 42, com.keida.nasp.making.Upgrade.best("GLORY").getLevel(Set.of(saw, tea)));
 		assertEquals("the saw alone", 44, com.keida.nasp.making.Upgrade.best("GLORY").getLevel(Set.of(saw)));
 		assertTrue("tea or stew", tea.isInsteadOf(stew) && stew.isInsteadOf(tea) && !saw.isInsteadOf(tea) && !tea.isInsteadOf(saw));
-		assertEquals("no boost gets you a pool without the garden", 65, com.keida.nasp.making.Upgrade.left("POOL", List.of()).get(0).getLevel(Set.of(saw, stew)));
+		com.keida.nasp.making.Upgrade first = com.keida.nasp.making.Upgrade.left("POOL", List.of()).get(0);
+		assertEquals("a saw doesn't help with the garden for it", 65, first.getLevel(Set.of(saw)));
+		assertEquals("a stew does", 60, first.getLevel(Set.of(saw, stew)));
+		assertEquals("80 for the gallery, with trimmed cups", 77, com.keida.nasp.making.Upgrade.left("BOX", List.of()).get(0).getLevel(Set.of(saw, tea)));
 		List<String> built = com.keida.nasp.making.Upgrade.builtIn(Set.of("frozen fancy pool of rejuvenation", "portal nexus", "33409", "spirit tree space"));
 		assertEquals("only the last pool", 1, com.keida.nasp.making.Upgrade.left("POOL", built).size());
 		assertEquals("the nexus by its number", "Crystalline nexus", com.keida.nasp.making.Upgrade.left("NEXUS", built).get(0).getName());
@@ -404,6 +407,18 @@ public class PlannerTest
 		assertEquals("their pay", Set.of(1), Servant.answer(List.of("Select an option", "Okay, here's 10,000 coins.", "I'll pay you later.", "You're fired!"), oak));
 		assertEquals(Set.of(), Servant.answer(List.of("Select an option", "Serve drinks please."), oak));
 		assertEquals("the same again", Set.of(1), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 20 x Oak plank", "Something else..."), oak));
+	}
+
+	@Test
+	public void whatIsNotSoldSaysWhereItComesFrom()
+	{
+		Upgrade ring = Upgrade.best("RING");
+		assertTrue(ring.getSource(Map.of()).contains("Zanaris"));
+		assertEquals("they have it", null, ring.getSource(Map.of(ItemID.POH_FAIRY_ENCHANTMENT, 1)));
+		assertEquals("all of it is sold", null, Upgrade.best("POOL").getSource(Map.of()));
+		assertTrue("one space for both", ring.isPlanted() && Upgrade.best("TREE").isPlanted() && !Upgrade.best("POOL").isPlanted());
+		assertEquals("a watering can and no saw", List.of(ItemID.WATERING_CAN_0), ring.getRecipe().getTools().stream().map(com.keida.nasp.core.Supply::getItemId).collect(Collectors.toList()));
+		assertEquals("an achievement gallery", com.keida.nasp.making.Room.ACHIEVEMENT_GALLERY.getWithArticle());
 	}
 
 	@Test
