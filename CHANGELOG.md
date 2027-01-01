@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.23
+
+- **For your house:** the pools and teleports are in order of the level they take. What you can build first is on top, and what's built goes to the end.
+- **Crystal saw, cup of tea and spicy stew** each have their own switch. The saw works together with one of the other two. Have a crystal saw? It's on by itself until you pick.
+- A crystal saw counts as a saw, so you're not told to buy one.
+
 ## 0.50.22
 
 Left clicks for Construction and the other early skills.

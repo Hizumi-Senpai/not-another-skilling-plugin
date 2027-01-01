@@ -1,17 +1,17 @@
-# what it's part of, level, how much earlier with boosts, room, icon, what it looks like once it's built, materials, name@what else it takes. Each line builds on the one above it with the same first word
-POOL 65 8 garden 20639 pool_of_restoration 3420:5:Limestone_brick,1929:5:Bucket_of_water,566:1000:Soul_rune,559:1000:Body_rune Restoration pool
-POOL 70 8 garden 20640 pool_of_revitalisation 12625:10:Stamina_potion(4) Revitalisation pool
-POOL 80 8 garden 20641 pool_of_rejuvenation 2434:10:Prayer_potion(4) Rejuvenation pool
-POOL 85 8 garden 20642 fancy_pool_of_rejuvenation 3024:10:Super_restore(4),8786:2:Marble_block Fancy pool
-POOL 90 8 garden 20643 ornate_pool_of_rejuvenation 12905:10:Anti-venom(4),8784:5:Gold_leaf,565:1000:Blood_rune Ornate pool
-NEXUS 72 8 nexus 22705 33408 8786:4:Marble_block Marble nexus
-NEXUS 82 8 nexus 22706 33409 8786:4:Marble_block,8784:2:Gold_leaf Gilded nexus
-NEXUS 92 8 nexus 22707 33410 8788:2:Magic_stone,8784:2:Gold_leaf Crystalline nexus
-BOX 81 8 gallery 3853 basic_jewellery_box 8790:1:Bolt_of_cloth,2353:1:Steel_bar,3853:3:Games_necklace(8),2552:3:Ring_of_dueling(8) Basic jewellery box
-BOX 86 8 gallery 11105 fancy_jewellery_box 8784:1:Gold_leaf,11105:5:Skills_necklace(4),11118:5:Combat_bracelet(4) Fancy jewellery box
-BOX 91 8 gallery 11980 ornate_jewellery_box 8784:2:Gold_leaf,1712:8:Amulet_of_glory(4),11980:8:Ring_of_wealth_(5) Ornate jewellery box
-RING 85 5 garden 20636 fairy_ring/spiritual_fairy_tree 6004:10:Mushroom,20609:1:Fairy_enchantment Fairy ring@Fairytale II
-TREE 75 5 garden 20635 spirit_tree/christmas-spirit_tree/spiritual_fairy_tree 5375:1:Spirit_sapling Spirit tree@83 Farming
-GLORY 47 8 hall 1704 amulet_of_glory 8780:3:Teak_plank,1704:1:Amulet_of_glory Mounted glory
-XERIC 72 8 nexus 13393 xeric's_talisman 8782:1:Mahogany_plank,8784:1:Gold_leaf,13391:5000:Lizardman_fang,13392:1:Xeric's_talisman_(inert) Xeric's talisman
-DIGSITE 82 8 nexus 22709 digsite_pendant 8782:1:Mahogany_plank,8784:1:Gold_leaf,22710:1:Curator's_medallion Digsite pendant
+# what it's part of, level, whether it takes a saw, room, icon, what it looks like once it's built, materials, name@what else it takes. Each line builds on the one above it with the same first word
+POOL 65 saw garden 20639 pool_of_restoration 3420:5:Limestone_brick,1929:5:Bucket_of_water,566:1000:Soul_rune,559:1000:Body_rune Restoration pool
+POOL 70 saw garden 20640 pool_of_revitalisation 12625:10:Stamina_potion(4) Revitalisation pool
+POOL 80 saw garden 20641 pool_of_rejuvenation 2434:10:Prayer_potion(4) Rejuvenation pool
+POOL 85 saw garden 20642 fancy_pool_of_rejuvenation 3024:10:Super_restore(4),8786:2:Marble_block Fancy pool
+POOL 90 saw garden 20643 ornate_pool_of_rejuvenation 12905:10:Anti-venom(4),8784:5:Gold_leaf,565:1000:Blood_rune Ornate pool
+NEXUS 72 saw nexus 22705 33408 8786:4:Marble_block Marble nexus
+NEXUS 82 saw nexus 22706 33409 8786:4:Marble_block,8784:2:Gold_leaf Gilded nexus
+NEXUS 92 saw nexus 22707 33410 8788:2:Magic_stone,8784:2:Gold_leaf Crystalline nexus
+BOX 81 saw gallery 3853 basic_jewellery_box 8790:1:Bolt_of_cloth,2353:1:Steel_bar,3853:3:Games_necklace(8),2552:3:Ring_of_dueling(8) Basic jewellery box
+BOX 86 saw gallery 11105 fancy_jewellery_box 8784:1:Gold_leaf,11105:5:Skills_necklace(4),11118:5:Combat_bracelet(4) Fancy jewellery box
+BOX 91 saw gallery 11980 ornate_jewellery_box 8784:2:Gold_leaf,1712:8:Amulet_of_glory(4),11980:8:Ring_of_wealth_(5) Ornate jewellery box
+RING 85 - garden 20636 fairy_ring/spiritual_fairy_tree 6004:10:Mushroom,20609:1:Fairy_enchantment Fairy ring@Fairytale II
+TREE 75 - garden 20635 spirit_tree/christmas-spirit_tree/spiritual_fairy_tree 5375:1:Spirit_sapling Spirit tree@83 Farming
+GLORY 47 saw hall 1704 amulet_of_glory 8780:3:Teak_plank,1704:1:Amulet_of_glory Mounted glory
+XERIC 72 saw nexus 13393 xeric's_talisman 8782:1:Mahogany_plank,8784:1:Gold_leaf,13391:5000:Lizardman_fang,13392:1:Xeric's_talisman_(inert) Xeric's talisman
+DIGSITE 82 saw nexus 22709 digsite_pendant 8782:1:Mahogany_plank,8784:1:Gold_leaf,22710:1:Curator's_medallion Digsite pendant

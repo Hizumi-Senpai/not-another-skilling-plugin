@@ -72,7 +72,7 @@ public final class Recipe
 	/** Everything to keep count of. */
 	public static Set<Integer> items()
 	{
-		return Stream.concat(Stream.of(ItemID.GAUNTLETS_OF_COOKING), ALL.stream().flatMap(r -> Stream.concat(Stream.of(r.made), Stream.of(r.inputs, r.tools).flatMap(Collection::stream).map(Supply::getItemId)))).collect(Collectors.toSet());
+		return Stream.concat(Stream.of(ItemID.GAUNTLETS_OF_COOKING, ItemID.EYEGLO_CRYSTAL_SAW), ALL.stream().flatMap(r -> Stream.concat(Stream.of(r.made), Stream.of(r.inputs, r.tools).flatMap(Collection::stream).map(Supply::getItemId)))).collect(Collectors.toSet());
 	}
 
 	public Craft getCraft()

@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
+import com.keida.nasp.making.Boost;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
@@ -10,7 +11,9 @@ import com.keida.nasp.making.Upgrade;
 import com.keida.nasp.sailing.RateMeter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -50,7 +53,7 @@ class MakeGuide
 	/** What the player wants in their house, and what's there already, by account. */
 	private static final String WISHES = "houseWishes";
 	private static final String BUILT = "houseBuilt";
-	private static final String BOOST = "houseBoost";
+	private static final String BOOSTS = "houseBoosts";
 
 	private final Client client;
 	private final ConfigManager configManager;
@@ -246,12 +249,16 @@ class MakeGuide
 			.map(Supply::getItemId).collect(Collectors.toList());
 	}
 
-	/** Adds something to the player's house plans or takes it off, and aims for the level that takes. @param part one of {@link Upgrade#parts}, {@link MakePanel#ALL} or {@link MakePanel#BOOST} */
+	/** Adds something to the player's house plans or takes it off, and aims for the level that takes. @param part one of {@link Upgrade#parts}, {@link MakePanel#ALL} or a {@link Boost} */
 	void wish(String part, boolean on)
 	{
-		if (part.equals(MakePanel.BOOST))
+		Boost boost = Arrays.stream(Boost.values()).filter(b -> b.name().equals(part)).findFirst().orElse(null);
+		if (boost != null)
 		{
-			configManager.setConfiguration(NaspConfig.GROUP, BOOST, on);
+			Set<Boost> boosts = boosts();
+			boosts.removeIf(b -> b == boost || on && boost.isInsteadOf(b));
+			boosts.addAll(on ? Set.of(boost) : Set.of());
+			configManager.setConfiguration(NaspConfig.GROUP, BOOSTS, boosts.stream().map(Boost::name).collect(Collectors.joining(",")));
 		}
 		else
 		{
@@ -261,7 +268,8 @@ class MakeGuide
 			wishes.addAll(on ? parts : List.of());
 			configManager.setConfiguration(NaspConfig.GROUP, WISHES, String.join(",", wishes));
 		}
-		int goal = wanted().stream().mapToInt(u -> u.getLevel(isBoosting())).max().orElse(0);
+		Set<Boost> boosts = boosts();
+		int goal = wanted().stream().mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
 		if (goal > 0)
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "goal" + Craft.CONSTRUCTION.getLabel(), goal);
@@ -269,9 +277,26 @@ class MakeGuide
 		refresh(Craft.CONSTRUCTION);
 	}
 
-	private boolean isBoosting()
+	/** What the player builds things early with. Until they've picked, that's the crystal saw if they have one. */
+	private Set<Boost> boosts()
 	{
-		return Boolean.parseBoolean(configManager.getConfiguration(NaspConfig.GROUP, BOOST));
+		String saved = configManager.getConfiguration(NaspConfig.GROUP, BOOSTS);
+		return saved == null ? hasCrystalSaw() ? EnumSet.of(Boost.SAW) : EnumSet.noneOf(Boost.class)
+			: Arrays.stream(Boost.values()).filter(b -> read(saved).contains(b.name())).collect(Collectors.toCollection(() -> EnumSet.noneOf(Boost.class)));
+	}
+
+	private boolean hasCrystalSaw()
+	{
+		return stock.total(NaspPlugin.BAG, NaspPlugin.BANK).containsKey(ItemID.EYEGLO_CRYSTAL_SAW);
+	}
+
+	/** A crystal saw does all that a plain one does. */
+	private static void countSaws(Map<Integer, Integer> items)
+	{
+		if (items.containsKey(ItemID.EYEGLO_CRYSTAL_SAW))
+		{
+			items.putIfAbsent(ItemID.POH_SAW, 1);
+		}
 	}
 
 	private static List<String> read(String saved)
@@ -301,19 +326,20 @@ class MakeGuide
 		}
 	}
 
-	/** Each thing the player can have in their house, with what's next for it. */
+	/** Each thing the player can have in their house, with what's next for it. What can be built first is on top, and what's done at the end. */
 	private List<MakeView.Wish> house(MakeView now)
 	{
 		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
 		List<String> wishes = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES));
-		return Upgrade.parts().stream().map(p ->
+		Comparator<String> byLevel = Comparator.comparingInt(p -> Upgrade.left(p, built).stream().mapToInt(u -> u.getLevel(now.boosts)).min().orElse(Integer.MAX_VALUE));
+		return Upgrade.parts().stream().sorted(byLevel.thenComparingInt(p -> Upgrade.best(p).getLevel(now.boosts))).map(p ->
 		{
 			List<Upgrade> left = Upgrade.left(p, built);
 			Upgrade best = Upgrade.best(p);
 			Upgrade next = left.isEmpty() ? null : left.get(0);
-			boolean ready = next != null && now.level >= next.getLevel(now.boosted);
+			boolean ready = next != null && now.level >= next.getLevel(now.boosts);
 			long cost = left.stream().mapToLong(u -> u.cost(now.prices)).sum();
-			String about = next == null ? "Built" : (ready ? "Ready: " + next.getName() : left.size() > 1 ? "Levels " + next.getLevel(now.boosted) + " to " + best.getLevel(now.boosted) : "Level " + best.getLevel(now.boosted))
+			String about = next == null ? "Built" : (ready ? "Ready: " + next.getName() : left.size() > 1 ? "Levels " + next.getLevel(now.boosts) + " to " + best.getLevel(now.boosts) : "Level " + best.getLevel(now.boosts))
 				+ (best.getAlso().isEmpty() ? "" : ", takes " + best.getAlso()) + (now.ironman || cost == 0 ? "" : ", " + Format.gp(cost));
 			return new MakeView.Wish(p, best.getName(), best.getIcon(), wishes.contains(p), about, next == null || ready);
 		}).collect(Collectors.toList());
@@ -334,6 +360,7 @@ class MakeGuide
 		now.ironman = client.getVarbitValue(VarbitID.IRONMAN) != 0;
 		Map<Integer, Integer> owned = new HashMap<>(stock.total(NaspPlugin.BAG, NaspPlugin.NOTES, NaspPlugin.WORN, NaspPlugin.BANK));
 		hangCape(owned);
+		countSaws(owned);
 		now.closed = closed(craft, owned);
 		now.plan = new MakePlan(Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName())).collect(Collectors.toList()), xp, now.goal, config.spendStyle(), now.prices, configManager.getConfiguration(NaspConfig.GROUP, "make" + craft.getLabel()));
 		RateMeter meter = meters.get(craft);
@@ -341,7 +368,7 @@ class MakeGuide
 		List<Supply> extra = new ArrayList<>();
 		if (craft == Craft.CONSTRUCTION)
 		{
-			now.boosted = isBoosting();
+			now.boosts = boosts();
 			now.house = house(now);
 			List<Upgrade> wanted = wanted();
 			wanted.forEach(u -> extra.addAll(u.getMaterials()));
@@ -459,6 +486,7 @@ class MakeGuide
 		Map<Integer, Integer> bag = new HashMap<>(stock.total(NaspPlugin.WORN));
 		carried.forEach((id, n) -> bag.merge(id, n, Integer::sum));
 		hangCape(bag);
+		countSaws(bag);
 		long ready = recipe.countFrom(bag);
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId()));
 		Craft.Place place = placeFor(recipe);
@@ -466,7 +494,12 @@ class MakeGuide
 		// Notes can't be used, and they come out of the bank as the real thing.
 		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG));
 		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
-		packing = Packing.gear(MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready))), bag, owned, true).withNotes(notes);
+		List<Supply> load = MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready)));
+		if (hasCrystalSaw() && !stock.total(NaspPlugin.BAG, NaspPlugin.BANK).containsKey(ItemID.POH_SAW))
+		{
+			load.replaceAll(s -> s.getItemId() == ItemID.POH_SAW ? new Supply(ItemID.EYEGLO_CRYSTAL_SAW, "Crystal saw", 1) : s);
+		}
+		packing = Packing.gear(load, bag, owned, true).withNotes(notes);
 		List<Slot> to;
 		if (now.ready == 0 || recipe.getTools().stream().anyMatch(t -> !owned.containsKey(t.getItemId())))
 		{

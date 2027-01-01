@@ -14,6 +14,7 @@ import static com.keida.nasp.Ui.text;
 import static com.keida.nasp.Ui.title;
 
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.making.Boost;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
@@ -34,9 +35,8 @@ import javax.swing.JPanel;
 /** The page of a skill that comes down to buying things and using them up. They all share this one. */
 class MakePanel extends Page
 {
-	/** In place of one thing for the house: all of them, or boosting for the last levels. */
+	/** In place of one thing for the house: all of them. */
 	static final String ALL = "ALL";
-	static final String BOOST = "BOOST";
 	private static final int COLUMNS = 5;
 	private static final int SWITCH_TEXT_WIDTH = 125;
 
@@ -164,7 +164,12 @@ class MakePanel extends Page
 		{
 			card.add(new SwitchRow(withIcon(words(thing.name, thing.about, thing.good ? GREEN : DIM), thing.icon), thing.on, () -> wish.accept(thing.part, !thing.on)));
 		}
-		card.add(new SwitchRow(words("Boost the last levels", "A crystal saw and a spicy stew let you build up to 8 levels early", DIM), view.boosted, () -> wish.accept(BOOST, !view.boosted)));
+		card.add(Ui.wrap("To build them sooner", TEXT, Ui.bold(), Ui.TEXT_WIDTH));
+		for (Boost boost : Boost.values())
+		{
+			boolean picked = view.boosts.contains(boost);
+			card.add(new SwitchRow(words(boost.getLabel(), boost.getAbout(), DIM), picked, () -> wish.accept(boost.name(), !picked)));
+		}
 		card.add(note("Go into your house in building mode once, and what you already have is ticked off."));
 	}
 

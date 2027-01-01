@@ -1,11 +1,13 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.making.Boost;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Everything a page for one of these skills shows. */
 final class MakeView
@@ -73,7 +75,7 @@ final class MakeView
 	Map<Supply, Integer> all = new LinkedHashMap<>();
 	/** What the player can have in their house, for Construction. */
 	List<Wish> house = List.of();
-	boolean boosted;
+	Set<Boost> boosts = Set.of();
 	/** Whether something for this comes in from farming runs. */
 	String tip;
 

@@ -333,8 +333,16 @@ public class PlannerTest
 	{
 		com.keida.nasp.making.Upgrade pool = com.keida.nasp.making.Upgrade.best("POOL");
 		assertEquals("Ornate pool", pool.getName());
-		assertEquals("90 with a saw and a stew", 82, pool.getLevel(true));
-		assertEquals("no boost gets you a pool without the garden", 65, com.keida.nasp.making.Upgrade.left("POOL", List.of()).get(0).getLevel(true));
+		com.keida.nasp.making.Boost saw = com.keida.nasp.making.Boost.SAW;
+		com.keida.nasp.making.Boost tea = com.keida.nasp.making.Boost.TEA;
+		com.keida.nasp.making.Boost stew = com.keida.nasp.making.Boost.STEW;
+		assertEquals("no boosts", 90, pool.getLevel(Set.of()));
+		assertEquals("90 with a saw", 87, pool.getLevel(Set.of(saw)));
+		assertEquals("90 with a saw and tea", 84, pool.getLevel(Set.of(saw, tea)));
+		assertEquals("90 with a saw and a stew", 82, pool.getLevel(Set.of(saw, stew)));
+		assertEquals("a fairy ring takes no saw", 82, com.keida.nasp.making.Upgrade.best("RING").getLevel(Set.of(saw, tea)));
+		assertTrue("tea or stew", tea.isInsteadOf(stew) && stew.isInsteadOf(tea) && !saw.isInsteadOf(tea) && !tea.isInsteadOf(saw));
+		assertEquals("no boost gets you a pool without the garden", 65, com.keida.nasp.making.Upgrade.left("POOL", List.of()).get(0).getLevel(Set.of(saw, stew)));
 		List<String> built = com.keida.nasp.making.Upgrade.builtIn(Set.of("frozen fancy pool of rejuvenation", "portal nexus", "33409", "spirit tree space"));
 		assertEquals("only the last pool", 1, com.keida.nasp.making.Upgrade.left("POOL", built).size());
 		assertEquals("the nexus by its number", "Crystalline nexus", com.keida.nasp.making.Upgrade.left("NEXUS", built).get(0).getName());

@@ -20,7 +20,7 @@ public final class Upgrade
 	/** What it's part of. Every pool is built on top of the one before it. */
 	private final String part;
 	private final int level;
-	private final int early;
+	private final boolean sawn;
 	private final String room;
 	private final int icon;
 	private final List<String> looks;
@@ -33,7 +33,7 @@ public final class Upgrade
 	{
 		part = parts[0];
 		level = Integer.parseInt(parts[1]);
-		early = Integer.parseInt(parts[2]);
+		sawn = parts[2].equals("saw");
 		room = parts[3];
 		icon = Integer.parseInt(parts[4]);
 		looks = Arrays.asList(parts[5].replace('_', ' ').split("/"));
@@ -93,10 +93,10 @@ public final class Upgrade
 		return part;
 	}
 
-	/** The level it takes. @param boosted with a crystal saw and a spicy stew, or only the stew for what takes no saw. Not before the room can be there. */
-	public int getLevel(boolean boosted)
+	/** The level it takes with these boosts. Not before the room can be there. */
+	public int getLevel(Collection<Boost> boosts)
 	{
-		return boosted ? Math.max(ROOM_LEVELS.get(room), level - early) : level;
+		return Math.min(level, Math.max(ROOM_LEVELS.get(room), level - Boost.levels(boosts, sawn)));
 	}
 
 	public int getIcon()
