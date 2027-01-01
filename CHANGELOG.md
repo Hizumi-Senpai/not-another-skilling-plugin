@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.40
+
+- **Fixed:** after you hired a butler, it sent you to hire another one. Now it knows once you've paid him, or once it sees him in your house in building mode.
+
 ## 0.50.39
 
 - **A cheaper route:** a switch under What's next in Construction. It shows what it saves and how many more inventories it takes. Your farming isn't affected.

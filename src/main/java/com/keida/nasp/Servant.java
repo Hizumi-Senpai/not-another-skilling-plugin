@@ -60,11 +60,23 @@ enum Servant
 		return carries;
 	}
 
-	/** Who works for the player now, or null. */
-	static Servant hired(Client client)
+	/** Who works for the player now, or null. The game doesn't always say so right after hiring, or which one it is. @param saved who was last seen working for them, or null */
+	static Servant hired(Client client, String saved)
 	{
-		int type = client.getVarbitValue(VarbitID.POH_SERVANT_TYPE);
-		return type < 1 || type > values().length ? null : values()[type - 1];
+		return saved != null ? valueOf(saved) : client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0 ? BUTLER : null;
+	}
+
+	/** Who takes this much to be hired, or null. */
+	static Servant paid(int coins)
+	{
+		return Arrays.stream(values()).filter(s -> s.pay == coins).findFirst().orElse(null);
+	}
+
+	/** Who's in sight, or null. */
+	static Servant seen(Client client)
+	{
+		NPC npc = find(client);
+		return npc == null ? null : Arrays.stream(values()).filter(s -> s.label.equalsIgnoreCase(npc.getName())).findFirst().orElse(null);
 	}
 
 	/** This one where they can be hired, or null if they aren't in sight. */

@@ -75,6 +75,7 @@ class MakeGuide
 	/** What the player wants in their house, and what's there already, by account. */
 	private static final String WISHES = "houseWishes";
 	private static final String BUILT = "houseBuilt";
+	private static final String HIRED = "servantHired";
 	private static final String BOOSTS = "houseBoosts";
 	/** One of the choices while a new room is placed. */
 	private static final String TURNING = "Rotate clockwise";
@@ -255,8 +256,28 @@ class MakeGuide
 		ticks = carried.equals(this.carried) ? ticks : 0;
 		// It takes a few ticks until what was just built is there, and what it took is gone before that.
 		looked = building != null && Scenery.isAtHome(client) && hasAll(this.carried) && !hasAll(carried) ? 0 : looked;
+		int paid = this.carried.getOrDefault(ItemID.COINS, 0) - carried.getOrDefault(ItemID.COINS, 0);
 		this.carried = carried;
 		this.empty = empty;
+		if (paid > 0 && isNear(Craft.SERVANTS_GUILD.x, Craft.SERVANTS_GUILD.y))
+		{
+			remember(Servant.paid(paid));
+		}
+	}
+
+	private Servant servant()
+	{
+		return Servant.hired(client, configManager.getRSProfileConfiguration(NaspConfig.GROUP, HIRED));
+	}
+
+	/** @param servant who works for the player now, or null for no news */
+	private void remember(Servant servant)
+	{
+		if (servant != null && !servant.name().equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, HIRED)))
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, HIRED, servant.name());
+			refresh(Craft.CONSTRUCTION);
+		}
 	}
 
 	private boolean hasAll(Map<Integer, Integer> bag)
@@ -418,7 +439,7 @@ class MakeGuide
 	{
 		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
 		List<Upgrade> wanted = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).stream().flatMap(p -> Upgrade.left(p, built).stream()).collect(Collectors.toList());
-		if (isWished(MakePanel.SERVANT) && Servant.hired(client) == null)
+		if (isWished(MakePanel.SERVANT) && servant() == null)
 		{
 			wanted.addAll(Upgrade.left(Upgrade.BED, built));
 		}
@@ -439,6 +460,7 @@ class MakeGuide
 		{
 			return;
 		}
+		remember(Servant.seen(client));
 		Set<String> seen = Scenery.seen(client);
 		List<String> before = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
 		List<String> roomsBefore = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS));
@@ -563,7 +585,7 @@ class MakeGuide
 		}
 		now.plan.shopping(extra).forEach(s -> now.all.put(s, owned.getOrDefault(s.getItemId(), 0)));
 		now.cost = now.all.entrySet().stream().mapToLong(e -> e.getKey().getItemId() == ItemID.COINS ? e.getKey().getQuantity() : Math.max(0, e.getKey().getQuantity() - e.getValue()) * now.prices.getOrDefault(e.getKey().getItemId(), 0L)).sum();
-		now.unserved = building && Servant.hired(client) == null && now.goal - Math.max(level, Servant.BUTLER.getLevel()) >= WORTH_HIRING;
+		now.unserved = building && servant() == null && now.goal - Math.max(level, Servant.BUTLER.getLevel()) >= WORTH_HIRING;
 		now.hiring = isWished(MakePanel.SERVANT);
 		now.earn = craft != Craft.CONSTRUCTION || now.ironman || now.cost <= now.coins ? null : earning.apply(now.cost - now.coins);
 		Upgrade ready = now.wanted.stream().filter(u -> isReady(u, now, owned)).min(Comparator.comparingInt(now::levelFor)).orElse(null);
@@ -733,7 +755,7 @@ class MakeGuide
 		if (craft == Craft.CONSTRUCTION)
 		{
 			int level = client.getRealSkillLevel(craft.getSkill());
-			return client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0 ? "Your servant can fetch planks from the bank, so you don't have to leave."
+			return servant() != null ? "Your servant can fetch planks from the bank, so you don't have to leave."
 				: level < DADDYS_HOME_LEVEL && Quest.DADDYS_HOME.getState(client) != QuestState.FINISHED ? "The Daddy's Home miniquest gets you to level " + DADDYS_HOME_LEVEL + " for free. It starts with Marlo in Varrock."
 				: level >= Servant.BUTLER.getLevel() && !isWished(MakePanel.SERVANT) ? "Without a servant you walk to the bank for every inventory, which is a lot slower. Switch on the butler above to get one." : null;
 		}
@@ -761,7 +783,7 @@ class MakeGuide
 		// Notes can't be used, and they come out of the bank as the real thing.
 		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG));
 		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
-		Servant servant = recipe.getRoom() == null || recipe.isForHouse() ? null : Servant.hired(client);
+		Servant servant = recipe.getRoom() == null || recipe.isForHouse() ? null : servant();
 		List<Supply> along = teleports(recipe, bag, owned, servant == null ? leg.count : 1);
 		if (servant != null)
 		{
@@ -907,13 +929,13 @@ class MakeGuide
 	/** Whether the player is at home with someone to fetch more planks, and is about to run out of nothing but those. */
 	private boolean isServed(Recipe recipe, Map<Integer, Integer> bag, Map<Integer, Integer> owned, long ready)
 	{
-		return recipe.getRoom() != null && !recipe.isForHouse() && ready <= 1 && Scenery.isAtHome(client) && client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0
+		return recipe.getRoom() != null && !recipe.isForHouse() && ready <= 1 && Scenery.isAtHome(client) && servant() != null
 			&& recipe.getInputs().stream().allMatch(i -> Servant.isFetching(i.getItemId()) ? owned.getOrDefault(i.getItemId(), 0) - bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity() : bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity());
 	}
 
 	private String askServant(Recipe recipe)
 	{
-		return "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + (Servant.hired(client) == null ? "" : ". When he asks how many, type " + Servant.hired(client).getCarries()) + (Servant.find(client) == null ? ". You can call them in the house options, with a bell-pull in your dining room." : ".");
+		return "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + (servant() == null ? "" : ". When he asks how many, type " + servant().getCarries()) + (Servant.find(client) == null ? ". You can call them in the house options, with a bell-pull in your dining room." : ".");
 	}
 
 	/** What to do next for a piece of furniture, one step at a time. */
@@ -987,7 +1009,7 @@ class MakeGuide
 	private boolean isAt(Recipe recipe)
 	{
 		Craft.Place place = placeFor(recipe);
-		return place != null && (isNear(place.x, place.y) || (recipe.getCraft().isAtHome() && Scenery.isAtHome(client)));
+		return place != null && (isNear(place.x, place.y) || (recipe.getCraft().isAtHome() && !recipe.isHiring() && Scenery.isAtHome(client)));
 	}
 
 	private boolean isNear(int x, int y)
