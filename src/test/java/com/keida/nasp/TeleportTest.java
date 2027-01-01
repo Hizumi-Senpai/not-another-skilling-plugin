@@ -113,6 +113,9 @@ public class TeleportTest
 		run.removeIf(s -> Teleport.areaOf(s).equals("Farming Guild"));
 		assertEquals("partway, with the necklace still on them", Set.of("1 Skills necklace", "1 Ring of wealth"), Set.copyOf(names(Teleport.pack(run, account, Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_3, 1), bank, ANYTHING))));
 		assertTrue("no spirit trees to go on with", names(Teleport.pack(run, newcomer, Map.of(), bank, ANYTHING)).contains("1 Necklace of passage"));
+		List<Slot> hosidius = CropPack.herbPatches().stream().filter(h -> Teleport.areaOf(h).equals("Hosidius")).collect(java.util.stream.Collectors.toList());
+		assertEquals("closer than the castle", List.of("1 Skills necklace"), names(Teleport.pack(hosidius, account, Map.of(), bank, ANYTHING)));
+		assertEquals("not worth buying for that", List.of("1 Kourend castle teleport"), names(Teleport.pack(hosidius, account, Map.of(), Map.of(), ANYTHING)));
 		Map<Integer, Integer> necklace = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1);
 		Map<Integer, Integer> owned = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1, ItemID.ARDY_CAPE_ELITE, 1);
 		assertTrue("it never runs out", names(Teleport.pack(run, account, necklace, owned, ANYTHING)).contains("1 Ardougne cloak"));

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.50.18
+
+- **Every bank in the game.** There were 36 on the list, now it's close to 100. You're only sent to ones you have the quest or level for. Banks that cost something or are in the Wilderness still count if you're standing there.
+- **A shorter way to the Hosidius patch.** If you own a skills necklace, that comes along instead of a Kourend Castle tab, which could send you through the catacombs.
+- **Bushes and cacti have no stump.** With a contract you're told to pick what's on them and dig them up, and then to click what you picked, not "a herb".
+- With a bank open, you're not told to go to another one.
+
 ## 0.50.17
 
 - **The bank you're standing at counts.** Starting a run upstairs in Lumbridge Castle sent you to Al Kharid. Now any bank around you is used, even one the plugin doesn't know.

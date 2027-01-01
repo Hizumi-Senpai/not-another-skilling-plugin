@@ -313,7 +313,7 @@ public enum Teleport
 			// Hardly quicker than running there from the park, and it takes up a slot.
 			chosen.remove("Taverley");
 		}
-		share(chosen, account, carried);
+		share(chosen, account, carried, owned);
 		for (Supply found : chosen.values())
 		{
 			// One tab per place, but a single piece of jewellery or cape covers every place it goes to.
@@ -356,7 +356,7 @@ public enum Teleport
 	}
 
 	/** Uses the charges of what's coming along anyway for other places it goes near, in place of something that would only take up a slot. */
-	private static void share(Map<String, Supply> chosen, Account account, Map<Integer, Integer> carried)
+	private static void share(Map<String, Supply> chosen, Account account, Map<Integer, Integer> carried, Map<Integer, Integer> owned)
 	{
 		for (Map.Entry<String, Supply> stop : chosen.entrySet())
 		{
@@ -366,7 +366,8 @@ public enum Teleport
 				continue;
 			}
 			List<Supply> coming = chosen.values().stream().filter(s -> teleportFor(s.getItemId()) == also).collect(Collectors.toList());
-			int item = coming.isEmpty() ? also.ownedVersion(carried, Map.of()) : coming.get(0).getItemId();
+			// The Woodcutting Guild is so much closer to Hosidius than the castle is that the necklace is worth a slot of its own.
+			int item = coming.isEmpty() ? also.ownedVersion(carried, stop.getKey().equals("Hosidius") ? owned : Map.of()) : coming.get(0).getItemId();
 			if (item != -1 && coming.size() < also.charges(item))
 			{
 				stop.setValue(new Supply(item, also.label, 1));

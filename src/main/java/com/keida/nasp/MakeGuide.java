@@ -352,7 +352,7 @@ class MakeGuide
 			// Notes can't be used, and they come out of the bank as the real thing.
 			boolean notes = recipe.getInputs().stream().anyMatch(i -> stock.total(NaspPlugin.BAG).getOrDefault(i.getItemId(), 0) > carried.getOrDefault(i.getItemId(), 0));
 			now.todo = (notes ? "Bank your notes first. " : packing.getSlotsToClear(empty) > 0 ? "Put the rest away first. " : "") + "Take " + packing.getToTake().stream().map(l -> Format.number(l.getTakeNow()) + " x " + l.need.getName().toLowerCase(Locale.ENGLISH)).collect(Collectors.joining(", "));
-			to = Banks.from(client, Banks.ALL);
+			to = Banks.from(client);
 		}
 		else
 		{

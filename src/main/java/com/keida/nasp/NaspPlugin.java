@@ -1258,7 +1258,7 @@ public class NaspPlugin extends Plugin
 			next = Math.max(1, next);
 		}
 		Errand.Bag bag = bag();
-		boolean fruit = isOffTree(step) || (nesting && notableFruit > notable) || bark && step == RunGuide.Step.COMPOST;
+		boolean fruit = isOffTree(step) || (nesting && (herbs || !composted) && notableFruit > notable) || bark && step == RunGuide.Step.COMPOST;
 		if (nesting)
 		{
 			bag.notable = Math.max(notable, notableFruit);
@@ -1286,7 +1286,7 @@ public class NaspPlugin extends Plugin
 		{
 			next = Math.max(1, next);
 		}
-		String picked = fruit ? bark ? "the bark" : "the fruit" : herbs || nesting ? "a herb" : Errand.CROPS;
+		String picked = fruit ? bark ? "the bark" : "the fruit" : herbs || (nesting && !composted) ? "a herb" : Errand.CROPS;
 		boolean noting = herbs || nesting || crops || bark;
 		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
@@ -1809,7 +1809,7 @@ public class NaspPlugin extends Plugin
 		}
 		if (fetching != (run != null && run.fetching) && config.drawPath())
 		{
-			wayFinder.draw(!fetching ? List.of(stop) : guild ? List.of(Banks.GUILD) : Banks.ALL);
+			wayFinder.draw(!fetching ? List.of(stop) : guild ? List.of(Banks.GUILD) : Banks.open(client));
 		}
 		RunView next = new RunView(guide, plant, funded ? new Supply(ItemID.COINS, "Coins", unpaid) : guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
 			way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller, fetching);
@@ -2348,7 +2348,8 @@ public class NaspPlugin extends Plugin
 		}
 		if (way != null)
 		{
-			boolean near = isNear(way.slot);
+			// With one open, there's nowhere to go.
+			boolean near = isNear(way.slot) || bankTab.isBankOpen();
 			int clear = todo.getSlotsToClear(emptySlots);
 			countHops();
 			List<Hop> travel = way.travel.subList(hopsDone, way.travel.size());
@@ -2368,7 +2369,7 @@ public class NaspPlugin extends Plugin
 	/** The nearest bank first, to see what's there. The Exchange is only for what's really missing. */
 	private void askForBank()
 	{
-		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.from(client, client.getVarbitValue(VarbitID.FOSSIL_BANK) > 0 ? Banks.ISLAND : Banks.ALL));
+		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.from(client));
 	}
 
 	/** Puts what's missing in the results of the Exchange's search box, so one letter finds it. Before RuneLite's own search, which leaves it alone then. */

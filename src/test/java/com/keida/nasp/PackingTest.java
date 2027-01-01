@@ -299,6 +299,8 @@ public class PackingTest
 	{
 		assertEquals(Banks.ALL.size(), Banks.ALL.stream().map(WayFinder::tile).distinct().count());
 		assertFalse(Banks.ALL.stream().anyMatch(b -> pack.slots().contains(b)));
+		assertEquals("the top floor", 2, WayFinder.tile(Banks.ALL.stream().filter(b -> b.getPlace().equals("Lumbridge bank")).findFirst().get()).getPlane());
+		assertTrue("every kind of need can be read", Banks.ALL.stream().flatMap(b -> b.getNeeds().stream()).anyMatch(n -> n.getLevel() == 68));
 		WorldPoint crab = new WorldPoint(1277, 3168, 0);
 		assertEquals("by the Gemstone Crab", "Tal Teklan bank", Banks.ALL.stream().min(Comparator.comparingInt(b -> WayFinder.tile(b).distanceTo2D(crab))).get().getPlace());
 	}
