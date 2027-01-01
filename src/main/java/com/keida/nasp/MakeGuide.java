@@ -846,6 +846,7 @@ class MakeGuide
 		Map<Quest, Boolean> quests = new EnumMap<>(Quest.class);
 		boolean homeless = craft == Craft.CONSTRUCTION && client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION) == 0;
 		Map<String, String> closed = new LinkedHashMap<>();
+		List<String> built = built();
 		for (Recipe recipe : Recipe.of(craft))
 		{
 			Quest quest = recipe.getQuest();
@@ -858,6 +859,10 @@ class MakeGuide
 			else if (quest != null && !quests.computeIfAbsent(quest, this::isFarEnough))
 			{
 				closed.put(recipe.getName(), (quest == Quest.THE_GIANT_DWARF ? "Start " : "Finish ") + quest.getName() + " first");
+			}
+			else if (recipe.getTools().stream().anyMatch(t -> t.getItemId() == ItemID.MYTHICAL_CAPE) && built.contains(Upgrade.best("GLORY").getName()))
+			{
+				closed.put(recipe.getName(), "Your mounted glory hangs there");
 			}
 			else if (missing != null)
 			{
@@ -1129,7 +1134,7 @@ class MakeGuide
 			: recipe.isTeleport() ? "Right-click your nexus and pick Configuration. Then drag " + carriedTeleports(now) + " into the open slots. That takes the runes."
 			: !early.isEmpty() ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
-			: room != null && room.isByPortal() && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free."
+			: room != null && room.isByPortal() && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free and keeps what's in it. Don't delete it."
 			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel().replace("second ", "") + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
 			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";

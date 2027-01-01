@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.45
+
+- When a room is in the way, it says to move it and not to delete it. Moving is free and keeps the furniture.
+- **Fixed:** training on Mythical capes could be suggested where your mounted glory hangs.
+
 ## 0.50.44
 
 - **Worth unlocking:** Construction has this section now, like Farming. It lists what you can't buy for your house and how to get it, and the quests that open more nexus teleports.

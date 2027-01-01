@@ -187,7 +187,7 @@ class MakePanel extends Page
 			teleports.get(0).getIcon())));
 		if (view.rooms.stream().anyMatch(Room::isByPortal))
 		{
-			card.add(note("The quest hall, superior garden, portal nexus and achievement gallery go around your portal. What you train in goes behind another room, so it's not in the way."));
+			card.add(note("The quest hall, superior garden, portal nexus and achievement gallery go around your portal, and what you train in goes behind another room. You can move any of them later for free, with everything in them."));
 		}
 		if (view.pay > 0)
 		{
