@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.50.21
+
+- **Berries:** the steps at the tool leprechaun say "Click the berries" and not "Click a herb". The berries are outlined, and a left click is Use and not Eat.
+- No room left while you're still picking a bush or cactus? It says to have that noted first.
+- The tool leprechaun is outlined from the first step, not only once you've clicked what to give him.
+- **"Are you sure you want to dig up this patch?":** the plain yes is outlined, with or without the "don't ask me again" option.
+
 ## 0.50.20
 
 Every skill gets the same help at the bank and the Grand Exchange as a farming run. That's all eight early skills, and Sailing when it sends you to a bank.

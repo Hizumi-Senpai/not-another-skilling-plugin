@@ -730,7 +730,7 @@ public class NaspPlugin extends Plugin
 	boolean isNotable(int item)
 	{
 		RunView now = run;
-		boolean crops = now != null && now.errand != null && now.errand.what.equals(Errand.CROPS);
+		boolean crops = now != null && now.errand != null && (now.errand.what.equals(Errand.CROPS) || now.errand.what.equals(Errand.BERRIES));
 		return item > 0 && itemManager.canonicalize(item) == item && (crops ? CropPack.isPickedCrop(item) : FRUIT.contains(item) || isGrimy(item));
 	}
 
@@ -1247,7 +1247,7 @@ public class NaspPlugin extends Plugin
 		boolean herbs = stop.getKind().equals(CropPack.HERB);
 		boolean composted = CropPack.isComposted(stop.getKind()) || step == RunGuide.Step.COMPOST;
 		Errand.Moment moment = step == RunGuide.Step.DONE || isContractOver(stop) ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
-			: step == RunGuide.Step.PICK || isOffTree(step) ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
+			: step == RunGuide.Step.PICK || isOffTree(step) || step == RunGuide.Step.CLEAR && composted && emptySlots == 0 ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
 		if (BirdHouses.isHouse(stop) && step == RunGuide.Step.RESET)
 		{
 			return Errand.clear(bag());
@@ -1300,7 +1300,7 @@ public class NaspPlugin extends Plugin
 		{
 			next = Math.max(1, next);
 		}
-		String picked = fruit ? bark ? "the bark" : "the fruit" : herbs || (nesting && !composted) ? "a herb" : Errand.CROPS;
+		String picked = fruit ? bark ? "the bark" : "the fruit" : herbs || (nesting && !composted) ? "a herb" : stop.getKind().equals(CropPack.BUSH) ? Errand.BERRIES : Errand.CROPS;
 		boolean noting = herbs || nesting || crops || bark;
 		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);

@@ -345,10 +345,7 @@ class GuideOverlay extends Overlay
 		}
 		if (gardener != null)
 		{
-			if (!plugin.isHerbFirst())
-			{
-				outline(graphics, gardener.getConvexHull());
-			}
+			outline(graphics, gardener.getConvexHull());
 			sign(graphics, run, Perspective.localToCanvas(client, gardener.getLocalLocation(), 0, gardener.getLogicalHeight()));
 			return null;
 		}
