@@ -33,6 +33,7 @@ public final class Recipe
 	/** For furniture: the room it goes in, and the objects that are the space for it and the thing itself. */
 	private final String room;
 	private final Set<Integer> spots;
+	private final boolean contract;
 
 	private Recipe(String[] parts)
 	{
@@ -49,13 +50,20 @@ public final class Recipe
 		String[] furniture = where.length == 1 ? new String[0] : where[1].split(":");
 		room = furniture.length < 2 ? null : furniture[0];
 		spots = furniture.length < 2 ? Set.of() : Arrays.stream(furniture[1].split(",")).map(Integer::parseInt).collect(Collectors.toSet());
-		place = where.length == 1 || room != null ? craft.getPlace() : where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
+		contract = where.length > 1 && where[1].equals("contract");
+		place = where.length == 1 || room != null ? craft.getPlace() : contract || where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
 	}
 
 	/** Something for the player's house, to build once. @param where the name, room and spots, as in the file */
 	static Recipe forHouse(int level, int icon, String materials, boolean sawn, String where)
 	{
 		return new Recipe(new String[]{"CONSTRUCTION", Integer.toString(level), "0", "1", "1", Integer.toString(icon), materials, sawn ? "8794:1:Saw,2347:1:Hammer" : "-", where});
+	}
+
+	/** Whether this is for Mahogany Homes, and not in the player's own house. The better ones come first in the list. */
+	public boolean isContract()
+	{
+		return contract;
 	}
 
 	/** Whether this is to keep, and not to train on. */

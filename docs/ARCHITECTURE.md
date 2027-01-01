@@ -123,6 +123,8 @@ Early versions of Herblore, Cooking, Construction and the like.
 | File | What it does |
 |---|---|
 | `MakeGuide`, `MakeView` | Buy, take out, go there and make it, and what to show about that |
+| `Contracts` | Mahogany Homes: whose house to go to, what to fix there and what that takes |
+| `Servant`, `Tea` | Who can fetch planks at home and how to ask, and how to make a cup of tea |
 | `MakePanel` | The page they all share |
 
 **On screen**

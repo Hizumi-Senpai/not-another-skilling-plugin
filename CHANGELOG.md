@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.50.26
+
+More help with Construction.
+
+- **Paying for it:** under What's next it says what you could sell from your bank, and how many herb runs would pay for the rest.
+- **Tea:** pick it, and the kitchen pieces it takes go on your list, each at its level. When you need a cup to build something early, you're told what to do one step at a time.
+- **Servant:** What's next says when one is worth hiring and what that takes. At home it tells you to ask for more planks before you run out, points him out, and outlines what to pick when you talk to him.
+- **Mahogany Homes:** pick it under "Make something else" for cheaper but slower training. It takes you to a contractor and the right house, outlines what to fix next, the stairs and who to talk to, and goes to the bank when you're short. The Thrifty setting picks it by itself.
+
 ## 0.50.25
 
 Construction shows what's next.

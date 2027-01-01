@@ -13,6 +13,7 @@ import java.util.stream.IntStream;
 /** Something in the player's house that gets them around or restores them, such as a pool. */
 public final class Upgrade
 {
+	private static final String TEA = "TEA";
 	private static final List<Upgrade> ALL = Lines.of("house.txt").stream().map(l -> new Upgrade(l.split(" ", 9))).collect(Collectors.toList());
 
 	/** What it's part of. Every pool is built on top of the one before it. */
@@ -47,7 +48,13 @@ public final class Upgrade
 	/** The parts, in order, such as "POOL". */
 	public static List<String> parts()
 	{
-		return ALL.stream().map(u -> u.part).distinct().collect(Collectors.toList());
+		return ALL.stream().map(u -> u.part).filter(p -> !p.startsWith(TEA)).distinct().collect(Collectors.toList());
+	}
+
+	/** What's left to build for making tea. @param best the level of the best thing to build with it: the last shelves are only worth it for something higher than those */
+	public static List<Upgrade> leftForTea(Collection<String> built, int best)
+	{
+		return ALL.stream().map(u -> u.part).filter(p -> p.startsWith(TEA)).distinct().flatMap(p -> left(p, built).stream()).filter(u -> u.level < best - 3).collect(Collectors.toList());
 	}
 
 	/** What's left to build of a part, lowest first. @param built the names of what's there */
@@ -101,8 +108,10 @@ public final class Upgrade
 	}
 
 	/** The level it takes with these boosts. Not before the room can be there. */
-	public int getLevel(Collection<Boost> boosts)
+	public int getLevel(Collection<Boost> picked)
 	{
+		// There's no tea yet while the kitchen is being built.
+		Collection<Boost> boosts = room != Room.KITCHEN ? picked : picked.stream().filter(b -> b != Boost.TEA).collect(Collectors.toList());
 		return IntStream.range(room.getLevel(), level).filter(l -> l + Boost.levels(boosts, sawn, l) >= level).findFirst().orElse(level);
 	}
 

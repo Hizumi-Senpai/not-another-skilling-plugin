@@ -66,6 +66,8 @@ final class MakeView
 	/** Set while the player is being shown the way. */
 	Step step;
 	boolean here;
+	/** Whether a servant has to be asked for more. */
+	boolean fetching;
 	String todo;
 	/** What to put in the bank before taking anything out, or null. */
 	String first;
@@ -78,12 +80,15 @@ final class MakeView
 	/** What the player can have in their house, for Construction. */
 	List<Wish> house = List.of();
 	Set<Boost> boosts = Set.of();
-	/** The ones that are switched on, also if they can't be used yet. */
-	Set<Boost> picks = Set.of();
 	/** What's still to be built of that, and the rooms that have to be added for it or for training. */
 	List<Upgrade> wanted = List.of();
 	Set<Room> rooms = Set.of();
 	long coins;
+	/** What's still to be bought for all of it, rooms too, and how farm runs can pay for what's short. */
+	long cost;
+	String earn;
+	/** Who's worth hiring next, or null. */
+	Servant servant;
 	/** Whether something for this comes in from farming runs. */
 	String tip;
 

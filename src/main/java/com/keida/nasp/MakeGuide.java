@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import com.keida.nasp.core.Slot;
+import com.keida.nasp.core.SpendStyle;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.making.Boost;
@@ -25,11 +26,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiConsumer;
+import java.util.function.LongFunction;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.GameObject;
+import net.runelite.api.NPC;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -62,6 +66,8 @@ class MakeGuide
 	private static final String ROOMS = "houseRooms";
 	/** A room to train in is only worth it for who has this many times what it costs. */
 	private static final int SPARE = 4;
+	/** And a servant for who has this many levels to go with one. */
+	private static final int WORTH_HIRING = 5;
 
 	private final Client client;
 	private final ConfigManager configManager;
@@ -71,6 +77,9 @@ class MakeGuide
 	private final Stock stock;
 	private final BiConsumer<Craft, MakeView> show;
 	private final WayFinder wayFinder;
+	private final Contracts contracts;
+	/** How farm runs can pay for something, in words, by how much it is. */
+	private final LongFunction<String> earning;
 	private final Map<Craft, RateMeter> meters = new HashMap<>();
 	/** What the player is being shown, or null. */
 	private Craft on;
@@ -83,6 +92,7 @@ class MakeGuide
 	private String asked = "";
 	private boolean drawn;
 	private TileObject station;
+	private NPC person;
 	private int ticks;
 	private int looked;
 	/** The stock, bank and place the page was last worked out for, in one number. */
@@ -93,8 +103,10 @@ class MakeGuide
 	private int empty;
 	private boolean hasCape;
 
-	MakeGuide(Client client, ConfigManager configManager, ItemManager itemManager, NaspConfig config, BankTab bankTab, Stock stock, EventBus eventBus, BiConsumer<Craft, MakeView> show)
+	MakeGuide(Client client, ConfigManager configManager, ItemManager itemManager, NaspConfig config, BankTab bankTab, Stock stock, EventBus eventBus, BiConsumer<Craft, MakeView> show, LongFunction<String> earning)
 	{
+		this.earning = earning;
+		contracts = new Contracts(client, configManager);
 		this.client = client;
 		this.configManager = configManager;
 		this.itemManager = itemManager;
@@ -162,13 +174,44 @@ class MakeGuide
 		return station;
 	}
 
+	/** Who to talk to once there, or null. */
+	NPC getPerson()
+	{
+		return person;
+	}
+
+	void onChat(String message)
+	{
+		contracts.onChat(message);
+	}
+
+	/** Which option to pick in a conversation or a question, going by what's being done now. */
+	Set<Integer> answer(List<String> options)
+	{
+		Recipe recipe = view.now().recipe;
+		if (recipe.isContract())
+		{
+			String tier = Contracts.getTier(recipe).replaceFirst("\\w+ ", "");
+			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(tier + " contract")).limit(1).boxed().collect(Collectors.toSet());
+		}
+		return !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId()) : Set.of();
+	}
+
 	/** What to do with it, in a few words. */
 	String getSign()
 	{
 		Recipe recipe = view.now().recipe;
+		if (recipe.isContract())
+		{
+			return contracts.getSign();
+		}
+		if (station == null)
+		{
+			return "Ask for planks";
+		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
-		return Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : recipe.isForHouse() || name.endsWith(" space") ? "Build: " + recipe.getName() : "Remove it again";
+		return Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
 	}
 
 	Hop getNextHop()
@@ -179,6 +222,8 @@ class MakeGuide
 	/** @param carried what's in the inventory, without notes @param empty how many slots are free */
 	void setCarried(Map<Integer, Integer> carried, int empty)
 	{
+		// So that the next step shows right away.
+		ticks = carried.equals(this.carried) ? ticks : 0;
 		this.carried = carried;
 		this.empty = empty;
 	}
@@ -284,7 +329,7 @@ class MakeGuide
 			wishes.addAll(on ? parts : List.of());
 			configManager.setConfiguration(NaspConfig.GROUP, WISHES, String.join(",", wishes));
 		}
-		Set<Boost> boosts = usable();
+		Set<Boost> boosts = boosts();
 		int goal = wanted().stream().mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
 		if (goal > 0)
 		{
@@ -324,7 +369,15 @@ class MakeGuide
 	private List<Upgrade> wanted()
 	{
 		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
-		return read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).stream().flatMap(p -> Upgrade.left(p, built).stream()).collect(Collectors.toList());
+		List<Upgrade> wanted = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).stream().flatMap(p -> Upgrade.left(p, built).stream()).collect(Collectors.toList());
+		Set<Boost> dry = boosts();
+		dry.remove(Boost.TEA);
+		// Not for what can be built without it by now.
+		if (boosts().contains(Boost.TEA) && wanted.stream().anyMatch(u -> u.getLevel(dry) > client.getRealSkillLevel(Skill.CONSTRUCTION)))
+		{
+			wanted.addAll(Upgrade.leftForTea(built, wanted.stream().mapToInt(u -> u.getLevel(Set.of())).max().orElse(0)));
+		}
+		return wanted;
 	}
 
 	/** Ticks off what's in the player's house already. Only in building mode, since that can't be anyone else's. */
@@ -351,15 +404,6 @@ class MakeGuide
 		String rooms = configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS);
 		Room room = Room.of(recipe.getRoom());
 		return rooms == null || room == null || read(rooms).contains(room.getLabel()) ? null : room;
-	}
-
-	/** The boosts that can be used now: there's no tea without a kitchen. */
-	private Set<Boost> usable()
-	{
-		Set<Boost> boosts = boosts();
-		String rooms = configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS);
-		boosts.removeIf(b -> b == Boost.TEA && rooms != null && !read(rooms).contains(Room.KITCHEN.getLabel()));
-		return boosts;
 	}
 
 	/** Each thing the player can have in their house, with what's next for it. What can be built first is on top, and what's done at the end. */
@@ -393,8 +437,7 @@ class MakeGuide
 		now.goal = GoalPicker.clamp(GoalPicker.parse(goal == null ? "" : goal, DEFAULT_GOAL), level);
 		if (craft == Craft.CONSTRUCTION)
 		{
-			now.picks = boosts();
-			now.boosts = usable();
+			now.boosts = boosts();
 			now.wanted = wanted();
 			now.goal = now.wanted.stream().mapToInt(u -> u.getLevel(now.boosts)).reduce(now.goal, Math::max);
 		}
@@ -405,7 +448,10 @@ class MakeGuide
 		hangCape(owned);
 		countSaws(owned);
 		now.closed = closed(craft, owned);
-		now.plan = new MakePlan(Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName())).collect(Collectors.toList()), xp, now.goal, config.spendStyle(), now.prices, configManager.getConfiguration(NaspConfig.GROUP, "make" + craft.getLabel()));
+		// Cheap but slow, so only for who wants that.
+		String picked = configManager.getConfiguration(NaspConfig.GROUP, "make" + craft.getLabel());
+		now.plan = new MakePlan(Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName()) && (!r.isContract() || config.spendStyle() == SpendStyle.THRIFTY || r.getName().equals(picked))).collect(Collectors.toList()),
+			xp, now.goal, config.spendStyle(), now.prices, picked);
 		RateMeter meter = meters.get(craft);
 		now.actual = meter == null ? 0 : meter.getRate();
 		List<Supply> extra = new ArrayList<>();
@@ -421,6 +467,10 @@ class MakeGuide
 			extra.addAll(cost == 0 ? List.of() : List.of(new Supply(ItemID.COINS, "Coins for rooms", cost)));
 		}
 		now.plan.shopping(extra).forEach(s -> now.all.put(s, owned.getOrDefault(s.getItemId(), 0)));
+		now.cost = now.all.entrySet().stream().mapToLong(e -> e.getKey().getItemId() == ItemID.COINS ? e.getKey().getQuantity() : Math.max(0, e.getKey().getQuantity() - e.getValue()) * now.prices.getOrDefault(e.getKey().getItemId(), 0L)).sum();
+		Servant best = Servant.bestFor(level);
+		now.servant = craft == Craft.CONSTRUCTION && client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) == 0 && now.goal - Math.max(level, best.getLevel()) >= WORTH_HIRING ? best : null;
+		now.earn = craft != Craft.CONSTRUCTION || now.ironman || now.cost <= now.coins ? null : earning.apply(now.cost - now.coins);
 		Upgrade ready = now.wanted.stream().filter(u -> isReady(u, now, owned)).min(Comparator.comparingInt(u -> u.getLevel(now.boosts))).orElse(null);
 		if (ready != null)
 		{
@@ -462,7 +512,9 @@ class MakeGuide
 			}
 			cost += missing * price;
 		}
-		return now.level >= upgrade.getLevel(now.boosts) && (now.plan.getLegs().isEmpty() || cost <= now.coins);
+		boolean brewing = now.wanted.stream().noneMatch(u -> u.getRoom() == Room.KITCHEN);
+		Set<Boost> boosts = now.boosts.stream().filter(b -> b != Boost.TEA || brewing).collect(Collectors.toSet());
+		return now.level >= upgrade.getLevel(boosts) && (now.plan.getLegs().isEmpty() || cost <= now.coins);
 	}
 
 	/** A Mythical cape on the wall is still the player's, and it comes back when it's taken down. */
@@ -567,7 +619,9 @@ class MakeGuide
 		boolean crystal = hasCrystalSaw() && building != null && building.getRecipe() == recipe && building.isSawn() && now.boosts.contains(Boost.SAW);
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId())) && (!crystal || bag.containsKey(ItemID.EYEGLO_CRYSTAL_SAW)) && (room == null || bag.getOrDefault(ItemID.COINS, 0) >= room.getCost());
 		Craft.Place place = placeFor(recipe);
-		boolean near = place == null || isAt(recipe);
+		boolean near = recipe.isContract() ? contracts.isThere() : place == null || isAt(recipe);
+		boolean stocked = recipe.isContract() && tools && contracts.isStocked(recipe, bag);
+		now.fetching = isServed(recipe, bag, owned, ready) && room == null && tools;
 		// Notes can't be used, and they come out of the bank as the real thing.
 		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG));
 		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
@@ -582,7 +636,7 @@ class MakeGuide
 		}
 		packing = Packing.gear(load, bag, owned, true).withNotes(notes);
 		List<Slot> to;
-		if (now.ready == 0 || recipe.getTools().stream().anyMatch(t -> !owned.containsKey(t.getItemId())))
+		if (!stocked && now.ready == 0 || recipe.getTools().stream().anyMatch(t -> !owned.containsKey(t.getItemId())))
 		{
 			now.step = MakeView.Step.BUY;
 			now.todo = (now.ironman ? "Get what's missing below." : "Buy what's missing below at the Grand Exchange.") + (recipe.isForHouse() ? "" : " It takes " + Format.number(leg.count) + " to get to level " + leg.to + ".");
@@ -590,7 +644,13 @@ class MakeGuide
 			now.items.values().removeIf(n -> n <= 0);
 			to = now.ironman ? List.of() : List.of(Banks.EXCHANGE);
 		}
-		else if (ready == 0 || !tools || (bankTab.isBankOpen() && !packing.getToTake().isEmpty()))
+		else if (now.fetching && ready == 0)
+		{
+			now.step = MakeView.Step.MAKE;
+			now.todo = askServant(recipe);
+			to = List.of();
+		}
+		else if (!stocked && (ready == 0 || recipe.isContract()) || !tools || (bankTab.isBankOpen() && !packing.getToTake().isEmpty()))
 		{
 			now.step = MakeView.Step.TAKE;
 			int others = packing.getSlotsToClear(empty);
@@ -602,11 +662,12 @@ class MakeGuide
 		else
 		{
 			now.step = near ? MakeView.Step.MAKE : MakeView.Step.GO;
-			now.todo = recipe.getRoom() != null ? build(recipe) : recipe.getCraft().describe(recipe) + ".";
-			to = place == null ? List.of() : List.of(new Slot("make." + place.name, place.name, "MAKE", 1, place.x, place.y));
+			now.first = now.fetching ? askServant(recipe) : null;
+			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.getRoom() != null ? build(recipe) : recipe.getCraft().describe(recipe) + ".";
+			to = recipe.isContract() ? contracts.getStops() : place == null ? List.of() : List.of(new Slot("make." + place.name, place.name, "MAKE", 1, place.x, place.y));
 		}
-		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || bankTab.isBankOpen();
-		String question = now.step + recipe.getName() + now.here;
+		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || (now.step != MakeView.Step.GO || !recipe.isContract()) && to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || bankTab.isBankOpen();
+		String question = now.step + recipe.getName() + now.here + to.size() + (to.isEmpty() ? "" : to.get(0).getPlace());
 		if (!question.equals(asked))
 		{
 			asked = question;
@@ -634,33 +695,52 @@ class MakeGuide
 		}
 	}
 
+	/** Whether the player is at home with someone to fetch more planks, and is about to run out of nothing but those. */
+	private boolean isServed(Recipe recipe, Map<Integer, Integer> bag, Map<Integer, Integer> owned, long ready)
+	{
+		return recipe.getRoom() != null && !recipe.isForHouse() && ready <= 1 && Scenery.isAtHome(client) && client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0
+			&& recipe.getInputs().stream().allMatch(i -> Servant.isFetching(i.getItemId()) ? owned.getOrDefault(i.getItemId(), 0) - bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity() : bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity());
+	}
+
+	private String askServant(Recipe recipe)
+	{
+		return "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + (Servant.find(client) == null ? ". You can call them in the house options, with a bell-pull in your dining room." : ".");
+	}
+
 	/** What to do next for a piece of furniture, one step at a time. */
 	private String build(Recipe recipe)
 	{
 		Room room = missingRoom(recipe);
+		String early = Scenery.isAtHome(client) && room == null ? early(recipe) : "";
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
+			: !early.isEmpty() ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
 			: room != null ? "Your house has no " + room.getLabel() + " yet. Click a white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
-			: early(recipe) + "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";
+			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";
 	}
 
 	/** What to drink or eat first for something that's still too high a level, or nothing. */
 	private String early(Recipe recipe)
 	{
 		int needed = recipe.getLevel() - (building != null && building.isSawn() && boosts().contains(Boost.SAW) ? Boost.SAW.getLevels() : 0);
-		return client.getBoostedSkillLevel(Skill.CONSTRUCTION) >= needed ? "" : "First " + (boosts().contains(Boost.STEW) ? "eat spicy stews" : "drink a cup of tea") + " until your Construction is " + needed + ". ";
+		return !recipe.isForHouse() || client.getBoostedSkillLevel(Skill.CONSTRUCTION) >= needed ? ""
+			: boosts().contains(Boost.TEA) ? Tea.next(carried) + "." : "First " + (boosts().contains(Boost.STEW) ? "eat spicy stews" : "wait") + " until your Construction is " + needed + ".";
 	}
 
 	private TileObject findStation(Recipe recipe)
 	{
+		if (recipe.isContract())
+		{
+			return contracts.getThing();
+		}
 		if (recipe.getCraft().isAtHome() && !Scenery.isAtHome(client))
 		{
 			return Scenery.find(client, client.getLocalPlayer().getWorldLocation(), NEAR, o -> isNamed(o, PORTAL));
 		}
 		if (recipe.getRoom() != null)
 		{
-			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? null
+			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 || missingRoom(recipe) == null && !early(recipe).isEmpty() ? null
 				: Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, missingRoom(recipe) != null ? Room.DOORS : recipe.getSpots());
 		}
 		String name = recipe.getPlace() == Craft.BLAST_FURNACE ? "Conveyor belt" : recipe.getCraft().getStation();
@@ -676,7 +756,7 @@ class MakeGuide
 	/** Where to do it, or null for right at the bank. */
 	private Craft.Place placeFor(Recipe recipe)
 	{
-		return recipe.getCraft().isAtHome() ? Craft.houseIn(client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION)) : recipe.getPlace();
+		return recipe.getCraft().isAtHome() && !recipe.isContract() ? Craft.houseIn(client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION)) : recipe.getPlace();
 	}
 
 	private boolean isAt(Recipe recipe)
@@ -707,6 +787,10 @@ class MakeGuide
 			meters.get(on).gain(xp - lastXp, System.currentTimeMillis() / 1000);
 			lastXp = xp;
 		}
+		if (view != null && view.now() != null && view.now().recipe.isContract())
+		{
+			contracts.onTick();
+		}
 		wayFinder.onTick();
 		int before = hopsDone;
 		hopsDone = way == null ? 0 : Scenery.countDone(client, way.travel, before);
@@ -715,14 +799,17 @@ class MakeGuide
 			refresh(on);
 		}
 		// Every tick, since furniture is there one moment and gone the next.
-		station = view == null || view.step != MakeView.Step.MAKE ? null : findStation(view.now().recipe);
+		Recipe recipe = isMaking() ? view.now().recipe : null;
+		// Without any planks there's only the servant to go to.
+		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
+		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : view.fetching ? Servant.find(client) : null;
 	}
 
 	/** Whether the player has something else on them, or has arrived, since the page was worked out. */
 	private boolean changed()
 	{
 		MakePlan.Leg leg = view == null ? null : view.now();
-		int now = stock.getVersion() * 16 + client.getVarbitValue(VarbitID.POH_BUILDING_MODE) * 8 + (Scenery.isAtHome(client) ? 4 : 0) + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && isAt(leg.recipe) ? 1 : 0);
+		int now = stock.getVersion() * 16 + client.getVarbitValue(VarbitID.POH_BUILDING_MODE) * 8 + (Scenery.isAtHome(client) ? 4 : 0) + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && isAt(leg.recipe) ? 1 : 0) + (leg != null && leg.recipe.isContract() ? contracts.getProgress() * 31 : 0);
 		boolean changed = now != seen;
 		seen = now;
 		return changed;

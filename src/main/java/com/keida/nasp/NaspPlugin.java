@@ -166,8 +166,12 @@ public class NaspPlugin extends Plugin
 	private static final int SPIRIT_TREE_TILES = 30;
 	/** What to do with the portal of the player's house, with an empty spot in it, and with what was just built there. */
 	private static final Set<String> BUILDING = Set.of("Build mode", "Build", "Remove");
+	/** What to do with things in someone else's house. */
+	private static final Set<String> WORKING = Set.of("Repair", "Remove", "Build");
 	/** The same for what's there to stay, such as a pool on top of a smaller one. */
 	private static final Set<String> KEEPING = Set.of("Build mode", "Build", "Upgrade");
+	/** Less than this in the bank isn't worth mentioning. */
+	private static final int WORTH_SELLING = 5_000;
 	/** What to pick on a clerk for the Grand Exchange. */
 	static final String EXCHANGE = "Exchange";
 	private static final int DEPOSIT_TICKS = 2;
@@ -435,7 +439,7 @@ public class NaspPlugin extends Plugin
 		});
 		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
 		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
-		making = new MakeGuide(client, configManager, itemManager, config, bankTab, stock, eventBus, this::showMaking);
+		making = new MakeGuide(client, configManager, itemManager, config, bankTab, stock, eventBus, this::showMaking, this::earning);
 		for (Craft craft : Craft.values())
 		{
 			MakePanel page = new MakePanel((label, id) -> itemManager.getImage(id).addTo(label), craft, () -> startMaking(craft), () -> clientThread.invokeLater(making::stop),
@@ -822,6 +826,10 @@ public class NaspPlugin extends Plugin
 	{
 		speedBoost.onChat(event, this);
 		sailing.onChat(event);
+		if (event.getType() == ChatMessageType.GAMEMESSAGE)
+		{
+			making.onChat(event.getMessage());
+		}
 		if ((event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM) && event.getMessage().contains("already resurrected these crops"))
 		{
 			resurrected = guide.getCurrent();
@@ -952,10 +960,16 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.object(now.craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith"));
 		}
-		if (station != null && now.craft.isAtHome())
+		if (now.now().recipe.isContract())
+		{
+			NPC person = making.getPerson();
+			teleportClick.swap(n -> n == person, "Contract");
+			teleportClick.object(i -> station != null && i == station.getId(), WORKING::contains);
+		}
+		else if (station != null && now.craft.isAtHome())
 		{
 			// Some take up two spots next to each other, such as the halves of a door.
-			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i) || Room.DOORS.contains(i) && Room.DOORS.contains(station.getId()), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() ? KEEPING::contains : BUILDING::contains);
+			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i) || Room.DOORS.contains(i) && Room.DOORS.contains(station.getId()), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() && !now.now().recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? KEEPING::contains : BUILDING::contains);
 		}
 	}
 
@@ -2061,6 +2075,24 @@ public class NaspPlugin extends Plugin
 			}
 			making.start(craft);
 		});
+	}
+
+	/** How farm runs can pay for something else, or null if there's nothing to say about that yet. */
+	private String earning(long missing)
+	{
+		View now = view;
+		if (now == null)
+		{
+			return null;
+		}
+		Map<Integer, Integer> owned = stock.total(BAG, BANK);
+		long stored = Stream.concat(CropPack.produce().stream(), FRUIT.stream()).distinct().mapToLong(i -> owned.getOrDefault(i, 0) * (long) itemManager.getItemPrice(i)).sum();
+		long patches = now.patches.keySet().stream().filter(s -> s.getKind().equals(CropPack.HERB)).count();
+		long run = patches * CropPack.herbProfit(now.level, now.prices);
+		long left = missing - stored;
+		String sell = stored < WORTH_SELLING ? "" : "You have about " + Format.gp(stored) + " in herbs and crops in your bank to sell. ";
+		return left <= 0 ? sell + "That's enough." : run <= 0 ? sell.isEmpty() ? null : sell.trim()
+			: sell + "An herb run with your " + Format.count((int) patches, "patch").replace("patchs", "patches") + " makes about " + Format.gp(run) + ", so " + Format.count((int) Math.min(Integer.MAX_VALUE, (left + run - 1) / run), "run") + (stored < WORTH_SELLING ? " would pay for it." : " would pay for the rest.");
 	}
 
 	private void showMaking(Craft craft, MakeView view)

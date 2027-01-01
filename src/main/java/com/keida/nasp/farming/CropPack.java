@@ -196,6 +196,19 @@ public final class CropPack
 		return OPTIONS.stream().anyMatch(o -> !o.getKind().equals(HERB) && PRODUCE_OF.get(o.getKey()) == item);
 	}
 
+	/** Everything that comes out of these patches. */
+	public static Set<Integer> produce()
+	{
+		return new HashSet<>(PRODUCE_OF.values());
+	}
+
+	/** What one patch of the best herb makes after its seed. */
+	public static long herbProfit(int level, Map<Integer, Long> prices)
+	{
+		Option herb = bestHerb(level, prices, o -> true);
+		return herb == null ? 0 : HERBS_PER_PATCH * prices.getOrDefault(PRODUCE_OF.get(herb.getKey()), 0L) - prices.getOrDefault(herb.getPlant().getItemId(), 0L);
+	}
+
 	/** Whether a grown crop is picked straight away. Trees, bushes and cacti have their health checked first. */
 	public static boolean isPicked(String kind)
 	{

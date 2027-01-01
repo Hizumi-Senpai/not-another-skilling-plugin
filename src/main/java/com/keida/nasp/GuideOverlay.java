@@ -162,13 +162,14 @@ class GuideOverlay extends Overlay
 		{
 			findShip(next);
 		}
-		if (making.getStation() != null)
+		if (making.getStation() != null || making.getPerson() != null)
 		{
 			door = making.getStation();
+			guide = door == null ? making.getPerson() : null;
 			saying = making.getSign();
 		}
 		Player player = client.getLocalPlayer();
-		if (next == null && door == null && player != null && plugin.getTeller() != null && !plugin.isBankOpen())
+		if (next == null && door == null && guide == null && player != null && plugin.getTeller() != null && !plugin.isBankOpen())
 		{
 			boolean buying = making.isBuying();
 			findTeller(buying ? WayFinder.tile(Banks.EXCHANGE) : player.getWorldLocation(), buying, "Open your bank");

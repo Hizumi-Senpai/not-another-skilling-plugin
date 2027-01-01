@@ -155,25 +155,48 @@ class MakePanel extends Page
 		Set<Room> rooms = new HashSet<>(view.rooms);
 		List<MakePlan.Leg> legs = view.plan.getLegs().stream().filter(l -> !l.recipe.isForHouse()).collect(Collectors.toList());
 		List<Upgrade> wanted = view.wanted.stream().sorted(Comparator.comparingInt(u -> u.getLevel(view.boosts))).collect(Collectors.toList());
+		Servant servant = view.servant;
+		if (servant != null && servant.getLevel() <= view.level)
+		{
+			card.add(hire(servant));
+		}
 		for (MakePlan.Leg leg : legs)
 		{
 			wanted.stream().filter(u -> u.getLevel(view.boosts) <= leg.from).forEach(u -> card.add(step(u, rooms)));
 			wanted.removeIf(u -> u.getLevel(view.boosts) <= leg.from);
 			card.add(withIcon(words(leg.from + " to " + leg.to + ": " + leg.recipe.getName().toLowerCase(Locale.ENGLISH),
 				Format.number(leg.count) + " of them, " + Format.hours(leg.getHours()) + cost(Math.round(leg.count * leg.recipe.cost(view.prices)), Room.of(leg.recipe.getRoom()), rooms), DIM), leg.recipe.getMade()));
+			if (servant != null && servant.getLevel() > leg.from && servant.getLevel() <= leg.to)
+			{
+				card.add(hire(servant));
+			}
 		}
 		wanted.forEach(u -> card.add(step(u, rooms)));
-		long cost = view.all.entrySet().stream().mapToLong(e -> e.getKey().getItemId() == ItemID.COINS ? e.getKey().getQuantity() : Math.max(0, e.getKey().getQuantity() - e.getValue()) * price(e.getKey())).sum();
-		if (cost > view.coins && !view.ironman)
+		if (view.cost > view.coins && !view.ironman)
 		{
-			card.add(note("All of it takes about " + Format.gp(cost) + " more in supplies and rooms. You have " + Format.gp(view.coins) + "."));
+			card.add(note("All of it takes about " + Format.gp(view.cost) + " more in supplies and rooms. You have " + Format.gp(view.coins) + "."));
 		}
+		if (view.earn != null)
+		{
+			card.add(note(view.earn));
+		}
+	}
+
+	private JPanel hire(Servant servant)
+	{
+		return withIcon(words(at(servant.getLevel()) + servant.getLabel().toLowerCase(Locale.ENGLISH), "Fetches your planks. " + Format.number(servant.getPay())
+			+ " coins at the Servants' Guild in East Ardougne, once you have two bedrooms with a bed. Those are 10,000 each", GREEN), ItemID.POH_BED_1);
+	}
+
+	/** "At 44: ", or "Ready: " for what the player has the level for. */
+	private String at(int level)
+	{
+		return level <= view.level ? "Ready: " : "At " + level + ": ";
 	}
 
 	private JPanel step(Upgrade upgrade, Set<Room> rooms)
 	{
-		int level = upgrade.getLevel(view.boosts);
-		JPanel words = words((level <= view.level ? "Now: " : "At " + level + ": ") + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms), GREEN);
+		JPanel words = words(at(upgrade.getLevel(view.boosts)) + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms), GREEN);
 		return withIcon(words, upgrade.getIcon());
 	}
 
@@ -227,7 +250,7 @@ class MakePanel extends Page
 		card.add(Ui.wrap("To build them sooner", TEXT, Ui.bold(), Ui.TEXT_WIDTH));
 		for (Boost boost : Boost.values())
 		{
-			boolean picked = view.picks.contains(boost);
+			boolean picked = view.boosts.contains(boost);
 			card.add(new SwitchRow(words(boost.getLabel(), boost.getAbout(), DIM), picked, () -> wish.accept(boost.name(), !picked)));
 		}
 		card.add(note("Go into your house in building mode once, and what you already have is ticked off."));
@@ -284,7 +307,9 @@ class MakePanel extends Page
 		}
 		JPanel tiles = new JPanel(new GridLayout(0, COLUMNS, 3, 3));
 		tiles.setOpaque(false);
-		List<Recipe> recipes = Recipe.of(view.craft).stream().sorted((a, b) -> a.getLevel() - b.getLevel()).collect(Collectors.toList());
+		// Of the kinds of contract, only the best one the player can do.
+		List<Recipe> recipes = Recipe.of(view.craft).stream().filter(r -> !r.isContract() || r == Recipe.of(view.craft).stream().filter(c -> c.isContract() && c.getLevel() <= view.level).findFirst().orElse(null))
+			.sorted((a, b) -> a.getLevel() - b.getLevel()).collect(Collectors.toList());
 		for (Recipe recipe : recipes)
 		{
 			String closed = view.closed.get(recipe.getName());

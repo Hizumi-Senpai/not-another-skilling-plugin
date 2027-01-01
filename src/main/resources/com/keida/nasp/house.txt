@@ -15,3 +15,8 @@ TREE 75 - superior_garden 20635 spirit_tree/christmas-spirit_tree/spiritual_fair
 GLORY 47 saw quest_hall 1704 amulet_of_glory/13523 8780:3:Teak_plank,1704:1:Amulet_of_glory 15394 Mounted glory
 XERIC 72 saw portal_nexus 13393 xeric's_talisman 8782:1:Mahogany_plank,8784:1:Gold_leaf,13391:5000:Lizardman_fang,13392:1:Xeric's_talisman_(inert) 33352,33353 Xeric's talisman
 DIGSITE 82 saw portal_nexus 22709 digsite_pendant 8782:1:Mahogany_plank,8784:1:Gold_leaf,22710:1:Curator's_medallion 33352,33353 Digsite pendant
+TEALARDER 9 saw kitchen 8233 13565/13566/13567 960:8:Plank,1539:16:Steel_nails 15403 Wooden larder
+TEASINK 7 saw kitchen 8230 13559/13560/13561/13562/13563/13564/26458 2353:5:Steel_bar 15404 Pump and drain
+TEASTOVE 24 saw kitchen 8219 13533/13534/13535/13536/13537/13538/13539/13540/13541/13542/13543/13544 2353:4:Steel_bar 15398,13528,13529,13530,13531,13532 Small oven
+TEASHELVES 23 saw kitchen 8225 13547/13549/13550 960:3:Plank,1539:6:Steel_nails,1761:6:Soft_clay 15399,15400,13545,13546,13548 Wooden shelves 3
+TEASHELVES 67 saw kitchen 8229 13551 8780:3:Teak_plank,1761:6:Soft_clay,8784:2:Gold_leaf 15399,15400,13545,13546,13547,13548,13549,13550 Teak shelves 2

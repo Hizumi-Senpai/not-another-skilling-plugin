@@ -320,7 +320,7 @@ public class PlannerTest
 	{
 		for (com.keida.nasp.making.Recipe recipe : com.keida.nasp.making.Recipe.of(com.keida.nasp.making.Craft.CONSTRUCTION))
 		{
-			assertTrue(recipe.getName(), recipe.getRoom() != null && recipe.getSpots().size() > 1);
+			assertTrue(recipe.getName(), recipe.isContract() || recipe.getRoom() != null && recipe.getSpots().size() > 1);
 		}
 		assertEquals("Build the oak larder in your kitchen, take it out and build it again", com.keida.nasp.making.Recipe.of(com.keida.nasp.making.Craft.CONSTRUCTION).stream()
 			.filter(r -> r.getName().equals("Oak larder")).map(r -> r.getCraft().describe(r)).findFirst().orElse(""));
@@ -360,5 +360,31 @@ public class PlannerTest
 		assertTrue(com.keida.nasp.making.Room.KITCHEN.isIn(Set.of("larder space", "15403")) && !com.keida.nasp.making.Room.KITCHEN.isIn(Set.of("bookcase space", "4521")));
 		assertTrue(Packing.isFound("Gold leaf", "lea"));
 		assertFalse(Packing.isFound("Gold leaf", ""));
+	}
+
+	@Test
+	public void teaIsMadeOneStepAtATime()
+	{
+		int kettle = net.runelite.api.gameval.ItemID.POH_KETTLE_EMPTY;
+		int cup = net.runelite.api.gameval.ItemID.POH_CHINACUP_EMPTY;
+		int pot = net.runelite.api.gameval.ItemID.POH_TEAPOT_PORCELAIN_EMPTY;
+		int leaves = net.runelite.api.gameval.ItemID.POH_TEAPOT_PORCELAIN_LEAVES;
+		assertTrue(Tea.next(Map.of()).startsWith("Take a kettle"));
+		assertEquals("Take tea leaves from your larder", Tea.next(Map.of(kettle, 1, cup, 1, pot, 1)));
+		assertEquals("Use the kettle on the sink", Tea.next(Map.of(kettle, 1, cup, 1, leaves, 1)));
+		assertEquals("the kettle is on the stove", "Take the kettle off the stove once it boils", Tea.next(Map.of(cup, 1, leaves, 1)));
+		assertTrue(Tea.next(Map.of(net.runelite.api.gameval.ItemID.POH_CHINACUP_TEA, 1)).startsWith("Drink"));
+	}
+
+	@Test
+	public void servantsAreAskedForTheRightPlanks()
+	{
+		int oak = net.runelite.api.gameval.ItemID.PLANK_OAK;
+		assertEquals(Set.of(1), Servant.answer(List.of("Select an option", "Go to the bank...", "Go to the sawmill...", "You're fired!"), oak));
+		assertEquals(Set.of(2), Servant.answer(List.of("Select an option", "Wooden planks", "Oak planks", "Teak planks"), oak));
+		assertEquals("their pay", Set.of(1), Servant.answer(List.of("Select an option", "Okay, here's 10,000 coins.", "I'll pay you later.", "You're fired!"), oak));
+		assertEquals(Set.of(), Servant.answer(List.of("Select an option", "Serve drinks please."), oak));
+		assertEquals(Servant.DEMON, Servant.bestFor(50));
+		assertEquals(Servant.BUTLER, Servant.bestFor(15));
 	}
 }
