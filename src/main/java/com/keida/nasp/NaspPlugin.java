@@ -171,8 +171,6 @@ public class NaspPlugin extends Plugin
 	private static final int PLANTED_TICKS = 10;
 	/** How long a tree can still be there after the gardener was paid to cut it down. */
 	private static final int PAID_TICKS = 3;
-	/** For Protect from Missiles. */
-	private static final int PROTECT_LEVEL = 40;
 	/** Whether the player's house was seen to have a pool for run energy. */
 	private static final String POOL = "housePool";
 	/** Lets the game settle after logging in before a run starts by itself. */
@@ -669,9 +667,9 @@ public class NaspPlugin extends Plugin
 			}
 		}
 		boolean onPlayer = place.equals(BAG) || place.equals(WORN);
-		if (items.isEmpty() && !onPlayer)
+		if (items.isEmpty() && !onPlayer && stock.total(place).size() != 1)
 		{
-			// Closing the bank can report it as empty for a moment.
+			// Closing the bank can report it as empty for a moment. Taking out the last thing leaves it empty for real.
 			return;
 		}
 		if (place.equals(BANK))
@@ -1032,12 +1030,11 @@ public class NaspPlugin extends Plugin
 			&& stock.total(BAG).keySet().stream().anyMatch(Stamina.allItems()::contains);
 	}
 
-	/** Whether to pray on the way to the patch in the Troll Stronghold: trolls throw rocks at whoever runs there from Trollheim. */
-	boolean shouldPray()
+	/** Whether the player is on the path to the patch in the Troll Stronghold: trolls throw rocks at whoever runs there from Trollheim. */
+	boolean isRocky()
 	{
 		RunView now = run;
-		return now != null && now.packing == null && !now.arrived && now.next == null && now.stop.getPlace().startsWith("Troll Stronghold") && way != null && way.found && way.tiles >= Stamina.NEARLY_THERE
-			&& client.getRealSkillLevel(Skill.PRAYER) >= PROTECT_LEVEL && client.getBoostedSkillLevel(Skill.PRAYER) > 0 && client.getVarbitValue(VarbitID.PRAYER_PROTECTFROMMISSILES) == 0;
+		return now != null && now.packing == null && !now.arrived && now.next == null && now.stop.getPlace().startsWith("Troll Stronghold") && way != null && way.found && way.tiles >= Stamina.NEARLY_THERE;
 	}
 
 	/** What to drop while walking to the next stop, in words, or null. */
@@ -1137,7 +1134,9 @@ public class NaspPlugin extends Plugin
 			// Last, so if the nests don't fit next to everything else, only this gets a trip of its own.
 			ordered.sort(Comparator.comparing(s -> Teleport.areaOf(s).equals(BirdHouses.AREA)));
 		}
-		BiPredicate<List<Slot>, Integer> fits = (t, spare) -> packingFor(now, t, true).isFitting(spare);
+		// The same patches come by many times.
+		Map<List<Slot>, Packing> packed = new HashMap<>();
+		BiPredicate<List<Slot>, Integer> fits = (t, spare) -> packed.computeIfAbsent(List.copyOf(t), some -> packingFor(now, some, true)).isFitting(spare);
 		List<List<Slot>> trips = Packing.trips(ordered, Teleport::areaOf, t -> fits.test(t, Packing.SPARE));
 		// The nests need whatever room there is, so nothing gets moved to that trip.
 		List<List<Slot>> nesting = ordered.stream().anyMatch(BirdHouses::isHouse) ? trips.subList(trips.size() - 1, trips.size()) : List.of();

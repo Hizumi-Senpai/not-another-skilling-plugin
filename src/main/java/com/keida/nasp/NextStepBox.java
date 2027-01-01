@@ -98,9 +98,9 @@ class NextStepBox extends SignBox
 		{
 			line("Low on energy: drink stamina", Sign.GOLD);
 		}
-		if (plugin.shouldPray())
+		if (plugin.isRocky())
 		{
-			line("Rocks ahead: pray Protect from Missiles", Sign.GOLD);
+			line("Trolls throw rocks on this path", Sign.GOLD);
 		}
 		if (plugin.getLitter() != null)
 		{

@@ -306,8 +306,8 @@ public class PlannerTest
 			assertTrue(craft + " has something to start with", recipes.stream().anyMatch(r -> r.getLevel() <= from && r.getMissing(Map.of()) == null));
 			for (com.keida.nasp.making.Recipe recipe : recipes)
 			{
-				int slots = recipe.isStacking() ? 0 : recipe.getLoad() * recipe.getInputs().stream().filter(i -> i.getItemId() != ItemID.NAILS).mapToInt(com.keida.nasp.core.Supply::getQuantity).sum();
-				assertTrue(recipe.getName() + " fits in one inventory: " + slots, slots + recipe.getTools().size() <= 28);
+				int slots = com.keida.nasp.making.MakePlan.load(recipe, recipe.getLoad()).stream().mapToInt(s -> s.isStacking() ? 1 : s.getQuantity()).sum();
+				assertTrue(recipe.getName() + " fits in one inventory: " + slots, slots <= 28);
 				assertTrue(recipe.getName(), recipe.getXp() > 0 && recipe.getRate() > 0);
 			}
 			com.keida.nasp.making.MakePlan plan = new com.keida.nasp.making.MakePlan(recipes, net.runelite.api.Experience.getXpForLevel(from), 99, SpendStyle.FASTEST, Map.of(), null);

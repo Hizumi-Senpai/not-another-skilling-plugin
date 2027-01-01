@@ -120,7 +120,7 @@ class PouchGuide
 			return List.of();
 		}
 		Map<Integer, Integer> inside = contents();
-		if (!Revival.hasRunes(plus(owned, inside), worn))
+		if (!Revival.canAdd(plus(bag, inside), plus(owned, inside), worn))
 		{
 			return List.of();
 		}
@@ -141,7 +141,7 @@ class PouchGuide
 		Map<Integer, Integer> along = plus(bag, inside);
 		Map<Integer, Integer> all = plus(owned, inside);
 		stop();
-		if (pouch == null || Revival.hasRunes(along, worn) || !Revival.hasRunes(all, worn))
+		if (pouch == null || Revival.hasRunes(along, worn) || !Revival.canAdd(along, all, worn))
 		{
 			return;
 		}
@@ -174,6 +174,6 @@ class PouchGuide
 	{
 		Widget row = client.getWidget(LOADOUTS[which]);
 		return (row == null ? List.<Widget>of() : DestinationOverlay.children(row)).stream().map(Widget::getItemId).filter(id -> id >= 0).distinct().limit(room)
-			.collect(Collectors.toMap(id -> id, id -> all.getOrDefault(id, 0)));
+			.filter(id -> all.getOrDefault(id, 0) > 0).collect(Collectors.toMap(id -> id, all::get));
 	}
 }

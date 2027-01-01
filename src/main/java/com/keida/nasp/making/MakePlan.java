@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
+import net.runelite.api.gameval.ItemID;
 
 /** What to make from here to the goal, and what that takes. */
 public final class MakePlan
@@ -103,7 +104,7 @@ public final class MakePlan
 		for (Supply input : recipe.getInputs())
 		{
 			int many = (int) (input.getQuantity() * count);
-			load.add(recipe.isStacking() ? Supply.stacking(input.getItemId(), input.getName(), many) : new Supply(input.getItemId(), input.getName(), many));
+			load.add(recipe.isStacking() || input.getItemId() == ItemID.NAILS ? Supply.stacking(input.getItemId(), input.getName(), many) : new Supply(input.getItemId(), input.getName(), many));
 		}
 		return load;
 	}

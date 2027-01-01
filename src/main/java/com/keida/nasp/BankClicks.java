@@ -3,12 +3,9 @@ package com.keida.nasp;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /** Counts what's been clicked out of the bank, or out of the tool leprechaun's window. The game takes a moment to hand it over, and quick clicks would go over in that time. */
 final class BankClicks
@@ -27,7 +24,7 @@ final class BankClicks
 	void click(int item, String option, int carried, int tick)
 	{
 		Matcher amount = AMOUNT.matcher(option);
-		boolean all = option.startsWith("Withdraw-All") || option.startsWith("Remove-All");
+		boolean all = option.endsWith("-All");
 		if (all || amount.matches())
 		{
 			coming.put(item, all ? Integer.MAX_VALUE : (int) Math.min(Integer.MAX_VALUE, (isRecent(item, tick) ? coming.get(item) : carried) + Long.parseLong(amount.group(1).replace(",", ""))));
@@ -62,24 +59,16 @@ final class BankClicks
 		{
 			return verb + "-All";
 		}
-		List<Integer> amounts = amounts(options, missing);
-		// Typing it once beats clicking all day, and from then on that amount has an option of its own.
-		return amounts.isEmpty() ? null : clicks(amounts, missing) > MANY && options.contains(verb + "-X") ? verb + "-X"
-			: options.stream().filter(o -> offered(o) == amounts.get(0)).findFirst().orElse(null);
+		int[] clicks = clicks(options, missing);
+		// Typing it once beats clicking all day, and from then on that amount has an option of its own. Of two that are as good, the bigger one.
+		return clicks[missing] > MANY && options.contains(verb + "-X") ? verb + "-X" : options.stream().filter(o -> offered(o) > 0 && offered(o) <= missing)
+			.min(Comparator.<String>comparingInt(o -> clicks[missing - (int) offered(o)]).thenComparing(o -> -offered(o))).orElse(null);
 	}
 
 	/** How many clicks that takes, or 0 if there's nothing to pick. */
 	static int count(Collection<String> options, int missing, int stock)
 	{
-		return stock <= missing && options.stream().anyMatch(o -> o.endsWith("-All")) ? 1 : clicks(amounts(options, missing), missing);
-	}
-
-	/** The amounts to use, from high to low. Without the highest it can be fewer clicks: five times 10 and not 14, 14, 14, 5, 1, 1 and 1. */
-	private static List<Integer> amounts(Collection<String> options, int missing)
-	{
-		List<Integer> amounts = options.stream().map(BankClicks::offered).filter(n -> n > 0 && n <= missing).map(Long::intValue)
-			.sorted(Comparator.reverseOrder()).collect(Collectors.toList());
-		return IntStream.range(0, amounts.size()).mapToObj(n -> amounts.subList(n, amounts.size())).min(Comparator.comparingInt(a -> clicks(a, missing))).orElse(amounts);
+		return stock <= missing && options.stream().anyMatch(o -> o.endsWith("-All")) ? 1 : clicks(options, missing)[missing];
 	}
 
 	/** The number in "Withdraw-1,000", or 0 without one. */
@@ -89,15 +78,18 @@ final class BankClicks
 		return amount.matches() ? Long.parseLong(amount.group(1).replace(",", "")) : 0;
 	}
 
-	/** How many clicks it takes with these amounts, from high to low. */
-	private static int clicks(List<Integer> amounts, int missing)
+	/** The fewest clicks for every number up to what's missing. */
+	private static int[] clicks(Collection<String> options, int missing)
 	{
-		int clicks = 0;
-		int left = missing;
-		for (int amount : amounts)
+		long[] amounts = options.stream().mapToLong(BankClicks::offered).filter(n -> n > 0 && n <= missing).toArray();
+		int[] clicks = new int[missing + 1];
+		for (int n = 1; n <= missing && amounts.length > 0; n++)
 		{
-			clicks += left / amount;
-			left %= amount;
+			clicks[n] = missing;
+			for (long amount : amounts)
+			{
+				clicks[n] = amount <= n ? Math.min(clicks[n], clicks[n - (int) amount] + 1) : clicks[n];
+			}
 		}
 		return clicks;
 	}

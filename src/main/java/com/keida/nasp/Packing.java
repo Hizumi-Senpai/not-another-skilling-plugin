@@ -413,7 +413,7 @@ final class Packing
 					start--;
 				}
 				// A place too big for one trip has to be split after all.
-				start = start == 0 ? trip.size() - 1 : start;
+				start = start == 0 || !fits.test(new ArrayList<>(trip.subList(start, trip.size()))) ? trip.size() - 1 : start;
 				trips.add(new ArrayList<>(trip.subList(0, start)));
 				trip = new ArrayList<>(trip.subList(start, trip.size()));
 			}

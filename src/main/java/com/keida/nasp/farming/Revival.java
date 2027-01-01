@@ -71,6 +71,12 @@ public final class Revival
 		return needs(worn).allMatch(n -> n.shortOf(runes) == 0);
 	}
 
+	/** Whether there's enough for one spell, without having to mix two kinds from the bank. @param all everything the player has, with what's carried */
+	public static boolean canAdd(Map<Integer, Integer> carried, Map<Integer, Integer> all, Set<Integer> worn)
+	{
+		return needs(worn).allMatch(n -> n.topUp(carried, all) != null);
+	}
+
 	/** What to add for one spell. @param all everything the player has, with what's carried */
 	public static List<Supply> missing(Map<Integer, Integer> carried, Map<Integer, Integer> all, Set<Integer> worn)
 	{

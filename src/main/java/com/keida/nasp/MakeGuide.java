@@ -149,14 +149,19 @@ class MakeGuide
 	{
 		Craft was = on;
 		on = null;
-		packing = null;
-		station = null;
-		way = null;
-		wayFinder.clear();
+		clear();
 		if (was != null && client.getLocalPlayer() != null)
 		{
 			refresh(was);
 		}
+	}
+
+	private void clear()
+	{
+		packing = null;
+		station = null;
+		way = null;
+		wayFinder.clear();
 	}
 
 	/** Asks for the way again. Call when Shortest Path may have forgotten it. */
@@ -218,6 +223,10 @@ class MakeGuide
 			{
 				guide(now, leg, owned);
 			}
+		}
+		else if (craft == on)
+		{
+			clear();
 		}
 		view = craft == on ? now : view;
 		show.accept(craft, now);

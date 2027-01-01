@@ -777,6 +777,10 @@ public class RunGuideTest
 			Revival.loose(Map.of(), Map.of(ItemID.DUSTRUNE, 1, ItemID.BLOODRUNE, 1, ItemID.NATURERUNE, 1), all, java.util.Set.of()).getItemId());
 		assertEquals("the one that's loose already", ItemID.BLOODRUNE, Revival.loose(Map.of(ItemID.BLOODRUNE, 9), Map.of(), all, java.util.Set.of()).getItemId());
 		assertNull(Revival.loose(Map.of(), Map.of(), all, java.util.Set.of(ItemID.STAFF_OF_EARTH)));
+		assertTrue(Revival.canAdd(Map.of(), all, java.util.Set.of()));
+		Map<Integer, Integer> mixed = Map.of(ItemID.EARTHRUNE, 15, ItemID.DUSTRUNE, 10, ItemID.BLOODRUNE, 8, ItemID.NATURERUNE, 12, ItemID.SOULRUNE, 8);
+		assertFalse("there's nothing to mark for that", Revival.canAdd(Map.of(), mixed, java.util.Set.of()));
+		assertTrue("the rest is carried already", Revival.canAdd(Map.of(ItemID.EARTHRUNE, 15), mixed, java.util.Set.of()));
 	}
 
 	@Test

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.50.9
+
+- **No more trips that don't fit.** When one area had too much for a single inventory, its trip could still end up over full. It's split further now.
+- **Left click in the bank: always the fewest clicks,** whatever amount you've set yourself.
+- Taking the last thing out of your seed vault counts now. It used to think it was still in there.
+- Runes for bringing back crops: it no longer leaves you without instructions when you only have enough by mixing two kinds of rune, and it can't get stuck asking for the same loadout.
+- The Troll Stronghold path now just warns about the rocks. It doesn't name a prayer anymore, since plugins shouldn't.
+- Less work for your game while you're packing for a big run.
+- Construction: nails stack, so two early recipes no longer tell you to clear 22 slots. Reaching your goal at the anvil no longer leaves it lit up.
+
 ## 0.50.8
 
 - Cleaned up inside: things that were written out in several places are now in one. Nothing should look or work differently.

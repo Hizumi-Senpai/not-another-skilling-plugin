@@ -218,6 +218,24 @@ public class PackingTest
 		assertEquals("too much for one trip", 2, Packing.trips(five, s -> "island", t -> t.size() <= 3).size());
 	}
 
+	/** One that takes little, and then a place where two together are too much. */
+	@Test
+	public void everyTripFits()
+	{
+		List<Slot> all = pack.slots().subList(0, 12);
+		java.util.Random random = new java.util.Random(1);
+		for (int i = 0; i < 5000; i++)
+		{
+			int[] room = random.ints(12, 1, 6).toArray();
+			int[] place = random.ints(12, 0, 4).sorted().toArray();
+			int most = 5 + random.nextInt(8);
+			java.util.function.ToIntFunction<List<Slot>> load = t -> t.stream().mapToInt(s -> room[all.indexOf(s)]).sum();
+			List<List<Slot>> trips = Packing.trips(all, s -> place[all.indexOf(s)] + "", t -> load.applyAsInt(t) <= most);
+			assertTrue(trips.stream().allMatch(t -> load.applyAsInt(t) <= most));
+			assertEquals(all, trips.stream().flatMap(List::stream).collect(java.util.stream.Collectors.toList()));
+		}
+	}
+
 	@Test
 	public void whatIsWornTakesNoRoom()
 	{
@@ -476,6 +494,28 @@ public class PackingTest
 		assertEquals("five tens, and not three of these and then some", "Withdraw-10", BankClicks.best("Withdraw", typed, 50, 900));
 		assertEquals("Withdraw-14", BankClicks.best("Withdraw", typed, 28, 900));
 		assertNull("nothing to take with", BankClicks.best("Withdraw", Set.of("Examine"), 5, 900));
+	}
+
+	/** Whatever amount the player has set themselves. */
+	@Test
+	public void noOtherWayIsFewerClicks()
+	{
+		for (int own = 2; own <= 50; own++)
+		{
+			Set<String> options = Set.copyOf(List.of("Withdraw-1", "Withdraw-5", "Withdraw-10", "Withdraw-" + own, "Withdraw-All"));
+			int[] fewest = new int[201];
+			for (int missing = 1; missing <= 200; missing++)
+			{
+				fewest[missing] = 1 + Math.min(fewest[missing - 1], Math.min(missing < 5 ? 999 : fewest[missing - 5], Math.min(missing < 10 ? 999 : fewest[missing - 10], missing < own ? 999 : fewest[missing - own])));
+				assertEquals(fewest[missing], BankClicks.count(options, missing, 900));
+				int left = missing;
+				for (int click = 0; click < fewest[missing]; click++)
+				{
+					left -= Integer.parseInt(BankClicks.best("Withdraw", options, left, 900).substring(9));
+				}
+				assertEquals("with " + own, 0, left);
+			}
+		}
 	}
 
 	/** Opening the box would replace the amount the player chose. */
