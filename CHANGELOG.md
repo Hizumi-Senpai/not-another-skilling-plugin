@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.36
+
+- **1 for everything:** in the furniture menu, 1 on your keyboard picks what's outlined, whatever number it has. So it's 1 to remove and 1 to build. It comes with *Left-click the next step*.
+- The way home shows as soon as you've taken your planks, and not only after you close the bank.
+
 ## 0.50.35
 
 - **Fixed:** nothing was pointed at when there was other furniture where you build, such as a wooden larder where an oak one goes. Now it says to remove that first, and a left click does.

@@ -61,10 +61,13 @@ class DestinationOverlay extends Overlay
 
 	private final Client client;
 	private final NaspPlugin plugin;
+	private final NaspConfig config;
+	final BuildKey buildKey = new BuildKey();
 
 	@Inject
-	DestinationOverlay(Client client, NaspPlugin plugin)
+	DestinationOverlay(Client client, NaspPlugin plugin, NaspConfig config)
 	{
+		this.config = config;
 		this.client = client;
 		this.plugin = plugin;
 		setPosition(OverlayPosition.DYNAMIC);
@@ -74,6 +77,10 @@ class DestinationOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		if (!plugin.getMaking().isMaking())
+		{
+			buildKey.want(0);
+		}
 		if (plugin.getPouch() != null && plugin.getPouch().getStep() != null)
 		{
 			pouch(graphics, plugin.getPouch());
@@ -117,7 +124,8 @@ class DestinationOverlay extends Overlay
 			MakeView now = plugin.getMaking().getView();
 			if (now.craft == Craft.CONSTRUCTION)
 			{
-				outlineRow(graphics, client.getWidget(InterfaceID.PohFurnitureCreation.LIST), now.now().recipe.getName());
+				Widget row = outlineRow(graphics, client.getWidget(InterfaceID.PohFurnitureCreation.LIST), now.now().recipe.getName());
+				buildKey.want(row == null || !config.leftClickTeleports() ? 0 : row.getId() - InterfaceID.PohFurnitureCreation.LIST);
 				outlineRow(graphics, client.getWidget(InterfaceID.PohAddRoom.LIST), now.now().recipe.getRoom());
 			}
 			return null;
@@ -348,8 +356,8 @@ class DestinationOverlay extends Overlay
 		}
 	}
 
-	/** What to build, in the list of furniture or of rooms. */
-	private static void outlineRow(Graphics2D graphics, Widget list, String name)
+	/** What to build, in the list of furniture or of rooms. Null if it isn't in there. */
+	private static Widget outlineRow(Graphics2D graphics, Widget list, String name)
 	{
 		List<Widget> rows = list == null || list.isHidden() || name == null ? List.of() : children(list);
 		int row = rows.isEmpty() ? -1 : rowOf(rows.stream().map(DestinationOverlay::textsIn).collect(Collectors.toList()), name);
@@ -358,6 +366,7 @@ class DestinationOverlay extends Overlay
 		{
 			outline(graphics, spot);
 		}
+		return row < 0 ? null : rows.get(row);
 	}
 
 	/** Everything a part of a window says, without the materials and the level. */

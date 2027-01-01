@@ -17,6 +17,7 @@ A guide for anyone reviewing or changing Not Another Skilling Plugin. You don't 
 What it does **not** do:
 
 - It never clicks, types, moves or trades for you.
+- It changes one key, and only with *Left-click the next step* on: in the furniture menu, a 1 you press goes in as the number of what's outlined. One press stays one press.
 - It makes no network requests, sends no telemetry, and has no login.
 - It reads no files except the tables that come with it, and writes none.
 - It uses no reflection, no native code, no other programs, and no libraries besides what RuneLite has.
@@ -136,6 +137,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `View`, `Advisor` | What the Farming page shows, and its one line of advice |
 | `GoalPicker`, `ItemTile`, `SwitchRow`, `Ui`, `Pictures`, `Format` | The parts pages are made of |
 | `GuideOverlay`, `RunItemOverlay`, `DestinationOverlay` | Outlines on the patch, on items and in windows |
+| `BuildKey` | Makes 1 pick what's outlined in the furniture menu |
 | `DropSign` | Says what to drop or when to drink stamina, and can be dragged anywhere |
 | `NextStepBox`, `SignBox`, `RunPrompt`, `Sign` | The run box, messages with buttons, and signs |
 | `BankTab`, `BankLabels` | The bank tab with only what the run needs |

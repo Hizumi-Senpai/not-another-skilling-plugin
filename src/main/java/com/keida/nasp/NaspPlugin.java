@@ -107,6 +107,7 @@ import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStats;
 import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.input.KeyManager;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDependency;
@@ -274,6 +275,8 @@ public class NaspPlugin extends Plugin
 	private PluginManager pluginManager;
 	@Inject
 	private MouseManager mouseManager;
+	@Inject
+	private KeyManager keyManager;
 	@Inject
 	private BankTab bankTab;
 	private PouchGuide pouch;
@@ -461,6 +464,7 @@ public class NaspPlugin extends Plugin
 		clientToolbar.addNavigation(button);
 		overlays().forEach(overlayManager::add);
 		mouseManager.registerMouseListener(runPrompt.clicks);
+		keyManager.registerKeyListener(destinationOverlay.buildKey);
 		hasPath = stateOf(Helpers.SHORTEST_PATH) == Helpers.State.ON;
 		clientThread.invokeLater(bankTab::start);
 		clientThread.invokeLater(this::startOver);
@@ -473,6 +477,7 @@ public class NaspPlugin extends Plugin
 		view = null;
 		overlays().forEach(overlayManager::remove);
 		mouseManager.unregisterMouseListener(runPrompt.clicks);
+		keyManager.unregisterKeyListener(destinationOverlay.buildKey);
 		clientThread.invokeLater(this::endGuide);
 		clientThread.invokeLater(() ->
 		{

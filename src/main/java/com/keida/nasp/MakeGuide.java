@@ -717,7 +717,7 @@ class MakeGuide
 			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.getRoom() != null ? build(recipe) : recipe.getCraft().describe(recipe) + ".";
 			to = recipe.isContract() ? contracts.getStops() : place == null ? List.of() : List.of(new Slot("make." + place.name, place.name, "MAKE", 1, place.x, place.y));
 		}
-		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || (now.step != MakeView.Step.GO || !recipe.isContract()) && to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || bankTab.isBankOpen();
+		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || (now.step != MakeView.Step.GO || !recipe.isContract()) && to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || now.step != MakeView.Step.GO && bankTab.isBankOpen();
 		String question = now.step + recipe.getName() + now.here + to.size() + (to.isEmpty() ? "" : to.get(0).getPlace());
 		if (!question.equals(asked))
 		{

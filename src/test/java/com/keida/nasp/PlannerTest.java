@@ -23,6 +23,8 @@ import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
+import java.awt.Canvas;
+import java.awt.event.KeyEvent;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -410,5 +412,40 @@ public class PlannerTest
 		List<Supply> along = List.of(Supply.stacking(ItemID.POH_TABLET_TELEPORTTOHOUSE, "Teleport to house", 5), new Supply(ItemID.RING_OF_WEALTH_5, "Ring of wealth", 1), Supply.stacking(ItemID.COINS, "Coins", 10_000));
 		assertEquals(24, MakePlan.load(table, 25, List.of()).get(2).getQuantity());
 		assertEquals(20, MakePlan.load(table, 25, along).get(5).getQuantity());
+	}
+
+	@Test
+	public void onePicksWhatIsOutlinedAndNothingElse()
+	{
+		BuildKey key = new BuildKey();
+		assertEquals("no menu", "1 1 1", press(key, '1'));
+		key.want(2);
+		assertEquals("oak larder", "2 2 2", press(key, '1'));
+		assertEquals("any other key is left alone", "3 3 3", press(key, '3'));
+		key.want(12);
+		assertEquals("those don't have a number", "1 1 1", press(key, '1'));
+		key.want(5);
+		KeyEvent held = event(KeyEvent.KEY_PRESSED, '1');
+		key.keyPressed(held);
+		key.want(0);
+		KeyEvent again = event(KeyEvent.KEY_PRESSED, '1');
+		key.keyPressed(again);
+		assertEquals("held until the menu is gone", "5 1", (char) held.getKeyCode() + " " + (char) again.getKeyCode());
+	}
+
+	private static KeyEvent event(int kind, char key)
+	{
+		return new KeyEvent(new Canvas(), kind, 1, 0, kind == KeyEvent.KEY_TYPED ? KeyEvent.VK_UNDEFINED : key, key);
+	}
+
+	private static String press(BuildKey key, char pressed)
+	{
+		KeyEvent down = event(KeyEvent.KEY_PRESSED, pressed);
+		KeyEvent typed = event(KeyEvent.KEY_TYPED, pressed);
+		KeyEvent up = event(KeyEvent.KEY_RELEASED, pressed);
+		key.keyPressed(down);
+		key.keyTyped(typed);
+		key.keyReleased(up);
+		return (char) down.getKeyCode() + " " + typed.getKeyChar() + " " + (char) up.getKeyCode();
 	}
 }
