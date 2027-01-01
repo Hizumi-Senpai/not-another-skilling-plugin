@@ -110,6 +110,11 @@ class DestinationOverlay extends Overlay
 			outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), DestinationOverlay::agree);
 			return null;
 		}
+		if (plugin.getMaking().isMaking())
+		{
+			outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), texts -> !texts.isEmpty() && texts.get(0).contains("Really remove it") ? agree(texts) : Set.of());
+			return null;
+		}
 		Hop next = plugin.getNextHop();
 		if (next == null)
 		{

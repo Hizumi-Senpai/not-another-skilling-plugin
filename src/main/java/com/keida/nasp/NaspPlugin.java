@@ -72,6 +72,7 @@ import net.runelite.api.NPCComposition;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import net.runelite.api.TileObject;
 import net.runelite.api.WorldType;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
@@ -162,6 +163,8 @@ public class NaspPlugin extends Plugin
 	private static final int EXCHANGE_TILES = 100;
 	/** The spirit tree there is just as close from here. */
 	private static final int SPIRIT_TREE_TILES = 30;
+	/** What to do with the portal of the player's house, with an empty spot in it, and with what was just built there. */
+	private static final Set<String> BUILDING = Set.of("Build mode", "Build", "Remove");
 	/** What to pick on a clerk for the Grand Exchange. */
 	static final String EXCHANGE = "Exchange";
 	private static final int DEPOSIT_TICKS = 2;
@@ -899,9 +902,9 @@ public class NaspPlugin extends Plugin
 		// What comes later ends up on top.
 		Hop next = getNextHop();
 		teleportClick.swap(next);
-		if (making.getStation() != null && making.getView().craft.getStation() != null)
+		if (making.isMaking())
 		{
-			teleportClick.object(making.getView().craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith"));
+			sortMaking(making.getView(), making.getStation());
 		}
 		if (pouch.getStep() == PouchGuide.Step.OPEN)
 		{
@@ -930,6 +933,22 @@ public class NaspPlugin extends Plugin
 		if (next != null && next.getFairyCode() != null)
 		{
 			teleportClick.fairyRing(next.getFairyCode());
+		}
+	}
+
+	/** Left clicks for where things are made: what goes in, the oven or the anvil, and building and removing furniture. */
+	private void sortMaking(MakeView now, TileObject station)
+	{
+		// Grapes would be eaten and bones buried.
+		teleportClick.item(InterfaceID.INVENTORY, "Use", i -> now.now().recipe.getInputs().stream().anyMatch(s -> s.getItemId() == i));
+		if (station != null && now.craft.getStation() != null)
+		{
+			teleportClick.object(now.craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith"));
+		}
+		if (station != null && now.craft.isAtHome())
+		{
+			// Some take up two spots next to each other, such as the halves of a door.
+			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i), now.craft == Craft.CONSTRUCTION ? BUILDING::contains : "Home"::equals);
 		}
 	}
 

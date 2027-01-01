@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.50.22
+
+Left clicks for Construction and the other early skills.
+
+- **Build and Remove:** on the spot to build in, a left click is Build. On what you've just built there, it's Remove. Your other furniture keeps its usual clicks.
+- **House portal:** a left click is Build mode for Construction, and Home for Prayer.
+- "Really remove it?" has its yes outlined.
+- **What goes in:** a left click is Use, so bones aren't buried and berries aren't eaten.
+- Holding shift gives the usual click. All of it is part of the "Left-click the next step" setting.
+
 ## 0.50.21
 
 - **Berries:** the steps at the tool leprechaun say "Click the berries" and not "Click a herb". The berries are outlined, and a left click is Use and not Eat.

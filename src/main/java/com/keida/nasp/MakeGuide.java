@@ -125,6 +125,12 @@ class MakeGuide
 		return on != null && view != null && view.step == MakeView.Step.BUY && !view.ironman;
 	}
 
+	/** Whether the player has what it takes and is where it's made. */
+	boolean isMaking()
+	{
+		return on != null && view != null && view.step == MakeView.Step.MAKE && view.now() != null;
+	}
+
 	/** The way the player is going, or null when they're there. */
 	WayFinder.Way getWay()
 	{

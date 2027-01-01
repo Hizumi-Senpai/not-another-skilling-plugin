@@ -145,6 +145,12 @@ class TeleportClick
 			&& Text.removeTags(e.getTarget()).toLowerCase(Locale.ENGLISH).endsWith(name) && option.test(e.getOption()));
 	}
 
+	/** The same for objects by their ID. Jagex has allowed this for Build and Remove since 17 April 2024. */
+	void object(IntPredicate id, Predicate<String> option)
+	{
+		raise(e -> DeckClicks.USING.contains(e.getType()) && id.test(e.getIdentifier()) && e.getOption() != null && option.test(e.getOption()));
+	}
+
 	/** Makes a left click do nothing with an item. Everything is still there on a right click, and holding shift gives the usual click. */
 	void nothing(int component, IntPredicate item)
 	{
