@@ -667,9 +667,9 @@ public class NaspPlugin extends Plugin
 			}
 		}
 		boolean onPlayer = place.equals(BAG) || place.equals(WORN);
-		if (items.isEmpty() && !onPlayer && stock.total(place).size() != 1)
+		if (items.isEmpty() && !onPlayer && !(place.equals(VAULT) && stock.total(VAULT).size() == 1 && client.getWidget(InterfaceID.SeedVault.UNIVERSE) != null))
 		{
-			// Closing the bank can report it as empty for a moment. Taking out the last thing leaves it empty for real.
+			// Closing the bank can report it as empty for a moment. Taking the last seeds out of the vault leaves that empty for real.
 			return;
 		}
 		if (place.equals(BANK))
@@ -1448,8 +1448,10 @@ public class NaspPlugin extends Plugin
 		Set<Integer> stays = extras.stream().map(Supply::getItemId).filter(id -> !Teleport.isTab(id) && id != ItemID.BUCKET_ULTRACOMPOST && id != ItemID.COINS).collect(Collectors.toSet());
 		Option house = now.planting.get(full.get(0).getKey());
 		stays.add(house.getPlant().getItemId());
-		int notes = (int) patches.stream().map(Slot::getKind).filter(k -> k.equals(CropPack.HERB) || k.equals(FarmingPack.FRUIT)).distinct().count();
-		return list.withNests(BirdHouses.room(house.getKey(), full.size(), client.getRealSkillLevel(Skill.HUNTER)) + notes, stays::contains, emptySlots);
+		// Two kinds of herb are two piles. The game doesn't say what grew, so this goes by what will.
+		List<String> picked = List.of(CropPack.HERB, FarmingPack.FRUIT);
+		long notes = Math.max(patches.stream().map(Slot::getKind).filter(picked::contains).distinct().count(), planting.stream().filter(o -> picked.contains(o.getKind())).distinct().count());
+		return list.withNests(BirdHouses.room(house.getKey(), full.size(), client.getRealSkillLevel(Skill.HUNTER)) + (int) notes, stays::contains, emptySlots);
 	}
 
 	/** What to do about run energy. Potions stay behind when the player has a pool that's free to get to. */
