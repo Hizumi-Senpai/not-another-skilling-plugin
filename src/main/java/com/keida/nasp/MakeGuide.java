@@ -110,7 +110,7 @@ class MakeGuide
 	private int lastXp;
 	/** What's in the inventory and can be used, so without notes, and how many slots are free. */
 	private Map<Integer, Integer> carried = Map.of();
-	private int empty;
+	private int empty = Packing.INVENTORY;
 	private boolean hasCape;
 
 	MakeGuide(Client client, ConfigManager configManager, ItemManager itemManager, NaspConfig config, BankTab bankTab, Stock stock, EventBus eventBus, BiConsumer<Craft, MakeView> show, LongFunction<String> earning, Supplier<Spells> spells)
@@ -761,7 +761,7 @@ class MakeGuide
 			int trips = bag.containsKey(home.getItemId()) ? 1 : (int) Math.min(owned.get(home.getItemId()), 1 + count / recipe.getLoad());
 			list.add(Teleport.isTab(home.getItemId()) ? Supply.stacking(home.getItemId(), home.getName(), trips) : home);
 		}
-		Supply back = Teleport.toExchange(bag, owned);
+		Supply back = Teleport.toBank(bag, owned);
 		if (back != null)
 		{
 			list.add(new Supply(back.getItemId(), back.getName() + TO_WEAR, 1));
@@ -789,7 +789,7 @@ class MakeGuide
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
 			: !early.isEmpty() ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
-			: room != null && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free."
+			: room != null && room.isByPortal() && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free."
 			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
 			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";

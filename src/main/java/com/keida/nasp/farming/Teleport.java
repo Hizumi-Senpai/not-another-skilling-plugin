@@ -76,6 +76,9 @@ public enum Teleport
 	AMULET_OF_GLORY("Amulet of glory", "Amulet of glory: Draynor", false, null, ItemID.AMULET_OF_GLORY_INF, ItemID.AMULET_OF_GLORY_6, ItemID.AMULET_OF_GLORY_5,
 		ItemID.AMULET_OF_GLORY_4, ItemID.AMULET_OF_GLORY_3, ItemID.AMULET_OF_GLORY_2, ItemID.AMULET_OF_GLORY_1, ItemID.TRAIL_AMULET_OF_GLORY_6, ItemID.TRAIL_AMULET_OF_GLORY_5,
 		ItemID.TRAIL_AMULET_OF_GLORY_4, ItemID.TRAIL_AMULET_OF_GLORY_3, ItemID.TRAIL_AMULET_OF_GLORY_2, ItemID.TRAIL_AMULET_OF_GLORY_1),
+	/** To a bank, for training at home. */
+	RING_OF_DUELING("Ring of dueling", "Ring of dueling", false, null, ItemID.RING_OF_DUELING_8, ItemID.RING_OF_DUELING_7, ItemID.RING_OF_DUELING_6, ItemID.RING_OF_DUELING_5,
+		ItemID.RING_OF_DUELING_4, ItemID.RING_OF_DUELING_3, ItemID.RING_OF_DUELING_2, ItemID.RING_OF_DUELING_1),
 	ICY_BASALT("Icy basalt", "Icy basalt", false, null, ItemID.WEISS_TELEPORT_BASALT),
 	HARMONY_TAB("Harmony Island teleport", "Harmony Island tablet", false, null, ItemID.TELETAB_HARMONY),
 	COLOSSAL_WYRM_SCROLL("Colossal wyrm teleport scroll", "Colossal wyrm teleport scroll", false, null, ItemID.TELEPORTSCROLL_COLOSSAL_WYRM);
@@ -353,6 +356,14 @@ public enum Teleport
 	{
 		int ring = RING_OF_WEALTH.ownedVersion(carried, owned);
 		return ring == -1 ? null : new Supply(ring, RING_OF_WEALTH.label, 1);
+	}
+
+	/** A ring that goes next to a bank: the one that's on the player already, or else one of dueling since that's cheap. Null without any. */
+	public static Supply toBank(Map<Integer, Integer> carried, Map<Integer, Integer> owned)
+	{
+		Supply exchange = toExchange(carried, owned);
+		int ring = RING_OF_DUELING.ownedVersion(carried, owned);
+		return ring == -1 || exchange != null && carried.containsKey(exchange.getItemId()) ? exchange : new Supply(ring, RING_OF_DUELING.label, 1);
 	}
 
 	/** Uses the charges of what's coming along anyway for other places it goes near, in place of something that would only take up a slot. */

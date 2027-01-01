@@ -124,26 +124,34 @@ final class Scenery
 	{
 		WorldPoint at = client.getLocalPlayer().getWorldLocation();
 		TileObject portal = closest(client, at, range, Scenery::on, o -> o != null && nameOf(client, o).equals("portal"));
-		Predicate<TileObject> free = o -> o != null && doors.contains(o.getId()) && isFree(client, o);
-		TileObject door = closest(client, at, range, Scenery::on, free.and(o -> portal == null || byPortal == isSameRoom(o.getLocalLocation(), portal.getLocalLocation())));
+		Predicate<TileObject> free = o -> o != null && doors.contains(o.getId()) && sidesOf(o).stream().anyMatch(r -> !isRoom(client, r, o.getPlane(), doors));
+		TileObject door = closest(client, at, range, Scenery::on, free.and(o -> portal == null || byPortal == sidesOf(o).contains(roomOf(portal.getLocalLocation(), 0, 0))));
 		return door != null || byPortal ? door : closest(client, at, range, Scenery::on, free);
 	}
 
-	private static boolean isSameRoom(LocalPoint one, LocalPoint other)
+	/** Every room is 8 by 8 tiles. This counts in rooms from the corner of what's in sight. */
+	private static List<Integer> roomOf(LocalPoint spot, int right, int up)
 	{
-		return one.getSceneX() / ROOM == other.getSceneX() / ROOM && one.getSceneY() / ROOM == other.getSceneY() / ROOM;
+		return List.of(spot.getSceneX() / ROOM + right, spot.getSceneY() / ROOM + up);
 	}
 
-	/** Every room is 8 by 8 tiles, and the doors are on the edge. */
-	private static boolean isFree(Client client, TileObject door)
+	/** The two rooms a door is between, by the edge it's closest to. */
+	private static List<List<Integer>> sidesOf(TileObject door)
 	{
-		int x = door.getLocalLocation().getSceneX();
-		int y = door.getLocalLocation().getSceneY();
-		int left = x / ROOM + (x % ROOM == 0 ? -1 : x % ROOM == ROOM - 1 ? 1 : 0);
-		int down = y / ROOM + (y % ROOM == 0 ? -1 : y % ROOM == ROOM - 1 ? 1 : 0);
-		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[door.getPlane()];
-		return (left != x / ROOM || down != y / ROOM) && IntStream.range(0, ROOM * ROOM).mapToObj(i -> new int[]{left * ROOM + i % ROOM, down * ROOM + i / ROOM})
-			.filter(t -> t[0] >= 0 && t[1] >= 0 && t[0] < tiles.length && t[1] < tiles[t[0]].length && tiles[t[0]][t[1]] != null).allMatch(t -> on(tiles[t[0]][t[1]]).stream().allMatch(Objects::isNull));
+		LocalPoint spot = door.getLocalLocation();
+		int x = spot.getSceneX() % ROOM;
+		int y = spot.getSceneY() % ROOM;
+		int edge = Math.min(Math.min(x, ROOM - 1 - x), Math.min(y, ROOM - 1 - y));
+		return List.of(roomOf(spot, 0, 0), edge == x ? roomOf(spot, -1, 0) : edge == ROOM - 1 - x ? roomOf(spot, 1, 0) : edge == y ? roomOf(spot, 0, -1) : roomOf(spot, 0, 1));
+	}
+
+	/** Whether there's a room here already. Each has something to build or remove, and the grass in between doesn't. */
+	private static boolean isRoom(Client client, List<Integer> room, int floor, Set<Integer> doors)
+	{
+		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[floor];
+		return IntStream.range(0, ROOM * ROOM).mapToObj(i -> new int[]{room.get(0) * ROOM + i % ROOM, room.get(1) * ROOM + i / ROOM})
+			.filter(t -> t[0] >= 0 && t[1] >= 0 && t[0] < tiles.length && t[1] < tiles[t[0]].length && tiles[t[0]][t[1]] != null).flatMap(t -> on(tiles[t[0]][t[1]]).stream())
+			.filter(o -> o != null && !doors.contains(o.getId())).map(o -> shapeOf(client, o)).anyMatch(s -> s != null && offers(s.getActions(), a -> a.equals("Build") || a.equals("Remove")));
 	}
 
 	/** What an object has turned into, or null if it can't or if nothing is showing there. */

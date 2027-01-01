@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.32
+
+- **Fixed:** no door was pointed at for a new room, and it said there was a room on every side when there wasn't.
+- A ring of dueling counts as a way back to a bank too, and comes before a ring of wealth in your bank.
+- With nothing on you, it no longer says to put 28 things in the bank right after you log in.
+
 ## 0.50.31
 
 - New rooms go where they're best in the end. The quest hall, superior garden, portal nexus and achievement gallery go around the garden with your portal, so every teleport and pool is one room away. What you only train in goes behind another room.
