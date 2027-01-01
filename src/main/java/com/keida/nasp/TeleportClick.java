@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import com.keida.nasp.farming.Teleport;
+import com.keida.nasp.making.Room;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -17,6 +18,7 @@ import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.NPC;
+import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetUtil;
@@ -149,6 +151,13 @@ class TeleportClick
 	void build()
 	{
 		raise(e -> DeckClicks.USING.contains(e.getType()) && "Build".equals(e.getOption()) && shown(e.getTarget()).matches("(?!Rug ).* space"));
+	}
+
+	/** Makes a left click build on one white door. The halves are next to each other, and any other door can have a room behind it. */
+	void door(LocalPoint spot)
+	{
+		raise(e -> DeckClicks.USING.contains(e.getType()) && Room.DOORS.contains(e.getIdentifier()) && "Build".equals(e.getOption())
+			&& Math.abs(e.getParam0() - spot.getSceneX()) + Math.abs(e.getParam1() - spot.getSceneY()) <= 1);
 	}
 
 	/** The same for objects by their ID. Jagex has allowed this for Build and Remove since 17 April 2024. */

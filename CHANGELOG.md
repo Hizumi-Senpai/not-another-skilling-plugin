@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.28
+
+- **Fixed:** when you need a new room, it only points at a white door with nothing behind it yet. It could point at the door to a room you already have, and building there asks to remove that room. The left click only builds on the door it points at, too.
+- While you place a room, Build is outlined, and the room doesn't count as yours until it's there.
+- It knows when your house has no parlour, and what one costs.
+
 ## 0.50.27
 
 - The coins for a new room are on your list before you leave the bank, also when the plugin hasn't seen your house yet.

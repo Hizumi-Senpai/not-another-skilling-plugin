@@ -968,8 +968,13 @@ public class NaspPlugin extends Plugin
 		}
 		else if (station != null && now.craft.isAtHome())
 		{
-			// Some take up two spots next to each other, such as the halves of a door.
-			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i) || Room.DOORS.contains(i) && Room.DOORS.contains(station.getId()), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() && !now.now().recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? KEEPING::contains : BUILDING::contains);
+			if (Room.DOORS.contains(station.getId()))
+			{
+				teleportClick.door(station.getLocalLocation());
+				return;
+			}
+			// Some take up two spots next to each other.
+			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() && !now.now().recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? KEEPING::contains : BUILDING::contains);
 		}
 	}
 

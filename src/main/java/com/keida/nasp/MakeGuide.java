@@ -40,8 +40,10 @@ import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.TileObject;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.PluginMessage;
@@ -63,7 +65,9 @@ class MakeGuide
 	private static final String WISHES = "houseWishes";
 	private static final String BUILT = "houseBuilt";
 	private static final String BOOSTS = "houseBoosts";
-	private static final String ROOMS = "houseRooms";
+	/** One of the choices while a new room is placed. */
+	private static final String TURNING = "Rotate clockwise";
+	private static final String ROOMS = "roomsAtHome";
 	/** A room to train in is only worth it for who has this many times what it costs. */
 	private static final int SPARE = 4;
 	/** And a servant for who has this many levels to go with one. */
@@ -194,7 +198,8 @@ class MakeGuide
 			String tier = Contracts.getTier(recipe).replaceFirst("\\w+ ", "");
 			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(tier + " contract")).limit(1).boxed().collect(Collectors.toSet());
 		}
-		return !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId()) : Set.of();
+		int build = options.stream().anyMatch(o -> o.contains(TURNING)) ? options.indexOf("Build") : -1;
+		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId()) : Set.of();
 	}
 
 	/** What to do with it, in a few words. */
@@ -383,7 +388,7 @@ class MakeGuide
 	/** Ticks off what's in the player's house already. Only in building mode, since that can't be anyone else's. */
 	private void lookAround()
 	{
-		if (!Scenery.isAtHome(client) || client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0)
+		if (!Scenery.isAtHome(client) || client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 || isPlacing())
 		{
 			return;
 		}
@@ -398,12 +403,20 @@ class MakeGuide
 		}
 	}
 
-	/** The room that has to be added for this first, or null. Until the house has been seen in building mode that's any of them, so the coins come along to be sure. */
+	/** Whether the player is looking at where a new room goes. It looks like it's there already. */
+	private boolean isPlacing()
+	{
+		Widget menu = client.getWidget(InterfaceID.Chatmenu.OPTIONS);
+		Widget[] options = menu == null || menu.isHidden() ? null : menu.getDynamicChildren();
+		return options != null && Arrays.stream(options).anyMatch(o -> o != null && o.getText() != null && o.getText().contains(TURNING));
+	}
+
+	/** The room that has to be added for this first, or null. Until the house has been seen in building mode that's any but the parlour it came with, so the coins come along to be sure. */
 	private Room missingRoom(Recipe recipe)
 	{
 		String rooms = configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS);
 		Room room = Room.of(recipe.getRoom());
-		return room == null || read(rooms).contains(room.getLabel()) ? null : room;
+		return room == null || rooms == null && room == Room.PARLOUR || read(rooms).contains(room.getLabel()) ? null : room;
 	}
 
 	/** Whether there's no starting on this now: the player is in their house already, without the coins for the room it takes. */
@@ -739,7 +752,7 @@ class MakeGuide
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
 			: !early.isEmpty() ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
-			: room != null ? "Your house has no " + room.getLabel() + " yet. Click a white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
+			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
 			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";
 	}
@@ -765,7 +778,8 @@ class MakeGuide
 		if (recipe.getRoom() != null)
 		{
 			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 || missingRoom(recipe) == null && !early(recipe).isEmpty() ? null
-				: Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, missingRoom(recipe) != null ? Room.DOORS : recipe.getSpots());
+				: missingRoom(recipe) == null ? Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, recipe.getSpots())
+				: isPlacing() ? null : Scenery.findDoor(client, Room.DOORS, HOUSE_TILES);
 		}
 		String name = recipe.getPlace() == Craft.BLAST_FURNACE ? "Conveyor belt" : recipe.getCraft().getStation();
 		return name == null ? null : Scenery.find(client, client.getLocalPlayer().getWorldLocation(), recipe.getCraft().isAtHome() ? HOUSE_TILES : NEAR, o -> isNamed(o, name));

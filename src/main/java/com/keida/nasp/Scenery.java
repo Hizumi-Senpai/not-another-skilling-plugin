@@ -5,10 +5,12 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
 import net.runelite.api.NPC;
@@ -24,6 +26,7 @@ import net.runelite.api.coords.WorldPoint;
 final class Scenery
 {
 	/** How close to where a jump comes out counts as having made it. */
+	private static final int ROOM = 8;
 	private static final int LANDING_TILES = 8;
 	/** How far people wander. */
 	private static final int PERSON_TILES = 15;
@@ -111,6 +114,24 @@ final class Scenery
 				seen.add(Integer.toString(o.getId()));
 			});
 		return seen;
+	}
+
+	/** The closest white door with nothing but grass behind it. Any other one asks to remove the room that's there. */
+	static TileObject findDoor(Client client, Set<Integer> doors, int range)
+	{
+		return closest(client, client.getLocalPlayer().getWorldLocation(), range, Scenery::on, o -> o != null && doors.contains(o.getId()) && isFree(client, o));
+	}
+
+	/** Every room is 8 by 8 tiles, and the doors are on the edge. */
+	private static boolean isFree(Client client, TileObject door)
+	{
+		int x = door.getLocalLocation().getSceneX();
+		int y = door.getLocalLocation().getSceneY();
+		int left = x / ROOM + (x % ROOM == 0 ? -1 : x % ROOM == ROOM - 1 ? 1 : 0);
+		int down = y / ROOM + (y % ROOM == 0 ? -1 : y % ROOM == ROOM - 1 ? 1 : 0);
+		Tile[][] tiles = client.getTopLevelWorldView().getScene().getTiles()[door.getPlane()];
+		return (left != x / ROOM || down != y / ROOM) && IntStream.range(0, ROOM * ROOM).mapToObj(i -> new int[]{left * ROOM + i % ROOM, down * ROOM + i / ROOM})
+			.filter(t -> t[0] >= 0 && t[1] >= 0 && t[0] < tiles.length && t[1] < tiles[t[0]].length && tiles[t[0]][t[1]] != null).allMatch(t -> on(tiles[t[0]][t[1]]).stream().allMatch(Objects::isNull));
 	}
 
 	/** What an object has turned into, or null if it can't or if nothing is showing there. */

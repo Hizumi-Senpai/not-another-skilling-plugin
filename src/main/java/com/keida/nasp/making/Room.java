@@ -6,9 +6,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-/** A room that a new house doesn't have yet, for training in or for what gets the player around. The coins are from the OSRS Wiki, and what's in them from RuneLite's list of objects. */
+/** A room for training in or for what gets the player around. The coins are from the OSRS Wiki, and what's in them from RuneLite's list of objects. */
 public enum Room
 {
+	PARLOUR("parlour", 1, 1_000, 4515, 4522, 6752, 6758),
 	KITCHEN("kitchen", 5, 5_000, 15398, 15405, 13528, 13580),
 	DINING_ROOM("dining room", 10, 5_000, 15298, 15304, 13293, 13309),
 	WORKSHOP("workshop", 15, 10_000, 15439, 15450, 6786, 6799),
@@ -35,7 +36,7 @@ public enum Room
 		this.objects = objects;
 	}
 
-	/** The one by this name, or null for the parlour, which every house starts with. */
+	/** The one by this name, or null. */
 	public static Room of(String label)
 	{
 		return Arrays.stream(values()).filter(r -> r.label.equals(label)).findFirst().orElse(null);
