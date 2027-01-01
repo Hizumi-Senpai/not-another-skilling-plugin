@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.17
+
+- **The bank you're standing at counts.** Starting a run upstairs in Lumbridge Castle sent you to Al Kharid. Now any bank around you is used, even one the plugin doesn't know.
+- **Three upstairs banks it can send you to:** Lumbridge Castle, Kourend Castle and the Gnome Stronghold.
+
 ## 0.50.16
 
 The first step for Construction. It's still an early page.

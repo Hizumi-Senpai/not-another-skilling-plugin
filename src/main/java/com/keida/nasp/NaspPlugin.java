@@ -2368,7 +2368,7 @@ public class NaspPlugin extends Plugin
 	/** The nearest bank first, to see what's there. The Exchange is only for what's really missing. */
 	private void askForBank()
 	{
-		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : client.getVarbitValue(VarbitID.FOSSIL_BANK) > 0 ? Banks.ISLAND : Banks.ALL);
+		wayFinder.ask(packingStep == Packing.Step.BUY ? List.of(Banks.EXCHANGE) : Banks.from(client, client.getVarbitValue(VarbitID.FOSSIL_BANK) > 0 ? Banks.ISLAND : Banks.ALL));
 	}
 
 	/** Puts what's missing in the results of the Exchange's search box, so one letter finds it. Before RuneLite's own search, which leaves it alone then. */

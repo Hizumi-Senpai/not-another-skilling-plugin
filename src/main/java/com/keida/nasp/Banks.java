@@ -6,11 +6,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.runelite.api.Client;
+import net.runelite.api.coords.WorldPoint;
 
 /** Places to stop before a run. Tiles are from Shortest Path's bank list (BSD 2-Clause). */
 final class Banks
 {
 	private static final String KIND = "BANK";
+	/** How close a bank has to be to count as where the player is. */
+	private static final int HERE = 8;
 
 	/** Has both the Exchange and a bank, so it's the place to go when supplies are short. */
 	static final Slot EXCHANGE = bank("Grand Exchange", 3167, 3489);
@@ -18,7 +22,7 @@ final class Banks
 	/** Inside, so only for who can get in. */
 	static final Slot GUILD = bank("Farming Guild bank", 1253, 3741);
 
-	/** Common ground-floor banks. The ones that take a quest are in places that take the same quest. Shortest Path picks the quickest one. */
+	/** Common banks. The ones that take a quest are in places that take the same quest. Shortest Path picks the quickest one. */
 	static final List<Slot> ALL = Collections.unmodifiableList(Arrays.asList(
 		EXCHANGE,
 		bank("Varrock west bank", 3185, 3436),
@@ -28,6 +32,9 @@ final class Banks
 		bank("Edgeville bank", 3094, 3491),
 		bank("Draynor bank", 3092, 3243),
 		bank("Al Kharid bank", 3269, 3167),
+		bank("Lumbridge bank", 3208, 3220, 2),
+		bank("Kourend Castle bank", 1610, 3681, 2),
+		bank("Gnome Stronghold bank", 2445, 3424, 1),
 		bank("Seers' Village bank", 2724, 3493),
 		bank("Catherby bank", 2809, 3441),
 		bank("Ardougne south bank", 2655, 3283),
@@ -54,8 +61,8 @@ final class Banks
 		bank("Mistrock bank", 1380, 2866),
 		GUILD));
 
-	/** Those and one that only sailors get to. Not the one in the guild, which takes Farming levels. */
-	static final List<Slot> SAILOR = Collections.unmodifiableList(Stream.concat(ALL.stream().filter(b -> b != GUILD), Stream.of(bank("The Pandemonium bank", 3038, 3000))).collect(Collectors.toList()));
+	/** The ones on the ground and one that only sailors get to. Not the one in the guild, which takes Farming levels. */
+	static final List<Slot> SAILOR = Collections.unmodifiableList(Stream.concat(ALL.stream().filter(b -> b != GUILD && b.getFloor() == 0), Stream.of(bank("The Pandemonium bank", 3038, 3000))).collect(Collectors.toList()));
 
 	/** Those and the one on Fossil Island, for who has built it. */
 	static final List<Slot> ISLAND = Collections.unmodifiableList(Stream.concat(ALL.stream(), Stream.of(bank("Fossil Island bank", 3741, 3805))).collect(Collectors.toList()));
@@ -64,8 +71,22 @@ final class Banks
 	{
 	}
 
+	/** Where to go: the bank the player is standing at if there is one, or else any of these. */
+	static List<Slot> from(Client client, List<Slot> banks)
+	{
+		WorldPoint at = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldLocation();
+		boolean here = at != null && banks.stream().noneMatch(b -> WayFinder.tile(b).distanceTo(at) <= HERE)
+			&& (Scenery.findTeller(client, at, HERE, "Bank") != null || Scenery.findBank(client, at, HERE) != null);
+		return here ? List.of(bank("The bank here", at.getX(), at.getY(), at.getPlane())) : banks;
+	}
+
 	private static Slot bank(String name, int x, int y)
 	{
-		return new Slot("bank." + name, name, KIND, 1, x, y);
+		return bank(name, x, y, 0);
+	}
+
+	private static Slot bank(String name, int x, int y, int floor)
+	{
+		return new Slot("bank." + name, name, KIND, 1, new int[]{x, y, floor});
 	}
 }
