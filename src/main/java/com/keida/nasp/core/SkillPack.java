@@ -23,6 +23,12 @@ public interface SkillPack
 		return level;
 	}
 
+	/** Whether nothing can go wrong with what's planted here, so there's nobody to pay for it. */
+	default boolean isSafe(Slot slot)
+	{
+		return false;
+	}
+
 	/** What a level counts as for planting this kind of thing. */
 	default int levelFor(String kind, int level)
 	{

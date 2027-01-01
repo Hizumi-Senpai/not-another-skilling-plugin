@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.41
+
+- **Elite Falador diary:** the tree in Falador can't get diseased with it, so you no longer pack for its gardener or get sent to pay them.
+
 ## 0.50.40
 
 - **Fixed:** after you hired a butler, it sent you to hire another one. Now it knows once you've paid him, or once it sees him in your house in building mode.

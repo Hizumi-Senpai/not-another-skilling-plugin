@@ -64,6 +64,17 @@ public class PlannerTest
 	}
 
 	@Test
+	public void eliteFaladorDiaryNeedsNoGardenerInThePark()
+	{
+		Map<Integer, Long> prices = Map.of(ItemID.PLANTPOT_OAK_SAPLING, 300L, ItemID.BASKET_TOMATO_5, 200L);
+		Plan plan = new Planner(new Picks(null).narrow(FarmingPack.safeInPark(GardenPie.on(pack)), 15), prices, SpendStyle.FASTEST, 1, 20).plan(account(15), xp(15), Map.of(), Set.of());
+		List<Plan.Step> first = plan.getSteps().stream().filter(s -> s.getDay() == 0).collect(Collectors.toList());
+		assertEquals(List.of("Falador"), first.stream().filter(s -> s.getOption().getPayment() == null).map(s -> s.getSlot().getPlace()).collect(Collectors.toList()));
+		assertEquals("same trees", 1, first.stream().map(s -> s.getOption().getKey()).distinct().count());
+		assertTrue(plan.getCost() == (5 + 4) * 500 - 200 || plan.getCost() == (5 + 4) * 500 - 400);
+	}
+
+	@Test
 	public void lowLevelRunIsWorkedOutByHand()
 	{
 		// Level 15, five open oak patches, nothing planted: 5 x 481.3 = 2,406.5 XP on day 1.

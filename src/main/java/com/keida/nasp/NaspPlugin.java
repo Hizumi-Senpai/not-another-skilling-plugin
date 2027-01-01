@@ -1797,7 +1797,7 @@ public class NaspPlugin extends Plugin
 		}
 		boolean composted = CropPack.isComposted(stop.getKind());
 		// Without any compost at hand there's nothing left to do.
-		boolean paid = stop.equals(Hespori.SLOT) || (composted ? care == null || guide.isComposted() || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
+		boolean paid = stop.equals(Hespori.SLOT) || FarmingPack.isInPark(stop) && isParkSafe() || (composted ? care == null || guide.isComposted() || configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") != null
 			: Boolean.TRUE.equals(configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".protected", Boolean.class)));
 		// A celastrus gives more bark with compost, and still has a gardener to pay after that.
 		Supply compost = stop.getKind().equals(FarmingPack.CELASTRUS) ? compostAtHand() : null;
@@ -2182,6 +2182,12 @@ public class NaspPlugin extends Plugin
 		int fee = FarmingPack.cuttingFee(stop);
 		// Nobody can cut down a redwood by themselves, so that's what to do with or without the coins.
 		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
+	}
+
+	/** Whether the tree in Falador can't get diseased, so nobody has to be paid for it. */
+	private boolean isParkSafe()
+	{
+		return client.getVarbitValue(VarbitID.FALADOR_DIARY_ELITE_COMPLETE) == 1;
 	}
 
 	private boolean hasAxe()
@@ -3335,12 +3341,14 @@ public class NaspPlugin extends Plugin
 		int goal = config.goalLevel();
 		int buyDays = config.buyDays();
 
+		boolean safePark = isParkSafe();
 		boolean pies = config.gardenPie() && (!account.isIronman() || GardenPie.carried(owned) != -1);
 		int mine = ++request;
 		executor.submit(() ->
 		{
 			int level = account.level(pack.skill());
-			View next = build(picks.narrow(pies ? GardenPie.on(pack) : pack, level), account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
+			SkillPack open = pies ? GardenPie.on(pack) : pack;
+			View next = build(picks.narrow(safePark ? FarmingPack.safeInPark(open) : open, level), account, xp, prices, readings, owned, atHand, bankSeen, skipped, style, runs, goal, buyDays, extras);
 			Planner free = new Planner(pack, prices, style, runs, goal);
 			next.choices = next.patches.keySet().stream().filter(s -> extras.hasTrees()).map(Slot::getKind).distinct().map(k -> picks.choice(pack, free, k, level)).filter(c -> c != null)
 				.collect(Collectors.toList());
