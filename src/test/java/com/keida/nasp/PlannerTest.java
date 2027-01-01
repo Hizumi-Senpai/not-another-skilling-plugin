@@ -387,4 +387,15 @@ public class PlannerTest
 		assertEquals(Servant.DEMON, Servant.bestFor(50));
 		assertEquals(Servant.BUTLER, Servant.bestFor(15));
 	}
+
+	@Test
+	public void theRightRowInTheFurnitureMenuIsFound()
+	{
+		assertEquals(0, DestinationOverlay.rowOf(List.of("Wooden larder", "Oak larder", "Teak larder"), "Wooden larder"));
+		assertEquals(1, DestinationOverlay.rowOf(List.of("Wooden larder", "Oak larder", "Teak larder"), "Oak larder"));
+		assertEquals("the first of several", 0, DestinationOverlay.rowOf(List.of("Crafting table 1", "Crafting table 2"), "Crafting table"));
+		assertEquals("in other words", 1, DestinationOverlay.rowOf(List.of("Pool of Revitalisation", "Pool of Restoration"), "Restoration pool"));
+		assertEquals("the menu for something else", -1, DestinationOverlay.rowOf(List.of("Wooden shelves 1", "Wooden shelves 2"), "Wooden larder"));
+		assertEquals(2, DestinationOverlay.rowOf(List.of("Parlour 1,000 coins", "Garden", "Kitchen 5,000 coins"), "kitchen"));
+	}
 }

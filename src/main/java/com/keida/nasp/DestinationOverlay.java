@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import com.keida.nasp.farming.Revival;
+import com.keida.nasp.making.Craft;
 import java.awt.BasicStroke;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -113,6 +114,12 @@ class DestinationOverlay extends Overlay
 		if (plugin.getMaking().isMaking())
 		{
 			outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), plugin.getMaking()::answer);
+			MakeView now = plugin.getMaking().getView();
+			if (now.craft == Craft.CONSTRUCTION)
+			{
+				outlineRow(graphics, client.getWidget(InterfaceID.PohFurnitureCreation.LIST), now.now().recipe.getName());
+				outlineRow(graphics, client.getWidget(InterfaceID.PohAddRoom.LIST), now.now().recipe.getRoom());
+			}
 			return null;
 		}
 		Hop next = plugin.getNextHop();
@@ -339,6 +346,34 @@ class DestinationOverlay extends Overlay
 		{
 			outlineOption(graphics, client.getWidget(id), texts -> matches(texts, choices));
 		}
+	}
+
+	/** What to build, in the list of furniture or of rooms. */
+	private static void outlineRow(Graphics2D graphics, Widget list, String name)
+	{
+		List<Widget> rows = list == null || list.isHidden() || name == null ? List.of() : children(list);
+		int row = rows.isEmpty() ? -1 : rowOf(rows.stream().map(DestinationOverlay::textsIn).collect(Collectors.toList()), name);
+		Rectangle spot = row < 0 ? new Rectangle() : rows.get(row).getBounds().intersection(list.getBounds());
+		if (!spot.isEmpty())
+		{
+			outline(graphics, spot);
+		}
+	}
+
+	/** Everything a part of a window says, without the materials and the level. */
+	private static String textsIn(Widget part)
+	{
+		String own = part.isHidden() || part.getText() == null ? "" : Text.removeTags(part.getText());
+		return (own.matches("(?s).*: *\\d.*|Level.*") ? "" : own) + " " + children(part).stream().map(DestinationOverlay::textsIn).collect(Collectors.joining(" "));
+	}
+
+	/** Which row has the most words of this name, or -1 if none has over half of them. The game doesn't always say it the same way: "Pool of restoration". */
+	static int rowOf(List<String> rows, String name)
+	{
+		List<String> words = List.of(name.toLowerCase(Locale.ENGLISH).split(" "));
+		List<Long> shared = rows.stream().map(r -> List.of(r.toLowerCase(Locale.ENGLISH).split("[^a-z0-9']+"))).map(r -> words.stream().filter(r::contains).count()).collect(Collectors.toList());
+		long most = shared.stream().mapToLong(n -> n).max().orElse(0);
+		return most * 2 > words.size() ? shared.indexOf(most) : -1;
 	}
 
 	/** @param which picks from what the options say */

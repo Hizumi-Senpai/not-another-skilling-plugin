@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.29
+
+- What to build is outlined in the furniture menu, and so is the room in the list of rooms.
+
 ## 0.50.28
 
 - **Fixed:** when you need a new room, it only points at a white door with nothing behind it yet. It could point at the door to a room you already have, and building there asks to remove that room. The left click only builds on the door it points at, too.
