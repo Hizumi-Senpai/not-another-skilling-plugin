@@ -25,7 +25,7 @@ What it does **not** do:
 
 **Menus.** Two options change their order: *Left-click the next step*, which is off by default, in `TeleportClick`, and one for on board a boat, in `DeckClicks`. In the bank's run tab, a left click does nothing on what's already packed, and the same goes for ultracompost in the tool leprechaun's window when the player has enough. Nothing is taken out of a menu, holding shift gives the usual one, and the player still makes every click. `NaspPlugin.onPostMenuSort` is where it all comes together.
 
-**The Grand Exchange.** While something for a run is missing, `NaspPlugin.onGrandExchangeSearched` answers the search box with those items, if what's typed is how one starts. It doesn't type, pick or buy anything.
+**The Grand Exchange.** While something for a run or a skill is missing, `NaspPlugin.onGrandExchangeSearched` answers the search box with those items, if what's typed is how one starts. It doesn't type, pick or buy anything.
 
 **The bank.** To show its tab, `BankTab` switches the bank to *all tabs* on your own screen, because Bank Tags only looks in the tab that's showing. Nothing in the bank is moved.
 
@@ -175,6 +175,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | File | What it does |
 |---|---|
 | `Craft`, `Recipe`, `MakePlan` | The skills, what goes in and comes out, and what to make up to the goal |
+| `Upgrade` | Pools and teleports for the player's house, and what's left to build of them |
 
 The `.txt` files in `src/main/resources/com/keida/nasp` are plain tables. Nothing in them is run. Where the data comes from is in the [third-party notices](../THIRD-PARTY-NOTICES.md).
 

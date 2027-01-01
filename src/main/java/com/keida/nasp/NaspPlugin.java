@@ -26,6 +26,7 @@ import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.Recipe;
+import com.keida.nasp.making.Upgrade;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Refit;
 import com.keida.nasp.sailing.RepairKit;
@@ -430,7 +431,7 @@ public class NaspPlugin extends Plugin
 		for (Craft craft : Craft.values())
 		{
 			MakePanel page = new MakePanel((label, id) -> itemManager.getImage(id).addTo(label), craft, () -> startMaking(craft), () -> clientThread.invokeLater(making::stop),
-				name -> clientThread.invokeLater(() -> making.pick(craft, name)), level -> clientThread.invokeLater(() -> making.setGoal(craft, level)));
+				name -> clientThread.invokeLater(() -> making.pick(craft, name)), level -> clientThread.invokeLater(() -> making.setGoal(craft, level)), (part, on) -> clientThread.invokeLater(() -> making.wish(part, on)));
 			makePanels.put(craft, page);
 			pages.addEarly(craft.getLabel(), page, skillIcons.getSkillImage(craft.getSkill()));
 		}
@@ -2377,12 +2378,10 @@ public class NaspPlugin extends Plugin
 	public void onGrandExchangeSearched(GrandExchangeSearched event)
 	{
 		RunView now = run;
-		if (event.isConsumed() || now == null || now.packing == null || now.packing.getStep() != Packing.Step.BUY)
-		{
-			return;
-		}
-		List<Integer> found = now.packing.search(client.getVarcStrValue(VarClientID.MESLAYERINPUT));
-		if (found.isEmpty())
+		boolean packing = now != null && now.packing != null && now.packing.getStep() == Packing.Step.BUY;
+		String typed = client.getVarcStrValue(VarClientID.MESLAYERINPUT);
+		List<Integer> found = packing ? now.packing.search(typed) : making.search(typed);
+		if (event.isConsumed() || found.isEmpty())
 		{
 			return;
 		}
@@ -3512,6 +3511,7 @@ public class NaspPlugin extends Plugin
 		ids.addAll(Stamina.allItems());
 		ids.addAll(Revival.items());
 		ids.addAll(Recipe.items());
+		ids.addAll(Upgrade.items());
 		ids.addAll(STAVES);
 		ids.addAll(SEED_BOXES);
 		return ids;

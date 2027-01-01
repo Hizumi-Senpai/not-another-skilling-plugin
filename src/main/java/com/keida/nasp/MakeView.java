@@ -23,6 +23,29 @@ final class MakeView
 		}
 	}
 
+	/** Something for the house, and how far along it is. */
+	static final class Wish
+	{
+		final String part;
+		final String name;
+		final int icon;
+		final boolean on;
+		/** What to say under it. */
+		final String about;
+		/** Whether there's nothing left to do for it, or the next piece can be built right away. */
+		final boolean good;
+
+		Wish(String part, String name, int icon, boolean on, String about, boolean good)
+		{
+			this.part = part;
+			this.name = name;
+			this.icon = icon;
+			this.on = on;
+			this.about = about;
+			this.good = good;
+		}
+	}
+
 	Craft craft;
 	int level;
 	int goal;
@@ -42,6 +65,11 @@ final class MakeView
 	String todo;
 	List<Hop> travel = List.of();
 	long left;
+	/** Everything to the goal, and how much of it the player has. */
+	Map<Supply, Integer> all = new LinkedHashMap<>();
+	/** What the player can have in their house, for Construction. */
+	List<Wish> house = List.of();
+	boolean boosted;
 	/** Whether something for this comes in from farming runs. */
 	String tip;
 

@@ -327,4 +327,22 @@ public class PlannerTest
 		assertEquals("Taverley", 2893, com.keida.nasp.making.Craft.houseIn(2).x);
 		assertEquals("Rimmington when it can't be told", 2953, com.keida.nasp.making.Craft.houseIn(7).x);
 	}
+
+	@Test
+	public void theHouseBuildsUp()
+	{
+		com.keida.nasp.making.Upgrade pool = com.keida.nasp.making.Upgrade.best("POOL");
+		assertEquals("Ornate pool", pool.getName());
+		assertEquals("90 with a saw and a stew", 82, pool.getLevel(true));
+		assertEquals("no boost gets you a pool without the garden", 65, com.keida.nasp.making.Upgrade.left("POOL", List.of()).get(0).getLevel(true));
+		List<String> built = com.keida.nasp.making.Upgrade.builtIn(Set.of("frozen fancy pool of rejuvenation", "portal nexus", "33409", "spirit tree space"));
+		assertEquals("only the last pool", 1, com.keida.nasp.making.Upgrade.left("POOL", built).size());
+		assertEquals("the nexus by its number", "Crystalline nexus", com.keida.nasp.making.Upgrade.left("NEXUS", built).get(0).getName());
+		assertEquals("a space is not a tree", 1, com.keida.nasp.making.Upgrade.left("TREE", built).size());
+		List<com.keida.nasp.making.Upgrade> both = List.of(com.keida.nasp.making.Upgrade.best("RING"), com.keida.nasp.making.Upgrade.best("TREE"));
+		assertEquals("a garden each", 150_000, com.keida.nasp.making.Upgrade.roomCost(both, List.of()));
+		assertEquals("one is there", 75_000, com.keida.nasp.making.Upgrade.roomCost(both, List.of("Ornate pool")));
+		assertTrue(Packing.isFound("Gold leaf", "lea"));
+		assertFalse(Packing.isFound("Gold leaf", ""));
+	}
 }

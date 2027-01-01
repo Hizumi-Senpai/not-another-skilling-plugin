@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.50.19
+
+Construction, with a goal.
+
+- **For your house:** pick the pool and teleports you want, or all of them at once. Your goal level follows from that. Each shows the levels it takes and what it costs.
+- **Everything to your goal:** one list of all there is to buy, from the planks to get there to what your picks are made of, without what you already have. It's on the pages of the other early skills too.
+- **Boost the last levels:** with a crystal saw and a spicy stew you can stop up to 8 levels sooner.
+- Go into your house in building mode, and what's already built is ticked off.
+- At the Grand Exchange, type the start of a name and what's missing from that list comes up.
+
 ## 0.50.18
 
 - **Every bank in the game.** There were 36 on the list, now it's close to 100. You're only sent to ones you have the quest or level for. Banks that cost something or are in the Wilderness still count if you're standing there.

@@ -52,7 +52,8 @@ public final class Recipe
 		place = where.length == 1 || room != null ? craft.getPlace() : where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
 	}
 
-	private static List<Supply> supplies(String text)
+	/** Reads "960:2:Plank,1539:4:Steel_nails", or "-" for nothing. */
+	static List<Supply> supplies(String text)
 	{
 		List<Supply> supplies = new ArrayList<>();
 		for (String part : text.equals("-") ? new String[0] : text.split(","))

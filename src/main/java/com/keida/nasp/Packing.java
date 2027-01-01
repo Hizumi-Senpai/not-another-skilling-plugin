@@ -350,14 +350,15 @@ final class Packing
 	/** What's missing with a word that starts like this, for the Exchange's search box. Spaces don't matter: "ultra c" is ultracompost too. */
 	List<Integer> search(String typed)
 	{
-		String start = squeezed(typed);
-		return start.isEmpty() ? List.of() : toBuy().filter(l -> isFound(l.need.getName(), start)).map(l -> l.need.getItemId()).collect(Collectors.toList());
+		return toBuy().filter(l -> isFound(l.need.getName(), typed)).map(l -> l.need.getItemId()).collect(Collectors.toList());
 	}
 
-	private static boolean isFound(String name, String start)
+	/** Whether a word in a name starts with what's typed. Nothing typed finds nothing. */
+	static boolean isFound(String name, String typed)
 	{
+		String start = squeezed(typed);
 		String[] words = name.split(" ");
-		return IntStream.range(0, words.length).anyMatch(i -> squeezed(String.join("", Arrays.copyOfRange(words, i, words.length))).startsWith(start));
+		return !start.isEmpty() && IntStream.range(0, words.length).anyMatch(i -> squeezed(String.join("", Arrays.copyOfRange(words, i, words.length))).startsWith(start));
 	}
 
 	private static String squeezed(String text)

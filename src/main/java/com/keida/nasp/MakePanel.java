@@ -17,7 +17,11 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
+import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.GridLayout;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -30,20 +34,29 @@ import javax.swing.JPanel;
 /** The page of a skill that comes down to buying things and using them up. They all share this one. */
 class MakePanel extends Page
 {
+	/** In place of one thing for the house: all of them, or boosting for the last levels. */
+	static final String ALL = "ALL";
+	static final String BOOST = "BOOST";
 	private static final int COLUMNS = 5;
+	private static final int SWITCH_TEXT_WIDTH = 125;
 
 	private final Runnable start;
 	private final Runnable stop;
 	private final Consumer<String> pick;
+	private final BiConsumer<String, Boolean> wish;
 	private MakeView view;
 
-	/** @param pick called with the name of what the player would rather make, or null to leave it to the plan */
-	MakePanel(BiConsumer<JLabel, Integer> icons, Craft craft, Runnable start, Runnable stop, Consumer<String> pick, IntConsumer setGoal)
+	/**
+	 * @param pick called with the name of what the player would rather make, or null to leave it to the plan
+	 * @param wish called with something for the house, and whether the player wants it
+	 */
+	MakePanel(BiConsumer<JLabel, Integer> icons, Craft craft, Runnable start, Runnable stop, Consumer<String> pick, IntConsumer setGoal, BiConsumer<String, Boolean> wish)
 	{
 		super(icons, craft.getColor(), setGoal);
 		this.start = start;
 		this.stop = stop;
 		this.pick = pick;
+		this.wish = wish;
 	}
 
 	/** Must be called on the Swing thread. @param view null if not logged in */
@@ -72,10 +85,14 @@ class MakePanel extends Page
 			boolean done = view.level >= view.goal;
 			card.add(title(done ? "Goal reached" : "Nothing to make yet"));
 			card.add(text(done ? "Set a higher goal at the top when you need it." : view.closed.values().stream().findFirst().orElse("Train a few levels first.")));
+			house();
+			everything();
 			return;
 		}
 		now(card, leg);
+		house();
 		supplies(leg);
+		everything();
 		choices(leg);
 		road();
 	}
@@ -126,6 +143,71 @@ class MakePanel extends Page
 		{
 			card.add(note(view.tip));
 		}
+	}
+
+	/** What the player wants in their house. The goal follows from it. */
+	private void house()
+	{
+		if (view.house.isEmpty())
+		{
+			return;
+		}
+		long on = view.house.stream().filter(w -> w.on).count();
+		JPanel card = section("For your house", on == 0 ? "pick some" : on + " picked", true);
+		if (card == null)
+		{
+			return;
+		}
+		boolean all = on == view.house.size();
+		card.add(new SwitchRow(words("All teleports and pools", "Your goal level follows from what you pick", DIM), all, () -> wish.accept(ALL, !all)));
+		for (MakeView.Wish thing : view.house)
+		{
+			card.add(new SwitchRow(withIcon(words(thing.name, thing.about, thing.good ? GREEN : DIM), thing.icon), thing.on, () -> wish.accept(thing.part, !thing.on)));
+		}
+		card.add(new SwitchRow(words("Boost the last levels", "A crystal saw and a spicy stew let you build up to 8 levels early", DIM), view.boosted, () -> wish.accept(BOOST, !view.boosted)));
+		card.add(note("Go into your house in building mode once, and what you already have is ticked off."));
+	}
+
+	private static JPanel words(String name, String about, Color color)
+	{
+		JPanel words = stack(0);
+		words.add(label(name, TEXT));
+		words.add(Ui.wrap(about, color, Ui.small(), SWITCH_TEXT_WIDTH));
+		JPanel row = new JPanel(new BorderLayout(4, 0));
+		row.setOpaque(false);
+		row.add(words, BorderLayout.CENTER);
+		return row;
+	}
+
+	/** One list for all of it, for who'd rather go shopping once. */
+	private void everything()
+	{
+		if (view.all.isEmpty())
+		{
+			return;
+		}
+		Map<Supply, Long> missing = new LinkedHashMap<>();
+		view.all.forEach((s, n) -> missing.put(s, (long) Math.max(0, s.getQuantity() - n)));
+		long cost = missing.entrySet().stream().mapToLong(e -> e.getValue() * price(e.getKey())).sum();
+		JPanel card = section("Everything to " + view.goal, cost <= 0 ? "all here" : view.ironman ? "" : "buy " + Format.gp(cost), false);
+		if (card == null)
+		{
+			return;
+		}
+		card.add(note("While you're being guided, type the start of a name at the Grand Exchange and only what's missing comes up."));
+		// What costs the most first, and what's there already at the end.
+		missing.entrySet().stream().sorted(Comparator.comparingLong((Map.Entry<Supply, Long> e) -> e.getValue() == 0 ? 1 : -e.getValue() * price(e.getKey()))).forEach(e ->
+		{
+			Supply supply = e.getKey();
+			long price = price(supply);
+			card.add(withIcon(row(supply.getName(), e.getValue() == 0 || view.ironman ? null : price == 0 ? "can't be bought" : Format.gp(e.getValue() * price),
+				Format.number(view.all.get(supply)) + " / " + Format.number(supply.getQuantity()), e.getValue() == 0 ? GREEN : DIM), supply.getItemId()));
+		});
+	}
+
+	private long price(Supply supply)
+	{
+		return view.prices.getOrDefault(supply.getItemId(), 0L);
 	}
 
 	private void choices(MakePlan.Leg leg)

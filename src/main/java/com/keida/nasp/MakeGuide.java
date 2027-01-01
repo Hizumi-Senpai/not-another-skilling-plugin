@@ -6,15 +6,18 @@ import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
+import com.keida.nasp.making.Upgrade;
 import com.keida.nasp.sailing.RateMeter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import net.runelite.api.Client;
@@ -44,6 +47,10 @@ class MakeGuide
 	private static final int DEFAULT_GOAL = 99;
 	private static final String SAVED = "making";
 	private static final String PORTAL = "Portal";
+	/** What the player wants in their house, and what's there already, by account. */
+	private static final String WISHES = "houseWishes";
+	private static final String BUILT = "houseBuilt";
+	private static final String BOOST = "houseBoost";
 
 	private final Client client;
 	private final ConfigManager configManager;
@@ -63,6 +70,7 @@ class MakeGuide
 	private boolean drawn;
 	private TileObject station;
 	private int ticks;
+	private int looked;
 	/** The stock, bank and place the page was last worked out for, in one number. */
 	private int seen;
 	private int lastXp;
@@ -210,6 +218,87 @@ class MakeGuide
 		refresh(craft);
 	}
 
+	/** What's missing for the whole way to the goal with a word that starts like this, while the player is being guided. */
+	List<Integer> search(String typed)
+	{
+		return on == null || view == null ? List.of() : view.all.entrySet().stream().map(Map.Entry::getKey)
+			.filter(s -> view.all.get(s) < s.getQuantity() && s.getItemId() != ItemID.COINS && view.prices.getOrDefault(s.getItemId(), 0L) > 0 && Packing.isFound(s.getName(), typed))
+			.map(Supply::getItemId).collect(Collectors.toList());
+	}
+
+	/** Adds something to the player's house plans or takes it off, and aims for the level that takes. @param part one of {@link Upgrade#parts}, {@link MakePanel#ALL} or {@link MakePanel#BOOST} */
+	void wish(String part, boolean on)
+	{
+		if (part.equals(MakePanel.BOOST))
+		{
+			configManager.setConfiguration(NaspConfig.GROUP, BOOST, on);
+		}
+		else
+		{
+			Set<String> wishes = new LinkedHashSet<>(read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)));
+			List<String> parts = part.equals(MakePanel.ALL) ? Upgrade.parts() : List.of(part);
+			wishes.removeAll(parts);
+			wishes.addAll(on ? parts : List.of());
+			configManager.setConfiguration(NaspConfig.GROUP, WISHES, String.join(",", wishes));
+		}
+		int goal = wanted().stream().mapToInt(u -> u.getLevel(isBoosting())).max().orElse(0);
+		if (goal > 0)
+		{
+			configManager.setConfiguration(NaspConfig.GROUP, "goal" + Craft.CONSTRUCTION.getLabel(), goal);
+		}
+		refresh(Craft.CONSTRUCTION);
+	}
+
+	private boolean isBoosting()
+	{
+		return Boolean.parseBoolean(configManager.getConfiguration(NaspConfig.GROUP, BOOST));
+	}
+
+	private static List<String> read(String saved)
+	{
+		return saved == null || saved.isEmpty() ? List.of() : Arrays.asList(saved.split(","));
+	}
+
+	/** Everything that's still to be built of what the player wants. */
+	private List<Upgrade> wanted()
+	{
+		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
+		return read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).stream().flatMap(p -> Upgrade.left(p, built).stream()).collect(Collectors.toList());
+	}
+
+	/** Ticks off what's in the player's house already. Only in building mode, since that can't be anyone else's. */
+	private void lookAround()
+	{
+		if (!Scenery.isAtHome(client) || client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0)
+		{
+			return;
+		}
+		String built = String.join(",", Upgrade.builtIn(Scenery.seen(client)));
+		if (!built.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT)))
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, BUILT, built);
+			refresh(Craft.CONSTRUCTION);
+		}
+	}
+
+	/** Each thing the player can have in their house, with what's next for it. */
+	private List<MakeView.Wish> house(MakeView now)
+	{
+		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
+		List<String> wishes = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES));
+		return Upgrade.parts().stream().map(p ->
+		{
+			List<Upgrade> left = Upgrade.left(p, built);
+			Upgrade best = Upgrade.best(p);
+			Upgrade next = left.isEmpty() ? null : left.get(0);
+			boolean ready = next != null && now.level >= next.getLevel(now.boosted);
+			long cost = left.stream().mapToLong(u -> u.cost(now.prices)).sum();
+			String about = next == null ? "Built" : (ready ? "Ready: " + next.getName() : left.size() > 1 ? "Levels " + next.getLevel(now.boosted) + " to " + best.getLevel(now.boosted) : "Level " + best.getLevel(now.boosted))
+				+ (best.getAlso().isEmpty() ? "" : ", takes " + best.getAlso()) + (now.ironman || cost == 0 ? "" : ", " + Format.gp(cost));
+			return new MakeView.Wish(p, best.getName(), best.getIcon(), wishes.contains(p), about, next == null || ready);
+		}).collect(Collectors.toList());
+	}
+
 	/** Works a page out again, for when it's opened or something changed. */
 	void refresh(Craft craft)
 	{
@@ -229,6 +318,17 @@ class MakeGuide
 		now.plan = new MakePlan(Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName())).collect(Collectors.toList()), xp, now.goal, config.spendStyle(), now.prices, configManager.getConfiguration(NaspConfig.GROUP, "make" + craft.getLabel()));
 		RateMeter meter = meters.get(craft);
 		now.actual = meter == null ? 0 : meter.getRate();
+		List<Supply> extra = new ArrayList<>();
+		if (craft == Craft.CONSTRUCTION)
+		{
+			now.boosted = isBoosting();
+			now.house = house(now);
+			List<Upgrade> wanted = wanted();
+			wanted.forEach(u -> extra.addAll(u.getMaterials()));
+			int rooms = Upgrade.roomCost(wanted, read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT)));
+			extra.addAll(rooms == 0 ? List.of() : List.of(new Supply(ItemID.COINS, "Coins for rooms", rooms)));
+		}
+		now.plan.shopping(extra).forEach(s -> now.all.put(s, owned.getOrDefault(s.getItemId(), 0)));
 		MakePlan.Leg leg = now.now();
 		if (leg != null)
 		{
@@ -299,6 +399,11 @@ class MakeGuide
 			prices.put(r.getMade(), (long) itemManager.getItemPrice(r.getMade()));
 			r.getInputs().forEach(i -> prices.put(i.getItemId(), (long) itemManager.getItemPrice(i.getItemId())));
 		});
+		if (craft == Craft.CONSTRUCTION)
+		{
+			Upgrade.items().forEach(i -> prices.put(i, (long) itemManager.getItemPrice(i)));
+			prices.put(ItemID.COINS, 1L);
+		}
 		return prices;
 	}
 
@@ -437,6 +542,10 @@ class MakeGuide
 
 	void onTick()
 	{
+		if (++looked % REPLAN_TICKS == 0)
+		{
+			lookAround();
+		}
 		if (on == null)
 		{
 			return;

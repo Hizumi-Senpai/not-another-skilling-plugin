@@ -2,6 +2,7 @@ package com.keida.nasp;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -79,6 +80,19 @@ final class Scenery
 	{
 		return Arrays.stream(client.getTopLevelWorldView().getScene().getTiles()).flatMap(Arrays::stream).flatMap(Arrays::stream).filter(t -> t != null)
 			.flatMap(t -> on(t).stream()).filter(o -> nameOf(client, o).matches(".*pool of (revitalisation|rejuvenation)")).findFirst().orElse(null);
+	}
+
+	/** Everything in sight on every floor: what it's called, in small letters, and its number. */
+	static Set<String> seen(Client client)
+	{
+		Set<String> seen = new HashSet<>();
+		Arrays.stream(client.getTopLevelWorldView().getScene().getTiles()).flatMap(Arrays::stream).flatMap(Arrays::stream).filter(t -> t != null)
+			.flatMap(t -> on(t).stream()).filter(o -> o != null).forEach(o ->
+			{
+				seen.add(nameOf(client, o));
+				seen.add(Integer.toString(o.getId()));
+			});
+		return seen;
 	}
 
 	/** What an object has turned into, or null if it can't or if nothing is showing there. */

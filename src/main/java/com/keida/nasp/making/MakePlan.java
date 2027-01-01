@@ -87,6 +87,16 @@ public final class MakePlan
 		return Math.round(legs.stream().mapToDouble(l -> l.count * l.recipe.cost(prices)).sum());
 	}
 
+	/** Everything from here to the goal: what goes into every leg, and whatever else the player wants to end up with. */
+	public List<Supply> shopping(List<Supply> others)
+	{
+		Map<Integer, Supply> needs = new LinkedHashMap<>();
+		// A saw is enough once.
+		legs.forEach(l -> shopping(l).stream().filter(s -> !needs.containsKey(s.getItemId()) || l.recipe.getTools().stream().noneMatch(t -> t.getItemId() == s.getItemId())).forEach(s -> s.addTo(needs)));
+		others.forEach(o -> o.addTo(needs));
+		return new ArrayList<>(needs.values());
+	}
+
 	/** Everything that goes into a leg. */
 	public static List<Supply> shopping(Leg leg)
 	{
