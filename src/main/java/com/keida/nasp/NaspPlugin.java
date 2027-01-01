@@ -374,6 +374,8 @@ public class NaspPlugin extends Plugin
 	private int savedAt;
 	/** Every patch the run was started for, all trips together. */
 	private Set<Slot> planned = new HashSet<>();
+	/** The ones of those that are done. */
+	private final Set<Slot> finished = new HashSet<>();
 	/** Which account everything here is about, or null before the first login. */
 	private String account;
 	/** When the player logged out, in seconds, or 0 while playing. */
@@ -1286,13 +1288,15 @@ public class NaspPlugin extends Plugin
 		String tip = null;
 		String area = areaAround();
 		boolean there = patches.stream().allMatch(s -> Teleport.areaOf(s).equals(area));
+		// Halfway through a run, what's left around here doesn't take a teleport any more.
+		List<Slot> away = patches.stream().filter(s -> !going || packing || !Teleport.areaOf(s).equals(area)).collect(Collectors.toList());
 		Spells spells = spells();
 		IntPredicate canBuy = id -> !now.ironman && itemManager.getItemComposition(id).isGeTradeable();
 		if (config.packTeleports() && !there)
 		{
 			House house = house();
 			int tools = extras.size();
-			extras.addAll(Teleport.pack(patches, new Account(Map.of(), quests, now.ironman), carried, atHand, canBuy, house, spells));
+			extras.addAll(Teleport.pack(away, new Account(Map.of(), quests, now.ironman), carried, atHand, canBuy, house, spells));
 			if (!house.isUsed() && extras.size() - tools >= MANY_TELEPORTS && client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION) != 0)
 			{
 				tip = "Have portals in your house? Tick them in Shortest Path's settings under Player-Owned House, and I'll pack house teleports instead.";
@@ -1660,7 +1664,12 @@ public class NaspPlugin extends Plugin
 			{
 				return;
 			}
-			if (!guide.wasNeeded())
+			if (guide.wasNeeded())
+			{
+				planned.add(stop);
+				finished.add(stop);
+			}
+			else
 			{
 				planned.remove(stop);
 			}
@@ -2298,7 +2307,7 @@ public class NaspPlugin extends Plugin
 	private void sumUp()
 	{
 		long now = now();
-		long done = planned.stream().filter(s -> !readPatch(s, now).isDue() || (isForContract(s) && readPatch(s, now).getState() == PatchReading.State.EMPTY)).count();
+		long done = planned.stream().filter(s -> finished.contains(s) || !readPatch(s, now).isDue()).count();
 		lastRun = done == 0 ? "" : Format.count((int) done, "stop") + (startedAt == 0 ? "" : ", "
 			+ Format.number(client.getSkillExperience(pack.skill()) - startXp) + " Farming XP in " + Format.time((now - startedAt + 59) / 60)) + ".";
 		if (!lastRun.isEmpty())
@@ -2548,6 +2557,7 @@ public class NaspPlugin extends Plugin
 		// Whatever has become ready since then goes on a later trip, since it isn't packed for.
 		dueTrips(now).stream().flatMap(List::stream).filter(s -> !left.contains(s) && !rest.contains(s) && !s.equals(working)).forEach(rest::add);
 		planned = new HashSet<>(left);
+		finished.clear();
 		planned.addAll(rest);
 		trip = 0;
 		startedAt = 0;
@@ -2704,6 +2714,7 @@ public class NaspPlugin extends Plugin
 			trip = 0;
 			List<Slot> due = dueTrips(now).stream().flatMap(List::stream).collect(Collectors.toList());
 			planned = new HashSet<>(due);
+			finished.clear();
 			startXp = client.getSkillExperience(pack.skill());
 			startedAt = now();
 			startTrip(due);
@@ -2723,6 +2734,7 @@ public class NaspPlugin extends Plugin
 			forgetRun();
 			trip = 0;
 			planned = new HashSet<>(List.of(Hespori.SLOT));
+			finished.clear();
 			startXp = client.getSkillExperience(pack.skill());
 			startedAt = now();
 			startTrip(List.of(Hespori.SLOT));

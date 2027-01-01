@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.34.3
+## 0.34.4
 
 Everything here is for farming runs. Sailing is the same as before, except that stairs and doors are pointed out from further away.
 
@@ -24,7 +24,7 @@ Everything here is for farming runs. Sailing is the same as before, except that 
 **At the patch**
 
 - **The tool leprechaun, one step at a time.** What to click lights up with an arrow and a number: compost in, the right amount out, herbs noted.
-- **Contracts in one visit to the Farming Guild.** Do the contract, hand it in, get the next one and plant it.
+- **Contracts in one visit to the Farming Guild.** Do the contract, hand it in, get the next one and plant it. If its seeds are in your bank, the bank chest is pointed out.
 - **No rake for the weeds?** You're sent to the tool leprechaun for his.
 - **A sign for what to drop and when to drink stamina.** Hold Alt while it shows to drag it anywhere.
 - Fruit and bark are noted before you leave when your bag is nearly full.

@@ -3,12 +3,14 @@ package com.keida.nasp;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
+import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.image.BufferedImage;
 import java.util.List;
+import java.util.Locale;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
@@ -122,17 +124,19 @@ class GuideOverlay extends Overlay
 			door = aboard || boarding ? Scenery.findGangplank(client, boarding ? next.from : here, DOCK_TILES) : null;
 			saying = door == null ? saying : aboard ? "Leave the ship" : "Board the ship";
 		}
-		if (run.packing != null && next == null && door == null && !plugin.isBankOpen())
+		boolean banking = run.packing != null || run.isFetching();
+		if (banking && next == null && door == null && !plugin.isBankOpen())
 		{
-			boolean buying = run.packing.getStep() == Packing.Step.BUY;
-			WorldPoint bank = WayFinder.tile(run.stop);
+			boolean buying = run.packing != null && run.packing.getStep() == Packing.Step.BUY;
+			Player player = client.getLocalPlayer();
+			WorldPoint bank = run.packing != null || player == null ? WayFinder.tile(run.stop) : Teleport.areaOf(run.stop).equals(Teleport.areaOf(CropPack.JANE)) ? WayFinder.tile(Banks.GUILD) : player.getWorldLocation();
 			guide = Scenery.findTeller(client, bank, BANK_TILES, buying ? "Exchange" : "Bank");
 			door = guide != null || buying ? null : Scenery.findBank(client, bank, BANK_TILES);
-			saying = buying ? "Buy what's missing here" : "Open your bank";
+			saying = buying ? "Buy what's missing here" : run.isFetching() ? "Get " + run.getUseName().toLowerCase(Locale.ENGLISH) + " here" : "Open your bank";
 		}
-		patch = run.packing == null ? findPatch(run.stop) : null;
-		gardener = run.packing == null ? findPerson(run) : null;
-		if (run.packing != null && run.arrived && guide == null && door == null)
+		patch = banking ? null : findPatch(run.stop);
+		gardener = banking ? null : findPerson(run);
+		if (banking && (run.arrived || run.isFetching()) && guide == null && door == null)
 		{
 			clearArrow();
 			return;
@@ -264,7 +268,7 @@ class GuideOverlay extends Overlay
 			}
 			return null;
 		}
-		if (run.packing != null)
+		if (run.packing != null || run.isFetching())
 		{
 			return null;
 		}
