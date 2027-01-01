@@ -6,27 +6,31 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-/** A room to train Construction in that a new house doesn't have yet. The coins are from the OSRS Wiki, and what's in them from RuneLite's list of objects. */
+/** A room that a new house doesn't have yet, for training in or for what gets the player around. The coins are from the OSRS Wiki, and what's in them from RuneLite's list of objects. */
 public enum Room
 {
-	KITCHEN("kitchen", 5_000, 15398, 15405, 13528, 13580),
-	DINING_ROOM("dining room", 5_000, 15298, 15304, 13293, 13309),
-	WORKSHOP("workshop", 10_000, 15439, 15450, 6786, 6799),
-	QUEST_HALL("quest hall", 25_000, 15387, 15397, 31986, 31986),
-	DUNGEON("dungeon", 7_500, 15323, 15341, 13344, 13355),
-	SUPERIOR_GARDEN("superior garden", 75_000, 29120, 29139, 29227, 29277);
+	KITCHEN("kitchen", 5, 5_000, 15398, 15405, 13528, 13580),
+	DINING_ROOM("dining room", 10, 5_000, 15298, 15304, 13293, 13309),
+	WORKSHOP("workshop", 15, 10_000, 15439, 15450, 6786, 6799),
+	QUEST_HALL("quest hall", 35, 25_000, 15387, 15397, 13510, 13527),
+	DUNGEON("dungeon", 70, 7_500, 15323, 15341, 13344, 13355),
+	SUPERIOR_GARDEN("superior garden", 65, 75_000, 29120, 29139, 29227, 29277),
+	PORTAL_NEXUS("portal nexus", 72, 200_000, 33346, 33353, 33408, 33420),
+	ACHIEVEMENT_GALLERY("achievement gallery", 80, 200_000, 29140, 29145, 29151, 29222);
 
 	/** The white doors in building mode, where a room can be added. Each style of house has its own. */
 	public static final Set<Integer> DOORS = IntStream.of(15305, 27068, 37436, 37617, 40768, 56143, 56145).flatMap(i -> IntStream.rangeClosed(i, i == 15305 ? 15322 : i + 1)).boxed().collect(Collectors.toUnmodifiableSet());
 
 	private final String label;
+	private final int level;
 	private final int cost;
 	/** From and up to which numbers the spaces in it go, and then what can be built there. */
 	private final int[] objects;
 
-	Room(String label, int cost, int... objects)
+	Room(String label, int level, int cost, int... objects)
 	{
 		this.label = label;
+		this.level = level;
 		this.cost = cost;
 		this.objects = objects;
 	}
@@ -46,6 +50,11 @@ public enum Room
 	public String getLabel()
 	{
 		return label;
+	}
+
+	int getLevel()
+	{
+		return level;
 	}
 
 	public int getCost()

@@ -141,7 +141,10 @@ class NextStepBox extends SignBox
 		{
 			line("Low on energy: drink stamina", Sign.GOLD);
 		}
-		line("To level " + view.now().to, Format.number(view.left));
+		if (!view.now().recipe.isForHouse())
+		{
+			line("To level " + view.now().to, Format.number(view.left));
+		}
 		return view.now().recipe.getName();
 	}
 

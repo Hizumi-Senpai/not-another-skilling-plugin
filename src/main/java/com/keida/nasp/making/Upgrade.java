@@ -8,39 +8,40 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Something in the player's house that gets them around or restores them, such as a pool. */
 public final class Upgrade
 {
-	/** What each room costs in coins, and the level it takes. */
-	private static final Map<String, Integer> ROOMS = Map.of("garden", 75_000, "nexus", 200_000, "gallery", 200_000, "hall", 25_000);
-	private static final Map<String, Integer> ROOM_LEVELS = Map.of("garden", 65, "nexus", 72, "gallery", 80, "hall", 35);
-	private static final List<Upgrade> ALL = Lines.of("house.txt").stream().map(l -> new Upgrade(l.split(" ", 8))).collect(Collectors.toList());
+	private static final List<Upgrade> ALL = Lines.of("house.txt").stream().map(l -> new Upgrade(l.split(" ", 9))).collect(Collectors.toList());
 
 	/** What it's part of. Every pool is built on top of the one before it. */
 	private final String part;
 	private final int level;
 	private final boolean sawn;
-	private final String room;
+	private final Room room;
 	private final int icon;
 	private final List<String> looks;
 	private final List<Supply> materials;
 	private final String name;
 	/** What else it takes, or nothing. */
 	private final String also;
+	/** The same as something to make, once. */
+	private final Recipe recipe;
 
 	private Upgrade(String[] parts)
 	{
 		part = parts[0];
 		level = Integer.parseInt(parts[1]);
 		sawn = parts[2].equals("saw");
-		room = parts[3];
+		room = Room.of(parts[3].replace('_', ' '));
 		icon = Integer.parseInt(parts[4]);
 		looks = Arrays.asList(parts[5].replace('_', ' ').split("/"));
 		materials = Recipe.supplies(parts[6]);
-		String[] words = parts[7].split("@");
+		String[] words = parts[8].split("@");
 		name = words[0];
 		also = words.length == 1 ? "" : words[1];
+		recipe = Recipe.forHouse(level, icon, parts[6], sawn, name + "@" + room.getLabel() + ":" + parts[7]);
 	}
 
 	/** The parts, in order, such as "POOL". */
@@ -73,19 +74,25 @@ public final class Upgrade
 		return ALL.stream().filter(u -> u.looks.stream().anyMatch(l -> seen.stream().anyMatch(s -> s.equals(l) || s.endsWith(" " + l)))).map(u -> u.name).collect(Collectors.toList());
 	}
 
-	/** Coins for the rooms these go in. A fairy ring and a spirit tree each take a garden, so they don't take a higher level together. */
-	public static int roomCost(Collection<Upgrade> left, Collection<String> built)
-	{
-		Set<String> rooms = ALL.stream().filter(u -> built.contains(u.name)).map(u -> u.room).collect(Collectors.toSet());
-		int cost = left.stream().map(u -> u.room).distinct().filter(r -> !rooms.contains(r)).mapToInt(ROOMS::get).sum();
-		Set<String> parts = left.stream().map(u -> u.part).collect(Collectors.toSet());
-		return cost + (parts.contains("RING") && parts.contains("TREE") ? ROOMS.get("garden") : 0);
-	}
-
 	/** Everything to keep count of. */
 	public static Set<Integer> items()
 	{
 		return ALL.stream().flatMap(u -> u.materials.stream()).map(Supply::getItemId).collect(Collectors.toSet());
+	}
+
+	public Recipe getRecipe()
+	{
+		return recipe;
+	}
+
+	public Room getRoom()
+	{
+		return room;
+	}
+
+	public boolean isSawn()
+	{
+		return sawn;
 	}
 
 	public String getPart()
@@ -96,7 +103,7 @@ public final class Upgrade
 	/** The level it takes with these boosts. Not before the room can be there. */
 	public int getLevel(Collection<Boost> boosts)
 	{
-		return Math.min(level, Math.max(ROOM_LEVELS.get(room), level - Boost.levels(boosts, sawn)));
+		return IntStream.range(room.getLevel(), level).filter(l -> l + Boost.levels(boosts, sawn, l) >= level).findFirst().orElse(level);
 	}
 
 	public int getIcon()

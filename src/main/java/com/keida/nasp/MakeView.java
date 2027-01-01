@@ -4,6 +4,8 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.making.Boost;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
+import com.keida.nasp.making.Room;
+import com.keida.nasp.making.Upgrade;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,12 +78,18 @@ final class MakeView
 	/** What the player can have in their house, for Construction. */
 	List<Wish> house = List.of();
 	Set<Boost> boosts = Set.of();
+	/** The ones that are switched on, also if they can't be used yet. */
+	Set<Boost> picks = Set.of();
+	/** What's still to be built of that, and the rooms that have to be added for it or for training. */
+	List<Upgrade> wanted = List.of();
+	Set<Room> rooms = Set.of();
+	long coins;
 	/** Whether something for this comes in from farming runs. */
 	String tip;
 
 	String getHead()
 	{
-		return step == Step.BUY && ironman ? "Get what's missing" : step.label;
+		return step == Step.BUY && ironman ? "Get what's missing" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
 	}
 
 	MakePlan.Leg now()

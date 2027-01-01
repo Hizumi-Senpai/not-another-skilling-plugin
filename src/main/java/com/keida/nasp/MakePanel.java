@@ -18,19 +18,25 @@ import com.keida.nasp.making.Boost;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
+import com.keida.nasp.making.Room;
+import com.keida.nasp.making.Upgrade;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.GridLayout;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import net.runelite.api.gameval.ItemID;
 
 /** The page of a skill that comes down to buying things and using them up. They all share this one. */
 class MakePanel extends Page
@@ -90,25 +96,37 @@ class MakePanel extends Page
 			return;
 		}
 		now(card, leg);
+		next();
 		house();
 		supplies(leg);
 		everything();
 		choices(leg);
-		road();
+		if (view.craft != Craft.CONSTRUCTION)
+		{
+			road();
+		}
 	}
 
 	private void now(JPanel card, MakePlan.Leg leg)
 	{
 		card.add(withIcon(Ui.line(null, title(leg.recipe.getName()), null), leg.recipe.getMade()));
-		card.add(row("To level " + leg.to, null, Format.number(leg.count) + " to go", TEXT));
-		card.add(row("Suggested", null, Format.xp(leg.recipe.getRate()) + " xp/h", TEXT));
-		if (view.actual > 0)
+		boolean keeping = leg.recipe.isForHouse();
+		if (keeping)
+		{
+			card.add(note("For your house. You have the level for it."));
+		}
+		else
+		{
+			card.add(row("To level " + leg.to, null, Format.number(leg.count) + " to go", TEXT));
+			card.add(row("Suggested", null, Format.xp(leg.recipe.getRate()) + " xp/h", TEXT));
+		}
+		if (view.actual > 0 && !keeping)
 		{
 			card.add(row("You", null, Format.xp(view.actual) + " xp/h", view.actual >= leg.recipe.getRate() * 0.8 ? GREEN : GOLD));
 		}
 		if (view.step == null)
 		{
-			card.add(note(view.ready > 0 ? "You have enough for " + Format.number(view.ready) + " of them." : "You don't have anything for it yet."));
+			card.add(note(keeping ? view.ready > 0 ? "You have everything for it." : "Some of it is still missing." : view.ready > 0 ? "You have enough for " + Format.number(view.ready) + " of them." : "You don't have anything for it yet."));
 			card.add(Ui.mainButton("Start", start));
 			return;
 		}
@@ -118,7 +136,7 @@ class MakePanel extends Page
 			view.travel.forEach(t -> card.add(note("> " + t.getText())));
 		}
 		card.add(text(view.todo));
-		if (!leg.recipe.isStacking())
+		if (!leg.recipe.isStacking() && !keeping)
 		{
 			long loads = (leg.count + leg.recipe.getLoad() - 1) / leg.recipe.getLoad();
 			card.add(note(Format.number(loads) + (loads == 1 ? " inventory" : " inventories") + " to go."));
@@ -126,10 +144,51 @@ class MakePanel extends Page
 		card.add(Ui.button("Stop", stop));
 	}
 
+	/** Training and what to build for the house, in the order it comes up. */
+	private void next()
+	{
+		JPanel card = view.craft != Craft.CONSTRUCTION ? null : section("What's next", "to " + view.goal, true);
+		if (card == null)
+		{
+			return;
+		}
+		Set<Room> rooms = new HashSet<>(view.rooms);
+		List<MakePlan.Leg> legs = view.plan.getLegs().stream().filter(l -> !l.recipe.isForHouse()).collect(Collectors.toList());
+		List<Upgrade> wanted = view.wanted.stream().sorted(Comparator.comparingInt(u -> u.getLevel(view.boosts))).collect(Collectors.toList());
+		for (MakePlan.Leg leg : legs)
+		{
+			wanted.stream().filter(u -> u.getLevel(view.boosts) <= leg.from).forEach(u -> card.add(step(u, rooms)));
+			wanted.removeIf(u -> u.getLevel(view.boosts) <= leg.from);
+			card.add(withIcon(words(leg.from + " to " + leg.to + ": " + leg.recipe.getName().toLowerCase(Locale.ENGLISH),
+				Format.number(leg.count) + " of them, " + Format.hours(leg.getHours()) + cost(Math.round(leg.count * leg.recipe.cost(view.prices)), Room.of(leg.recipe.getRoom()), rooms), DIM), leg.recipe.getMade()));
+		}
+		wanted.forEach(u -> card.add(step(u, rooms)));
+		long cost = view.all.entrySet().stream().mapToLong(e -> e.getKey().getItemId() == ItemID.COINS ? e.getKey().getQuantity() : Math.max(0, e.getKey().getQuantity() - e.getValue()) * price(e.getKey())).sum();
+		if (cost > view.coins && !view.ironman)
+		{
+			card.add(note("All of it takes about " + Format.gp(cost) + " more in supplies and rooms. You have " + Format.gp(view.coins) + "."));
+		}
+	}
+
+	private JPanel step(Upgrade upgrade, Set<Room> rooms)
+	{
+		int level = upgrade.getLevel(view.boosts);
+		JPanel words = words((level <= view.level ? "Now: " : "At " + level + ": ") + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms), GREEN);
+		return withIcon(words, upgrade.getIcon());
+	}
+
+	/** ", 14k" or ", 20k with a new kitchen". @param rooms the ones that still have to be added, without this one after it */
+	private String cost(long cost, Room room, Set<Room> rooms)
+	{
+		boolean adding = room != null && rooms.remove(room);
+		long all = cost + (adding ? room.getCost() : 0);
+		return (view.ironman || all <= 0 ? "" : ", " + Format.gp(all)) + (adding ? " with a new " + room.getLabel() : "");
+	}
+
 	private void supplies(MakePlan.Leg leg)
 	{
 		long cost = view.have.entrySet().stream().mapToLong(e -> Math.max(0, e.getKey().getQuantity() - e.getValue()) * view.prices.getOrDefault(e.getKey().getItemId(), 0L)).sum();
-		JPanel card = section("Supplies to " + leg.to, cost <= 0 ? "all here" : view.ironman ? "" : "buy " + Format.gp(cost), true);
+		JPanel card = section(leg.recipe.isForHouse() ? "Supplies for it" : "Supplies to " + leg.to, cost <= 0 ? "all here" : view.ironman ? "" : "buy " + Format.gp(cost), true);
 		if (card == null)
 		{
 			return;
@@ -168,7 +227,7 @@ class MakePanel extends Page
 		card.add(Ui.wrap("To build them sooner", TEXT, Ui.bold(), Ui.TEXT_WIDTH));
 		for (Boost boost : Boost.values())
 		{
-			boolean picked = view.boosts.contains(boost);
+			boolean picked = view.picks.contains(boost);
 			card.add(new SwitchRow(words(boost.getLabel(), boost.getAbout(), DIM), picked, () -> wish.accept(boost.name(), !picked)));
 		}
 		card.add(note("Go into your house in building mode once, and what you already have is ticked off."));

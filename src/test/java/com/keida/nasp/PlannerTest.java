@@ -341,15 +341,23 @@ public class PlannerTest
 		assertEquals("90 with a saw and tea", 84, pool.getLevel(Set.of(saw, tea)));
 		assertEquals("90 with a saw and a stew", 82, pool.getLevel(Set.of(saw, stew)));
 		assertEquals("a fairy ring takes no saw", 82, com.keida.nasp.making.Upgrade.best("RING").getLevel(Set.of(saw, tea)));
+		assertEquals("no trimmed cups at 42", 42, com.keida.nasp.making.Upgrade.best("GLORY").getLevel(Set.of(saw, tea)));
+		assertEquals("the saw alone", 44, com.keida.nasp.making.Upgrade.best("GLORY").getLevel(Set.of(saw)));
 		assertTrue("tea or stew", tea.isInsteadOf(stew) && stew.isInsteadOf(tea) && !saw.isInsteadOf(tea) && !tea.isInsteadOf(saw));
 		assertEquals("no boost gets you a pool without the garden", 65, com.keida.nasp.making.Upgrade.left("POOL", List.of()).get(0).getLevel(Set.of(saw, stew)));
 		List<String> built = com.keida.nasp.making.Upgrade.builtIn(Set.of("frozen fancy pool of rejuvenation", "portal nexus", "33409", "spirit tree space"));
 		assertEquals("only the last pool", 1, com.keida.nasp.making.Upgrade.left("POOL", built).size());
 		assertEquals("the nexus by its number", "Crystalline nexus", com.keida.nasp.making.Upgrade.left("NEXUS", built).get(0).getName());
 		assertEquals("a space is not a tree", 1, com.keida.nasp.making.Upgrade.left("TREE", built).size());
-		List<com.keida.nasp.making.Upgrade> both = List.of(com.keida.nasp.making.Upgrade.best("RING"), com.keida.nasp.making.Upgrade.best("TREE"));
-		assertEquals("a garden each", 150_000, com.keida.nasp.making.Upgrade.roomCost(both, List.of()));
-		assertEquals("one is there", 75_000, com.keida.nasp.making.Upgrade.roomCost(both, List.of("Ornate pool")));
+		com.keida.nasp.making.Recipe glory = com.keida.nasp.making.Upgrade.best("GLORY").getRecipe();
+		assertTrue(glory.isForHouse());
+		assertEquals("quest hall", glory.getRoom());
+		assertEquals(Set.of(15394), glory.getSpots());
+		com.keida.nasp.making.MakePlan plan = new com.keida.nasp.making.MakePlan(List.of(), 0, 1, SpendStyle.FASTEST, Map.of(), null);
+		plan.buildFirst(glory, 41);
+		assertEquals("one of it", 1, plan.getLegs().get(0).count);
+		assertEquals("a kitchen by what's in it", com.keida.nasp.making.Room.KITCHEN, com.keida.nasp.making.Room.of("kitchen"));
+		assertTrue(com.keida.nasp.making.Room.KITCHEN.isIn(Set.of("larder space", "15403")) && !com.keida.nasp.making.Room.KITCHEN.isIn(Set.of("bookcase space", "4521")));
 		assertTrue(Packing.isFound("Gold leaf", "lea"));
 		assertFalse(Packing.isFound("Gold leaf", ""));
 	}

@@ -52,6 +52,18 @@ public final class Recipe
 		place = where.length == 1 || room != null ? craft.getPlace() : where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
 	}
 
+	/** Something for the player's house, to build once. @param where the name, room and spots, as in the file */
+	static Recipe forHouse(int level, int icon, String materials, boolean sawn, String where)
+	{
+		return new Recipe(new String[]{"CONSTRUCTION", Integer.toString(level), "0", "1", "1", Integer.toString(icon), materials, sawn ? "8794:1:Saw,2347:1:Hammer" : "-", where});
+	}
+
+	/** Whether this is to keep, and not to train on. */
+	public boolean isForHouse()
+	{
+		return xp == 0;
+	}
+
 	/** Reads "960:2:Plank,1539:4:Steel_nails", or "-" for nothing. */
 	static List<Supply> supplies(String text)
 	{

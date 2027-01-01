@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.50.25
+
+Construction shows what's next.
+
+- **What's next:** your training and everything you picked for your house in one list, in the order it comes up. Each has its level, its cost and any room it needs, and at the end is what all of it takes next to what you have.
+- **It helps you build those too.** As soon as you have the level and can pay for it, your mounted glory or pool comes before more training: what to buy, what to take out, where to add the room and which spot to build on.
+- **Left-click Build on every build spot** while you're in building mode, and not only on the one that's outlined. Not on rug spaces, so you can still walk.
+- **Tea is counted right:** how many levels it gives depends on the shelves you can build, and it takes a kitchen. Your goal level follows from that.
+- A room to train in only comes up when you have four times what it costs.
+
 ## 0.50.24
 
 Construction goes by the rooms you have.

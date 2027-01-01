@@ -145,6 +145,12 @@ class TeleportClick
 			&& Text.removeTags(e.getTarget()).toLowerCase(Locale.ENGLISH).endsWith(name) && option.test(e.getOption()));
 	}
 
+	/** Makes a left click build on any empty spot. Not where there's a rug to come, since that's the floor. */
+	void build()
+	{
+		raise(e -> DeckClicks.USING.contains(e.getType()) && "Build".equals(e.getOption()) && shown(e.getTarget()).matches("(?!Rug ).* space"));
+	}
+
 	/** The same for objects by their ID. Jagex has allowed this for Build and Remove since 17 April 2024. */
 	void object(IntPredicate id, Predicate<String> option)
 	{

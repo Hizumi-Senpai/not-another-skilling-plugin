@@ -166,6 +166,8 @@ public class NaspPlugin extends Plugin
 	private static final int SPIRIT_TREE_TILES = 30;
 	/** What to do with the portal of the player's house, with an empty spot in it, and with what was just built there. */
 	private static final Set<String> BUILDING = Set.of("Build mode", "Build", "Remove");
+	/** The same for what's there to stay, such as a pool on top of a smaller one. */
+	private static final Set<String> KEEPING = Set.of("Build mode", "Build", "Upgrade");
 	/** What to pick on a clerk for the Grand Exchange. */
 	static final String EXCHANGE = "Exchange";
 	private static final int DEPOSIT_TICKS = 2;
@@ -903,6 +905,10 @@ public class NaspPlugin extends Plugin
 		// What comes later ends up on top.
 		Hop next = getNextHop();
 		teleportClick.swap(next);
+		if (making.isBuilding())
+		{
+			teleportClick.build();
+		}
 		if (making.isMaking())
 		{
 			sortMaking(making.getView(), making.getStation());
@@ -949,7 +955,7 @@ public class NaspPlugin extends Plugin
 		if (station != null && now.craft.isAtHome())
 		{
 			// Some take up two spots next to each other, such as the halves of a door.
-			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i) || Room.DOORS.contains(i) && Room.DOORS.contains(station.getId()), now.craft == Craft.CONSTRUCTION ? BUILDING::contains : "Home"::equals);
+			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i) || Room.DOORS.contains(i) && Room.DOORS.contains(station.getId()), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() ? KEEPING::contains : BUILDING::contains);
 		}
 	}
 
