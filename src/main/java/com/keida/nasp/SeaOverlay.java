@@ -179,15 +179,8 @@ class SeaOverlay extends Overlay
 		{
 			return object.getId();
 		}
-		ObjectComposition now = now(object);
+		ObjectComposition now = Scenery.turned(client, object.getId());
 		return now != null && now.getId() >= ObjectID.SAILING_RAPIDS && now.getId() <= ObjectID.SAILING_RAPIDS_DEADLY ? now.getId() : -1;
-	}
-
-	/** What an object has turned into, or null if it can't or if nothing is showing there. */
-	private ObjectComposition now(GameObject object)
-	{
-		ObjectComposition shape = client.getObjectDefinition(object.getId());
-		return shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
 	}
 
 	/** @param helm from 0 for wood and bronze, then iron, steel, mithril, adamant, rune and dragon, or -1 if it isn't known */
@@ -208,8 +201,7 @@ class SeaOverlay extends Overlay
 	/** Crates that have been picked up turn into nothing, or into something other than supplies. */
 	static boolean isThere(Client client, GameObject object)
 	{
-		ObjectComposition shape = client.getObjectDefinition(object.getId());
-		ObjectComposition now = shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
+		ObjectComposition now = Scenery.turned(client, object.getId());
 		return now != null && (now.getId() == ObjectID.SAILING_BT_TEMPOR_TANTRUM_COLLECTABLE_SUPPLIES || now.getId() == ObjectID.SAILING_BT_JUBBLY_JIVE_COLLECTABLE_SUPPLIES
 			|| now.getId() == ObjectID.SAILING_BT_GWENITH_GLIDE_COLLECTABLE_SUPPLIES);
 	}

@@ -68,6 +68,11 @@ public final class BirdHouses
 	{
 	}
 
+	public static boolean isHouse(Slot slot)
+	{
+		return slot.getKind().equals(KIND);
+	}
+
 	public static List<Slot> slots()
 	{
 		return SLOTS;

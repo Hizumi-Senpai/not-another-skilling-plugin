@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.8
+
+- Cleaned up inside: things that were written out in several places are now in one. Nothing should look or work differently.
+- Getting runes into your rune pouch: a saved loadout that holds too few of a rune is now loaded too, and then it asks for the rest.
+
 ## 0.50.7
 
 - **A sign when it's time to drink stamina.** It's the same one as for what to drop, so it shows up wherever you put that. When there's both, it says both.

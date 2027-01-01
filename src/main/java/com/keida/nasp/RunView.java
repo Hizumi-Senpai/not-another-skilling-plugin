@@ -7,6 +7,7 @@ import com.keida.nasp.farming.GardenPie;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import net.runelite.api.gameval.ItemID;
 
@@ -119,6 +120,12 @@ final class RunView
 		this.travel = travel.stream().map(Hop::getText).collect(Collectors.toList());
 		next = travel.isEmpty() ? null : travel.get(0);
 		this.pathFound = pathFound;
+	}
+
+	/** Whether there's nothing new to show. */
+	boolean isLike(RunView other)
+	{
+		return plant == other.plant && fetching == other.fetching && Objects.equals(seller, other.seller) && todo.equals(other.todo) && Objects.equals(getUseName(), other.getUseName());
 	}
 
 	private String firstThing()

@@ -65,23 +65,20 @@ class RunItemOverlay extends WidgetItemOverlay
 		RunView run = plugin.getRun();
 		// On the way somewhere, point out the tab or jewellery to use, and stamina when it's needed.
 		Hop next = plugin.isBankOpen() ? null : plugin.getNextHop();
-		Set<Integer> teleports = next == null ? Set.of() : Teleport.itemsFor(next.getWays());
+		Set<Integer> teleports = new HashSet<>(next == null ? Set.of() : Teleport.itemsFor(next.getWays()));
 		noting = run != null && run.isNoting();
 		other = next != null && next.id <= 0 && teleports.isEmpty() && (run == null || run.first == null) ? next : null;
 		Supply staff = plugin.getStaffToWield();
 		if (staff != null)
 		{
-			teleports = new HashSet<>(teleports);
 			teleports.add(staff.getItemId());
 		}
 		if (plugin.getPouch() != null && plugin.getPouch().getStep() == PouchGuide.Step.OPEN)
 		{
-			teleports = new HashSet<>(teleports);
 			teleports.addAll(Revival.POUCHES);
 		}
 		if (plugin.shouldDrink())
 		{
-			teleports = new HashSet<>(teleports);
 			teleports.addAll(Stamina.allItems());
 		}
 		Packing packing = plugin.getPackingList();

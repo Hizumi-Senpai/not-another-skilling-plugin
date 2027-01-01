@@ -4,10 +4,10 @@ import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.Revival;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
 import net.runelite.api.EnumID;
@@ -43,20 +43,6 @@ class PouchGuide
 		Bankside.RUNEPOUCH_LOADOUT_J};
 	private static final int[] BUTTONS = {Bankside.RUNEPOUCH_LOAD_A, Bankside.RUNEPOUCH_LOAD_B, Bankside.RUNEPOUCH_LOAD_C, Bankside.RUNEPOUCH_LOAD_D,
 		Bankside.RUNEPOUCH_LOAD_E, Bankside.RUNEPOUCH_LOAD_F, Bankside.RUNEPOUCH_LOAD_G, Bankside.RUNEPOUCH_LOAD_H, Bankside.RUNEPOUCH_LOAD_I, Bankside.RUNEPOUCH_LOAD_J};
-	/** Stands for an amount the game keeps in pieces, so it can't be read. */
-	private static final int UNKNOWN = -1;
-	/** How many of each rune a loadout asks for. */
-	private static final int[][] AMOUNTS = {
-		{VarbitID.RUNE_POUCH_LOADOUT_A_CAP1, VarbitID.RUNE_POUCH_LOADOUT_A_CAP2, VarbitID.RUNE_POUCH_LOADOUT_A_CAP3, VarbitID.RUNE_POUCH_LOADOUT_A_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_B_CAP1, VarbitID.RUNE_POUCH_LOADOUT_B_CAP2, VarbitID.RUNE_POUCH_LOADOUT_B_CAP3, VarbitID.RUNE_POUCH_LOADOUT_B_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_C_CAP1, VarbitID.RUNE_POUCH_LOADOUT_C_CAP2, VarbitID.RUNE_POUCH_LOADOUT_C_CAP3, VarbitID.RUNE_POUCH_LOADOUT_C_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_D_CAP1, VarbitID.RUNE_POUCH_LOADOUT_D_CAP2, UNKNOWN, VarbitID.RUNE_POUCH_LOADOUT_D_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_E_CAP1, VarbitID.RUNE_POUCH_LOADOUT_E_CAP2, VarbitID.RUNE_POUCH_LOADOUT_E_CAP3, VarbitID.RUNE_POUCH_LOADOUT_E_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_F_CAP1, VarbitID.RUNE_POUCH_LOADOUT_F_CAP2, VarbitID.RUNE_POUCH_LOADOUT_F_CAP3, VarbitID.RUNE_POUCH_LOADOUT_F_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_G_CAP1, VarbitID.RUNE_POUCH_LOADOUT_G_CAP2, VarbitID.RUNE_POUCH_LOADOUT_G_CAP3, VarbitID.RUNE_POUCH_LOADOUT_G_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_H_CAP1, VarbitID.RUNE_POUCH_LOADOUT_H_CAP2, UNKNOWN, VarbitID.RUNE_POUCH_LOADOUT_H_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_I_CAP1, VarbitID.RUNE_POUCH_LOADOUT_I_CAP2, VarbitID.RUNE_POUCH_LOADOUT_I_CAP3, VarbitID.RUNE_POUCH_LOADOUT_I_CAP4},
-		{VarbitID.RUNE_POUCH_LOADOUT_J_CAP1, VarbitID.RUNE_POUCH_LOADOUT_J_CAP2, VarbitID.RUNE_POUCH_LOADOUT_J_CAP3, VarbitID.RUNE_POUCH_LOADOUT_J_CAP4}};
 
 	private final Client client;
 	/** What to do now, or null if there's nothing. */
@@ -183,22 +169,11 @@ class PouchGuide
 		fill = Packing.gear(missing, along, all, true);
 	}
 
-	/** What the pouch would hold with a loadout, going by the runes the player has. */
+	/** What the pouch would hold with a loadout, going by the runes the player has. If it turns out to take too few, they're filled up by hand after that. */
 	private Map<Integer, Integer> saved(int which, int room, Map<Integer, Integer> all)
 	{
-		Map<Integer, Integer> runes = new LinkedHashMap<>();
 		Widget row = client.getWidget(LOADOUTS[which]);
-		for (Widget icon : row == null ? List.<Widget>of() : DestinationOverlay.children(row))
-		{
-			int id = icon.getItemId();
-			if (id < 0 || runes.containsKey(id) || runes.size() == room)
-			{
-				continue;
-			}
-			int amount = AMOUNTS[which][runes.size()] == UNKNOWN ? 0 : client.getVarbitValue(AMOUNTS[which][runes.size()]);
-			int has = all.getOrDefault(id, 0);
-			runes.put(id, amount > 0 ? Math.min(amount, has) : has);
-		}
-		return runes;
+		return (row == null ? List.<Widget>of() : DestinationOverlay.children(row)).stream().map(Widget::getItemId).filter(id -> id >= 0).distinct().limit(room)
+			.collect(Collectors.toMap(id -> id, id -> all.getOrDefault(id, 0)));
 	}
 }

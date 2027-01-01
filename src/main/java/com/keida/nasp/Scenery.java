@@ -74,11 +74,24 @@ final class Scenery
 			.flatMap(t -> on(t).stream()).filter(o -> nameOf(client, o).matches(".*pool of (revitalisation|rejuvenation)")).findFirst().orElse(null);
 	}
 
+	/** What an object has turned into, or null if it can't or if nothing is showing there. */
+	static ObjectComposition turned(Client client, int id)
+	{
+		ObjectComposition shape = client.getObjectDefinition(id);
+		return shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
+	}
+
+	/** The same, or what it always is if it doesn't turn into anything. */
+	private static ObjectComposition shapeOf(Client client, TileObject object)
+	{
+		ObjectComposition shape = client.getObjectDefinition(object.getId());
+		return shape == null || shape.getImpostorIds() == null ? shape : shape.getImpostor();
+	}
+
 	/** What it's called now, in small letters, or nothing. */
 	private static String nameOf(Client client, TileObject object)
 	{
-		ObjectComposition shape = object == null ? null : client.getObjectDefinition(object.getId());
-		shape = shape == null || shape.getImpostorIds() == null ? shape : shape.getImpostor();
+		ObjectComposition shape = object == null ? null : shapeOf(client, object);
 		return shape == null || shape.getName() == null ? "" : shape.getName().toLowerCase(Locale.ENGLISH);
 	}
 
@@ -126,8 +139,7 @@ final class Scenery
 		{
 			return object != null;
 		}
-		ObjectComposition shape = client.getObjectDefinition(object.getId());
-		ObjectComposition now = shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
+		ObjectComposition now = turned(client, object.getId());
 		return now != null && now.getId() == id;
 	}
 
@@ -264,8 +276,7 @@ final class Scenery
 	{
 		return findAny(client, bank, range, o ->
 		{
-			ObjectComposition shape = client.getObjectDefinition(o.getId());
-			shape = shape == null || shape.getImpostorIds() == null ? shape : shape.getImpostor();
+			ObjectComposition shape = shapeOf(client, o);
 			return shape != null && offers(shape.getActions(), a -> a.equals("Bank") || a.equals("Use") && nameOf(client, o).startsWith("bank"));
 		});
 	}

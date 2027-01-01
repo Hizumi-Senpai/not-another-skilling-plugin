@@ -291,8 +291,7 @@ class RaceLine extends Overlay
 	{
 		for (int i = 0; trial == Method.JUBBLY && i < ROCKS; i++)
 		{
-			ObjectComposition shape = client.getObjectDefinition(ObjectID.SAILING_BT_JUBBLY_JIVE_PILLAR_CLICKBOX_0_PARENT + i * NEXT_ROCK);
-			ObjectComposition now = shape == null || shape.getImpostorIds() == null ? null : shape.getImpostor();
+			ObjectComposition now = Scenery.turned(client, ObjectID.SAILING_BT_JUBBLY_JIVE_PILLAR_CLICKBOX_0_PARENT + i * NEXT_ROCK);
 			if (now == null)
 			{
 				continue;

@@ -68,7 +68,12 @@ final class Format
 
 	static String days(double days)
 	{
-		long whole = Math.round(days);
-		return whole + (whole == 1 ? " day" : " days");
+		return count((int) Math.round(days), "day");
+	}
+
+	/** "1 stop" or "3 stops". */
+	static String count(int n, String thing)
+	{
+		return n + " " + thing + (n == 1 ? "" : "s");
 	}
 }

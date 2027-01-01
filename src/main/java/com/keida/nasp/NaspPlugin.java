@@ -846,7 +846,7 @@ public class NaspPlugin extends Plugin
 		}
 		if (isTakingCompost(event.getMenuEntry()))
 		{
-			storeClicks.click(ItemID.BUCKET_ULTRACOMPOST, event.getMenuOption(), stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0), ticks);
+			storeClicks.click(ItemID.BUCKET_ULTRACOMPOST, event.getMenuOption(), carriedCompost(), ticks);
 		}
 	}
 
@@ -928,7 +928,7 @@ public class NaspPlugin extends Plugin
 		MenuEntry top = teleportClick.top();
 		if (top != null && isTakingCompost(top))
 		{
-			teleportClick.take("Remove", storeClicks.missing(ItemID.BUCKET_ULTRACOMPOST, compostWanted, stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0), ticks), client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST));
+			teleportClick.take("Remove", storeClicks.missing(ItemID.BUCKET_ULTRACOMPOST, compostWanted, carriedCompost(), ticks), storedCompost());
 		}
 		getVisit().stream().filter(v -> v.spot == InterfaceID.FarmingToolsSide.ULTRACOMPOST || v.spot == InterfaceID.FarmingToolsSide.BUCKET).forEach(v -> teleportClick.window(v.spot, "Store-All"));
 	}
@@ -1132,7 +1132,7 @@ public class NaspPlugin extends Plugin
 	private List<List<Slot>> tripsFor(View now, List<Slot> patches)
 	{
 		List<Slot> ordered = Teleport.inOrder(patches);
-		if (patches.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)))
+		if (patches.stream().anyMatch(BirdHouses::isHouse))
 		{
 			// Last, so if the nests don't fit next to everything else, only this gets a trip of its own.
 			ordered.sort(Comparator.comparing(s -> Teleport.areaOf(s).equals(BirdHouses.AREA)));
@@ -1140,7 +1140,7 @@ public class NaspPlugin extends Plugin
 		BiPredicate<List<Slot>, Integer> fits = (t, spare) -> packingFor(now, t, true).isFitting(spare);
 		List<List<Slot>> trips = Packing.trips(ordered, Teleport::areaOf, t -> fits.test(t, Packing.SPARE));
 		// The nests need whatever room there is, so nothing gets moved to that trip.
-		List<List<Slot>> nesting = ordered.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)) ? trips.subList(trips.size() - 1, trips.size()) : List.of();
+		List<List<Slot>> nesting = ordered.stream().anyMatch(BirdHouses::isHouse) ? trips.subList(trips.size() - 1, trips.size()) : List.of();
 		List<List<Slot>> even = Packing.even(trips.subList(0, trips.size() - nesting.size()), Teleport::areaOf, fits);
 		return Stream.concat(even.stream(), nesting.stream()).collect(Collectors.toList());
 	}
@@ -1162,6 +1162,17 @@ public class NaspPlugin extends Plugin
 		return client.getVarbitValue(VarbitID.FARMING_TOOLS_BOTTOMLESS_BUCKET_QUANTITY) > 0;
 	}
 
+	private int carriedCompost()
+	{
+		return stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
+	}
+
+	/** How much the tool leprechaun keeps. */
+	private int storedCompost()
+	{
+		return client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST);
+	}
+
 	/** Whether this takes ultracompost out of the tool leprechaun's window. */
 	private static boolean isTakingCompost(MenuEntry entry)
 	{
@@ -1172,9 +1183,9 @@ public class NaspPlugin extends Plugin
 	/** Whether the player has all the compost there's a use or room for, or would get more than that by taking all of it. */
 	private boolean isTooMuch(String option)
 	{
-		int carried = stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
+		int carried = carriedCompost();
 		return carried >= compostWanted || storeClicks.isEnough(ItemID.BUCKET_ULTRACOMPOST, compostWanted, ticks)
-			|| option.startsWith("Remove-All") && carried + client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST) > compostWanted;
+			|| option.startsWith("Remove-All") && carried + storedCompost() > compostWanted;
 	}
 
 	/** What matters for a visit to the tool leprechaun. */
@@ -1189,7 +1200,7 @@ public class NaspPlugin extends Plugin
 		bag.compost = CropPack.COMPOST.stream().mapToInt(c -> carried.getOrDefault(c, 0)).sum();
 		bag.notedCompost = stock.total(NOTES).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
 		bag.sack = CropPack.herbSack(carried, Map.of()) != -1;
-		bag.stored = client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST);
+		bag.stored = storedCompost();
 		bag.bottomless = storesBottomlessBucket();
 		return bag;
 	}
@@ -1222,13 +1233,13 @@ public class NaspPlugin extends Plugin
 		boolean composted = CropPack.isComposted(stop.getKind()) || step == RunGuide.Step.COMPOST;
 		Errand.Moment moment = step == RunGuide.Step.DONE || isContractOver(stop) ? Errand.Moment.LEAVING : step == RunGuide.Step.COMPOST ? Errand.Moment.COMPOSTING
 			: step == RunGuide.Step.PICK || isOffTree(step) ? Errand.Moment.PICKING : Errand.Moment.PLANTING;
-		if (stop.getKind().equals(BirdHouses.KIND) && step == RunGuide.Step.RESET)
+		if (BirdHouses.isHouse(stop) && step == RunGuide.Step.RESET)
 		{
 			return Errand.clear(bag());
 		}
 		// The nests need the room that herbs and fruit take up, and there's no leprechaun by the bird houses.
 		List<Slot> after = guide.getLeft().stream().filter(s -> !s.equals(stop)).collect(Collectors.toList());
-		boolean nesting = step == RunGuide.Step.DONE && !stop.getKind().equals(CropPack.CONTRACT) && after.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND))
+		boolean nesting = step == RunGuide.Step.DONE && !stop.getKind().equals(CropPack.CONTRACT) && after.stream().anyMatch(BirdHouses::isHouse)
 			&& after.stream().allMatch(s -> Teleport.areaOf(s).equals(BirdHouses.AREA));
 		// So does the next stop, and he's here now.
 		nesting |= step == RunGuide.Step.DONE && !composted && !after.isEmpty() && notableFruit > 1 && isNear(stop)
@@ -1396,7 +1407,7 @@ public class NaspPlugin extends Plugin
 				extras.add(home);
 			}
 			note = "About " + Format.number(tiles / 10 * 10) + " tiles on foot: " + (drinks > 0 ? "worth a drink at home " + (drinks == 1 ? "once." : drinks + " times.") : doses == 0 ? "no stamina needed."
-				: doses + (doses == 1 ? " dose" : " doses") + " of " + stamina.toString().toLowerCase(Locale.ENGLISH) + ".");
+				: Format.count(doses, "dose") + " of " + stamina.toString().toLowerCase(Locale.ENGLISH) + ".");
 			Supply potion = stamina.pack(doses, carried, atHand);
 			if (potion != null)
 			{
@@ -1429,7 +1440,7 @@ public class NaspPlugin extends Plugin
 		}
 		Map<Integer, Integer> bag = stock.total(BAG);
 		list.with(spare(now, list, bag), tip, stock.total(WORN).keySet().stream().filter(id -> !bag.containsKey(id)).collect(Collectors.toSet()));
-		List<Slot> full = patches.stream().filter(s -> s.getKind().equals(BirdHouses.KIND) && now.planting.containsKey(s.getKey()) && now.patches.get(s) != null && now.patches.get(s).getState() == PatchReading.State.READY).collect(Collectors.toList());
+		List<Slot> full = patches.stream().filter(s -> BirdHouses.isHouse(s) && now.planting.containsKey(s.getKey()) && now.patches.get(s) != null && now.patches.get(s).getState() == PatchReading.State.READY).collect(Collectors.toList());
 		if (full.isEmpty())
 		{
 			return list;
@@ -1597,7 +1608,7 @@ public class NaspPlugin extends Plugin
 			// What she asks for next can often be bought right there.
 			extras.add(new Supply(ItemID.COINS, "Coins", CropPack.SEED_MONEY));
 		}
-		if (patches.stream().allMatch(s -> s.getKind().equals(BirdHouses.KIND) || s.getKind().equals(CropPack.CONTRACT)))
+		if (patches.stream().allMatch(s -> BirdHouses.isHouse(s) || s.getKind().equals(CropPack.CONTRACT)))
 		{
 			return extras;
 		}
@@ -1614,9 +1625,9 @@ public class NaspPlugin extends Plugin
 			{
 				extras.add(new Supply(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, "Bottomless compost bucket", 1));
 			}
-			else if (!storesBottomlessBucket() && composted > client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST))
+			else if (!storesBottomlessBucket() && composted > storedCompost())
 			{
-				extras.add(new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", composted - client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST)));
+				extras.add(new Supply(ItemID.BUCKET_ULTRACOMPOST, "Ultracompost", composted - storedCompost()));
 			}
 			if (owned.getOrDefault(ItemID.FAIRY_ENCHANTED_SECATEURS, 0) > 0 && client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0)
 			{
@@ -1750,7 +1761,7 @@ public class NaspPlugin extends Plugin
 		String tip = guide.hasArrived() ? mushtrees.getTip(stop.getPlace()) : null;
 		if (tip != null)
 		{
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", tip, null);
+			say(tip);
 		}
 		Supply first = guide.getStep() == RunGuide.Step.PICK && guide.hasArrived() ? closedSack(stop) : pieFor(stop, plant);
 		String fruit = guide.getStep() != RunGuide.Step.FRUIT ? null : emptySlots == 0 ? "No room? Use it on the tool leprechaun to note it" : reading.getFruit() + " left on this tree";
@@ -1781,11 +1792,11 @@ public class NaspPlugin extends Plugin
 		{
 			wayFinder.draw(!fetching ? List.of(stop) : guild ? List.of(Banks.GUILD) : Banks.ALL);
 		}
-		if (changed || run == null || plant != run.plant || !Objects.equals(seller, run.seller) || (curing && (cure == null) != (run.use == null)) || (guide.getStep() == RunGuide.Step.CLEAR && !fetching && first == null && errand == null && (cuttingFee(stop) == null) != (run.use == null)) || !Objects.equals(errand == null ? null : errand.todo, run.errand == null ? null : run.errand.todo)
-			|| fetching != run.fetching || !Objects.equals(tool, run.tool) || !Objects.equals(fruit, run.fruit) || (first == null) != (run.first == null))
+		RunView next = new RunView(guide, plant, funded ? new Supply(ItemID.COINS, "Coins", unpaid) : guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
+			way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller, fetching);
+		if (changed || run == null || !next.isLike(run))
 		{
-			run = new RunView(guide, plant, funded ? new Supply(ItemID.COINS, "Coins", unpaid) : guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
-				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller, fetching);
+			run = next;
 			showPanel();
 		}
 		visitTotal = getVisit().isEmpty() ? 0 : Math.max(visitTotal, getVisit().size());
@@ -1801,7 +1812,7 @@ public class NaspPlugin extends Plugin
 		{
 			return planned;
 		}
-		if (stop.getKind().equals(BirdHouses.KIND))
+		if (BirdHouses.isHouse(stop))
 		{
 			// A level on the way can make for a better house, and other seeds can be enough for what's left. These are the ones on the player.
 			return BirdHouses.held(planned, stock.total(BAG));
@@ -2091,7 +2102,7 @@ public class NaspPlugin extends Plugin
 	/** What looks after what's planted here, or null if there's nothing for it: a payment, compost, or seeds for a bird house. */
 	private Supply careFor(Slot stop, PatchReading reading, Option plant)
 	{
-		if (stop.getKind().equals(BirdHouses.KIND))
+		if (BirdHouses.isHouse(stop))
 		{
 			return plant == null ? null : plant.getPayment();
 		}
@@ -2157,10 +2168,15 @@ public class NaspPlugin extends Plugin
 			}
 			else
 			{
-				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Your new contract needs " + crop.getPlant().getQuantity() + " x " + crop.getPlant().getName() + ". You don't have that yet, so it's on your next run.", null);
+				say("Your new contract needs " + crop.getPlant().getQuantity() + " x " + crop.getPlant().getName() + ". You don't have that yet, so it's on your next run.");
 			}
 		}
 		return false;
+	}
+
+	private void say(String text)
+	{
+		client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", text, null);
 	}
 
 	private boolean isToTake(Option crop)
@@ -2194,7 +2210,7 @@ public class NaspPlugin extends Plugin
 		// Bird houses give more nests than fit next to everything else, so they go last.
 		List<Slot> others = left.stream().filter(s -> !Teleport.areaOf(s).equals(BirdHouses.AREA)).collect(Collectors.toList());
 		String area = areaAround();
-		if (!others.isEmpty() && left.stream().anyMatch(s -> s.getKind().equals(BirdHouses.KIND)) && !BirdHouses.AREA.equals(area))
+		if (!others.isEmpty() && left.stream().anyMatch(BirdHouses::isHouse) && !BirdHouses.AREA.equals(area))
 		{
 			left = others;
 		}
@@ -2453,11 +2469,11 @@ public class NaspPlugin extends Plugin
 	{
 		long now = now();
 		long done = planned.stream().filter(s -> !readPatch(s, now).isDue() || (isForContract(s) && readPatch(s, now).getState() == PatchReading.State.EMPTY)).count();
-		lastRun = done == 0 ? "" : done + (done == 1 ? " stop" : " stops") + (startedAt == 0 ? "" : ", "
+		lastRun = done == 0 ? "" : Format.count((int) done, "stop") + (startedAt == 0 ? "" : ", "
 			+ Format.number(client.getSkillExperience(pack.skill()) - startXp) + " Farming XP in " + Format.time((now - startedAt + 59) / 60)) + ".";
 		if (!lastRun.isEmpty())
 		{
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Farming run done: " + lastRun, null);
+			say("Farming run done: " + lastRun);
 		}
 	}
 
@@ -2942,9 +2958,9 @@ public class NaspPlugin extends Plugin
 		autoRun.asked(now.patches);
 		offering = true;
 		List<Integer> soon = AutoRun.soon(worthARun(now));
-		prompt = now.due + (now.due == 1 ? " stop" : " stops") + (soon.isEmpty() ? "" : ", " + soon.size() + " more in " + Collections.max(soon) + " min") + ". " + (sailing.isGuiding() ? "Go now, or keep sailing?" : making.isGuiding() ? "Go now, or keep going?" : isFighting() ? "Go now, or keep fighting?" : "Go now?");
+		prompt = Format.count(now.due, "stop") + (soon.isEmpty() ? "" : ", " + soon.size() + " more in " + Collections.max(soon) + " min") + ". " + (sailing.isGuiding() ? "Go now, or keep sailing?" : making.isGuiding() ? "Go now, or keep going?" : isFighting() ? "Go now, or keep fighting?" : "Go now?");
 		promptUntil = ticks + (fresh ? LOGIN_PROMPT_TICKS : PROMPT_TICKS);
-		notifier.notify(config.notifyReady(), "Farming run ready: " + now.due + (now.due == 1 ? " stop." : " stops."));
+		notifier.notify(config.notifyReady(), "Farming run ready: " + Format.count(now.due, "stop") + ".");
 	}
 
 	/** Picks the run up again after logging back in. Shortest Path may have forgotten the way. */
@@ -3091,7 +3107,7 @@ public class NaspPlugin extends Plugin
 			panel.setAuto(on, note, snooze);
 			panel.setAdvice(advice);
 			panel.show(now, stop, running);
-			pages.setStatus(FARMING_PAGE, now == null ? "" : "Level " + now.level + ", " + (now.due == 0 ? "everything's growing" : now.due + (now.due == 1 ? " stop" : " stops") + " ready"));
+			pages.setStatus(FARMING_PAGE, now == null ? "" : "Level " + now.level + ", " + (now.due == 0 ? "everything's growing" : Format.count(now.due, "stop") + " ready"));
 		});
 	}
 

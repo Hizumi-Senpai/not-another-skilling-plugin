@@ -242,7 +242,7 @@ class NaspPanel extends Page
 		if (run.slotsToClear > 0 && packing.getStep() != Packing.Step.CHECK)
 		{
 			String spare = packing.getSpare();
-			card.add(wrap("Make room by putting " + run.slotsToClear + (run.slotsToClear == 1 ? " thing" : " things") + " in the bank."
+			card.add(wrap("Make room by putting " + Format.count(run.slotsToClear, "thing") + " in the bank."
 				+ (spare == null ? "" : " This trip doesn't need: " + spare + "."), RED, small(), TEXT_WIDTH));
 		}
 		for (Packing.Line line : packing.getTodo())

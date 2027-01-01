@@ -249,7 +249,7 @@ final class Packing
 	/** What to do now, in a few words. */
 	String getTodoText()
 	{
-		return step == Step.ROOM ? "Put away " + toClear + (toClear == 1 ? " thing" : " things") + " you don't need, to have room for bird nests"
+		return step == Step.ROOM ? "Put away " + Format.count(toClear, "thing") + " you don't need, to have room for bird nests"
 			: step == Step.TAKE && getToTake().stream().allMatch(Line::isSwap) ? "Use the noted saplings on a banker" : step.getLabel();
 	}
 

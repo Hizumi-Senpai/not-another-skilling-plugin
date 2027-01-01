@@ -1054,7 +1054,7 @@ class SailingGuide
 		Map<Port, List<String>> ports = new LinkedHashMap<>();
 		for (Delivery delivery : held)
 		{
-			String crates = delivery.getLeft() + (delivery.getLeft() == 1 ? " crate: " : " crates: ") + delivery.getTask().getName();
+			String crates = Format.count(delivery.getLeft(), "crate") + ": " + delivery.getTask().getName();
 			ports.computeIfAbsent(delivery.getNextPort(), p -> new ArrayList<>())
 				.add(delivery.isFetched() ? "Hand in " + crates : "Fetch " + crates + ". Then put it in your cargo hold.");
 		}

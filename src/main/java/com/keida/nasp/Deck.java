@@ -211,7 +211,7 @@ class Deck
 		{
 			return getClose();
 		}
-		return now == null ? null : now == Step.STEER ? now.label + ", " + tilesLeft + (tilesLeft == 1 ? " tile" : " tiles") + " to go" : now.label;
+		return now == null ? null : now == Step.STEER ? now.label + ", " + Format.count(tilesLeft, "tile") + " to go" : now.label;
 	}
 
 	/** What to click now that it's close enough. */

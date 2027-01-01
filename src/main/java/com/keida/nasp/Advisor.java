@@ -44,17 +44,17 @@ final class Advisor
 			String where = places(view.patches);
 			if (view.now.getMissingItems() == 0 && !view.now.getLines().isEmpty())
 			{
-				say(view, "Do a " + run(view), "You have everything for " + count(view.due, "stop") + ": " + where + ".");
+				say(view, "Do a " + run(view), "You have everything for " + Format.count(view.due, "stop") + ": " + where + ".");
 			}
 			else if (view.now.getLines().isEmpty())
 			{
-				say(view, "Make your rounds", count(view.due, "stop") + " to make: " + where + ".");
+				say(view, "Make your rounds", Format.count(view.due, "stop") + " to make: " + where + ".");
 			}
 			else
 			{
 				String cost = view.ironman ? "" : ", about " + Format.gp(view.now.getCost());
 				say(view, view.ironman ? "Gather for a " + run(view) : "Buy for a " + run(view),
-					count(view.due, "stop") + " to make. Short on " + count(view.now.getMissingItems(), "item") + cost + "."
+					Format.count(view.due, "stop") + " to make. Short on " + Format.count(view.now.getMissingItems(), "item") + cost + "."
 						+ (view.bankSeen ? "" : " Open your bank so I can count what you own."));
 			}
 			return;
@@ -118,11 +118,6 @@ final class Advisor
 			.map(e -> e.getKey().getPlace()).distinct().collect(Collectors.toList());
 		return due.size() <= 4 ? String.join(", ", due)
 			: String.join(", ", due.subList(0, 3)) + " and " + (due.size() - 3) + " more";
-	}
-
-	private static String count(int n, String thing)
-	{
-		return n + " " + thing + (n == 1 ? "" : "s");
 	}
 
 	private static void say(View view, String headline, String detail)

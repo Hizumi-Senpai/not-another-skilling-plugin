@@ -88,7 +88,7 @@ class NextStepBox extends SignBox
 		}
 		if (run.slotsToClear > 0 && run.packing.isTakingOut())
 		{
-			line("First put " + run.slotsToClear + (run.slotsToClear == 1 ? " thing" : " things") + " in the bank", Sign.GOLD);
+			line("First put " + Format.count(run.slotsToClear, "thing") + " in the bank", Sign.GOLD);
 		}
 		if (steps.isEmpty())
 		{
