@@ -1334,7 +1334,8 @@ public class NaspPlugin extends Plugin
 	/** What number the first of those has, so they go on counting while they're done. */
 	int getVisitNumber()
 	{
-		return Math.max(1, visitTotal - getVisit().size() + 1);
+		List<Visit.Step> steps = getVisit();
+		return !steps.isEmpty() && steps.get(0).text.equals(Visit.OPEN) ? 0 : Math.max(1, visitTotal - steps.size() + 1);
 	}
 
 	/** Which of those is next: his own turn comes once a herb has been picked to use on him. */
@@ -1817,7 +1818,7 @@ public class NaspPlugin extends Plugin
 			run = next;
 			showPanel();
 		}
-		visitTotal = getVisit().isEmpty() ? 0 : Math.max(visitTotal, getVisit().size());
+		visitTotal = getVisit().isEmpty() ? 0 : getVisitNumber() == 0 ? getVisit().size() - 1 : Math.max(visitTotal, getVisit().size());
 		guideOverlay.refresh();
 	}
 

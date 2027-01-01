@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.14
+
+- **The steps in the tool leprechaun's window start at 1.** Opening it was number 1, so what to click in there began at 2.
+
 ## 0.50.13
 
 From a recording of a full herb and bird house run.

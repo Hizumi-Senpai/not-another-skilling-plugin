@@ -10,6 +10,8 @@ final class Visit
 {
 	/** Stands in for the cross of his window, which has no ID of its own. */
 	static final int CLOSE = -1;
+	/** Comes before the numbered steps, so those are the same once his window is open. */
+	static final String OPEN = "Exchange with the tool leprechaun";
 
 	static final class Step
 	{
@@ -22,6 +24,12 @@ final class Visit
 			this.text = text;
 			this.spot = spot;
 		}
+	}
+
+	/** "1." in front of a step, or nothing for the one that opens his window. */
+	static String number(int step)
+	{
+		return step > 0 ? step + "." : "";
 	}
 
 	private Visit()
@@ -48,7 +56,7 @@ final class Visit
 		}
 		if (!open)
 		{
-			steps.add(new Step("Exchange with the tool leprechaun", 0));
+			steps.add(new Step(OPEN, 0));
 		}
 		if (buckets)
 		{
