@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.7
+
+- **A sign when it's time to drink stamina.** It's the same one as for what to drop, so it shows up wherever you put that. When there's both, it says both.
+
 ## 0.50.6
 
 - **The tool leprechaun's window shows one click at a time.** Only what to click now lights up, with an arrow over it and the number of the step. The list above it says what comes after that.

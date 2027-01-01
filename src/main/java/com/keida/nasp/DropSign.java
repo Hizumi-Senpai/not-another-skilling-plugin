@@ -9,7 +9,7 @@ import net.runelite.api.Client;
 import net.runelite.api.KeyCode;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** Says what the outlines in the inventory are for when there's something to drop. Over the player's head, until they drag it somewhere else. */
+/** Says what the outlines in the inventory are for when there's something to drop, or a stamina potion to drink. Over the player's head, until they drag it somewhere else. */
 class DropSign extends SignBox
 {
 	private final Client client;
@@ -29,13 +29,14 @@ class DropSign extends SignBox
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		String what = plugin.getDropping();
-		if (what == null && plugin.getRun() != null && client.isKeyPressed(KeyCode.KC_ALT))
+		boolean drink = plugin.shouldDrink();
+		String drop = plugin.getDropping();
+		if (drop == null && !drink && plugin.getRun() != null && client.isKeyPressed(KeyCode.KC_ALT))
 		{
-			// Alt is for dragging things around, and there isn't always something to drop just then.
-			what = "empty buckets";
+			// Alt is for dragging things around, and there isn't always something to do just then.
+			drop = "empty buckets";
 		}
-		if (what == null || !config.highlightItems())
+		if (drop == null && !drink || !config.highlightItems())
 		{
 			return null;
 		}
@@ -47,7 +48,11 @@ class DropSign extends SignBox
 			getBounds().setLocation(usual);
 			graphics.setClip(0, 0, 0, 0);
 		}
+		if (drink && drop != null)
+		{
+			line("Drop your " + drop);
+		}
 		line("Highlighted in your bag", Sign.GOLD);
-		return draw(graphics, "Drop your " + what, Color.WHITE);
+		return draw(graphics, drink ? "Low energy: drink stamina" : "Drop your " + drop, Color.WHITE);
 	}
 }
