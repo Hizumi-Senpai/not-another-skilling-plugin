@@ -422,6 +422,9 @@ public class PlannerTest
 		key.want(2);
 		assertEquals("oak larder", "2 2 2", press(key, '1'));
 		assertEquals("any other key is left alone", "3 3 3", press(key, '3'));
+		KeyEvent pad = new KeyEvent(new Canvas(), KeyEvent.KEY_PRESSED, 1, 0, KeyEvent.VK_NUMPAD1, '1');
+		key.keyPressed(pad);
+		assertEquals("on the number pad", '2', pad.getKeyCode());
 		key.want(12);
 		assertEquals("those don't have a number", "1 1 1", press(key, '1'));
 		key.want(5);

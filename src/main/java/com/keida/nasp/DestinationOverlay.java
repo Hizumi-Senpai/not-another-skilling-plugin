@@ -125,7 +125,13 @@ class DestinationOverlay extends Overlay
 			if (now.craft == Craft.CONSTRUCTION)
 			{
 				Widget row = outlineRow(graphics, client.getWidget(InterfaceID.PohFurnitureCreation.LIST), now.now().recipe.getName());
-				buildKey.want(row == null || !config.leftClickTeleports() ? 0 : row.getId() - InterfaceID.PohFurnitureCreation.LIST);
+				boolean swapped = row != null && config.leftClickTeleports();
+				buildKey.want(swapped ? row.getId() - InterfaceID.PohFurnitureCreation.LIST : 0);
+				if (swapped)
+				{
+					// The game puts its own number there, such as "4:".
+					children(row).stream().filter(w -> w.getText() != null && w.getText().matches("[2-9]: *")).forEach(w -> w.setText("1:"));
+				}
 				outlineRow(graphics, client.getWidget(InterfaceID.PohAddRoom.LIST), now.now().recipe.getRoom());
 			}
 			return null;

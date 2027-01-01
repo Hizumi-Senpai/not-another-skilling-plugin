@@ -15,10 +15,12 @@ import com.keida.nasp.making.Upgrade;
 import com.keida.nasp.sailing.RateMeter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -663,7 +665,9 @@ class MakeGuide
 		long ready = recipe.countFrom(bag);
 		Room room = missingRoom(recipe);
 		// The plain one doesn't do for what's built early.
-		boolean crystal = hasCrystalSaw() && building != null && building.getRecipe() == recipe && building.isSawn() && now.boosts.contains(Boost.SAW);
+		boolean house = building != null && building.getRecipe() == recipe;
+		boolean crystal = house && hasCrystalSaw() && now.boosts.contains(Boost.SAW) && (Scenery.isAtHome(client) ? Stream.of(building) : now.wanted.stream().filter(u -> now.level >= now.levelFor(u)))
+			.anyMatch(u -> u.isSawn() && u.getRecipe().getLevel() > now.level);
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId())) && (!crystal || bag.containsKey(ItemID.EYEGLO_CRYSTAL_SAW)) && (room == null || bag.getOrDefault(ItemID.COINS, 0) >= room.getCost());
 		Craft.Place place = placeFor(recipe);
 		boolean near = recipe.isContract() ? contracts.isThere() : place == null || isAt(recipe);
@@ -673,7 +677,7 @@ class MakeGuide
 		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG));
 		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
 		List<Supply> along = teleports(recipe, bag, owned, leg.count);
-		boolean stranded = along.stream().anyMatch(t -> !bag.containsKey(t.getItemId()) && !t.getName().endsWith(TO_WEAR)) && Banks.from(client).stream().anyMatch(b -> isNear(b.getX(), b.getY()));
+		boolean stranded = along.stream().anyMatch(t -> !bag.containsKey(t.getItemId()) && !t.getName().endsWith(TO_WEAR)) && !asked.startsWith(MakeView.Step.GO + recipe.getName()) && Banks.from(client).stream().anyMatch(b -> isNear(b.getX(), b.getY()));
 		if (room != null)
 		{
 			along.add(Supply.stacking(ItemID.COINS, "Coins for a " + room.getLabel(), room.getCost()));
@@ -681,6 +685,10 @@ class MakeGuide
 		// What's worn doesn't take up a slot.
 		along.removeIf(t -> bag.containsKey(t.getItemId()) && !carried.containsKey(t.getItemId()));
 		List<Supply> load = MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready)), along);
+		if (house && !Scenery.isAtHome(client))
+		{
+			load = withOthers(load, now, owned);
+		}
 		if (crystal || hasCrystalSaw() && !stock.total(NaspPlugin.BAG, NaspPlugin.BANK).containsKey(ItemID.POH_SAW))
 		{
 			load.replaceAll(s -> s.getItemId() == ItemID.POH_SAW ? new Supply(ItemID.EYEGLO_CRYSTAL_SAW, "Crystal saw", 1) : s);
@@ -748,6 +756,30 @@ class MakeGuide
 			drawn = false;
 			wayFinder.hide();
 		}
+	}
+
+	/** Adds what else for the house can be built already, as far as it's there and it fits, so that's all one trip. */
+	private List<Supply> withOthers(List<Supply> load, MakeView now, Map<Integer, Integer> owned)
+	{
+		Set<Room> rooms = new HashSet<>(Collections.singleton(missingRoom(building.getRecipe())));
+		for (Upgrade other : now.wanted.stream().filter(u -> u != building && now.level >= now.levelFor(u)).sorted(Comparator.comparingInt(now::levelFor)).collect(Collectors.toList()))
+		{
+			List<Supply> more = new ArrayList<>(load);
+			other.getMaterials().forEach(m -> more.add(MakePlan.pile(m, m.getQuantity())));
+			Room room = missingRoom(other.getRecipe());
+			if (room != null && !rooms.contains(room))
+			{
+				more.add(Supply.stacking(ItemID.COINS, "Coins for a " + room.getLabel(), room.getCost()));
+			}
+			Map<Integer, Supply> needs = new LinkedHashMap<>();
+			more.forEach(s -> s.addTo(needs));
+			if (needs.values().stream().allMatch(s -> owned.getOrDefault(s.getItemId(), 0) >= s.getQuantity()) && needs.values().stream().mapToInt(s -> s.isStacking() ? 1 : s.getQuantity()).sum() <= MakePlan.SLOTS)
+			{
+				load = more;
+				rooms.add(room);
+			}
+		}
+		return load;
 	}
 
 	/** What goes to the house, enough for every trip since tabs stack, and the ring that goes back to a bank. */

@@ -19,7 +19,7 @@ final class BuildKey implements KeyListener
 	@Override
 	public void keyPressed(KeyEvent event)
 	{
-		if (event.getKeyCode() == KeyEvent.VK_1)
+		if (isOne(event))
 		{
 			sent = wanted;
 			change(event);
@@ -38,11 +38,17 @@ final class BuildKey implements KeyListener
 	@Override
 	public void keyReleased(KeyEvent event)
 	{
-		if (event.getKeyCode() == KeyEvent.VK_1)
+		if (isOne(event))
 		{
 			change(event);
 			sent = 0;
 		}
+	}
+
+	/** In the top row, or on the number pad. */
+	private static boolean isOne(KeyEvent event)
+	{
+		return event.getKeyCode() == KeyEvent.VK_1 || event.getKeyCode() == KeyEvent.VK_NUMPAD1;
 	}
 
 	private void change(KeyEvent event)

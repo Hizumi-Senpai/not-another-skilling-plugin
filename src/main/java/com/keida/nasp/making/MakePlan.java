@@ -34,7 +34,7 @@ public final class MakePlan
 		}
 	}
 
-	private static final int SLOTS = 28;
+	public static final int SLOTS = 28;
 
 	private final List<Leg> legs = new ArrayList<>();
 	private final Map<Integer, Long> prices;
@@ -117,6 +117,12 @@ public final class MakePlan
 		return new ArrayList<>(needs.values());
 	}
 
+	/** Nails stack, and so does what takes more than an inventory, such as runes. */
+	public static Supply pile(Supply part, int many)
+	{
+		return part.getItemId() == ItemID.NAILS || many > SLOTS ? Supply.stacking(part.getItemId(), part.getName(), many) : new Supply(part.getItemId(), part.getName(), many);
+	}
+
 	/** What to take out of the bank for one inventory, or for all of it if it stacks. @param others what has to fit next to it */
 	public static List<Supply> load(Recipe recipe, long left, List<Supply> others)
 	{
@@ -128,7 +134,7 @@ public final class MakePlan
 		for (Supply input : recipe.getInputs())
 		{
 			int many = (int) (input.getQuantity() * count);
-			load.add(recipe.isStacking() || input.getItemId() == ItemID.NAILS ? Supply.stacking(input.getItemId(), input.getName(), many) : new Supply(input.getItemId(), input.getName(), many));
+			load.add(recipe.isStacking() ? Supply.stacking(input.getItemId(), input.getName(), many) : pile(input, many));
 		}
 		return load;
 	}

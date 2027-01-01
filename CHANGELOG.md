@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.50.37
+
+- **One trip for your house:** everything you can build for it now goes on one list, as far as you have it and it fits. So the sink, oven, shelves and mounted glory with its quest hall don't take a trip each.
+- The furniture menu shows 1 next to what's outlined, and the 1 on the number pad works too.
+- The crystal saw is only on your list for what you can't build without it.
+- **Fixed:** using your last house tablet told you to go back for more while you were already teleporting.
+
 ## 0.50.36
 
 - **1 for everything:** in the furniture menu, 1 on your keyboard picks what's outlined, whatever number it has. So it's 1 to remove and 1 to build. It comes with *Left-click the next step*.
