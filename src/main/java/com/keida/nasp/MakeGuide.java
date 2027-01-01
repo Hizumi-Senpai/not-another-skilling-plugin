@@ -109,6 +109,12 @@ class MakeGuide
 	private NPC person;
 	private int ticks;
 	private int looked = SETTLING;
+	/** How many ticks in a row something in the house hasn't been there. */
+	private int gone;
+	/** What in the kitchen to go to for the tea, or null. */
+	private String brewing;
+	/** What can be built for the house now and paid for, for one trip. */
+	private List<Upgrade> trip = List.of();
 	/** The stock, bank and place the page was last worked out for, in one number. */
 	private int seen;
 	private int lastXp;
@@ -227,7 +233,7 @@ class MakeGuide
 		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
-		return recipe.getOthers().contains(station.getId()) ? "Remove this first" : Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
+		return brewing != null ? "Your " + brewing : recipe.getOthers().contains(station.getId()) ? "Remove this first" : Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
 	}
 
 	Hop getNextHop()
@@ -240,8 +246,21 @@ class MakeGuide
 	{
 		// So that the next step shows right away.
 		ticks = carried.equals(this.carried) ? ticks : 0;
+		// It takes a few ticks until what was just built is there, and what it took is gone before that.
+		looked = building != null && Scenery.isAtHome(client) && hasAll(this.carried) && !hasAll(carried) ? 0 : looked;
 		this.carried = carried;
 		this.empty = empty;
+	}
+
+	private boolean hasAll(Map<Integer, Integer> bag)
+	{
+		return building.getMaterials().stream().allMatch(m -> bag.getOrDefault(m.getItemId(), 0) >= m.getQuantity());
+	}
+
+	/** Whether the player is making tea, to build something early. */
+	boolean isBrewing()
+	{
+		return brewing != null;
 	}
 
 	/** What the player was making when something else came first, or null. */
@@ -404,12 +423,21 @@ class MakeGuide
 			return;
 		}
 		Set<String> seen = Scenery.seen(client);
-		String built = String.join(",", Upgrade.builtIn(seen));
-		String rooms = Arrays.stream(Room.values()).filter(r -> r.isIn(seen)).map(Room::getLabel).collect(Collectors.joining(","));
-		if (!built.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT)) || !rooms.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS)))
+		List<String> before = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
+		List<String> roomsBefore = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS));
+		Set<String> built = new LinkedHashSet<>(Upgrade.builtIn(seen));
+		Set<String> rooms = Arrays.stream(Room.values()).filter(r -> r.isIn(seen)).map(Room::getLabel).collect(Collectors.toCollection(LinkedHashSet::new));
+		// The house comes in bit by bit after it loads, so something is only gone once it has been for a while.
+		gone = built.containsAll(before) && rooms.containsAll(roomsBefore) ? 0 : gone + 1;
+		if (gone > 0 && gone < SETTLING)
 		{
-			configManager.setRSProfileConfiguration(NaspConfig.GROUP, BUILT, built);
-			configManager.setRSProfileConfiguration(NaspConfig.GROUP, ROOMS, rooms);
+			built.addAll(before);
+			rooms.addAll(roomsBefore);
+		}
+		if (configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS) == null || !built.equals(new HashSet<>(before)) || !rooms.equals(new HashSet<>(roomsBefore)))
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, BUILT, String.join(",", built));
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, ROOMS, String.join(",", rooms));
 			looked = SETTLING;
 			refresh(Craft.CONSTRUCTION);
 		}
@@ -526,7 +554,11 @@ class MakeGuide
 		MakePlan.Leg leg = now.now();
 		if (leg != null)
 		{
-			MakePlan.shopping(leg).forEach(s -> now.have.put(s, owned.getOrDefault(s.getItemId(), 0)));
+			trip = ready == null ? List.of() : trip(ready, now, owned);
+			Map<Integer, Supply> needs = new LinkedHashMap<>();
+			MakePlan.shopping(leg).forEach(s -> s.addTo(needs));
+			trip.stream().filter(u -> u != ready).forEach(u -> u.getMaterials().forEach(s -> s.addTo(needs)));
+			needs.values().forEach(s -> now.have.put(s, owned.getOrDefault(s.getItemId(), 0)));
 			now.ready = Math.min(leg.count, leg.recipe.countFrom(owned));
 			now.left = leg.count;
 			now.tip = meanwhile != null ? "Bring " + Format.number(later.getCost()) + " coins next time, to add a " + later.getLabel() + "." : tip(craft, leg.recipe, owned);
@@ -547,6 +579,35 @@ class MakeGuide
 	private boolean isReady(Upgrade upgrade, MakeView now, Map<Integer, Integer> owned)
 	{
 		Room room = missingRoom(upgrade.getRecipe());
+		long cost = costOf(upgrade, now, owned);
+		boolean brewing = now.wanted.stream().noneMatch(u -> u.getRoom() == Room.KITCHEN);
+		Set<Boost> boosts = now.boosts.stream().filter(b -> b != Boost.TEA || brewing).collect(Collectors.toSet());
+		// At home it has to be on the player, so they can go on with what they brought.
+		boolean here = !Scenery.isAtHome(client) || !isForLater(room) && upgrade.getMaterials().stream().allMatch(m -> carried.getOrDefault(m.getItemId(), 0) >= m.getQuantity());
+		return cost >= 0 && now.level >= Math.max(upgrade.getLevel(boosts), now.levelFor(upgrade)) && here && (now.plan.getLegs().isEmpty() || cost <= now.coins);
+	}
+
+	/** This and whatever else for the house can be built by now, as far as there are coins for it. */
+	private List<Upgrade> trip(Upgrade first, MakeView now, Map<Integer, Integer> owned)
+	{
+		List<Upgrade> trip = new ArrayList<>(List.of(first));
+		long coins = now.coins - costOf(first, now, owned);
+		for (Upgrade other : now.wanted.stream().filter(u -> u != first && now.level >= now.levelFor(u)).sorted(Comparator.comparingInt(now::levelFor)).collect(Collectors.toList()))
+		{
+			long cost = costOf(other, now, owned);
+			if (cost >= 0 && cost <= coins && !Scenery.isAtHome(client))
+			{
+				coins -= cost;
+				trip.add(other);
+			}
+		}
+		return trip;
+	}
+
+	/** What it takes in coins: the room for it and what the player doesn't have yet. Less than nothing if some of that can't be bought. */
+	private long costOf(Upgrade upgrade, MakeView now, Map<Integer, Integer> owned)
+	{
+		Room room = missingRoom(upgrade.getRecipe());
 		long cost = room == null ? 0 : room.getCost();
 		for (Supply part : upgrade.getMaterials())
 		{
@@ -554,15 +615,11 @@ class MakeGuide
 			long price = now.prices.getOrDefault(part.getItemId(), 0L);
 			if (missing > 0 && price == 0)
 			{
-				return false;
+				return -1;
 			}
 			cost += missing * price;
 		}
-		boolean brewing = now.wanted.stream().noneMatch(u -> u.getRoom() == Room.KITCHEN);
-		Set<Boost> boosts = now.boosts.stream().filter(b -> b != Boost.TEA || brewing).collect(Collectors.toSet());
-		// At home it has to be on the player, so they can go on with what they brought.
-		boolean here = !Scenery.isAtHome(client) || !isForLater(room) && upgrade.getMaterials().stream().allMatch(m -> carried.getOrDefault(m.getItemId(), 0) >= m.getQuantity());
-		return now.level >= Math.max(upgrade.getLevel(boosts), now.levelFor(upgrade)) && here && (now.plan.getLegs().isEmpty() || cost <= now.coins);
+		return cost;
 	}
 
 	/** A Mythical cape on the wall is still the player's, and it comes back when it's taken down. */
@@ -666,7 +723,7 @@ class MakeGuide
 		Room room = missingRoom(recipe);
 		// The plain one doesn't do for what's built early.
 		boolean house = building != null && building.getRecipe() == recipe;
-		boolean crystal = house && hasCrystalSaw() && now.boosts.contains(Boost.SAW) && (Scenery.isAtHome(client) ? Stream.of(building) : now.wanted.stream().filter(u -> now.level >= now.levelFor(u)))
+		boolean crystal = house && hasCrystalSaw() && now.boosts.contains(Boost.SAW) && (Scenery.isAtHome(client) ? Stream.of(building) : trip.stream())
 			.anyMatch(u -> u.isSawn() && u.getRecipe().getLevel() > now.level);
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId())) && (!crystal || bag.containsKey(ItemID.EYEGLO_CRYSTAL_SAW)) && (room == null || bag.getOrDefault(ItemID.COINS, 0) >= room.getCost());
 		Craft.Place place = placeFor(recipe);
@@ -687,7 +744,7 @@ class MakeGuide
 		List<Supply> load = MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready)), along);
 		if (house && !Scenery.isAtHome(client))
 		{
-			load = withOthers(load, now, owned);
+			load = withOthers(load, owned);
 		}
 		if (crystal || hasCrystalSaw() && !stock.total(NaspPlugin.BAG, NaspPlugin.BANK).containsKey(ItemID.POH_SAW))
 		{
@@ -695,7 +752,8 @@ class MakeGuide
 		}
 		packing = Packing.gear(load, bag, owned, true).withNotes(notes);
 		List<Slot> to;
-		if (!stocked && now.ready == 0 || recipe.getTools().stream().anyMatch(t -> !owned.containsKey(t.getItemId())))
+		boolean missing = house && !Scenery.isAtHome(client) && now.have.entrySet().stream().anyMatch(e -> e.getValue() < e.getKey().getQuantity());
+		if (!stocked && now.ready == 0 || missing || recipe.getTools().stream().anyMatch(t -> !owned.containsKey(t.getItemId())))
 		{
 			now.step = MakeView.Step.BUY;
 			now.todo = (now.ironman ? "Get what's missing below." : "Buy what's missing below at the Grand Exchange.") + (recipe.isForHouse() ? "" : " It takes " + Format.number(leg.count) + " to get to level " + leg.to + ".");
@@ -759,10 +817,10 @@ class MakeGuide
 	}
 
 	/** Adds what else for the house can be built already, as far as it's there and it fits, so that's all one trip. */
-	private List<Supply> withOthers(List<Supply> load, MakeView now, Map<Integer, Integer> owned)
+	private List<Supply> withOthers(List<Supply> load, Map<Integer, Integer> owned)
 	{
 		Set<Room> rooms = new HashSet<>(Collections.singleton(missingRoom(building.getRecipe())));
-		for (Upgrade other : now.wanted.stream().filter(u -> u != building && now.level >= now.levelFor(u)).sorted(Comparator.comparingInt(now::levelFor)).collect(Collectors.toList()))
+		for (Upgrade other : trip.subList(1, trip.size()))
 		{
 			List<Supply> more = new ArrayList<>(load);
 			other.getMaterials().forEach(m -> more.add(MakePlan.pile(m, m.getQuantity())));
@@ -845,6 +903,11 @@ class MakeGuide
 
 	private TileObject findStation(Recipe recipe)
 	{
+		brewing = recipe.isForHouse() && Scenery.isAtHome(client) && missingRoom(recipe) == null ? Tea.placeOf(early(recipe)) : null;
+		if (brewing != null)
+		{
+			return Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, Upgrade.forTea(brewing));
+		}
 		if (recipe.isContract())
 		{
 			return contracts.getThing();
@@ -890,7 +953,7 @@ class MakeGuide
 	void onTick()
 	{
 		looked = isPlacing() ? -1 : looked + 1;
-		if (looked < SETTLING || looked % REPLAN_TICKS == 0 || configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS) == null)
+		if (on == Craft.CONSTRUCTION || looked % REPLAN_TICKS == 0)
 		{
 			lookAround();
 		}
@@ -918,6 +981,7 @@ class MakeGuide
 		// Every tick, since furniture is there one moment and gone the next.
 		Recipe recipe = isMaking() && looked >= SETTLING ? view.now().recipe : null;
 		// Without any planks there's only the servant to go to.
+		brewing = null;
 		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
 		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : view.fetching ? Servant.find(client) : null;
 	}

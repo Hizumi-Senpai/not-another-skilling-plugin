@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.38
+
+- **Fixed:** after you added a room it could think your other furniture was gone, and send you to the bank for nothing. The same for a few seconds after building something for your house.
+- Making tea points at your shelves, larder, sink and stove, one after the other.
+- When something's missing for what you can build in your house, you buy all of it in one go before you leave.
+
 ## 0.50.37
 
 - **One trip for your house:** everything you can build for it now goes on one list, as far as you have it and it fits. So the sink, oven, shelves and mounted glory with its quest hall don't take a trip each.

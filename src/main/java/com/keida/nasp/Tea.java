@@ -3,6 +3,7 @@ package com.keida.nasp;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.runelite.api.gameval.ItemID;
 
 /** Making a cup of tea in the player's own kitchen, one step at a time, going by what they have on them. The steps are from the OSRS Wiki. */
@@ -33,6 +34,12 @@ final class Tea
 			: bag.containsKey(ItemID.POH_KETTLE_BOILED) ? "Use the hot kettle on the teapot"
 			: bag.containsKey(ItemID.POH_KETTLE_WATER) ? "Use the full kettle on the stove"
 			: bag.containsKey(ItemID.POH_KETTLE_EMPTY) ? "Use the kettle on the sink" : "Take the kettle off the stove once it boils";
+	}
+
+	/** What in the kitchen a step is about, or null for what's done by hand. */
+	static String placeOf(String step)
+	{
+		return Stream.of("shelves", "larder", "sink", "stove").filter(step::contains).findFirst().orElse(null);
 	}
 
 	private static boolean hasAny(Map<Integer, Integer> bag, Collection<Integer> items)

@@ -973,7 +973,8 @@ public class NaspPlugin extends Plugin
 			teleportClick.swap(n -> n == person, "Contract");
 			teleportClick.object(i -> station != null && i == station.getId(), WORKING::contains);
 		}
-		else if (station != null && now.craft.isAtHome())
+		// Making tea goes by the game's own clicks.
+		else if (station != null && now.craft.isAtHome() && !making.isBrewing())
 		{
 			if (Room.DOORS.contains(station.getId()))
 			{

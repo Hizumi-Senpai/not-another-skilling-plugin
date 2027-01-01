@@ -107,12 +107,22 @@ final class Scenery
 	static Set<String> seen(Client client)
 	{
 		Set<String> seen = new HashSet<>();
-		Arrays.stream(client.getTopLevelWorldView().getScene().getTiles()).flatMap(Arrays::stream).flatMap(Arrays::stream).filter(t -> t != null)
-			.flatMap(t -> on(t).stream()).filter(o -> o != null).forEach(o ->
+		for (Tile[][] floor : client.getTopLevelWorldView().getScene().getTiles())
+		{
+			for (Tile[] row : floor)
 			{
-				seen.add(nameOf(client, o));
-				seen.add(Integer.toString(o.getId()));
-			});
+				for (Tile tile : row)
+				{
+					for (TileObject object : tile == null ? List.<TileObject>of() : on(tile))
+					{
+						if (object != null && seen.add(Integer.toString(object.getId())))
+						{
+							seen.add(nameOf(client, object));
+						}
+					}
+				}
+			}
+		}
 		return seen;
 	}
 

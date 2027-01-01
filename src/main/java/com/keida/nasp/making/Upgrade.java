@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -79,6 +80,12 @@ public final class Upgrade
 	public static List<String> builtIn(Set<String> seen)
 	{
 		return ALL.stream().filter(u -> u.looks.stream().anyMatch(l -> seen.stream().anyMatch(s -> s.equals(l) || s.endsWith(" " + l)))).map(u -> u.name).collect(Collectors.toList());
+	}
+
+	/** What a part of the tea kitchen can look like. @param place such as "sink" */
+	public static Set<Integer> forTea(String place)
+	{
+		return ALL.stream().filter(u -> u.part.equals("TEA" + place.toUpperCase(Locale.ENGLISH))).flatMap(u -> u.looks.stream()).map(Integer::parseInt).collect(Collectors.toSet());
 	}
 
 	/** Everything to keep count of. */
