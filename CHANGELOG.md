@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.33
+
+- When planks, or anything else you're training with, are the last thing to take and fill your inventory, one click takes them all. One or two more than you need can come along, for the next one you make.
+- When the game asks whether to remove or upgrade furniture, Remove is outlined.
+
 ## 0.50.32
 
 - **Fixed:** no door was pointed at for a new room, and it said there was a room on every side when there wasn't.

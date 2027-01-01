@@ -360,6 +360,8 @@ public class NaspPlugin extends Plugin
 	private List<Visit.Step> visit = List.of();
 	/** How many steps this visit had at the most. */
 	private int visitTotal;
+	/** With up to this many slots to spare, taking all of something is fine. */
+	private static final int LEFT_OVER = 3;
 	private int emptySlots = Packing.INVENTORY;
 	private int depositedAt = -DEPOSIT_TICKS - 1;
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
@@ -1604,7 +1606,9 @@ public class NaspPlugin extends Plugin
 		Packing.Line line = lineFor(item.getItemId());
 		boolean piles = line == null || line.noted || itemManager.getItemComposition(item.getItemId()).isStackable();
 		// Right after putting something away it isn't known yet how much room there is.
-		boolean filling = !piles && emptySlots == missing && ticks - depositedAt > DEPOSIT_TICKS;
+		// A plank or two over saves a lot of clicks, and it's for the next one. On a run those slots are for something else.
+		boolean last = making.isGuiding() && packingList.getLines().stream().allMatch(l -> l == line || l.isTaken());
+		boolean filling = !piles && emptySlots >= missing && emptySlots <= missing + (last ? LEFT_OVER : 0) && ticks - depositedAt > DEPOSIT_TICKS;
 		return filling ? missing : item.getItemQuantity();
 	}
 

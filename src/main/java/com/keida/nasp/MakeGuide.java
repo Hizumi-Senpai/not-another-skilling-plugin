@@ -205,7 +205,7 @@ class MakeGuide
 			String tier = Contracts.getTier(recipe).replaceFirst("\\w+ ", "");
 			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(tier + " contract")).limit(1).boxed().collect(Collectors.toSet());
 		}
-		int build = options.stream().anyMatch(o -> o.contains(TURNING)) ? options.indexOf("Build") : -1;
+		int build = options.stream().anyMatch(o -> o.contains(TURNING)) ? options.indexOf("Build") : options.contains("Upgrade") ? options.indexOf("Remove") : -1;
 		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId()) : Set.of();
 	}
 
