@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.34.2
+## 0.34.3
 
 Everything here is for farming runs. Sailing is the same as before, except that stairs and doors are pointed out from further away.
 
@@ -26,7 +26,7 @@ Everything here is for farming runs. Sailing is the same as before, except that 
 - **The tool leprechaun, one step at a time.** What to click lights up with an arrow and a number: compost in, the right amount out, herbs noted.
 - **Contracts in one visit to the Farming Guild.** Do the contract, hand it in, get the next one and plant it.
 - **No rake for the weeds?** You're sent to the tool leprechaun for his.
-- **A sign for what to drop and when to drink stamina.** Hold Alt to drag it anywhere.
+- **A sign for what to drop and when to drink stamina.** Hold Alt while it shows to drag it anywhere.
 - Fruit and bark are noted before you leave when your bag is nearly full.
 - Only the item to click is outlined, and only when it's time for it.
 - There's no message with buttons at fruit trees any more. *Pick the fruit* turns that on or off.
