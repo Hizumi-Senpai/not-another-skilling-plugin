@@ -186,6 +186,12 @@ final class RunView
 		return seller == null ? -1 : isBuyingSeeds() ? plant.getPlant().getItemId() : ItemID.PLANT_CURE;
 	}
 
+	/** Whether it's off to the bank first, for what goes in here. */
+	boolean isFetching()
+	{
+		return fetching && tool == null && first == null && errand == null && seller == null;
+	}
+
 	/** Whether to make room by dropping empty pots and the like. */
 	boolean isDropping()
 	{

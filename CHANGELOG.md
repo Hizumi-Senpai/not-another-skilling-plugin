@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.13
+
+From a recording of a full herb and bird house run.
+
+- **Seeds in the bank? The bank is pointed out.** The line went there, but the arrow and the sign were still on the patch.
+- **No extra teleport to take halfway through a run.** At the Farming Guild's bank it asked for a Kourend tab, because it still saved a skills necklace charge for getting to the guild.
+- **The count at the end matches the one in the box.** A run that showed 13/13 was done after "11 stops", without the new contract's patch and a bush that still had berries.
+
 ## 0.50.12
 
 - **The drop sign only shows when there's something to drop or drink.** It also came up whenever you held Alt, with nothing to drop.
