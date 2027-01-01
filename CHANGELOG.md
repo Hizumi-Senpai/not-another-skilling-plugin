@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.27
+
+- The coins for a new room are on your list before you leave the bank, also when the plugin hasn't seen your house yet.
+- When you get home without them, you carry on with something you can build from what you brought.
+- The kitchen for tea waits until you have something to build early with it.
+
 ## 0.50.26
 
 More help with Construction.

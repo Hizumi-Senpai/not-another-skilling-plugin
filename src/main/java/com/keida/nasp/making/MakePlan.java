@@ -71,12 +71,12 @@ public final class MakePlan
 				.orElseGet(() -> open.stream().min(Comparator.<Recipe>comparingDouble(r -> r.cost(prices) / r.getXp()).thenComparing(Comparator.comparingDouble(Recipe::getRate).reversed())).orElse(null)));
 	}
 
-	/** Puts something for the house in front of the training. */
-	public void buildFirst(Recipe recipe, int level)
+	/** Puts something in front of the training. */
+	public void buildFirst(Recipe recipe, int level, long count)
 	{
 		Leg leg = new Leg(recipe, level);
 		leg.to = level;
-		leg.count = 1;
+		leg.count = count;
 		legs.add(0, leg);
 	}
 

@@ -398,12 +398,27 @@ class MakeGuide
 		}
 	}
 
-	/** The room that has to be added for this first, or null. Until the house has been seen in building mode, there's no telling. */
+	/** The room that has to be added for this first, or null. Until the house has been seen in building mode that's any of them, so the coins come along to be sure. */
 	private Room missingRoom(Recipe recipe)
 	{
 		String rooms = configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS);
 		Room room = Room.of(recipe.getRoom());
-		return rooms == null || room == null || read(rooms).contains(room.getLabel()) ? null : room;
+		return room == null || read(rooms).contains(room.getLabel()) ? null : room;
+	}
+
+	/** Whether there's no starting on this now: the player is in their house already, without the coins for the room it takes. */
+	private boolean isForLater(Room room)
+	{
+		return room != null && carried.getOrDefault(ItemID.COINS, 0) < room.getCost() && Scenery.isAtHome(client);
+	}
+
+	/** The fastest thing to build with what the player brought, in the rooms they have. Null if there's nothing. */
+	private Recipe meanwhile(MakeView now)
+	{
+		Map<Integer, Integer> bag = new HashMap<>(carried);
+		countSaws(bag);
+		return Recipe.of(now.craft).stream().filter(r -> r.getRoom() != null && !r.isContract() && !now.closed.containsKey(r.getName()) && missingRoom(r) == null && r.getLevel() <= now.level
+			&& r.countFrom(bag) > 0 && r.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId()))).max(Comparator.comparingDouble(Recipe::getRate)).orElse(null);
 	}
 
 	/** Each thing the player can have in their house, with what's next for it. What can be built first is on top, and what's done at the end. */
@@ -471,10 +486,16 @@ class MakeGuide
 		Servant best = Servant.bestFor(level);
 		now.servant = craft == Craft.CONSTRUCTION && client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) == 0 && now.goal - Math.max(level, best.getLevel()) >= WORTH_HIRING ? best : null;
 		now.earn = craft != Craft.CONSTRUCTION || now.ironman || now.cost <= now.coins ? null : earning.apply(now.cost - now.coins);
-		Upgrade ready = now.wanted.stream().filter(u -> isReady(u, now, owned)).min(Comparator.comparingInt(u -> u.getLevel(now.boosts))).orElse(null);
+		Upgrade ready = now.wanted.stream().filter(u -> isReady(u, now, owned)).min(Comparator.comparingInt(now::levelFor)).orElse(null);
 		if (ready != null)
 		{
-			now.plan.buildFirst(ready.getRecipe(), level);
+			now.plan.buildFirst(ready.getRecipe(), level, 1);
+		}
+		Room later = ready != null || now.now() == null ? null : missingRoom(now.now().recipe);
+		Recipe meanwhile = isForLater(later) ? meanwhile(now) : null;
+		if (meanwhile != null)
+		{
+			now.plan.buildFirst(meanwhile, level, meanwhile.countFrom(carried));
 		}
 		building = craft == Craft.CONSTRUCTION ? ready : building;
 		MakePlan.Leg leg = now.now();
@@ -483,7 +504,7 @@ class MakeGuide
 			MakePlan.shopping(leg).forEach(s -> now.have.put(s, owned.getOrDefault(s.getItemId(), 0)));
 			now.ready = Math.min(leg.count, leg.recipe.countFrom(owned));
 			now.left = leg.count;
-			now.tip = tip(craft, leg.recipe, owned);
+			now.tip = meanwhile != null ? "Bring " + Format.number(later.getCost()) + " coins next time, to add a " + later.getLabel() + "." : tip(craft, leg.recipe, owned);
 			if (craft == on)
 			{
 				guide(now, leg, owned);
@@ -514,7 +535,9 @@ class MakeGuide
 		}
 		boolean brewing = now.wanted.stream().noneMatch(u -> u.getRoom() == Room.KITCHEN);
 		Set<Boost> boosts = now.boosts.stream().filter(b -> b != Boost.TEA || brewing).collect(Collectors.toSet());
-		return now.level >= upgrade.getLevel(boosts) && (now.plan.getLegs().isEmpty() || cost <= now.coins);
+		// At home it has to be on the player, so they can go on with what they brought.
+		boolean here = !Scenery.isAtHome(client) || !isForLater(room) && upgrade.getMaterials().stream().allMatch(m -> carried.getOrDefault(m.getItemId(), 0) >= m.getQuantity());
+		return now.level >= Math.max(upgrade.getLevel(boosts), now.levelFor(upgrade)) && here && (now.plan.getLegs().isEmpty() || cost <= now.coins);
 	}
 
 	/** A Mythical cape on the wall is still the player's, and it comes back when it's taken down. */
@@ -552,7 +575,8 @@ class MakeGuide
 			}
 			else if (room != null && owned.getOrDefault(ItemID.COINS, 0) < SPARE * room.getCost())
 			{
-				closed.put(recipe.getName(), "Needs a " + room.getLabel() + ", and adding one costs " + Format.number(room.getCost()) + " coins");
+				closed.put(recipe.getName(), "Needs a " + room.getLabel() + ", and adding one costs " + Format.number(room.getCost()) + " coins"
+					+ (configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS) == null ? ". If you have one, go into your house in building mode once" : ""));
 			}
 		}
 		return closed;
@@ -773,7 +797,7 @@ class MakeGuide
 
 	void onTick()
 	{
-		if (++looked % REPLAN_TICKS == 0)
+		if (++looked % REPLAN_TICKS == 0 || configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS) == null)
 		{
 			lookAround();
 		}

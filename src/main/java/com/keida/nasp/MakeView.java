@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Everything a page for one of these skills shows. */
 final class MakeView
@@ -95,6 +96,15 @@ final class MakeView
 	String getHead()
 	{
 		return step == Step.BUY && ironman ? "Get what's missing" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
+	}
+
+	/** From when something for the house is worth building. A kitchen for tea can wait until there's something to build early with it. */
+	int levelFor(Upgrade upgrade)
+	{
+		int level = upgrade.getLevel(boosts);
+		Set<Boost> dry = boosts.stream().filter(b -> b != Boost.TEA).collect(Collectors.toSet());
+		return upgrade.getRoom() != Room.KITCHEN ? level
+			: Math.max(level, wanted.stream().filter(u -> u.getRoom() != Room.KITCHEN && u.getLevel(boosts) < u.getLevel(dry)).mapToInt(u -> u.getLevel(boosts)).filter(l -> l >= level).min().orElse(level));
 	}
 
 	MakePlan.Leg now()

@@ -153,8 +153,8 @@ class MakePanel extends Page
 			return;
 		}
 		Set<Room> rooms = new HashSet<>(view.rooms);
-		List<MakePlan.Leg> legs = view.plan.getLegs().stream().filter(l -> !l.recipe.isForHouse()).collect(Collectors.toList());
-		List<Upgrade> wanted = view.wanted.stream().sorted(Comparator.comparingInt(u -> u.getLevel(view.boosts))).collect(Collectors.toList());
+		List<MakePlan.Leg> legs = view.plan.getLegs().stream().filter(l -> l.to > l.from).collect(Collectors.toList());
+		List<Upgrade> wanted = view.wanted.stream().sorted(Comparator.comparingInt(view::levelFor)).collect(Collectors.toList());
 		Servant servant = view.servant;
 		if (servant != null && servant.getLevel() <= view.level)
 		{
@@ -162,8 +162,8 @@ class MakePanel extends Page
 		}
 		for (MakePlan.Leg leg : legs)
 		{
-			wanted.stream().filter(u -> u.getLevel(view.boosts) <= leg.from).forEach(u -> card.add(step(u, rooms)));
-			wanted.removeIf(u -> u.getLevel(view.boosts) <= leg.from);
+			wanted.stream().filter(u -> view.levelFor(u) <= leg.from).forEach(u -> card.add(step(u, rooms)));
+			wanted.removeIf(u -> view.levelFor(u) <= leg.from);
 			card.add(withIcon(words(leg.from + " to " + leg.to + ": " + leg.recipe.getName().toLowerCase(Locale.ENGLISH),
 				Format.number(leg.count) + " of them, " + Format.hours(leg.getHours()) + cost(Math.round(leg.count * leg.recipe.cost(view.prices)), Room.of(leg.recipe.getRoom()), rooms), DIM), leg.recipe.getMade()));
 			if (servant != null && servant.getLevel() > leg.from && servant.getLevel() <= leg.to)
@@ -196,7 +196,7 @@ class MakePanel extends Page
 
 	private JPanel step(Upgrade upgrade, Set<Room> rooms)
 	{
-		JPanel words = words(at(upgrade.getLevel(view.boosts)) + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms), GREEN);
+		JPanel words = words(at(view.levelFor(upgrade)) + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms), GREEN);
 		return withIcon(words, upgrade.getIcon());
 	}
 

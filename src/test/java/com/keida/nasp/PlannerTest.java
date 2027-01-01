@@ -354,7 +354,7 @@ public class PlannerTest
 		assertEquals("quest hall", glory.getRoom());
 		assertEquals(Set.of(15394), glory.getSpots());
 		com.keida.nasp.making.MakePlan plan = new com.keida.nasp.making.MakePlan(List.of(), 0, 1, SpendStyle.FASTEST, Map.of(), null);
-		plan.buildFirst(glory, 41);
+		plan.buildFirst(glory, 41, 1);
 		assertEquals("one of it", 1, plan.getLegs().get(0).count);
 		assertEquals("a kitchen by what's in it", com.keida.nasp.making.Room.KITCHEN, com.keida.nasp.making.Room.of("kitchen"));
 		assertTrue(com.keida.nasp.making.Room.KITCHEN.isIn(Set.of("larder space", "15403")) && !com.keida.nasp.making.Room.KITCHEN.isIn(Set.of("bookcase space", "4521")));
