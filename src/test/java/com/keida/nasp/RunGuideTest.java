@@ -832,6 +832,14 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void anEmptyVialIsJunkToo()
+	{
+		assertTrue(Errand.JUNK.contains(ItemID.VIAL_EMPTY));
+		assertEquals("empty vials", Errand.junk(Set.of(ItemID.VIAL_EMPTY)));
+		assertEquals("empty pots, buckets, vials and weeds", Errand.junk(Set.copyOf(Errand.JUNK)));
+	}
+
+	@Test
 	public void droppingJunkSavesNoting()
 	{
 		Errand.Bag bag = new Errand.Bag();

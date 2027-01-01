@@ -340,7 +340,7 @@ public class NaspPlugin extends Plugin
 	private int notableCrops;
 	/** Whether the line goes to the mushtree in the meadow first, and not through the swamp. */
 	private boolean detour;
-	/** Empty pots, buckets and weeds in the inventory. */
+	/** Empty pots, buckets, vials and weeds in the inventory. */
 	private Map<Integer, Integer> junk = Map.of();
 	/** Where the player was last seen picking. */
 	private Slot pickingAt;
