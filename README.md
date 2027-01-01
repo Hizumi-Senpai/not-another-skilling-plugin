@@ -16,7 +16,7 @@ The side panel tells you if either one is missing or turned off.
 
 ## Showing the way
 
-- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take. What to take as notes is kept apart at the bottom. A click does nothing once you have enough of something, or while the Note switch is the wrong way for it. Hold shift to take it anyway.
+- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take. What to take as notes is kept apart at the bottom.
 - **What to click.** Caves, ladders, closed doors, boat captains, teleport menus and the quetzal map are pointed out as you get to them, with a sign saying what to do.
 - **Remembers where you were.** It carries on after a restart. Opening the page of the other skill, once you've started both, swaps the path over while the first one waits.
 
@@ -44,7 +44,7 @@ A herb sack you own is packed for the herbs, with a reminder to open it. Without
 
 Teleports that land near your patches and stamina potions are on the packing list too, and both can be turned off. With a pool that restores run energy in your house, you can have that instead of potions. Have portals, a jewellery box or a spirit tree in your house? Tick them in Shortest Path's settings under **Player-Owned House**, and it packs house teleports in place of the tabs they replace. On the standard spellbook with the runes in your rune pouch, you're told to cast teleports and the tabs stay home. Shortest Path is told to use the teleports you carry for as long as the run lasts. Your saved settings for it aren't changed.
 
-**Left-click the next step**, off by default, puts the next stop first on the teleport that goes there, *Travel* on whoever has the boat, *Pay* on the gardener, *Reset* on a full bird house, *Configure* on a fairy ring and the right amount on what to take out of the bank, so one left click does it. Hold shift for the usual click. It's in the settings under **Showing the way**.
+**Left-click the next step**, off by default, puts the next stop first on the teleport that goes there, *Travel* on whoever has the boat, *Pay* on the gardener, *Reset* on a full bird house and *Configure* on a fairy ring, so one left click does it. Hold shift for the usual click. It's in the settings under **Showing the way**.
 
 You only press the button once. From then on, a message tells you when a run is ready, also when you log in. Press **Go now** and it takes you to the nearest bank first, to see what you have, unless you already carry everything. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
 
@@ -56,14 +56,14 @@ You only press the button once. From then on, a message tells you when a run is 
 
 It only suggests activities, never quests. You get your first boat in the Pandemonium quest.
 
-- **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing. It knows where ducks stop, where to use a weather station, and the answers to the mermaids' riddles.
+- **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing.
 - **Courier tasks** sends you to the best notice board, outlines the tasks to take together, then goes through each crate: fetch it, load it, take it out again and hand it in. Tasks you've already taken are finished first, even if something else is faster.
-- **Barracuda Trials** takes over from level 30. A green line shows where to sail, around rocks and clouds and from crate to crate. Crates, the rum and the rocks that need a toad are marked.
+- **Barracuda Trials** takes over from level 30. The [Barracuda Trials Pathfinder](https://runelite.net/plugin-hub/show/barracuda-trials-pathfinder) plugin draws the racing line during a run.
 - **Shipwreck salvaging** is slower but easy going, so it starts switched off.
 
 **Your boat** comes first when you need it: you're led to the dock it's at, or to a shipwright if it's lost. Charting tools you don't have are fetched from your bank or the boat's cargo hold.
 
-**On board**, it points out the helm, the sails when there's wind to catch, how long the speed boost lasts, which rapids would damage your boat, storm clouds about to strike, spots you can chart as you pass, when your boat needs mending, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
+**On board**, it points out the helm, the sails when there's wind to catch, how long the speed boost lasts, which rapids would damage your boat, when your boat needs mending, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
 
 The page shows the XP an hour to expect next to what you're really getting, which appears after about five minutes. Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates.
 
@@ -89,7 +89,7 @@ For reviewers, and anyone curious.
 | **Doesn't use** | Network requests, telemetry, files, reflection, native code or extra libraries |
 
 - **Start here:** [`NaspPlugin.onGameTick`](src/main/java/com/keida/nasp/NaspPlugin.java) is what happens every tick, in order.
-- **Menus:** only [`TeleportClick`](src/main/java/com/keida/nasp/TeleportClick.java) and [`DeckClicks`](src/main/java/com/keida/nasp/DeckClicks.java) change their order. The player still makes every click.
+- **Menus:** only [`TeleportClick`](src/main/java/com/keida/nasp/TeleportClick.java) changes them, for one option that's off by default.
 - **Full guide:** [How the code works](docs/ARCHITECTURE.md) has a diagram, every file in one line, and what is tested.
 - **Checked on every push:** a script searches the source for anything that would break the table above.
 

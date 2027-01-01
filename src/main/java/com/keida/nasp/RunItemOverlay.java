@@ -2,7 +2,6 @@ package com.keida.nasp;
 
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.sailing.RepairKit;
-import com.keida.nasp.farming.Revival;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.awt.Graphics2D;
@@ -73,10 +72,6 @@ class RunItemOverlay extends WidgetItemOverlay
 		{
 			teleports.add(staff.getItemId());
 		}
-		if (plugin.getPouch() != null && plugin.getPouch().getStep() == PouchGuide.Step.OPEN)
-		{
-			teleports.addAll(Revival.POUCHES);
-		}
 		if (plugin.shouldDrink())
 		{
 			teleports.addAll(Stamina.allItems());
@@ -92,12 +87,6 @@ class RunItemOverlay extends WidgetItemOverlay
 		}
 		lines = Map.of();
 		taking = Set.of();
-		MakeView make = plugin.getMaking() == null ? null : plugin.getMaking().getView();
-		if (make != null && make.now() != null)
-		{
-			items = make.step == MakeView.Step.MAKE ? make.now().recipe.getInputs().stream().map(Supply::getItemId).collect(Collectors.toSet()) : teleports;
-			return;
-		}
 		SailingView sailing = plugin.getSailing();
 		if (sailing != null)
 		{

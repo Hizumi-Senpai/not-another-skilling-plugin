@@ -15,11 +15,9 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
-import net.runelite.api.NPC;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.MenuOptionClicked;
-import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
@@ -81,8 +79,6 @@ class Deck
 	private volatile Zone zone;
 	/** The thing to click at the stop, the helm and the sails, or null if they aren't in sight. */
 	private volatile GameObject target;
-	/** Whoever there is to click at the stop: a mermaid, a weather troll or a duck. */
-	private volatile NPC person;
 	private volatile GameObject helm;
 	private volatile GameObject sails;
 	private volatile GameObject hold;
@@ -124,12 +120,6 @@ class Deck
 		return step;
 	}
 
-	/** Whether the player is at the helm. */
-	boolean isSteering()
-	{
-		return steering;
-	}
-
 	/** Whether there's wind to catch. */
 	boolean isTrimming()
 	{
@@ -150,11 +140,6 @@ class Deck
 	GameObject getTarget()
 	{
 		return target;
-	}
-
-	NPC getPerson()
-	{
-		return person;
 	}
 
 	GameObject getHelm()
@@ -211,7 +196,7 @@ class Deck
 		{
 			return getClose();
 		}
-		return now == null ? null : now == Step.STEER ? now.label + ", " + Format.count(tilesLeft, "tile") + " to go" : now.label;
+		return now == null ? null : now == Step.STEER ? now.label + ", " + tilesLeft + (tilesLeft == 1 ? " tile" : " tiles") + " to go" : now.label;
 	}
 
 	/** What to click now that it's close enough. */
@@ -223,8 +208,7 @@ class Deck
 			return steering ? "Let go of the helm, then drink the bottle" : now.label;
 		}
 		Supply tool = getTool();
-		Stop stop = watched;
-		return tool != null ? "Click your " + tool.getName() : now == Step.CHART && stop != null && stop.chart != null ? stop.chart.getClick() : now == null ? "" : now.label;
+		return tool != null ? "Click your " + tool.getName() : now == null ? "" : now.label;
 	}
 
 	/** The tool to click in the inventory right now, or null if it isn't time for one. */
@@ -257,7 +241,6 @@ class Deck
 		SailingView view = guide.getView();
 		Stop stop = view == null || !guide.isGuiding() ? null : view.stop;
 		boolean aboard = guide.isAboard();
-		steering = aboard && client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_HELM_STATUS) == STEERING;
 		WorldPoint here = guide.where();
 		if (stop != watched)
 		{
@@ -273,9 +256,6 @@ class Deck
 			learnDock(aboard, here);
 		}
 		target = stop == null || here == null ? null : find(stop, aboard);
-		person = stop == null || stop.chart == null || !stop.chart.isAlive() ? null
-			: Scenery.findNpc(client, n -> n.getId() >= NpcID.SAILING_CHARTING_CURRENT_DUCK_MOVING && n.getId() <= NpcID.SAILING_CHARTING_MERMAID_GUIDE_5,
-				new WorldPoint(stop.spotX, stop.spotY, 0));
 		WorldView boat = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldView();
 		if (!aboard || here == null || boat == null || boat.isTopLevel() || !guide.isGuiding())
 		{
@@ -332,6 +312,7 @@ class Deck
 			step = Step.HOLD;
 			return;
 		}
+		steering = client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_HELM_STATUS) == STEERING;
 		if (stop.chart != null && guide.hasBottle(stop.chart))
 		{
 			// The crate is done with. What's in it has to be drunk on board, but not at the helm.
@@ -411,10 +392,8 @@ class Deck
 	void onClick(MenuOptionClicked event)
 	{
 		GameObject spot = target;
-		NPC someone = person;
-		NPC clickedOn = event.getMenuEntry().getNpc();
 		boolean clicked = watched != null && watched.chart != null && (watched.chart.isUsingTool()
-			? event.getItemId() == watched.chart.getTools().get(0).getItemId() : clickedOn != null ? clickedOn == someone : spot != null && event.getId() == spot.getId());
+			? event.getItemId() == watched.chart.getTools().get(0).getItemId() : spot != null && event.getId() == spot.getId());
 		if (clicked && guide.isAboard() && step != null && watched.dock == null && !"Examine".equals(event.getMenuOption()) && !guide.lacks(watched.chart))
 		{
 			clicks.add(new int[]{ticks, distance});
@@ -431,7 +410,7 @@ class Deck
 		String type = watched.chart.getType();
 		Reach reach = reach(type);
 		String before = reach.save();
-		if (guide.isDone(watched.chart))
+		if (client.getVarbitValue(watched.chart.getVarbit()) != 0 || guide.hasBottle(watched.chart))
 		{
 			// While clicking on the way in, it's hard to say which one worked, so go by the closest.
 			reach.worked(clicks.stream().mapToInt(c -> c[1]).min().getAsInt());
@@ -468,7 +447,7 @@ class Deck
 		return id >= ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_LINEN && id <= ObjectID.SAILING_BOAT_SAIL_KANDARIN_3X8_RED;
 	}
 
-	static boolean isHold(int id)
+	private static boolean isHold(int id)
 	{
 		return (id >= ObjectID.SAILING_BOAT_CARGO_HOLD_REGULAR_RAFT && id <= ObjectID.SAILING_BOAT_CARGO_HOLD_ROSEWOOD_LARGE)
 			|| (id >= ObjectID.SAILING_BOAT_CARGO_HOLD_REGULAR_RAFT_NO_CARGO && id <= ObjectID.SAILING_BOAT_CARGO_HOLD_ROSEWOOD_LARGE_CARGO);

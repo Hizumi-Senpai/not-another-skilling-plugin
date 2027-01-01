@@ -143,7 +143,7 @@ final class RunView
 	private List<String> after(Option plant)
 	{
 		List<String> after = new ArrayList<>();
-		if (plant != null && plant.getLevel() > 1 && step.ordinal() < RunGuide.Step.PLANT.ordinal() && step != RunGuide.Step.REVIVE && step != RunGuide.Step.CURE)
+		if (plant != null && plant.getLevel() > 1 && step.ordinal() < RunGuide.Step.PLANT.ordinal() && step != RunGuide.Step.CURE)
 		{
 			after.add("Plant the " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
 			if (plant.getPayment() != null)

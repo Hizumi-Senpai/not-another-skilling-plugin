@@ -1,6 +1,11 @@
 package com.keida.nasp.sailing;
 
-import com.keida.nasp.core.Lines;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.gameval.ObjectID;
@@ -44,7 +49,6 @@ public enum Port
 
 	/** Paths between ports are about this much longer than a straight line. */
 	private static final double DETOUR = 1.45;
-	private static final int SHORT = 5;
 	private static final Map<Integer, Port> BY_ROW = new HashMap<>();
 	private static final Map<String, Integer> DISTANCES = new HashMap<>();
 
@@ -54,10 +58,21 @@ public enum Port
 		{
 			BY_ROW.put(port.row, port);
 		}
-		for (String line : Lines.of("port-distances.txt"))
+		try (InputStream in = Port.class.getResourceAsStream("/com/keida/nasp/port-distances.txt");
+			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
 		{
-			String[] parts = line.split(" ");
-			DISTANCES.put(parts[0] + " " + parts[1], Integer.parseInt(parts[2]));
+			for (String line = lines.readLine(); line != null; line = lines.readLine())
+			{
+				if (!line.startsWith("#") && !line.isEmpty())
+				{
+					String[] parts = line.split(" ");
+					DISTANCES.put(parts[0] + " " + parts[1], Integer.parseInt(parts[2]));
+				}
+			}
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
 		}
 	}
 
@@ -100,18 +115,6 @@ public enum Port
 		}
 		Integer measured = DISTANCES.getOrDefault(name() + " " + other.name(), DISTANCES.get(other.name() + " " + name()));
 		return measured != null ? measured : (int) (Math.hypot(x - other.x, y - other.y) * DETOUR);
-	}
-
-	/** A few letters that fit on an item, such as "Sarim" for Port Sarim. */
-	public String getShortName()
-	{
-		if (this == PORT_PISCARILIUS)
-		{
-			// Piscatoris would look the same.
-			return "P. Pis";
-		}
-		String name = label.replaceFirst("^(The |Port |Ruins of )", "").replace("'", "").split(" ")[0];
-		return name.substring(0, Math.min(SHORT, name.length()));
 	}
 
 	public String getLabel()

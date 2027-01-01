@@ -30,8 +30,7 @@ class SailingOverlay extends Overlay
 	private final Deck deck;
 	private final NaspConfig config;
 	private GameObject object;
-	/** Who to click at the stop, or null. */
-	private NPC person;
+	private NPC shipwright;
 	/** Caves, stairs and people on the way. */
 	private final NextClick between;
 	private WorldPoint arrow;
@@ -55,7 +54,7 @@ class SailingOverlay extends Overlay
 		Stop stop = view == null || !guide.isGuiding() || !config.highlightPatch() ? null : view.stop;
 		WorldPoint target = null;
 		object = null;
-		person = null;
+		shipwright = null;
 		// Once at the spot, whatever comes after it can wait.
 		between.refresh(stop == null || deck.getStep() != null ? List.of() : guide.getClicks());
 		if (between.getPlace() != null)
@@ -65,9 +64,9 @@ class SailingOverlay extends Overlay
 		else if (stop != null)
 		{
 			object = deck.getTarget();
-			person = stop.shipwright ? Scenery.findShipwright(client, new WorldPoint(stop.x, stop.y, 0)) : deck.getPerson();
+			shipwright = stop.shipwright ? Scenery.findShipwright(client, new WorldPoint(stop.x, stop.y, 0)) : null;
 			// On the way to something on land, the dock is what to look out for.
-			target = person != null ? person.getWorldLocation() : object != null ? object.getWorldLocation() : guide.isAboard() && stop.dock != null
+			target = shipwright != null ? shipwright.getWorldLocation() : object != null ? object.getWorldLocation() : guide.isAboard() && stop.dock != null
 				? new WorldPoint(stop.dock.getX(), stop.dock.getY(), 0) : new WorldPoint(stop.spotX, stop.spotY, 0);
 		}
 		if (target == null ? arrow == null : target.equals(arrow))
@@ -102,15 +101,15 @@ class SailingOverlay extends Overlay
 		{
 			return null;
 		}
-		NPC someone = person;
+		NPC someone = shipwright;
 		if (someone != null)
 		{
 			Shape hull = someone.getConvexHull();
 			if (hull != null)
 			{
-				OverlayUtil.renderPolygon(graphics, hull, deck.isClose() ? Ui.GREEN : Sign.GOLD);
+				OverlayUtil.renderPolygon(graphics, hull, Sign.GOLD);
 				Rectangle bounds = hull.getBounds();
-				Sign.drawAt(graphics, view.stop.shipwright ? "Talk to " + someone.getName() : deck.isClose() ? deck.getClose() : view.stop.title, (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
+				Sign.drawAt(graphics, "Talk to " + someone.getName(), (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
 			}
 			return null;
 		}

@@ -116,13 +116,6 @@ public interface NaspConfig extends Config
 		return 30;
 	}
 
-	@ConfigItem(keyName = "saveCrops", name = "Save dead crops",
-		description = "On the Arceuus spellbook at 78 Magic: pack your rune pouch, help you get the runes for Resurrect Crops into it, and tell you when to cast it. Only for crops worth more than the runes.", position = 16, section = FARMING)
-	default boolean saveCrops()
-	{
-		return true;
-	}
-
 	@ConfigSection(name = "Sailing", description = "What to train Sailing with", position = 100)
 	String SAILING = "sailing";
 
@@ -133,7 +126,7 @@ public interface NaspConfig extends Config
 		return 30;
 	}
 
-	@ConfigItem(keyName = "sailCharting", name = "Sea charting", description = "Suggest sea charting, and mark spots you can chart as you sail past", position = 102, section = SAILING)
+	@ConfigItem(keyName = "sailCharting", name = "Sea charting", description = "Suggest sea charting", position = 102, section = SAILING)
 	default boolean sailCharting()
 	{
 		return true;
@@ -151,7 +144,7 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailSalvaging", name = "Shipwreck salvaging", description = "Suggest shipwreck salvaging, which is slower but easy going, and mark the wrecks you can salvage", position = 105, section = SAILING)
+	@ConfigItem(keyName = "sailSalvaging", name = "Shipwreck salvaging", description = "Suggest shipwreck salvaging, which is slower but easy going", position = 105, section = SAILING)
 	default boolean sailSalvaging()
 	{
 		return false;
@@ -169,7 +162,7 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailRapids", name = "Mark rapids and lightning", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them. Storm clouds turn red when they're about to strike.", position = 108, section = SAILING)
+	@ConfigItem(keyName = "sailRapids", name = "Mark rapids", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them", position = 108, section = SAILING)
 	default boolean sailRapids()
 	{
 		return true;
@@ -179,26 +172,6 @@ public interface NaspConfig extends Config
 	default boolean sailHealth()
 	{
 		return true;
-	}
-
-	@ConfigItem(keyName = "sailTrialMarks", name = "Trial line and crates", description = "In the Barracuda Trials, draw the line to sail and mark the crates, the rum, and the rocks that need a toad", position = 110, section = SAILING)
-	default boolean sailTrialMarks()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailClicks", name = "Easier clicks aboard",
-		description = "Puts the cargo hold on top when you're not steering, keeps the sails out of the way until you are, and stops you letting go of the helm by accident in a trial. Hold shift for the usual click.",
-		position = 111, section = SAILING)
-	default boolean sailClicks()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailQuiet", name = "Quiet crews", description = "Hides what crewmates say above their heads, on your boat and others", position = 112, section = SAILING)
-	default boolean sailQuiet()
-	{
-		return false;
 	}
 
 	@ConfigSection(name = "Showing the way", description = "For every skill", position = 200)
@@ -248,7 +221,7 @@ public interface NaspConfig extends Config
 	}
 
 	@ConfigItem(keyName = "leftClickTeleports", name = "Left-click the next step",
-		description = "While you're being shown the way, a left click opens the bank or the Exchange, takes out the right amount, uses the teleport to the next stop, travels with whoever has the boat, pays the gardener, resets bird houses, gets the next contract, dials fairy rings, uses herbs and fruit when it's time to have them noted, and drops empty pots, empty buckets and weeds. Hold shift for the usual click.",
+		description = "While you're being shown the way, a left click opens the bank or the Exchange, uses the teleport to the next stop, travels with whoever has the boat, pays the gardener, resets bird houses, gets the next contract, dials fairy rings, uses herbs and fruit when it's time to have them noted, and drops empty pots, empty buckets and weeds. Hold shift for the usual click.",
 		position = 207, section = GUIDE)
 	default boolean leftClickTeleports()
 	{

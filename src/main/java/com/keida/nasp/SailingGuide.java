@@ -27,13 +27,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.function.Predicate;
 import java.util.function.ToDoubleBiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
 import net.runelite.api.Item;
@@ -44,7 +42,6 @@ import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldEntity;
 import net.runelite.api.coords.WorldPoint;
-import net.runelite.api.events.ChatMessage;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -66,16 +63,6 @@ class SailingGuide
 	/** Kept so that everything goes on after a restart. */
 	private static final String ON = "sailingOn";
 	private static final String SEA = "sailingSea";
-	/** Which weather troll the station came from, since it has to go back to the same one. */
-	private static final String TROLL = "sailingTroll";
-	private static final String DUCK_OFF = "You release your current duck";
-	private static final String DUCK_STOPS = "Your current duck comes to a stop";
-	/** How far from a spot a duck or a troll can be when it starts. */
-	private static final int AT_START = 20;
-	/** Ticks a duck stays after it stops, and the most one could take in all. */
-	private static final int DUCK_STAYS = 200;
-	private static final int DUCK_TRIP = 1500;
-	private static final int DUCK_GONE = 5;
 	/** How the boat's speed is saved: this many to a tile a tick. */
 	private static final double SPEED_UNIT = 128;
 	private static final double FIRST_BOAT_SPEED = 1.5;
@@ -132,8 +119,6 @@ class SailingGuide
 	private Stock stock;
 
 	private List<Courier> couriers = List.of();
-	/** The same by number, since the tasks in hand are looked up many times a tick. */
-	private Map<Integer, Courier> byId = Map.of();
 	private CourierPlanner planner = new CourierPlanner(FIRST_BOAT_SPEED, List.of());
 	private double speed = FIRST_BOAT_SPEED;
 	private boolean loaded;
@@ -142,15 +127,6 @@ class SailingGuide
 	private int lastXp = -1;
 	private Voyage road;
 	private List<Chart> chartsLeft = List.of();
-	/** Where the duck that was let go stops, or null, with when it was let go and when it will be gone. */
-	private Chart duck;
-	private int duckAt;
-	private int duckUntil;
-	/** The weather troll whose station the player has, or null, and where to use it. */
-	private Chart troll;
-	private Chart reading;
-	/** Where the crates of the tasks in hand go, by item. */
-	private volatile Map<Integer, Set<Port>> cargo = Map.of();
 
 	/** Whether the crate in the player's hands came out of the cargo hold, or null if there isn't one or we didn't see. */
 	private Boolean fromHold;
@@ -248,9 +224,6 @@ class SailingGuide
 		lastXp = -1;
 		road = null;
 		view = null;
-		duck = null;
-		troll = null;
-		reading = null;
 		bankRead = configManager.getRSProfileConfiguration(NaspConfig.GROUP, BANK_READ) != null;
 		meters.clear();
 		for (Method method : Method.values())
@@ -427,14 +400,11 @@ class SailingGuide
 		{
 			loaded = true;
 			couriers = CourierReader.read(client);
-			byId = couriers.stream().filter(c -> c.getId() != 0).collect(Collectors.toMap(Courier::getId, c -> c, (first, second) -> first));
 			planner = new CourierPlanner(speed, couriers);
 		}
 		finder.onTick();
 		readBoard();
 		readHealth();
-		readJobs();
-		readCargo();
 		boolean crate = client.getVarbitValue(VarbitID.SAILING_CARRYING_CARGO) != 0;
 		if (crate != carrying)
 		{
@@ -567,9 +537,8 @@ class SailingGuide
 		}
 		tools = List.of();
 		holdTools = List.of();
-		Chart job = job();
-		Method method = job != null ? Method.CHARTING : doing();
-		List<Stop> stops = method == null || isRacing() || isBoatless() ? List.of() : job != null ? List.of(spot(job, here)) : stops(method, here);
+		Method method = doing();
+		List<Stop> stops = method == null || isRacing() || isBoatless() ? List.of() : stops(method, here);
 		int level = level();
 		stops.stream().filter(s -> method == Method.COURIERS && s.dock == null).forEach(s -> s.dock = Dock.closest(s.x, s.y, -1, level));
 		if (!isAboard() && !stops.isEmpty())
@@ -678,7 +647,7 @@ class SailingGuide
 				{
 					return List.of();
 				}
-				Stop start = new Stop(method.getLabel(), List.of("Talk to " + master(method) + " to start. Dismiss your crew first.", method.getNeeds()), method.getX(), method.getY(), -1);
+				Stop start = new Stop(method.getLabel(), List.of("Talk to " + master(method) + " to start. Dismiss your crew first."), method.getX(), method.getY(), -1);
 				start.sail = true;
 				return List.of(start);
 		}
@@ -828,30 +797,27 @@ class SailingGuide
 			open.removeIf(c -> lacks(c) && isBanked(c));
 		}
 		holdTools = open.stream().flatMap(c -> missing(c).stream()).filter(t -> !isBanked(t)).distinct().collect(Collectors.toList());
-		return open.stream().map(c -> spot(c, here)).collect(Collectors.toList());
-	}
-
-	/** A charting spot as somewhere to go. */
-	private Stop spot(Chart c, WorldPoint here)
-	{
-		List<String> todo = new ArrayList<>();
-		for (Supply tool : missing(c))
+		return open.stream().map(c ->
 		{
-			todo.add(isBanked(tool) ? "Your " + tool.getName() + " is in your bank, and you need it here." : "Take a " + tool.getName() + " from your boat's cargo hold.");
-		}
-		if (c.isDive())
-		{
-			todo.add("Wear your diving gear.");
-		}
-		todo.add(c == troll ? "Give the weather station back to the troll you got it from." : c.getTodo());
-		Stop spot = new Stop(c.getKind() + ", " + c.getSea(), todo, c.getStopX(), c.getStopY(), -1);
-		spot.spotX = c.getX();
-		spot.spotY = c.getY();
-		spot.chart = c;
-		spot.dock = c.getLand() < 0 ? null : Dock.closest(c.getStopX(), Chart.surface(c.getStopY()), c.getLand(), level());
-		// An island can be walked once the player is on it. Without the tool, the boat comes first even for something on land.
-		spot.sail = !(c.isAshore() || (c.getLand() >= 0 && c.getLand() == landHere(here))) || lacks(c);
-		return spot;
+			List<String> todo = new ArrayList<>();
+			for (Supply tool : missing(c))
+			{
+				todo.add(isBanked(tool) ? "Your " + tool.getName() + " is in your bank, and you need it here." : "Take a " + tool.getName() + " from your boat's cargo hold.");
+			}
+			if (c.isDive())
+			{
+				todo.add("Wear your diving gear.");
+			}
+			todo.add(c.getTodo());
+			Stop spot = new Stop(c.getKind() + ", " + c.getSea(), todo, c.getStopX(), c.getStopY(), -1);
+			spot.spotX = c.getX();
+			spot.spotY = c.getY();
+			spot.chart = c;
+			spot.dock = c.getLand() < 0 ? null : Dock.closest(c.getStopX(), Chart.surface(c.getStopY()), c.getLand(), level);
+			// An island can be walked once the player is on it. Without the tool, the boat comes first even for something on land.
+			spot.sail = !(c.isAshore() || (c.getLand() >= 0 && c.getLand() == landHere(here))) || lacks(c);
+			return spot;
+		}).collect(Collectors.toList());
 	}
 
 	/** The stretch of land the player is on, going by the closest dock. */
@@ -898,103 +864,6 @@ class SailingGuide
 	boolean hasBottle(Chart chart)
 	{
 		return chart.getBottle() != null && stock.total(NaspPlugin.BAG).containsKey(chart.getBottle().getItemId());
-	}
-
-	/** Whether a click on a spot did what it was for, even if it takes more to have it charted. */
-	boolean isDone(Chart chart)
-	{
-		return client.getVarbitValue(chart.getVarbit()) != 0 || hasBottle(chart) || (chart.isReading() && isCarried(Chart.FULL_STATION));
-	}
-
-	private boolean isCarried(Supply item)
-	{
-		return stock.total(NaspPlugin.BAG).containsKey(item.getItemId());
-	}
-
-	/** The rest of a charting job the player has started, or null. That comes before anything else. */
-	private Chart job()
-	{
-		return duck != null ? duck : troll == null ? null : isCarried(Chart.FULL_STATION) ? troll : reading;
-	}
-
-	/** Uncharted spots the player can do at this level, wherever they are. */
-	List<Chart> getOpenCharts()
-	{
-		int level = level();
-		return chartsLeft.stream().filter(c -> c.isOpen(level) && client.getVarbitValue(c.getVarbit()) == 0).collect(Collectors.toList());
-	}
-
-	Map<Integer, Set<Port>> getCargo()
-	{
-		return cargo;
-	}
-
-	/** Letting go of a duck is only told in the chat. */
-	void onChat(ChatMessage event)
-	{
-		WorldPoint here = where();
-		if (event.getType() != ChatMessageType.GAMEMESSAGE || here == null)
-		{
-			return;
-		}
-		if (event.getMessage().contains(DUCK_OFF))
-		{
-			Chart from = started(Chart::isDuck, here);
-			duck = from == null ? null : from.next();
-			duckAt = ticks;
-			duckUntil = ticks + DUCK_TRIP;
-		}
-		else if (event.getMessage().contains(DUCK_STOPS))
-		{
-			duckUntil = ticks + DUCK_STAYS;
-		}
-	}
-
-	private Chart started(Predicate<Chart> kind, WorldPoint here)
-	{
-		return Chart.all().stream().filter(c -> kind.test(c) && client.getVarbitValue(c.getVarbit()) == 0 && distance(here, c.getX(), c.getY()) <= AT_START)
-			.min(Comparator.comparingDouble(c -> distance(here, c.getX(), c.getY()))).orElse(null);
-	}
-
-	/** Keeps up with a duck that's on its way and a weather station that's in the inventory. */
-	private void readJobs()
-	{
-		if (duck != null && (client.getVarbitValue(duck.getVarbit()) != 0 || ticks > duckUntil
-			|| (ticks - duckAt > DUCK_GONE && isCarried(Chart.DUCK_TOOL))))
-		{
-			duck = null;
-		}
-		boolean carried = isCarried(Chart.FULL_STATION) || isCarried(Chart.EMPTY_STATION);
-		if (troll != null)
-		{
-			if (!carried && stock.hasSeen(NaspPlugin.BAG))
-			{
-				troll = null;
-				reading = null;
-				configManager.unsetRSProfileConfiguration(NaspConfig.GROUP, TROLL);
-			}
-			return;
-		}
-		WorldPoint here = where();
-		if (here == null || !carried)
-		{
-			return;
-		}
-		// After a restart, the one that was saved.
-		Integer saved = configManager.getRSProfileConfiguration(NaspConfig.GROUP, TROLL, Integer.class);
-		troll = saved == null ? started(Chart::isWeather, here) : Chart.all().stream().filter(c -> c.isWeather() && c.getVarbit() == saved).findFirst().orElse(null);
-		if (troll != null)
-		{
-			reading = troll.next();
-			configManager.setRSProfileConfiguration(NaspConfig.GROUP, TROLL, troll.getVarbit());
-		}
-	}
-
-	private void readCargo()
-	{
-		Map<Integer, Set<Port>> found = new HashMap<>();
-		held().forEach(d -> found.computeIfAbsent(d.getTask().getItem(), i -> EnumSet.noneOf(Port.class)).add(d.getTask().getTo()));
-		cargo = found;
 	}
 
 	/** What a spot takes that the player doesn't have on them. */
@@ -1054,7 +923,7 @@ class SailingGuide
 		Map<Port, List<String>> ports = new LinkedHashMap<>();
 		for (Delivery delivery : held)
 		{
-			String crates = Format.count(delivery.getLeft(), "crate") + ": " + delivery.getTask().getName();
+			String crates = delivery.getLeft() + (delivery.getLeft() == 1 ? " crate: " : " crates: ") + delivery.getTask().getName();
 			ports.computeIfAbsent(delivery.getNextPort(), p -> new ArrayList<>())
 				.add(delivery.isFetched() ? "Hand in " + crates : "Fetch " + crates + ". Then put it in your cargo hold.");
 		}
@@ -1087,12 +956,9 @@ class SailingGuide
 		List<Delivery> held = new ArrayList<>();
 		for (int[] slot : SLOTS)
 		{
-			Courier task = byId.get(client.getVarbitValue(slot[0]));
-			Delivery delivery = task == null ? null : new Delivery(task, client.getVarbitValue(slot[1]), client.getVarbitValue(slot[2]));
-			if (delivery != null && delivery.getLeft() > 0)
-			{
-				held.add(delivery);
-			}
+			int id = client.getVarbitValue(slot[0]);
+			couriers.stream().filter(c -> id != 0 && c.getId() == id).findFirst()
+				.map(c -> new Delivery(c, client.getVarbitValue(slot[1]), client.getVarbitValue(slot[2]))).filter(d -> d.getLeft() > 0).ifPresent(held::add);
 		}
 		return held;
 	}

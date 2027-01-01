@@ -14,17 +14,12 @@ import com.keida.nasp.sailing.Delivery;
 import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
 import com.keida.nasp.sailing.Port;
-import com.keida.nasp.sailing.RaceProgress;
-import com.keida.nasp.sailing.RaceSearch;
-import com.keida.nasp.sailing.RaceSpot;
 import com.keida.nasp.sailing.RateMeter;
 import com.keida.nasp.sailing.Reach;
 import com.keida.nasp.sailing.Refit;
 import com.keida.nasp.sailing.RepairKit;
 import com.keida.nasp.sailing.Voyage;
-import java.lang.reflect.Proxy;
 import java.util.Arrays;
-import java.util.BitSet;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -32,7 +27,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
-import net.runelite.api.MenuEntry;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
@@ -44,11 +38,11 @@ public class SailingTest
 	private static final Port PANDEMONIUM = Port.PANDEMONIUM;
 	private static final Port MUSA = Port.MUSA_POINT;
 
-	private final Courier out = new Courier(8664, 1, "Platebodies", 1, SARIM, SARIM, PANDEMONIUM, 1, 78, 100);
-	private final Courier outToo = new Courier(8670, 2, "Battleaxes", 1, SARIM, SARIM, PANDEMONIUM, 1, 78, 100);
-	private final Courier there = new Courier(8665, 3, "Spice", 1, SARIM, PANDEMONIUM, SARIM, 1, 155, 100);
-	private final Courier farther = new Courier(8671, 4, "Fish", 10, SARIM, SARIM, MUSA, 1, 99, 100);
-	private final Courier back = new Courier(8684, 5, "Steel", 1, PANDEMONIUM, SARIM, PANDEMONIUM, 1, 155, 100);
+	private final Courier out = new Courier(8664, 1, "Platebodies", 1, SARIM, SARIM, PANDEMONIUM, 1, 78);
+	private final Courier outToo = new Courier(8670, 2, "Battleaxes", 1, SARIM, SARIM, PANDEMONIUM, 1, 78);
+	private final Courier there = new Courier(8665, 3, "Spice", 1, SARIM, PANDEMONIUM, SARIM, 1, 155);
+	private final Courier farther = new Courier(8671, 4, "Fish", 10, SARIM, SARIM, MUSA, 1, 99);
+	private final Courier back = new Courier(8684, 5, "Steel", 1, PANDEMONIUM, SARIM, PANDEMONIUM, 1, 155);
 	private final CourierPlanner planner = new CourierPlanner(1.5, List.of(out, there, back, farther));
 
 	private static List<Delivery> fresh(Courier... tasks)
@@ -88,8 +82,8 @@ public class SailingTest
 		Port end = Port.LANDS_END;
 		Port quiet = Port.HOSIDIUS;
 		assertFalse(quiet.hasBoard());
-		Courier there = new Courier(1, 1, "Fish", 5, end, end, quiet, 1, 200, 100);
-		Courier home = new Courier(2, 2, "Vegetables", 5, end, quiet, end, 1, 200, 100);
+		Courier there = new Courier(1, 1, "Fish", 5, end, end, quiet, 1, 200);
+		Courier home = new Courier(2, 2, "Vegetables", 5, end, quiet, end, 1, 200);
 		assertTrue(planner.rate(fresh(there, home), end) > 1.4 * planner.rate(fresh(there), end));
 		assertEquals(2, planner.pick(List.of(there, home), List.of(), 2, end).size());
 	}
@@ -105,7 +99,7 @@ public class SailingTest
 	@Test
 	public void deliveriesKnowWhatsNext()
 	{
-		Courier two = new Courier(1, 9, "Books", 1, SARIM, SARIM, MUSA, 2, 500, 100);
+		Courier two = new Courier(1, 9, "Books", 1, SARIM, SARIM, MUSA, 2, 500);
 		Delivery half = new Delivery(two, 1, 0);
 		assertFalse(half.isFetched());
 		assertEquals(SARIM, half.getNextPort());
@@ -132,7 +126,7 @@ public class SailingTest
 		{
 			if (to != SARIM)
 			{
-				many.add(new Courier(many.size(), many.size(), to.getLabel(), 1, SARIM, SARIM, to, 1, SARIM.distanceTo(to), 100));
+				many.add(new Courier(many.size(), many.size(), to.getLabel(), 1, SARIM, SARIM, to, 1, SARIM.distanceTo(to)));
 			}
 		}
 		long start = System.nanoTime();
@@ -326,7 +320,7 @@ public class SailingTest
 		assertFalse("not without the quest", crate.closed().isOpen(99));
 		assertEquals(crate.getVarbit(), crate.closed().getVarbit());
 		long crates = Chart.all().stream().filter(c -> c.getBottle() != null).count();
-		assertEquals("those, two parts of diving gear, what replaces it, a weather station empty and full, and what's in the crates", 8 + crates, Chart.toolItems().size());
+		assertEquals("those, two parts of diving gear, what replaces it, and what's in the crates", 6 + crates, Chart.toolItems().size());
 		assertTrue(Chart.all().stream().allMatch(c -> c.getType().equals("CRATE") == (c.getBottle() != null)));
 		Chart dive = Chart.all().stream().filter(Chart::isDive).findFirst().get();
 		assertEquals(2, dive.getTools().size());
@@ -422,7 +416,7 @@ public class SailingTest
 	@Test
 	public void cratesAreAboardUntilTheyreHandedIn()
 	{
-		Courier task = new Courier(1, 1, "Battleaxes", 1, SARIM, SARIM, PANDEMONIUM, 2, 200, 100);
+		Courier task = new Courier(1, 1, "Battleaxes", 1, SARIM, SARIM, PANDEMONIUM, 2, 200);
 		assertFalse(new Delivery(task, 0, 0).isAboard());
 		assertTrue("one fetched, one to go", new Delivery(task, 1, 0).isAboard());
 		assertEquals(SARIM, new Delivery(task, 1, 0).getNextPort());
@@ -449,183 +443,11 @@ public class SailingTest
 		assertEquals("iron", 1, Deck.helmTier(ObjectID.SAILING_BOAT_STEERING_KANDARIN_1X3_OAK_IDLE));
 		assertEquals("a skiff's mithril one", 3, Deck.helmTier(ObjectID.SAILING_BOAT_STEERING_KANDARIN_2X5_MAHOGANY));
 		assertEquals("a sloop's dragon one", 6, Deck.helmTier(ObjectID.SAILING_BOAT_STEERING_KANDARIN_3X8_ROSEWOOD_IDLE));
-		assertFalse("gentle ones too", SeaOverlay.isSafe(ObjectID.SAILING_RAPIDS, 0));
-		assertTrue(SeaOverlay.isSafe(ObjectID.SAILING_RAPIDS, 1));
-		assertFalse(SeaOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 2));
-		assertTrue(SeaOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 3));
-		assertFalse("better safe than sorry", SeaOverlay.isSafe(ObjectID.SAILING_RAPIDS, -1));
-	}
-
-	@Test
-	public void ducksAndWeatherStationsLeadSomewhere()
-	{
-		List<Chart> starts = Chart.all().stream().filter(c -> c.isDuck() || c.isWeather()).collect(Collectors.toList());
-		assertEquals("54 ducks and 31 trolls", 85, starts.size());
-		for (Chart start : starts)
-		{
-			Chart next = start.next();
-			assertEquals("charts the same spot", start.getVarbit(), next.getVarbit());
-			assertEquals(start.getSea(), next.getSea());
-			assertEquals(start.isWeather(), next.isReading());
-			assertEquals("a duck has to be clicked", start.isDuck(), next.isAlive());
-			assertEquals(start.isWeather(), next.isUsingTool());
-			double away = Math.hypot(next.getX() - start.getX(), next.getY() - start.getY());
-			assertTrue(start.getTodo() + " leads " + away + " tiles away", away > 3 && away < 400);
-			assertNull("out at sea", Dock.all().stream().filter(d -> d.getLand() == next.getLand()).findFirst().orElse(null));
-		}
-		assertTrue("the riddles come with their answers", Chart.all().stream().filter(Chart::isDive).allMatch(c -> c.getTodo().contains("answer is")));
-	}
-
-	@Test
-	public void crateLabelsAreShortAndDifferent()
-	{
-		assertEquals("Sarim", SARIM.getShortName());
-		assertEquals("Pande", PANDEMONIUM.getShortName());
-		assertEquals("Unkah", Port.RUINS_OF_UNKAH.getShortName());
-		assertEquals("Lands", Port.LANDS_END.getShortName());
-		assertEquals(Port.values().length, Arrays.stream(Port.values()).map(Port::getShortName).distinct().count());
-		assertEquals("Sarim", CrateLabels.label(EnumSet.of(SARIM)));
-		assertEquals("2 ports", CrateLabels.label(EnumSet.of(SARIM, MUSA)));
-	}
-
-	@Test
-	public void knowsWhatIsOnTheWater()
-	{
-		assertTrue(SeaOverlay.isCrate(ObjectID.SAILING_BT_TEMPOR_TANTRUM_COLLECTABLE_36));
-		assertFalse(SeaOverlay.isCrate(ObjectID.SAILING_BT_TEMPOR_TANTRUM_NORTH_LOC_PARENT));
-		assertEquals(15, SeaOverlay.wreckLevel(ObjectID.SAILING_SMALL_SHIPWRECK));
-		assertEquals(73, SeaOverlay.wreckLevel(ObjectID.SAILING_MERCENARY_SHIPWRECK));
-		assertEquals(87, SeaOverlay.wreckLevel(ObjectID.SAILING_MERCHANT_SHIPWRECK_STUMP));
-		assertTrue(SeaOverlay.wreckLevel(ObjectID.SAILING_SMALL_SHIPWRECK - 1) > 99);
-		assertTrue(SeaOverlay.isEmpty(ObjectID.SAILING_PIRATE_SHIPWRECK_STUMP));
-		assertFalse(SeaOverlay.isEmpty(ObjectID.SAILING_PIRATE_SHIPWRECK));
-		assertTrue(SeaOverlay.isLast("2 / 3 Jubblies lured"));
-		assertFalse(SeaOverlay.isLast("1 / 3"));
-		assertFalse(SeaOverlay.isLast(""));
-		assertFalse(SeaOverlay.isLast(null));
-	}
-
-	@Test
-	public void aPackedItemIsLeftAlone()
-	{
-		// The last one is what a left click does.
-		MenuEntry[] menu = {entry("Cancel"), entry("Examine"), entry("Withdraw-All"), entry("Withdraw-1")};
-		assertEquals("Examine Withdraw-All Withdraw-1 Cancel", options(TeleportClick.cancelFirst(menu)));
-	}
-
-	private static MenuEntry entry(String option)
-	{
-		return (MenuEntry) Proxy.newProxyInstance(MenuEntry.class.getClassLoader(), new Class<?>[]{MenuEntry.class}, (p, m, a) -> option);
-	}
-
-	private static String options(MenuEntry[] entries)
-	{
-		return Arrays.stream(entries).map(MenuEntry::getOption).collect(Collectors.joining(" "));
-	}
-
-	@Test
-	public void menuOrderOnlyMovesWhatItShould()
-	{
-		MenuEntry[] menu = {entry("Cancel"), entry("Walk"), entry("Open"), entry("Trim"), entry("Set")};
-		assertEquals("the left click is the last one", "Cancel Walk Trim Set Open", options(DeckClicks.first(menu, e -> e.getOption().equals("Open"))));
-		assertEquals("Cancel stays at the bottom", "Cancel Trim Set Walk Open", options(DeckClicks.last(menu, e -> !Set.of("Walk", "Open").contains(e.getOption()))));
-		assertEquals("Cancel Walk Open Trim Set", options(DeckClicks.last(menu, e -> false)));
-		assertEquals(0, DeckClicks.last(new MenuEntry[0], e -> true).length);
-	}
-
-	@Test
-	public void everyTrialHasARouteForEveryRank()
-	{
-		int[][] crates = {{14, 25, 36}, {20, 38, 56}, {30, 59, 96}};
-		Method[] trials = {Method.TEMPOR, Method.JUBBLY, Method.GWENITH};
-		for (int t = 0; t < trials.length; t++)
-		{
-			for (int rank = 1; rank <= 3; rank++)
-			{
-				List<RaceSpot> route = RaceSpot.route(trials[t], rank);
-				assertEquals(trials[t] + " " + rank, crates[t][rank - 1], route.stream().filter(s -> s.getKind() == RaceSpot.CRATE).count());
-				for (int i = 0; i < route.size() - 1; i++)
-				{
-					assertTrue("a way out of every portal", route.get(i).getKind() != RaceSpot.PORTAL || route.get(i + 1).getKind() == RaceSpot.EXIT);
-				}
-			}
-		}
-		assertTrue(RaceSpot.route(Method.TEMPOR, 4).isEmpty());
-	}
-
-	@Test
-	public void whatWasMissedStaysNext()
-	{
-		List<RaceSpot> route = RaceSpot.route(Method.TEMPOR, 1);
-		RaceProgress progress = new RaceProgress(route);
-		assertEquals("three crates ahead", 3, progress.ahead().size());
-		progress.collect(s -> s == route.get(1));
-		assertEquals("the first one was missed", route.get(0), progress.ahead().get(0).getSpot());
-		progress.collect(s -> true);
-		assertEquals(RaceSpot.RUM, progress.ahead().get(0).getSpot().getKind());
-		progress.finish(s -> s.getKind() == RaceSpot.RUM);
-		assertEquals(RaceSpot.DELIVERY, progress.ahead().get(0).getSpot().getKind());
-		progress.finish(s -> s.getKind() == RaceSpot.DELIVERY);
-		assertTrue("all done", progress.ahead().isEmpty());
-	}
-
-	@Test
-	public void portalsStopTheLineUntilTheBoatIsThrough()
-	{
-		List<RaceSpot> route = RaceSpot.route(Method.GWENITH, 1);
-		RaceProgress progress = new RaceProgress(route);
-		int portal = route.indexOf(route.stream().filter(s -> s.getKind() == RaceSpot.PORTAL).findFirst().get());
-		progress.collect(s -> route.indexOf(s) < portal);
-		assertEquals("nothing past it", RaceSpot.PORTAL, progress.ahead().get(progress.ahead().size() - 1).getSpot().getKind());
-		progress.finish(s -> s.getKind() == RaceSpot.PORTAL);
-		assertTrue(progress.ahead().isEmpty());
-		RaceSpot out = route.get(portal + 1);
-		progress.pass(out.getX() + 40, out.getY());
-		assertTrue("not there yet", progress.ahead().isEmpty());
-		progress.pass(out.getX() + 3, out.getY());
-		assertFalse(progress.ahead().isEmpty());
-	}
-
-	@Test
-	public void linesGoAroundRocksAndOverRapids()
-	{
-		RaceProgress progress = new RaceProgress(RaceSpot.route(Method.TEMPOR, 1));
-		RaceSpot first = progress.ahead().get(0).getSpot();
-		int x = first.getX();
-		int y = first.getY() + 30;
-		List<RaceProgress.Goal> goals = progress.ahead().subList(0, 1);
-		BitSet bad = new BitSet();
-		for (int wall = x - 6; wall <= x + 6; wall++)
-		{
-			bad.set(RaceSearch.key(wall, y - 15));
-		}
-		List<int[]> around = new RaceSearch(bad, Set.of()).find(x, y, RaceSearch.heading(0), goals);
-		assertTrue(around.stream().noneMatch(t -> bad.get(RaceSearch.key(t[0], t[1]))));
-		assertTrue("got there", first.distanceTo(around.get(around.size() - 1)[0], around.get(around.size() - 1)[1]) <= first.getReach());
-		for (int i = 1; i < around.size(); i++)
-		{
-			assertTrue("one tile at a time", Math.max(Math.abs(around.get(i)[0] - around.get(i - 1)[0]), Math.abs(around.get(i)[1] - around.get(i - 1)[1])) == 1);
-		}
-		int rapid = RaceSearch.key(x + 1, y - 12);
-		assertTrue(new RaceSearch(new BitSet(), Set.of(rapid)).find(x, y, -1, goals).stream().anyMatch(t -> RaceSearch.key(t[0], t[1]) == rapid));
-	}
-
-	@Test
-	public void readsTheTrial()
-	{
-		assertEquals("south", 18, RaceSearch.heading(0));
-		assertEquals("west", 12, RaceSearch.heading(512));
-		assertEquals("north", 6, RaceSearch.heading(1024));
-		assertEquals("east", 0, RaceSearch.heading(1536));
-		assertEquals(108, RaceLine.seconds("1:48.60"));
-		assertEquals(5, RaceLine.seconds("<col=ffffff>0:05</col>"));
-		assertEquals(0, RaceLine.seconds(null));
-		assertEquals(RaceSpot.RUM, RaceLine.told("You collect the rum shipment."));
-		assertEquals(0, RaceLine.told("You catch some shrimps."));
-		List<int[]> line = List.of(new int[]{10, 10}, new int[]{11, 10}, new int[]{12, 10}, new int[]{13, 10});
-		assertEquals(2, RaceLine.closest(line, new WorldPoint(12, 11, 0), 0));
-		assertEquals("never back", 3, RaceLine.closest(line, new WorldPoint(10, 10, 0), 3));
-		assertEquals(0, RaceLine.closest(List.of(), new WorldPoint(10, 10, 0), 3));
+		assertFalse("gentle ones too", RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS, 0));
+		assertTrue(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS, 1));
+		assertFalse(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 2));
+		assertTrue(RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS_STRONG, 3));
+		assertFalse("better safe than sorry", RapidsOverlay.isSafe(ObjectID.SAILING_RAPIDS, -1));
 	}
 
 	@Test

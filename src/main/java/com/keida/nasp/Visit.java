@@ -1,7 +1,6 @@
 package com.keida.nasp;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import net.runelite.api.gameval.InterfaceID;
 
@@ -36,9 +35,8 @@ final class Visit
 	 * @param buckets whether there are empty buckets to leave with him
 	 * @param open whether his window is open
 	 * @param chosen which of the four amounts is chosen in there, or -1 if that's not known
-	 * @param swaps what a left click can do by itself in there, such as "Store-All", or empty when the player sets the amount
 	 */
-	static List<Step> steps(List<Errand> plan, String tool, boolean buckets, boolean open, int chosen, Collection<String> swaps)
+	static List<Step> steps(List<Errand> plan, String tool, boolean buckets, boolean open, int chosen)
 	{
 		List<Step> steps = new ArrayList<>();
 		boolean noting = !plan.isEmpty() && plan.get(0).kind == Errand.Kind.NOTE;
@@ -58,7 +56,7 @@ final class Visit
 		{
 			if (errand.kind == Errand.Kind.STORE)
 			{
-				if (chosen != InterfaceID.FarmingTools.QUANTITY_ALL && !swaps.contains("Store-All"))
+				if (chosen != InterfaceID.FarmingTools.QUANTITY_ALL)
 				{
 					steps.add(new Step("Click All", InterfaceID.FarmingTools.QUANTITY_ALL));
 					chosen = InterfaceID.FarmingTools.QUANTITY_ALL;
@@ -67,14 +65,13 @@ final class Visit
 			}
 			else if (errand.kind == Errand.Kind.TAKE)
 			{
-				int clicks = errand.bottomless ? 1 : BankClicks.count(swaps, errand.amount, errand.some ? Integer.MAX_VALUE : errand.amount);
 				// All of it would take up the room for the herbs.
-				if (clicks == 0 && errand.some && (chosen == InterfaceID.FarmingTools.QUANTITY_ALL || chosen == InterfaceID.FarmingTools.QUANTITY_5 && errand.amount < 5))
+				if (!errand.bottomless && errand.some && (chosen == InterfaceID.FarmingTools.QUANTITY_ALL || chosen == InterfaceID.FarmingTools.QUANTITY_5 && errand.amount < 5))
 				{
 					steps.add(new Step("Click 1", InterfaceID.FarmingTools.QUANTITY_1));
 					chosen = InterfaceID.FarmingTools.QUANTITY_1;
 				}
-				clicks = clicks == 0 && chosen == InterfaceID.FarmingTools.QUANTITY_1 ? errand.amount : clicks;
+				int clicks = !errand.bottomless && chosen == InterfaceID.FarmingTools.QUANTITY_1 ? errand.amount : 1;
 				steps.add(new Step(clicks > 1 ? "Click the ultracompost " + clicks + " times" : "Take " + errand.what,
 					errand.bottomless ? InterfaceID.FarmingTools.BOTTOMLESS_BUCKET : InterfaceID.FarmingTools.ULTRACOMPOST));
 			}

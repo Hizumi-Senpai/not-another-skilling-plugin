@@ -14,7 +14,6 @@ import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
-import com.keida.nasp.farming.Revival;
 import com.keida.nasp.hunter.BirdHouses;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -541,7 +540,7 @@ public class RunGuideTest
 
 	private static List<String> visit(Errand.Bag bag, Errand.Moment moment, int next, String tool, boolean buckets, boolean open, int chosen)
 	{
-		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, chosen, Set.of()).stream().map(s -> s.text).collect(Collectors.toList());
+		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, chosen).stream().map(s -> s.text).collect(Collectors.toList());
 	}
 
 	@Test
@@ -588,22 +587,6 @@ public class RunGuideTest
 		bag.empty = 12;
 		bag.stored = 9;
 		assertEquals(List.of("Take 1 ultracompost"), visit(bag, Errand.Moment.COMPOSTING, 0, null, false, true, InterfaceID.FarmingTools.QUANTITY_1));
-	}
-
-	@Test
-	public void withTheLeftClickThereIsNoAmountToSet()
-	{
-		Set<String> swaps = Set.of("Store-All", "Remove-1", "Remove-5", "Remove-All");
-		Errand.Bag bag = new Errand.Bag();
-		bag.empty = 14;
-		bag.notedCompost = 8;
-		assertEquals(List.of("Exchange with the tool leprechaun", "Put in your ultracompost", "Click the ultracompost 2 times"), Visit.steps(Errand.plan(bag, Errand.Moment.COMPOSTING, "a herb", true, 5, false), null, false, false, -1, swaps)
-			.stream().map(s -> s.text).collect(Collectors.toList()));
-		bag = new Errand.Bag();
-		bag.empty = 14;
-		bag.stored = 3;
-		assertEquals("all there is", List.of("Take 3 ultracompost"), Visit.steps(Errand.plan(bag, Errand.Moment.COMPOSTING, "a herb", true, 5, true), null, false, true, InterfaceID.FarmingTools.QUANTITY_1, swaps)
-			.stream().map(s -> s.text).collect(Collectors.toList()));
 	}
 
 	@Test
@@ -718,69 +701,6 @@ public class RunGuideTest
 		bag.compost = 2;
 		assertEquals(Errand.Kind.STORE, errand(bag, Errand.Moment.PICKING, 0, false).kind);
 		assertEquals("fruit isn't counted", Errand.Kind.NOTE, Errand.next(bag, Errand.Moment.PICKING, "the fruit", false, 0, false).kind);
-	}
-
-	@Test
-	public void whatDiedCanBeBroughtBack()
-	{
-		PatchReading dead = null;
-		for (int i = 0; i < 256 && dead == null; i++)
-		{
-			PatchReading reading = tree(i);
-			dead = reading != null && reading.getState() == PatchReading.State.DEAD ? reading : null;
-		}
-		RunGuide guide = new RunGuide();
-		guide.start(List.of(varrock));
-		guide.goTo(varrock);
-		guide.setReviving(true);
-		guide.update(dead, false, true);
-		assertEquals(RunGuide.Step.REVIVE, guide.getStep());
-		guide.setReviving(false);
-		guide.update(dead, false, true);
-		assertEquals("out of runes", RunGuide.Step.BURY, guide.getStep());
-		guide.setReviving(true);
-		guide.update(tree(3), false, true);
-		assertEquals("it didn't work, which clears it", RunGuide.Step.PLANT, guide.getStep());
-		guide.update(tree(48), false, true);
-		assertEquals("it did, so it can be paid for", RunGuide.Step.PAY, guide.getStep());
-	}
-
-	@Test
-	public void bringingBackTakesRunesAndHasToBeWorthThem()
-	{
-		Map<Integer, Integer> runes = new java.util.HashMap<>(Map.of(ItemID.EARTHRUNE, 20, ItemID.DUSTRUNE, 5, ItemID.BLOODRUNE, 8, ItemID.NATURERUNE, 12, ItemID.SOULRUNE, 8));
-		assertTrue(Revival.hasRunes(runes, java.util.Set.of()));
-		runes.remove(ItemID.DUSTRUNE);
-		assertFalse(Revival.hasRunes(runes, java.util.Set.of()));
-		assertTrue("a staff gives the earth", Revival.hasRunes(runes, java.util.Set.of(ItemID.STAFF_OF_EARTH)));
-		runes.put(ItemID.SOULRUNE, 7);
-		assertFalse(Revival.hasRunes(runes, java.util.Set.of(ItemID.STAFF_OF_EARTH)));
-		Option oak = pack.options().stream().filter(o -> o.getKey().equals("OAK")).findFirst().get();
-		Map<Integer, Long> prices = new java.util.HashMap<>(Map.of(ItemID.EARTHRUNE, 5L, ItemID.BLOODRUNE, 300L, ItemID.NATURERUNE, 100L, ItemID.SOULRUNE, 300L, oak.getPlant().getItemId(), 500L));
-		assertFalse("a cheap sapling", Revival.isWorthIt(oak, 99, prices));
-		prices.put(oak.getPlant().getItemId(), 50_000L);
-		assertTrue(Revival.isWorthIt(oak, 78, prices));
-		assertTrue("nobody knows what it was", Revival.isWorthIt(null, 78, prices));
-	}
-
-	@Test
-	public void whatToAddToThePouch()
-	{
-		Map<Integer, Integer> all = Map.of(ItemID.DUSTRUNE, 40, ItemID.BLOODRUNE, 100, ItemID.NATURERUNE, 100, ItemID.SOULRUNE, 100);
-		List<Supply> missing = Revival.missing(Map.of(ItemID.NATURERUNE, 5), all, java.util.Set.of());
-		assertEquals("dust runes when there's no earth", ItemID.DUSTRUNE, missing.get(0).getItemId());
-		assertEquals(4, missing.size());
-		assertEquals("with the 5 already there", 12, missing.get(2).getQuantity());
-		assertEquals("a staff saves the earth runes", 3, Revival.missing(Map.of(), all, java.util.Set.of(ItemID.STAFF_OF_EARTH)).size());
-		assertEquals(ItemID.DUSTRUNE, Revival.loose(Map.of(), Map.of(), all, java.util.Set.of()).getItemId());
-		assertEquals("the one the pouch doesn't have", ItemID.SOULRUNE,
-			Revival.loose(Map.of(), Map.of(ItemID.DUSTRUNE, 1, ItemID.BLOODRUNE, 1, ItemID.NATURERUNE, 1), all, java.util.Set.of()).getItemId());
-		assertEquals("the one that's loose already", ItemID.BLOODRUNE, Revival.loose(Map.of(ItemID.BLOODRUNE, 9), Map.of(), all, java.util.Set.of()).getItemId());
-		assertNull(Revival.loose(Map.of(), Map.of(), all, java.util.Set.of(ItemID.STAFF_OF_EARTH)));
-		assertTrue(Revival.canAdd(Map.of(), all, java.util.Set.of()));
-		Map<Integer, Integer> mixed = Map.of(ItemID.EARTHRUNE, 15, ItemID.DUSTRUNE, 10, ItemID.BLOODRUNE, 8, ItemID.NATURERUNE, 12, ItemID.SOULRUNE, 8);
-		assertFalse("there's nothing to mark for that", Revival.canAdd(Map.of(), mixed, java.util.Set.of()));
-		assertTrue("the rest is carried already", Revival.canAdd(Map.of(ItemID.EARTHRUNE, 15), mixed, java.util.Set.of()));
 	}
 
 	@Test

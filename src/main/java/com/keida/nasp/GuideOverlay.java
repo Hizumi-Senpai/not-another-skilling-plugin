@@ -233,17 +233,6 @@ class GuideOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		GameObject station = plugin.getMaking().getStation();
-		if (station != null && config.highlightPatch())
-		{
-			outline(graphics, station.getClickbox());
-			Point spot = Perspective.localToCanvas(client, station.getLocalLocation(), 0);
-			if (spot != null)
-			{
-				Sign.draw(graphics, null, null, plugin.getMaking().getView().now().recipe.getName(), spot.getX(), spot.getY());
-			}
-			return null;
-		}
 		RunView run = plugin.getRun();
 		if (run == null || !config.highlightPatch())
 		{

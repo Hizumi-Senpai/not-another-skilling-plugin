@@ -39,11 +39,6 @@ class NextStepBox extends SignBox
 		{
 			return run(run);
 		}
-		MakeView make = plugin.getMaking().getView();
-		if (make != null && make.now() != null)
-		{
-			return make(make);
-		}
 		if (sailing.isGuiding() && sailing.getView() != null && sailing.getView().method != null)
 		{
 			return sail(sailing.getView());
@@ -113,15 +108,6 @@ class NextStepBox extends SignBox
 		boolean taking = run.packing.getStep() == Packing.Step.TAKE;
 		run.packing.getTodo().forEach(l -> line(l.need.getName() + (!taking ? "" : l.isSwap() ? ", swap the note" : l.noted ? ", noted" : ""), Format.number(run.packing.amount(l))));
 		return "Farming run";
-	}
-
-	private String make(MakeView view)
-	{
-		line(view.getHead(), Ui.GREEN);
-		view.travel.forEach(t -> line(t.getText()));
-		line(view.todo);
-		line("To level " + view.now().to, Format.number(view.left));
-		return view.now().recipe.getName();
 	}
 
 	private String sail(SailingView view)

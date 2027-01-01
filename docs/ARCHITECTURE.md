@@ -23,7 +23,7 @@ What it does **not** do:
 - It changes no other plugin's settings.
 - It doesn't look at other players.
 
-**Menus.** Two options change their order: *Left-click the next step*, which is off by default, in `TeleportClick`, and one for on board a boat, in `DeckClicks`. In the bank's run tab, a left click does nothing on what's already packed, and the same goes for ultracompost in the tool leprechaun's window when the player has enough. Nothing is taken out of a menu, holding shift gives the usual one, and the player still makes every click. `NaspPlugin.onPostMenuSort` is where it all comes together.
+**Menus.** There is one option that changes them, *Left-click the next step*, and it's off by default. During a run it puts the next step first: the next stop on a teleport, *Travel* on whoever has the boat, *Pay* on the gardener, *Bank* on a banker, *Reset* on a full bird house, *Drop* on empty pots, and so on. The next stop of a teleport with a menu inside its menu is repeated on top, like RuneLite's own swapper does. Nothing is taken out of the menu, holding shift gives the usual one, and the player still makes every click. All of it is in `TeleportClick`, and `NaspPlugin.onPostMenuSort` says when.
 
 **The Grand Exchange.** While something for a run is missing, `NaspPlugin.onGrandExchangeSearched` answers the search box with those items, if what's typed is how one starts. It doesn't type, pick or buy anything.
 
@@ -90,8 +90,7 @@ All in `src/main/java/com/keida/nasp`.
 | `Extra`, `Extras` | Herbs, bird houses and contracts next to the trees |
 | `Packing`, `Stock`, `Banks` | What to take, what the player has, and which bank to go to |
 | `Errand`, `Visit` | What the tool leprechaun is needed for, and what to click there |
-| `Wardrobe`, `PouchGuide` | What to put on at the bank, and runes for the rune pouch |
-| `BankClicks` | Counts quick clicks in the bank and with the tool leprechaun, so nothing comes out twice |
+| `Wardrobe`, `RunePouch` | What to put on at the bank, and what's in the rune pouch |
 
 **The way there**
 
@@ -113,17 +112,6 @@ All in `src/main/java/com/keida/nasp`.
 | `Deck`, `Zone` | What to do on the boat right now, and the area to be in |
 | `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
 | `CourierReader` | Reads the courier tasks from the game's tables |
-| `RaceLine` | The line to sail in the Barracuda Trials |
-| `DeckClicks` | Keeps things on a crowded boat out of each other's way in the menu |
-
-**Skills that use things up**
-
-Early versions of Herblore, Cooking, Construction and the like.
-
-| File | What it does |
-|---|---|
-| `MakeGuide`, `MakeView` | Buy, take out, go there and make it, and what to show about that |
-| `MakePanel` | The page they all share |
 
 **On screen**
 
@@ -137,7 +125,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `DropSign` | Says what to drop or when to drink stamina, and can be dragged anywhere |
 | `NextStepBox`, `SignBox`, `RunPrompt`, `Sign` | The run box, messages with buttons, and signs |
 | `BankTab`, `BankLabels` | The bank tab with only what the run needs |
-| `SailingOverlay`, `BoardOverlay`, `SeaOverlay`, `CrateLabels`, `SpotAlert`, `BoatHealthBox` | The same kind of help on the water |
+| `SailingOverlay`, `BoardOverlay`, `RapidsOverlay`, `SpotAlert`, `BoatHealthBox` | The same kind of help on the water |
 
 **`core`: planning for any skill**
 
@@ -157,7 +145,6 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `FarmingPack`, `CropPack`, `BirdHouses`, `Hespori` | Levels, XP, times and places for trees, crops, bird houses and the boss |
 | `PatchReader`, `PatchReading` | What Time Tracking saved about a patch, brought forward to now |
 | `Teleport`, `Spells`, `House`, `Stamina`, `GardenPie` | What's worth packing |
-| `Revival` | Bringing back what died with Resurrect Crops |
 
 **`sailing`**
 
@@ -167,14 +154,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `Chart`, `Reach` | Things to chart, and how close the boat has to be |
 | `Port`, `Dock` | Where to go, and where boats are |
 | `Courier`, `Delivery`, `CourierPlanner` | Courier tasks, and which pay best together |
-| `RaceProgress`, `RaceSearch`, `RaceSpot` | A Barracuda Trial: what's next, and a line around what's in the way |
 | `Boat`, `Refit`, `RepairKit` | The player's boats, better parts, and what mends them |
-
-**`making`**
-
-| File | What it does |
-|---|---|
-| `Craft`, `Recipe`, `MakePlan` | The skills, what goes in and comes out, and what to make up to the goal |
 
 The `.txt` files in `src/main/resources/com/keida/nasp` are plain tables. Nothing in them is run. Where the data comes from is in the [third-party notices](../THIRD-PARTY-NOTICES.md).
 

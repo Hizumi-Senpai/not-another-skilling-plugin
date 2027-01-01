@@ -1,6 +1,11 @@
 package com.keida.nasp.sailing;
 
-import com.keida.nasp.core.Lines;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -41,9 +46,20 @@ public final class Dock
 	private static List<Dock> read()
 	{
 		List<Dock> docks = new ArrayList<>();
-		for (String line : Lines.of("docks.txt"))
+		try (InputStream in = Dock.class.getResourceAsStream("/com/keida/nasp/docks.txt");
+			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
 		{
-			docks.add(new Dock(line.split(" ", 9)));
+			for (String line = lines.readLine(); line != null; line = lines.readLine())
+			{
+				if (!line.startsWith("#") && !line.isEmpty())
+				{
+					docks.add(new Dock(line.split(" ", 9)));
+				}
+			}
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
 		}
 		return Collections.unmodifiableList(docks);
 	}

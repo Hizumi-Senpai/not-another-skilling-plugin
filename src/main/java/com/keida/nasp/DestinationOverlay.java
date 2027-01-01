@@ -1,6 +1,5 @@
 package com.keida.nasp;
 
-import com.keida.nasp.farming.Revival;
 import java.awt.BasicStroke;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -70,24 +69,10 @@ class DestinationOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (plugin.getPouch() != null && plugin.getPouch().getStep() != null)
-		{
-			pouch(graphics, plugin.getPouch());
-			return null;
-		}
 		RunView run = plugin.getRun();
 		if (run != null && run.isAtLeprechaun())
 		{
 			leprechaun(graphics);
-			return null;
-		}
-		if (run != null && run.arrived && run.step == RunGuide.Step.REVIVE)
-		{
-			Rectangle spell = outline(graphics, InterfaceID.MagicSpellbook.RESURRECT_CROPS);
-			if (spell != null)
-			{
-				Sign.drawAt(graphics, "Cast this on the patch", (int) spell.getCenterX(), spell.y - SIGN_HEIGHT);
-			}
 			return null;
 		}
 		if (run != null && run.seller != null)
@@ -139,47 +124,6 @@ class DestinationOverlay extends Overlay
 			}
 		}
 		return null;
-	}
-
-	/** What to do with the rune pouch at the bank. */
-	private void pouch(Graphics2D graphics, PouchGuide pouch)
-	{
-		String text = pouch.getStep().text;
-		Rectangle spot;
-		if (pouch.getStep() == PouchGuide.Step.OPEN)
-		{
-			Widget items = client.getWidget(InterfaceID.Bankside.ITEMS);
-			spot = items == null || items.isHidden() ? null : children(items).stream().filter(i -> !i.isHidden() && Revival.POUCHES.contains(i.getItemId()))
-				.map(Widget::getBounds).findFirst().orElse(null);
-		}
-		else
-		{
-			Widget window = client.getWidget(InterfaceID.Bankside.RUNEPOUCH_CONTAINER);
-			spot = window == null || window.isHidden() ? null : window.getBounds();
-			if (pouch.getStep() == PouchGuide.Step.EMPTY)
-			{
-				outline(graphics, InterfaceID.Bankside.RUNEPOUCH_BANKALL);
-			}
-			else if (pouch.getStep() == PouchGuide.Step.LOAD)
-			{
-				Widget button = client.getWidget(pouch.getButton());
-				Widget list = client.getWidget(InterfaceID.Bankside.RUNEPOUCH_LOADOUT_CONTAINER);
-				Rectangle seen = button == null || button.isHidden() || list == null ? new Rectangle() : button.getBounds().intersection(list.getBounds());
-				if (seen.isEmpty())
-				{
-					text = "Scroll to loadout " + (pouch.getLoadout() + 1);
-				}
-				else
-				{
-					outline(graphics, seen);
-					text = "Load number " + (pouch.getLoadout() + 1);
-				}
-			}
-		}
-		if (spot != null)
-		{
-			Sign.drawAt(graphics, text, (int) spot.getCenterX(), Math.max(0, spot.y - SIGN_HEIGHT));
-		}
 	}
 
 	private void leprechaun(Graphics2D graphics)

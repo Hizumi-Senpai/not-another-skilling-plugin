@@ -1,8 +1,13 @@
 package com.keida.nasp;
 
-import com.keida.nasp.core.Lines;
 import com.keida.nasp.sailing.Courier;
 import com.keida.nasp.sailing.Port;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,7 +35,6 @@ final class CourierReader
 			Object level = field(client, row, DBTableID.PortTask.COL_LEVEL_REQUIRED, 0);
 			Object name = field(client, row, DBTableID.PortTask.COL_NAME, 0);
 			Object crates = field(client, row, DBTableID.PortTask.COL_CARGO, 1);
-			Object item = field(client, row, DBTableID.PortTask.COL_CARGO, 0);
 			// A bounty comes back to where it started, and quests use ports of their own.
 			if (board == null || from == null || to == null || from == to || !xp.containsKey(row)
 				|| !(id instanceof Integer) || !(level instanceof Integer) || !(name instanceof String))
@@ -38,7 +42,7 @@ final class CourierReader
 				continue;
 			}
 			tasks.add(new Courier(row, (Integer) id, (String) name, (Integer) level, board, from, to,
-				crates instanceof Integer && (Integer) crates > 0 ? (Integer) crates : 1, xp.get(row), item instanceof Integer ? (Integer) item : -1));
+				crates instanceof Integer && (Integer) crates > 0 ? (Integer) crates : 1, xp.get(row)));
 		}
 		return tasks;
 	}
@@ -59,10 +63,21 @@ final class CourierReader
 	private static Map<Integer, Integer> rewards()
 	{
 		Map<Integer, Integer> xp = new HashMap<>();
-		for (String line : Lines.of("port-task-xp.txt"))
+		try (InputStream in = CourierReader.class.getResourceAsStream("port-task-xp.txt");
+			BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
 		{
-			String[] parts = line.split(" ");
-			xp.put(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+			for (String line = lines.readLine(); line != null; line = lines.readLine())
+			{
+				if (!line.startsWith("#") && !line.isEmpty())
+				{
+					String[] parts = line.split(" ");
+					xp.put(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+				}
+			}
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
 		}
 		return xp;
 	}

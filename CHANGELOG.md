@@ -1,428 +1,66 @@
 # Changelog
 
-## 0.50.9
-
-- **No more trips that don't fit.** When one area had too much for a single inventory, its trip could still end up over full. It's split further now.
-- **Left click in the bank: always the fewest clicks,** whatever amount you've set yourself.
-- Taking the last thing out of your seed vault counts now. It used to think it was still in there.
-- Runes for bringing back crops: it no longer leaves you without instructions when you only have enough by mixing two kinds of rune, and it can't get stuck asking for the same loadout.
-- The Troll Stronghold path now just warns about the rocks. It doesn't name a prayer anymore, since plugins shouldn't.
-- Less work for your game while you're packing for a big run.
-- Construction: nails stack, so two early recipes no longer tell you to clear 22 slots. Reaching your goal at the anvil no longer leaves it lit up.
-
-## 0.50.8
-
-- Cleaned up inside: things that were written out in several places are now in one. Nothing should look or work differently.
-- Getting runes into your rune pouch: a saved loadout that holds too few of a rune is now loaded too, and then it asks for the rest.
-
-## 0.50.7
-
-- **A sign when it's time to drink stamina.** It's the same one as for what to drop, so it shows up wherever you put that. When there's both, it says both.
-
-## 0.50.6
-
-- **The tool leprechaun's window shows one click at a time.** Only what to click now lights up, with an arrow over it and the number of the step. The list above it says what comes after that.
-- **Fewer clicks in that window** with "Left-click the next step" on. Your compost goes in all at once and comes out in the right amount, so there's no switching between 1 and All.
-- **The sign for what to drop is in the middle of your screen**, above your character, and you can put it anywhere you like: hold Alt and drag it. During a run it also shows up while you hold Alt, so you can move it at any time.
-- **More banks to start at**, such as Yanille, Ardougne north, Canifis, Nardah and Port Piscarilius. You could be standing in one and still be sent to Falador.
-- With the bank open, the box no longer lists the whole way to the Grand Exchange.
-
-## 0.50.5
-
-- **Clicking as fast as you can in the bank is safe.** Clicks still count when the game takes up to 3 seconds to hand things over. Once you have enough, extra clicks do nothing for a moment, also outside the plugin's own bank tab.
-
-## 0.50.4
-
-- **Your own X amount in the bank is kept.** With 100 set, a left click takes hundreds, then tens, fives and ones, and the box for typing an amount never opens for less than 200. Before, that was from 11 clicks, and what you typed replaced your 100.
-
-## 0.50.3
-
-- **One left click takes the right amount out of the bank.** For 50 of something that's 50 at once if you've typed it before, or else 10 at a time, then 5 and 1. It never takes too many. Above 10 clicks it opens the box to type the amount. It's part of "Left-click the next step", and holding shift gives your usual click.
-
-## 0.50.2
-
-- **No more jump into the swamp on Fossil Island.** Shortest Path sends you over a mushroom that does 40 damage or more. You're now led to the mushtree in the meadow instead, which takes about as long.
-- **Bird houses aren't outlined in your inventory**, since a click on the spot places them. The seeds that go in after that still are.
-- **The bird houses and seeds you packed are the ones it asks for**, also when you gain a Hunter level on the way.
-- **"Rake the weeds" and "Plant" are separate steps.** Your seed or sapling is only outlined once the patch is clean.
-- **Fewer walks to the tool leprechaun.** When you've just taken compost and your herbs have to be noted before you go, it asks for that while you're still next to him.
-- **"Click the ultracompost 3 times"** instead of "Take 3 ultracompost" when his window gives you one at a time.
-- **The bank on Fossil Island counts as one**, if you've built it, so your next trip can start there.
-
-## 0.50.1
-
-- **A sign when there's something to drop.** It's right above your inventory and says what: empty pots, buckets or weeds. The outlines for them no longer come a moment late, and they stay until you've checked the tree.
-- **Only saplings you can plant right now are packed.** The plugin counted on the levels you'd get during the run, but in another order than you'd do it in. That could be a papaya at level 56.
-- **Nothing in your inventory is outlined for packing any more.** What you still needed more of was, also on the way to the bank, so it looked like something to click. In the bank itself it's as before.
-- **Herbs are noted before a fruit tree** too, if its fruit wouldn't fit next to them. That only happened when another herb patch was coming.
-- What a gardener asks for is no longer outlined, since he takes it himself.
-
-## 0.50.0
-
-The order of a run, worked out with simulated runs and real walking distances.
-
-- **What goes where first depends on your free room.** Trees with nothing to pick go first, because each one you plant gives back a slot. Then fruit trees, and herbs last. The fruit tree at the Gnome Stronghold used to be the first stop with a nearly full bag, and that took up to four walks to the tool leprechaun.
-- **Trips are packed evenly.** The first one used to be full to the brim, with next to nothing left for the last. It's the same number of trips nearly always. The one with your bird houses stays as it was, since the nests need the room.
-- **Tree Gnome Village comes right after the Gnome Stronghold**, by spirit tree. It used to be at the very end, and that was a long walk.
-
-## 0.49.10
-
-From a clan mate's recording of a big run with trees and herbs together.
-
-- **Trees go before herbs when your bag is full.** Every sapling you plant gives back a slot, so there's room by the time you get to the herbs. Before, it could be a walk to the tool leprechaun for every two of them.
-- **Fruit and bark are noted before you leave**, when there isn't much room left. Bark wasn't noted at all.
-- **At the Grand Exchange, you buy for all your trips at once**, so you don't have to come back for the next one.
-- **No stamina potion when you have a pool at home** and can get there by spell or cape. The plugin remembers the pool the first time a run takes you past it.
-- **The Ardougne portal in your house is used to get to Brimhaven**, so there's no Ardougne tab to pack.
-- **No Taverley tab when you also go to Falador**, since you run there from the park.
-- **Reminders on the way:** to drop empty buckets, pots and weeds, and to pray Protect from Missiles on the run to the Troll Stronghold.
-- With no room at all at a fruit tree, it says to drop something. It asked you to note fruit you didn't have.
-- Bird houses and gardeners no longer say to right-click, because a left click does it.
-
-## 0.49.9
-
-- **You're no longer sent through a magic mushtree you haven't found.** Shortest Path takes all of them for found. Now the plugin reads it off the mushtree's window, remembers it, and has you walk there if that's the only way. In the valley it tells you once to click the mushtree there, so your next runs can teleport straight to it.
-- **The glider's map points out where to fly**, just like the quetzal's map.
-- **Fossil Island without a digsite pendant: a Varrock teleport gets packed.** Before, there was nothing for it, and you had to wait for your home teleport.
-- Teleports aren't packed any more when all your stops are right where you are.
-- No more flash of "Get 200 coins from the bank first" after paying a gardener with your last coins.
-
-## 0.49.8
-
-- **The stop count is right when Guildmaster Jane can be skipped.** With a contract that isn't done yet, it went from 1/8 to 3/8, and the message at the end counted her too.
-
-## 0.49.7
-
-- **A run with nothing to plant also packs a teleport.** With only a farming contract to pick up, it skipped the bank and had you walk all the way. Now it takes out what you own for the trip, and what you need to plant the next contract. If you're already in the guild, it goes right ahead.
-
-## 0.49.6
-
-- The test client also gets the newest version when its folder is on a branch that nothing is added to any more.
-
-## 0.49.5
-
-- **The arrow goes to the stone or stile from further away.** It only did that from 20 tiles off, and was on the patch until then.
-- The test client says which version it starts, and warns you if it couldn't get the newest one.
-
-## 0.49.4
-
-- **Buying seeds in one click, another try.** The left click in Amelia's shop could still be *Value*. It now goes by the same words you see in the right-click menu, for whichever seed the contract needs. The same goes for plant cure.
-
-## 0.49.3
-
-- **The version is at the top of the panel**, so you can see right away if you have the newest one.
-- **"Farming run ready" goes away when you start the run from the panel.** It stayed up, and you had to click it as well.
-
-## 0.49.2
-
-From a review of the whole plugin.
-
-- **Restarting the game halfway through a run.** Once you'd paid for a boat, eaten a pie or used a rune, the plugin thought you had banked your things, and sent you off to pack again. Now it goes on where you were.
-- **Switched on while you're already playing?** Your inventory and what you're wearing are known right away, and not only after something in there changes.
-- **No stamina reminder for a few steps.** With less than 40 tiles to go on foot, it doesn't tell you to drink.
-- **Prices on the early skill pages.** If you opened one before RuneLite had loaded the Grand Exchange prices, they stayed at 0 until you restarted.
-- Tidied up some repeated and leftover code.
-
-## 0.49.1
-
-From watching the second trip of a full run.
-
-- **Enough coins for the boat back.** A run with Brimhaven or Tai Bwo Wannai only packed the fare one way. The other 30 coins came out of what the gardeners ask, so the last tree couldn't be cleared.
-- **Short of coins at a tree?** You were told to chop it down, also without an axe. Now you're led to the closest bank for the coins and back. If your bank doesn't have them either, it says so.
-- **Told to make room when something still has to be bought.** With a full inventory, the bank tab asked you to take things out that couldn't fit, and didn't say why. The on-screen box now also says how many things to put away first.
-- **Everything noted in one go.** If you have both herbs and fruit when the tool leprechaun is needed at a patch, you're told to have the other noted too while you're there.
-- **The arrow goes to what's next.** If there's a stile, railing or stepping stone on the way, the arrow and the sign are on that first, and then on the patch.
-- **Seeds in one click.** With *Left-click the next step* on, *Buy 1* is the left click on what you need in Amelia's shop, and on plant cure at a gardener.
-- **No more message with buttons at fruit trees.** With *Pick the fruit* on, the sign and the on-screen box already say what to do and how many are left. To leave the fruit, turn off the switch under *On your runs*.
-
-## 0.49.0
-
-- **Teleport spells instead of tabs.** On the standard spellbook with the runes in your rune pouch, no tabs are packed or bought for places you can cast to: Varrock, Lumbridge, Falador, Camelot, Ardougne, Kourend Castle, Civitas illa Fortis, Trollheim and your own house. The rune pouch goes on the packing list instead. The next step says "Cast Varrock Teleport", and the spell is outlined in your spellbook.
-- If you don't have the level or enough runes for the whole run, tabs make up for the rest. Loose runes don't count, because they take up as many slots as the tabs. If you turned teleport spells off in Shortest Path, tabs are packed like before.
-
-## 0.48.4
-
-- **No more taking too much compost.** In the tool leprechaun's window, a left click on ultracompost does nothing once you have what this run needs, like in the bank's run tab. Fast clicks are counted right away. It also does nothing with *All* chosen, if that would be too many. Hold shift, or right-click, to take more anyway.
-
-## 0.48.3
-
-- **Putting compost back doesn't finish a patch.** If you took one bucket too many from the tool leprechaun and put it back, the plugin thought you had used it, and sent you to the next patch before this one was treated.
-- **Enough compost for the whole run.** The bucket you use right away no longer counts as taking up room at the next patch, so you're told to take one more. With six patches left and room for it, that's six and no longer five, and no visit just for the last one.
-
-## 0.48.2
-
-From watching a herb run with a farming contract.
-
-- **Room for Guildmaster Jane's reward.** She won't hand it over with a full inventory, and all you were told was to get a contract. After picking a contract crop such as cabbages, you're now pointed to the tool leprechaun to have them noted. If you still get to her without a free slot, you're told to make room.
-- **One letter finds it in the Grand Exchange.** While you're buying what a run is missing, those items come up in the search box as soon as you type the start of a word, so *r* finds your ranarr seeds. "ultra c" with a space works too. Anything else you search for works like always.
-
-## 0.48.1
-
-From a review of the whole plugin.
-
-- **Opening the Farming page never starts a run.** While you were sailing, it could start a new one and draw the way there. Now it only goes on with a run you had put aside.
-- **Nothing stays outlined after a run.** If you went on to another skill with your bank open, items to wear could stay outlined.
-- **The way comes back after logging in** for skills like Cooking and Herblore, and when Shortest Path is turned back on. It already did for Farming and Sailing.
-- **XP per hour of those skills starts over on another account.**
-- **Lighter on the game.** The packing list is worked out once a tick and no longer twice, and the on-screen box no longer goes through every plugin you have, every frame.
-
-## 0.48.0
-
-From watching a tree run.
-
-- **The line stops at the tree.** It used to go to where the gardener stands, which could take it past the patch and around the other side. At the Gnome Stronghold it even went up a staircase and straight back down.
-- **Gnome Stronghold first from the Grand Exchange.** If you start there and can use spirit trees, that patch is now the first stop, because there's a spirit tree right next to you. It used to come last, with a ring of wealth charge to get back.
-- **A line to Amelia** when you need seeds for a farming contract.
-
-## 0.47.0
-
-From watching another full run.
-
-- **Contract seeds from Amelia.** When Guildmaster Jane asks for potatoes, onions, cabbages, marigolds or rosemary and you don't have the seeds, you're sent to Amelia's shop in the Farming Guild, so you can plant them right away. 30 coins are packed for it. You're also no longer sent to the Grand Exchange just for those.
-- **Told when a contract has to wait.** If you don't have the seeds for a new contract and Amelia doesn't sell them, a message says what to bring next time.
-- **The bank tab stays until you close the bank.** It used to disappear when you'd taken the last thing, so one more click took something out of your own bank.
-- **The bank tab opens by itself when you still have things to buy.** Before, it only did that once you owned everything.
-- **Your ring of wealth is on the list** when you have to go to the Grand Exchange from far away.
-- **The rake is always packed again.** Weeds can be back within minutes of picking a patch.
-- **Clearer steps at the tool leprechaun.** He's only outlined once you've clicked a herb, and the steps no longer jump back to "Click a herb" while you walk over to him.
-
-## 0.46.0
-
-- **Room for your bird nests.** Runs now plan for how many nests your bird houses should give, going by your Hunter level and the kind of house. If they won't fit next to everything else, the bird houses get a trip of their own at the end, with a stop at the bank first.
-- **Herbs and fruit are noted before the bird houses.** After the last patch, the tool leprechaun notes what you picked. It used to stay in your inventory, because there was no other herb patch coming.
-- **Empty pots and buckets are dropped before the first bird house**, if you're short on room.
-- **Told what to put away.** If your inventory is too full for the nests before you even start, you're sent to the bank with how many things to leave there. *Go anyway* skips it.
-
-## 0.45.0
-
-- **Use the pool in your house instead of stamina potions.** Pick *Pool in my house* under *Stamina* in the settings, and no potions are packed. If you'd run out of energy on the way to the next stop, you're sent home for a drink first, but only when that's quicker than walking the rest. If your run goes through your house anyway, the pool is outlined whenever a drink is worth it. A construction cape or house tablets are packed for it. It takes a pool of Revitalisation or better.
-- **Two more banks in Varlamore:** Auburnvale and Nemus Retreat.
-
-## 0.44.0
-
-From watching a full farming run, start to finish.
-
-- **More free room.** If your skills necklace is coming along, it now also covers Ardougne and Hosidius, so those tablets stay in the bank. With spirit trees, your ring of wealth covers the Gnome Stronghold the same way, in place of a necklace of passage. That only counts charges they really have.
-- **No rake when there's nothing to rake.** Weeds only grow in empty patches, so it's left out when everything on your run has something growing.
-- **Left click opens the bank and the Exchange.** With *Left-click the next step* on, that now works on bankers, clerks and Exchange booths while you're getting ready.
-- **The nearest bank in Varlamore.** Tal Teklan, Quetzacalli Gorge, Aldarin, Mistrock and the east side of Civitas illa Fortis were missing, so a run started by the Gemstone Crab could send you to Varrock.
-- **Directions keep up at the start.** If you take out a teleport that's a quicker way to the Grand Exchange, the steps change to that right away.
-- **No more flash of "Click a herb".** When the last herb filled your inventory, you were told to note it for a moment, before it changed to planting.
-- **No more dead end with a full inventory.** At a herb patch, taking compost back could use up your last slot, and then all you got was "Drop something you don't need". Compost now waits until you're done picking.
-- **"Yes" is outlined when Guildmaster Jane offers another contract.**
-- **The count at the end is right.** A patch that was only there for a contract is left empty, and wasn't counted.
-
-## 0.43.1
-
-- **Planting your last seed no longer sends you to the bank.** For a moment it looked like you had run out, so you were pointed to a bank for more until the patch caught up.
-
-## 0.43.0
-
-- **The tool leprechaun, step by step.** What to do there is now a numbered list, over his head or above his window, with the same numbers on what to click. The one to do now glows. It covers empty buckets, handing over noted ultracompost, taking some back, tools, and noting your herbs.
-- **No more taking all your compost back by accident.** *All* stays selected after you hand it over, so the next step says to click *1* first when you only need a few.
-- **Fewer trips into his window.** If it's already open, everything in there comes first, and then your herbs.
-
-## 0.42.3
-
-- **Clicking fast no longer takes too many.** In the bank's run tab, your clicks are counted right away, so an extra one does nothing even before the game has caught up. Hold shift to take more anyway.
-- **Names in the first column are readable.** They used to disappear behind the tag buttons on the left.
-
-## 0.42.2
-
-- **The banker is pointed out.** When a run starts, who to click for your bank is outlined with "Open your bank", and at the Grand Exchange the clerk is when something's missing. Banks without a banker have their booth or chest outlined.
-- **The way to the bank is always drawn**, also when you're already close to one. That was left out before.
-- **One look for everything on screen.** The run box and the boat health warning now match the pop-ups and signs instead of your RuneLite overlay colour.
-
-## 0.42.1
-
-- **"Yes" is outlined when you pay a gardener**, both to clear an old tree and to look after a new one.
-
-## 0.42.0
-
-- **Falador without running back and forth.** If you have a charged amulet of glory, it's packed for the herb patch south of Falador, by way of Draynor. That patch then comes before the tree in the park, and Taverley after it. The same order goes for an explorer's ring. Without either, nothing changes.
-
-## 0.41.1
-
-- **Only the right place is outlined in travel menus.** Taking Boaty to Molch also outlined Molch Island.
-
-## 0.41.0
-
-- **Notes are kept apart.** In the bank's run tab, what to take as notes is at the bottom under its own heading. While *Note* is off, a left click does nothing there, and while it's on, a left click does nothing on what you need as items. Hold shift to take it anyway.
-- **You're told when you log in.** If patches are ready, the message comes up right away and stays for five minutes. It no longer holds back because something else is nearly ready, but says so: "6 stops, 2 more in 12 min". If you miss it, it comes back after a restart. A snooze still counts.
-- **The bank comes first.** *Go now* leads to the nearest bank to see what you have. It only sends you to the Grand Exchange once it knows something is really missing.
-
-## 0.40.4
-
-- **No more taking too many.** In the bank's run tab, a left click does nothing on an item that says *Packed*. Hold shift, or right-click, to take more anyway. The normal bank is unchanged.
-
-## 0.40.3
-
-- **Nothing is outlined unless you're on a run.** Items in your bank and inventory used to light up for the next run as well, also after *Snooze*. Now it's quiet until you start one, and it stops as soon as you snooze or turn it off.
-
-## 0.40.2
-
-- **You decide when a farming run starts.** When patches are ready you're asked *Go now?* once, and nothing happens until you say so. It used to start on its own.
-- **It remembers over a restart.** If you let the question pass, it doesn't come back for the same patches. It asks again when something else is ready, or after half an hour or more when you restart. A snooze lasts through a restart too.
-- A run you're in the middle of still goes on after a restart. One that never got past the bank doesn't.
-- The small "Patches to visit" box is gone once you've used farming runs, since you're asked now.
-
-## 0.40.1
-
-- **Not in the middle of a fight.** When patches are ready while you're fighting something, you're asked first. Say *Go now*, or carry on fighting.
-- The box says "Farming run" while you're getting your things together, so it's clear what it's for.
-- The line to follow is drawn with this plugin's settings every time, also when another plugin has just used Shortest Path. Without them, it could send you by *Lumbridge Home Teleport*.
-
-## 0.40.0
-
-**Eight more skills to try**, as early versions: Herblore, Cooking, Crafting, Fletching, Smithing, Prayer, Construction and Firemaking. They're in the skill menu under Farming and Sailing.
-
-- Pick a goal level, and it works out what to make, what that takes and costs, how long it is, and what you have already.
-- Press *Start* to be shown what to buy, what to take out of the bank for each inventory, where to go and what to click.
-- Click another picture under *Make something else* to make that. *Spending* in the settings decides how much it goes for speed over cost.
-- What needs a quest or gloves you don't have is left out, and says why.
-- They wait while you're on a farming run, and go on after it or after a restart.
-- These are early versions, so expect rough edges. Farming and Sailing work as before.
-
-## 0.39.1
-
-- **Empty buckets and weeds go too.** When you're short on room, you're told to drop them together with your empty pots.
-- **Less noting.** That now comes first whenever it makes enough room, also right before you start picking and before you leave for the next patch. You only go to the tool leprechaun if it doesn't.
-- During a farming run, *Drop* is the left click on those three at any time, with *Left-click the next step* on, so you can tidy up as you go. Not at a bank, and hold shift for the usual click.
-- Pots and buckets that are notes are left alone.
-
-## 0.39.0
-
-- **No seed or sapling for this patch?** You're now told so, and led to the closest bank and back. With the bank open, what the rest of your run needs is marked too, so one visit is enough. This only worked in the Farming Guild before.
-- If what was planned is nowhere to be found but you have something else in the bank that can go in, it uses that.
-- If there's nothing left at all, it says so, and you can go on with *Next stop*.
-- With a seed box on you, it doesn't guess: your seeds may be in there.
-- The bank west of Civitas illa Fortis is one of the banks it can send you to.
-
-## 0.38.9
-
-- **An apple tree is an apple tree.** The sign over a patch showed the name of what goes in next while you were still picking fruit or checking on a tree, which looked like the name of what was growing there. It now only names an item when it's time to use it.
-
-## 0.38.8
-
-- **Your tablet before the home teleport.** When *Lumbridge Home Teleport* or another home teleport was off cooldown, the route used that slow spell even with a tablet for the same place on you, so nothing in your inventory was outlined. It's now only used when you have nothing better.
-
-## 0.38.7
-
-- **Dropping empty plant pots.** While you're told to drop them, *Drop* is the left click on them, with *Left-click the next step* on. Everything else in your inventory keeps its usual click.
-- The pop-up at a fruit tree says to drop them too. It used to tell you to note the fruit at the same time.
-- It keeps asking until all of them are gone, and not just the first.
-
-## 0.38.6
-
-- **Full of empty plant pots?** When there's no room to pick and pots take up most of it, they're outlined and you're told to drop them first. Before, you were sent to note a herb or two, which hardly made any room.
-- At a fruit tree with no room left and no fruit picked yet, you're no longer told to note fruit you don't have.
-
-## 0.38.5
-
-- A patch you left empty could still drop out of the run right after a teleport. Now it doesn't.
-- Fixed while going over all of the code since the last RuneLite update. Nothing else changed in how it works.
-
-## 0.38.4
-
-- **No more skipped patches after a teleport.** For a moment the game still shows what the last patch looked like, so a tree that was ready could count as planted and drop out of the run. It now looks twice before it moves on.
-- With a portal nexus, the key to press is shown shorter: "Enter Falador Portal (J)".
-
-## 0.38.3
-
-- **Contracts in one visit to the guild.** The contract crop goes first, then Guildmaster Jane, and then the other patches. What she asks for next joins the run right away if you have the seeds, so you plant it before you leave.
-- If those seeds are in your bank, you're sent to the guild's own bank for them.
-- You're no longer sent away before she's seen that a contract is done.
-
-## 0.38.2
-
-- **The right amounts in the bank.** The empty slot your bank leaves behind for an item no longer counts as having one. That made it ask for one that wasn't there, buy one too few, and wait forever before it went on to the rune pouch.
-- **More of your own teleports.** Ghommal's hilt and stony basalt are packed for the Troll Stronghold, and an explorer's ring for the herbs south of Falador.
-- **In your house**, mounted jewellery such as an amulet of glory is outlined, and so are the Camelot, Varrock and Watchtower portals when they go to a second place after a diary.
-- *Left-click the next step* works on portals, spirit trees and mounted jewellery too, and picks the right destination.
-- Spirit trees and other things to click on the way are also found by their name.
-- **Garden pie for contracts.** If a pie gets you a medium or hard farming contract, you're told to eat one before you talk to Guildmaster Jane.
-- **Bird houses go last** on a run, so there's room for the nests.
-
-## 0.38.1
-
-- Nothing new to see. The code is a bit smaller, and less busy while your bank is open.
-
-## 0.38.0
-
-- **Wear it to save a slot.** Magic secateurs work just as well worn, so at the bank they say *Wear* if you don't have a weapon on. When you're short on room, or the run takes more than one trip, your teleport jewellery says so too. With *Left-click the next step* on, putting it on is the left click.
-- Teleport items you're wearing are outlined in your worn equipment when it's time to use them.
-
-## 0.37.1
-
-- **Something diseased?** You're now shown how to cure it. If you don't have plant cure, you're sent to the tool leprechaun if he has yours, or else to the farmer by the patch, who sells it. It's marked in his shop, and then on you. With *Left-click the next step* on, *Trade* is the left click on him.
-- Trees, fruit trees and calquats are pruned with secateurs, and it says so.
-- After you cure herbs you go straight on to the next stop, and the sign no longer shows a seed.
-
-## 0.37.0
-
-- **The right runes in your rune pouch.** If you can cast Resurrect Crops, the bank step ends with your pouch when it's short of runes. You're shown where to configure it, and which of your saved loadouts to load. Without a loadout that has them, the runes to take out are marked, with how many. If other runes are in the way, you're told to bank those first.
-- A normal rune pouch only holds three kinds and the spell takes four, so one kind is packed next to it.
-- *Configure* is the left click on the pouch at that point, with *Left-click the next step* on.
-- **Save dead crops** in the settings turns all of this off, the pouch and the reminder to cast it.
-
-## 0.36.0
-
-- **Bird houses in one click.** With *Left-click the next step* on, *Reset* is the left click on a full bird house. *Contract* is the left click on Guildmaster Jane when it's time for the next one.
-- **Fairy rings.** The left click is *Configure*, or *Last-destination* if that's already where you're going. The code is shown and outlined in the travel log, and so is the teleport button once it's dialled. If your dramen or lunar staff is still in your inventory, you're told to wield it.
-- **Magic mushtrees.** The place to pick is outlined in the window.
-- **Saving dead crops.** If you can cast Resurrect Crops, have the runes on you and the crop is worth more than they are, you're told to try that before clearing the patch, and the spell is outlined. It counts runes in a rune pouch, and a pouch that has what it takes is packed if there's room.
-
-## 0.35.2
-
-- **The right gardener.** At Locus Oasis, Marcellus is outlined when it's time to pay, and no longer the patch. If a gardener anywhere else isn't who was expected, whoever takes payments by the patch is pointed out.
-
-## 0.35.1
-
-- **No more cleaning herbs by accident.** When it's time to have herbs noted, *Use* is the left click on them, with *Left-click the next step* on. Fruit works the same way, where it used to be *Eat*. At any other time they're as they were.
-- Fruit to use on the tool leprechaun is outlined, like herbs.
-
-## 0.35.0
-
-- **The racing line.** In all three Barracuda Trials, at every rank, a green line shows where to sail: from crate to crate in a good order, around rocks and storm clouds, and over rapids your helm can take. Miss a crate and the line takes you back for it. You don't need another plugin for this any more.
-- Rum is now really marked in The Tempor Tantrum. It's on ships of its own, where 0.34.0 didn't look.
-- Before a trial, you're told what your skiff needs for it, such as an iron helm and an oak mast.
-
 ## 0.34.0
 
-Sailing now does the main things the separate Sailing plugin is used for.
+Everything here is for farming runs. Sailing is the same as before.
 
-- **Current ducks.** After you let one go, you're led straight to where it stops, and shown the duck to pick up.
-- **Weather trolls.** With a weather station in your inventory, you're led to the exact spot for the reading, and then back to the right troll. It remembers which one after a restart.
-- Mermaids, weather trolls and ducks are outlined themselves, and not just the tile they're on.
-- **Spots you sail past** that you can chart are marked, whatever you're doing.
-- **In the Barracuda Trials**, the crates, where to take the rum, and the rocks that need a toad are marked.
-- **Storm clouds** turn red when they're about to strike.
-- **Shipwrecks** you can salvage are marked, with *Shipwreck salvaging* on.
-- **Courier crates** say which port they go to, in your inventory and in the cargo hold.
-- **Easier clicks aboard.** The cargo hold comes first when you're not steering, the sails stay out of the way until you are, and you can't let go of the helm by accident in a trial. Hold shift for the usual click.
-- **Quiet crews** hides what crewmates say. It starts switched off.
+**Packing**
 
-## 0.33.0
+- **Teleport spells instead of tabs.** On the standard spellbook, with the runes in your rune pouch, no tabs are packed for places you can cast to. The spell is outlined when it's time.
+- **Your own pool instead of stamina potions.** Once a run has taken you past it, you're sent home for a drink when that's quicker than walking.
+- **Trips always fit, and are packed evenly.** A place with too much for one inventory could still end up in one trip. Bird houses get room for the nests.
+- **Only saplings you can plant now.** The plugin counted on levels you'd get on the way.
+- **Secateurs and jewellery go on at the bank** when that saves a slot you need.
+- **Shopping for all trips at once.** At the Grand Exchange, what you still need comes up as soon as you type the start of a word.
+- What to take as notes is kept apart at the bottom of the bank tab, and the bank tab stays until you close the bank.
 
-- **Faster herb patches.** One visit to the tool leprechaun is enough at each patch. You pick, plant, and then get everything he's needed for in one go: note your herbs, hand over compost, and take what the next patches need too.
-- He's only pointed out when it helps, such as when the next harvest wouldn't fit.
-- From three buckets on, ultracompost is packed as notes, so it takes one slot. He takes those, and hands out buckets at every patch.
+**On the way**
 
-## 0.32.3
+- **Trees go first when your bag is full**, then fruit trees, then herbs. Every sapling you plant gives back a slot.
+- **No more magic mushtrees you haven't found yet**, and none that drop you in the swamp.
+- **Left-click the next step** now also opens the bank, resets bird houses, dials fairy rings, gets your next contract and drops empty pots. It's still off until you turn it on.
+- Places to click are found on the glider's map, the mushtree window and mounted jewellery too.
 
-- **At the tool leprechaun**, *Exchange* is the left click when you need something from him, with *Left-click the next step* on. In his window, what to take out or store is outlined.
-- When your inventory is full, the herbs to use on him are outlined too.
+**At the patch**
 
-## 0.32.2
+- **The tool leprechaun, one step at a time.** What to click lights up with an arrow and a number: compost in, the right amount out, herbs noted.
+- **Contracts in one visit to the Farming Guild.** Do the contract, hand it in, get the next one and plant it.
+- **A sign for what to drop and when to drink stamina.** Hold Alt to drag it anywhere.
+- Fruit and bark are noted before you leave when your bag is nearly full.
+- Only the item to click is outlined, and only when it's time for it.
+- There's no message with buttons at fruit trees any more. *Pick the fruit* turns that on or off.
 
-- **No room left?** When your inventory fills up while you're picking, the tool leprechaun is outlined and you're told what to give him: your ultracompost to keep, or a herb to have them noted.
-- When your compost is with the tool leprechaun, he's outlined when it's time to get some.
-- The packing list says when leaving ultracompost with him would save you a few slots.
+## 0.33.3
 
-## 0.32.1
+Only fixes, for farming runs.
 
-- With *Include Path To Bank* on in Shortest Path, a run no longer goes back to a bank to fetch another teleport.
-- Any teleport item you're told to use is outlined and gets the left click, also ones that are never packed, such as an amulet of glory.
+- **No more dead end with a full inventory.** When there's no room left to pick, you're told what to do and the tool leprechaun is pointed out. The same goes for Guildmaster Jane, who won't hand over your contract reward without a free slot.
+- **Diseased crops say what cures them.** That's plant cure or secateurs. It's outlined if you have it, and otherwise you're told to get it from the tool leprechaun or buy it from the gardener. Cured herbs no longer ask for compost again.
+- **Putting compost back doesn't finish a patch.** Leaving a bucket with the tool leprechaun, or a payment in the bank, looked like you had used it, so you were sent on too early.
+- **Only the right place is outlined in travel menus.** Taking Boaty to Molch also outlined Molch Island.
+- **The line stops at the tree.** At eight patches it ran on to the gardener or past the patch.
+- **The nearest bank in Varlamore.** A run started there could send you to a bank much further away.
+- **The right gardener is outlined.** At Locus Oasis it was the patch when it was time to pay.
+- **Any teleport item you're told to use is outlined**, also ones that are never packed, such as an amulet of glory.
+- **Tabs and jewellery go before home teleports**, which are slow to cast.
+- **The count at the end is right.** A patch that was only there for a contract is left empty, and wasn't counted.
+- **Enough coins for the boat back.** A run with Brimhaven or Tai Bwo Wannai only packed the fare one way, so the last tree couldn't be paid for.
+- **Short of coins at a tree?** You're told to get them from a bank. It used to say to chop the tree down, also without an axe.
+- **Restarting the game halfway through a run** no longer sends you back to pack once you've paid for a boat or eaten a pie.
+- **A run with nothing to plant also packs a teleport**, such as one that's only for a farming contract. It skipped the bank and had you walk there.
+- **Your inventory is known right away** when you turn the plugin on while you're already playing.
+- **Told to make room at the bank** also when something still has to be bought.
+- The sign over a patch no longer names what you'll plant next while you're still picking.
+
+## 0.32.4
+
+Only fixes for the worst bugs.
+
+- **Nothing is outlined outside a run.** Items for your next run used to be outlined in your bank and inventory whenever a patch was ready.
+- **A run only starts when you say so.** When one is ready you're asked, with *Go now*, *Snooze* and *Turn off*. It used to start by itself and draw the way there. Opening the Farming page while sailing doesn't start one either, and only goes on with a run you had put aside.
+- **No more skipped patches after a teleport.** For a moment the game still shows what the last patch looked like, so a tree that was ready could drop out of the run.
+- **The right amounts in the bank.** The empty slot your bank leaves behind for an item no longer counts as having one.
+- **No more going back to a bank halfway through a run** when *Include Path To Bank* is on in Shortest Path.
 
 ## 0.32.0
 

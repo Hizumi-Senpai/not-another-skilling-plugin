@@ -21,13 +21,13 @@ SOURCES = {p: code(p) for p in (ROOT / "src/main/java").rglob("*.java")}
 LIMITS = {
     "network": (r"java\.net|okhttp|HttpClient|WebSocket|Socket\b", set()),
     "files": (r"java\.nio\.file|\bFile(?:s|path|Reader|Writer|InputStream|OutputStream)?\b\s*[.(]|RandomAccessFile", set()),
-    "tables that come with it": (r"java\.io", {"Lines"}),
+    "tables that come with it": (r"java\.io", {"Lines", "CourierReader", "Chart", "Dock", "Port"}),
     "reflection or native code": (r"java\.lang\.reflect|getDeclared|setAccessible\(|Class\.forName|\bnative\b|System\.load|sun\.misc", set()),
     "other programs": (r"ProcessBuilder|Runtime\.getRuntime|System\.getenv|Thread\.sleep", set()),
     "browser": (r"LinkBrowser|Desktop\.", set()),
     "game input": (r"java\.awt\.Robot|menuAction|dispatchEvent|KeyEvent|setVarp\w*\(|runScript|hopToWorld|sendMessage", set()),
     "variables, only for what is shown": (r"setVarbit\w*\(", {"BankTab"}),
-    "menus": (r"createMenuEntry|setMenuEntries|removeMenuEntry", {"TeleportClick", "DeckClicks"}),
+    "menus": (r"createMenuEntry|setMenuEntries|removeMenuEntry", {"TeleportClick"}),
     "chat": (r"addChatMessage", {"NaspPlugin"}),
     "other players": (r"getPlayers\(|\.players\(\)|PlayerSpawned", set()),
 }

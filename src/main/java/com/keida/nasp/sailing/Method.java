@@ -67,13 +67,6 @@ public enum Method
 		return y;
 	}
 
-	/** What the boat has to have before a trial can be started. */
-	public String getNeeds()
-	{
-		return "Your skiff needs " + (this == TEMPOR ? "an iron helm and an oak mast, or better." : this == JUBBLY ? "a mithril helm or better, and an inoculation station."
-			: "an adamant keel or better. Bring a wind catcher too.");
-	}
-
 	/** A quest that has to be done before this is open at all, or null. */
 	public Quest getQuest()
 	{
