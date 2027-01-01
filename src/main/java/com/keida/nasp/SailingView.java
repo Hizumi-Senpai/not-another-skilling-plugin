@@ -78,6 +78,7 @@ final class SailingView
 		boolean boarding;
 		/** Whether to talk to the shipwright here. */
 		boolean shipwright;
+		boolean bank;
 
 		Stop(String title, List<String> todo, int x, int y, int object)
 		{

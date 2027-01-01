@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.50.20
+
+Every skill gets the same help at the bank and the Grand Exchange as a farming run. That's all eight early skills, and Sailing when it sends you to a bank.
+
+- Bankers, booths and Exchange clerks are outlined, with the arrow over them, and a left click opens the bank or the Exchange.
+- The box lists what to buy or take and how many, and what to put away first.
+- Just bought it as notes? It says to put those in the bank, and then what to take.
+- On the way there: whoever or whatever to click for the next teleport or boat, doors and stairs, a tick for each teleport you've made, and when to drink stamina.
+- What to use once you're there has the arrow over it too.
+- For farming as well: when the last thing to take fills your inventory exactly, one click takes all of it.
+
 ## 0.50.19
 
 Construction, with a goal.

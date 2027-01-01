@@ -162,8 +162,9 @@ public class NaspPlugin extends Plugin
 	private static final int EXCHANGE_TILES = 100;
 	/** The spirit tree there is just as close from here. */
 	private static final int SPIRIT_TREE_TILES = 30;
-	/** Teleports can land a few tiles from where they're listed. */
-	private static final int LANDING_TILES = 8;
+	/** What to pick on a clerk for the Grand Exchange. */
+	static final String EXCHANGE = "Exchange";
+	private static final int DEPOSIT_TICKS = 2;
 	/** How long a look in the bank stays good for: five minutes. */
 	private static final int BANK_TICKS = 500;
 	/** After this long logged out, a run in progress is started afresh. */
@@ -350,6 +351,7 @@ public class NaspPlugin extends Plugin
 	/** How many steps this visit had at the most. */
 	private int visitTotal;
 	private int emptySlots = Packing.INVENTORY;
+	private int depositedAt = -DEPOSIT_TICKS - 1;
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
 	private int notableFruit;
@@ -788,6 +790,10 @@ public class NaspPlugin extends Plugin
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
 			making.onTick();
+			if (!guide.isActive())
+			{
+				guideOverlay.refresh();
+			}
 			sailing.onTick(SAILING_PAGE.equals(config.page()));
 			deck.refresh();
 			speedBoost.onTick();
@@ -845,6 +851,10 @@ public class NaspPlugin extends Plugin
 		{
 			bankClicks.click(line.need.getItemId(), event.getMenuOption(), line.need.getQuantity() - line.toTake, ticks);
 		}
+		if (event.getMenuOption() != null && event.getMenuOption().startsWith("Deposit"))
+		{
+			depositedAt = ticks;
+		}
 		if (isTakingCompost(event.getMenuEntry()))
 		{
 			storeClicks.click(ItemID.BUCKET_ULTRACOMPOST, event.getMenuOption(), carriedCompost(), ticks);
@@ -883,7 +893,8 @@ public class NaspPlugin extends Plugin
 		if (bankTab.isBankOpen())
 		{
 			Widget spot = topWidget();
-			teleportClick.take("Withdraw", spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? 0 : missing(spot.getItemId()), spot == null ? 0 : spot.getItemQuantity());
+			int missing = spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? 0 : missing(spot.getItemId());
+			teleportClick.take("Withdraw", missing, missing == 0 ? 0 : mostOf(spot, missing));
 		}
 		// What comes later ends up on top.
 		Hop next = getNextHop();
@@ -896,6 +907,12 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.item(InterfaceID.BANKSIDE, "Configure", Revival.POUCHES::contains);
 		}
+		String teller = bankTab.isBankOpen() ? null : getTeller();
+		if (teller != null)
+		{
+			teleportClick.swap(n -> true, teller);
+			teleportClick.object("booth", teller::equals);
+		}
 		if (!wear.isEmpty())
 		{
 			teleportClick.item(InterfaceID.BANKSIDE, "Wear", wear::contains);
@@ -904,9 +921,9 @@ public class NaspPlugin extends Plugin
 		RunView now = run;
 		if (now != null)
 		{
-			if (!bankTab.isBankOpen())
+			if (!bankTab.isBankOpen() && now.packing == null)
 			{
-				sortOnTheWay(now);
+				teleportClick.item(InterfaceID.INVENTORY, "Drop", i -> getDropping() != null && Errand.JUNK.contains(i));
 			}
 			sortAtStop(now);
 		}
@@ -932,21 +949,6 @@ public class NaspPlugin extends Plugin
 			teleportClick.take("Remove", storeClicks.missing(ItemID.BUCKET_ULTRACOMPOST, compostWanted, carriedCompost(), ticks), storedCompost());
 		}
 		getVisit().stream().filter(v -> v.spot == InterfaceID.FarmingToolsSide.ULTRACOMPOST || v.spot == InterfaceID.FarmingToolsSide.BUCKET).forEach(v -> teleportClick.window(v.spot, "Store-All"));
-	}
-
-	/** Left clicks for anywhere on a run: opening the bank or the Exchange while packing, and dropping what's empty after that. */
-	private void sortOnTheWay(RunView now)
-	{
-		if (now.packing == null)
-		{
-			teleportClick.item(InterfaceID.INVENTORY, "Drop", i -> getDropping() != null && Errand.JUNK.contains(i));
-		}
-		if (now.packing != null || now.fetching)
-		{
-			String action = now.packing != null && now.packing.getStep() == Packing.Step.BUY ? "Exchange" : "Bank";
-			teleportClick.swap(n -> true, action);
-			teleportClick.object("booth", action::equals);
-		}
 	}
 
 	/** Left clicks for whoever or whatever is next at a stop. */
@@ -1025,11 +1027,22 @@ public class NaspPlugin extends Plugin
 		}
 	}
 
+	/** What to ask for at a bank or the Exchange right now, whichever skill is being guided, or null when there's nothing to get. */
+	String getTeller()
+	{
+		RunView now = run;
+		boolean buying = making.isGuiding() ? making.isBuying() : now != null && now.packing != null && now.packing.getStep() == Packing.Step.BUY;
+		boolean fetching = making.isGuiding() ? making.isFetching() : now != null ? now.packing != null || now.fetching : sailing.isGuiding() && sailing.isFetching();
+		return buying ? EXCHANGE : fetching ? "Bank" : null;
+	}
+
 	/** Whether the player is running low on the way somewhere with a stamina potion in their inventory. */
 	boolean shouldDrink()
 	{
 		RunView stop = run;
-		return stop != null && !stop.arrived && (way == null || !way.found || way.tiles >= Stamina.NEARLY_THERE) && client.getEnergy() < Stamina.LOW && client.getVarbitValue(VarbitID.STAMINA_ACTIVE) == 0
+		WayFinder.Way road = making.isGuiding() ? making.getWay() : way;
+		boolean going = making.isGuiding() ? road != null : stop != null && !stop.arrived;
+		return going && (road == null || !road.found || road.tiles >= Stamina.NEARLY_THERE) && client.getEnergy() < Stamina.LOW && client.getVarbitValue(VarbitID.STAMINA_ACTIVE) == 0
 			&& stock.total(BAG).keySet().stream().anyMatch(Stamina.allItems()::contains);
 	}
 
@@ -1070,7 +1083,7 @@ public class NaspPlugin extends Plugin
 		if (making.isGuiding())
 		{
 			clearPacking();
-			packingList = bankTab.isBankOpen() ? making.getPacking() : null;
+			packingList = bankTab.isBankOpen() && !making.isBuying() ? making.getPacking() : null;
 			itemOverlay.refresh();
 			bankTab.refresh(packingList, packingList != null && making.isFetching() && config.openBankTab());
 			return;
@@ -1538,6 +1551,16 @@ public class NaspPlugin extends Plugin
 	{
 		Packing.Line line = lineFor(item);
 		return line == null || line.isTaken() || isWrongWay(line) ? 0 : bankClicks.missing(line.need.getItemId(), line.need.getQuantity(), line.need.getQuantity() - line.toTake, ticks);
+	}
+
+	/** How many taking all of something would be: what's in the bank, or less when what's missing fills the inventory exactly. */
+	private int mostOf(Widget item, int missing)
+	{
+		Packing.Line line = lineFor(item.getItemId());
+		boolean piles = line == null || line.noted || itemManager.getItemComposition(item.getItemId()).isStackable();
+		// Right after putting something away it isn't known yet how much room there is.
+		boolean filling = !piles && emptySlots == missing && ticks - depositedAt > DEPOSIT_TICKS;
+		return filling ? missing : item.getItemQuantity();
 	}
 
 	/** What the packing list says about something in the bank, or null if it isn't on there. */
@@ -2433,15 +2456,7 @@ public class NaspPlugin extends Plugin
 	private boolean countHops()
 	{
 		int before = hopsDone;
-		for (int i = hopsDone; way != null && i < way.travel.size(); i++)
-		{
-			WorldPoint to = way.travel.get(i).to;
-			// Some boats land on their own deck.
-			if (isAround(to, LANDING_TILES) || (Scenery.isHouse(to) && Scenery.isHouse(realTile())))
-			{
-				hopsDone = i + 1;
-			}
-		}
+		hopsDone = way == null ? before : Scenery.countDone(client, way.travel, before);
 		return hopsDone != before;
 	}
 
@@ -2850,10 +2865,11 @@ public class NaspPlugin extends Plugin
 		return config.sailHealth() && sailing.isAboard() && sailing.getHealth().isHurt() ? sailing.getHealth().getKit() : null;
 	}
 
-	/** Doors, stairs and the like on the way to the next patch. The bigger jumps are pointed out by themselves. */
+	/** Doors, stairs and the like on the way to the next place. The bigger jumps are pointed out by themselves. */
 	List<Hop> getShortClicks()
 	{
-		return way == null ? List.of() : way.clicks.stream().filter(Hop::isShort).collect(Collectors.toList());
+		WayFinder.Way road = making.isGuiding() ? making.getWay() : way;
+		return road == null ? List.of() : road.clicks.stream().filter(Hop::isShort).collect(Collectors.toList());
 	}
 
 	/** The next jump to make, for whichever skill is being guided, or null. */

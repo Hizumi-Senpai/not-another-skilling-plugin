@@ -863,7 +863,7 @@ class SailingGuide
 	/** Any bank will do, so Shortest Path picks the quickest. */
 	private List<Stop> banks(String todo)
 	{
-		return Banks.forSailors(client).stream().map(b -> new Stop(b.getPlace(), List.of(todo), b.getX(), b.getY(), -1)).collect(Collectors.toList());
+		return Banks.forSailors(client).stream().map(b -> new Stop(b.getPlace(), List.of(todo), b.getX(), b.getY(), -1)).peek(s -> s.bank = true).collect(Collectors.toList());
 	}
 
 	/** A trip to the bank for coins, or null if the player has enough or has none to fetch. @param spare how many to bring if they have them */

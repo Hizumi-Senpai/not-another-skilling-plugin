@@ -35,7 +35,7 @@ class GuideOverlay extends Overlay
 	/** How far from the map icon's tile the patch itself can be. Fossil Island's three patches share one icon. */
 	private static final int SEARCH_TILES = 20;
 	private static final int DOOR_TILES = 5;
-	private static final int BANK_TILES = 10;
+	static final int BANK_TILES = 10;
 	static final String LEPRECHAUN = "Tool leprechaun";
 	/** How close to where a boat leaves to look for the way on or off it. */
 	private static final int DOCK_TILES = 12;
@@ -84,7 +84,14 @@ class GuideOverlay extends Overlay
 	void refresh()
 	{
 		RunView run = plugin.getRun();
-		between.refresh(run == null || run.arrived || !config.highlightPatch() ? List.of() : plugin.getShortClicks());
+		MakeGuide making = plugin.getMaking();
+		boolean crafting = making.isGuiding() && making.getView() != null;
+		between.refresh(!config.highlightPatch() || !crafting && (run == null || run.arrived) ? List.of() : plugin.getShortClicks());
+		if (crafting && config.highlightPatch())
+		{
+			refreshMaking(making);
+			return;
+		}
 		if (run == null || !config.highlightPatch())
 		{
 			first = false;
@@ -97,32 +104,16 @@ class GuideOverlay extends Overlay
 		}
 		// On the way, whoever or whatever to use next comes before the patch.
 		Hop next = run.arrived ? null : run.next;
-		boolean clickable = next != null && next.id > 0 && next.from != null;
-		guide = clickable ? Scenery.findNpc(client, next) : null;
-		door = clickable && guide == null ? Scenery.findFor(client, next, DOOR_TILES) : null;
-		if (next != null && Scenery.isHouse(next.from) && client.getTopLevelWorldView().isInstance())
-		{
-			// That goes through the whole house, so only until it's found.
-			inside = next == insideFor && inside != null ? inside : Scenery.inHouse(client, next);
-			insideFor = next;
-			door = inside;
-		}
-		saying = next == null ? null : next.getText();
+		findNext(next);
 		if (plugin.getPoolGuide().getPool() != null)
 		{
 			guide = null;
 			door = plugin.getPoolGuide().getPool();
 			saying = "Drink here first";
 		}
-		if (door == null && guide == null && !run.arrived)
+		if (!run.arrived)
 		{
-			// The crew of some boats is on deck, where they can't be seen from the dock.
-			Player player = client.getLocalPlayer();
-			WorldPoint here = player == null || client.getTopLevelWorldView().isInstance() ? null : player.getWorldLocation();
-			boolean aboard = here != null && here.getPlane() > 0;
-			boolean boarding = here != null && !aboard && clickable && here.distanceTo2D(next.from) <= DOCK_TILES;
-			door = aboard || boarding ? Scenery.findGangplank(client, boarding ? next.from : here, DOCK_TILES) : null;
-			saying = door == null ? saying : aboard ? "Leave the ship" : "Board the ship";
+			findShip(next);
 		}
 		boolean banking = run.packing != null || run.isFetching();
 		if (banking && next == null && door == null && !plugin.isBankOpen())
@@ -130,9 +121,7 @@ class GuideOverlay extends Overlay
 			boolean buying = run.packing != null && run.packing.getStep() == Packing.Step.BUY;
 			Player player = client.getLocalPlayer();
 			WorldPoint bank = run.packing != null || player == null ? WayFinder.tile(run.stop) : Teleport.areaOf(run.stop).equals(Teleport.areaOf(CropPack.JANE)) ? WayFinder.tile(Banks.GUILD) : player.getWorldLocation();
-			guide = Scenery.findTeller(client, bank, BANK_TILES, buying ? "Exchange" : "Bank");
-			door = guide != null || buying ? null : Scenery.findBank(client, bank, BANK_TILES);
-			saying = buying ? "Buy what's missing here" : run.isFetching() ? "Get " + run.getUseName().toLowerCase(Locale.ENGLISH) + " here" : "Open your bank";
+			findTeller(bank, buying, run.isFetching() ? "Get " + run.getUseName().toLowerCase(Locale.ENGLISH) + " here" : "Open your bank");
 		}
 		patch = banking ? null : findPatch(run.stop);
 		gardener = banking ? null : findPerson(run);
@@ -155,15 +144,97 @@ class GuideOverlay extends Overlay
 		}
 		if (person != null)
 		{
-			if (person != arrowNpc)
-			{
-				clearArrow();
-				client.setHintArrow(person);
-				arrowNpc = person;
-			}
+			point(person);
 			return;
 		}
 		point(door != null ? door.getWorldLocation() : patch == null ? WayFinder.tile(run.stop) : patch.getWorldLocation());
+	}
+
+	/** The same for the skills where things are made: the way there, who has the supplies, and what to use them on. */
+	private void refreshMaking(MakeGuide making)
+	{
+		patch = null;
+		gardener = null;
+		Hop next = making.getNextHop();
+		findNext(next);
+		WayFinder.Way way = making.getWay();
+		if (way != null)
+		{
+			findShip(next);
+		}
+		if (making.getStation() != null)
+		{
+			door = making.getStation();
+			saying = making.getSign();
+		}
+		Player player = client.getLocalPlayer();
+		if (next == null && door == null && player != null && plugin.getTeller() != null && !plugin.isBankOpen())
+		{
+			boolean buying = making.isBuying();
+			findTeller(buying ? WayFinder.tile(Banks.EXCHANGE) : player.getWorldLocation(), buying, "Open your bank");
+		}
+		first = between.isFirst(next);
+		if (!first && guide != null)
+		{
+			point(guide);
+		}
+		else if (first || door != null || way != null)
+		{
+			point(first ? between.getPlace() : door != null ? door.getWorldLocation() : WayFinder.tile(way.slot));
+		}
+		else
+		{
+			clearArrow();
+		}
+	}
+
+	/** Whoever or whatever to use for the next jump, if it's in sight. */
+	private void findNext(Hop next)
+	{
+		boolean clickable = next != null && next.id > 0 && next.from != null;
+		guide = clickable ? Scenery.findNpc(client, next) : null;
+		door = clickable && guide == null ? Scenery.findFor(client, next, DOOR_TILES) : null;
+		if (next != null && Scenery.isHouse(next.from) && client.getTopLevelWorldView().isInstance())
+		{
+			// That goes through the whole house, so only until it's found.
+			inside = next == insideFor && inside != null ? inside : Scenery.inHouse(client, next);
+			insideFor = next;
+			door = inside;
+		}
+		saying = next == null ? null : next.getText();
+	}
+
+	/** The crew of some boats is on deck, where they can't be seen from the dock. */
+	private void findShip(Hop next)
+	{
+		Player player = client.getLocalPlayer();
+		if (door != null || guide != null || player == null || client.getTopLevelWorldView().isInstance())
+		{
+			return;
+		}
+		WorldPoint here = player.getWorldLocation();
+		boolean aboard = here.getPlane() > 0;
+		boolean boarding = !aboard && next != null && next.id > 0 && next.from != null && here.distanceTo2D(next.from) <= DOCK_TILES;
+		door = aboard || boarding ? Scenery.findGangplank(client, boarding ? next.from : here, DOCK_TILES) : null;
+		saying = door == null ? saying : aboard ? "Leave the ship" : "Board the ship";
+	}
+
+	/** Who or what to click for the bank or the Exchange. @param text what to say there when it's the bank */
+	private void findTeller(WorldPoint bank, boolean buying, String text)
+	{
+		guide = Scenery.findTeller(client, bank, BANK_TILES, buying ? NaspPlugin.EXCHANGE : "Bank");
+		door = guide != null || buying ? null : Scenery.findBank(client, bank, BANK_TILES);
+		saying = buying ? "Buy what's missing here" : text;
+	}
+
+	private void point(NPC person)
+	{
+		if (person != arrowNpc)
+		{
+			clearArrow();
+			client.setHintArrow(person);
+			arrowNpc = person;
+		}
 	}
 
 	private void point(WorldPoint target)
@@ -237,19 +308,7 @@ class GuideOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		TileObject station = plugin.getMaking().getStation();
-		if (station != null && config.highlightPatch())
-		{
-			outline(graphics, station.getClickbox());
-			Point spot = Perspective.localToCanvas(client, station.getLocalLocation(), 0);
-			if (spot != null)
-			{
-				Sign.draw(graphics, null, null, plugin.getMaking().getSign(), spot.getX(), spot.getY());
-			}
-			return null;
-		}
-		RunView run = plugin.getRun();
-		if (run == null || !config.highlightPatch())
+		if (!config.highlightPatch())
 		{
 			return null;
 		}
@@ -279,7 +338,8 @@ class GuideOverlay extends Overlay
 			}
 			return null;
 		}
-		if (run.packing != null || run.isFetching())
+		RunView run = plugin.getRun();
+		if (run == null || run.packing != null || run.isFetching())
 		{
 			return null;
 		}

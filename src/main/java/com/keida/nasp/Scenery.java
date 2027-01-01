@@ -23,6 +23,8 @@ import net.runelite.api.coords.WorldPoint;
 /** Finds things in the part of the world that's loaded. */
 final class Scenery
 {
+	/** How close to where a jump comes out counts as having made it. */
+	private static final int LANDING_TILES = 8;
 	/** How far people wander. */
 	private static final int PERSON_TILES = 15;
 	private static final int PORT_TILES = 40;
@@ -43,6 +45,22 @@ final class Scenery
 	static boolean isAtHome(Client client)
 	{
 		return client.getTopLevelWorldView().isInstance() && client.getLocalPlayer() != null && isHouse(WorldPoint.fromLocalInstance(client, client.getLocalPlayer().getLocalLocation()));
+	}
+
+	/** How many of these jumps are behind the player, going by where they've landed. @param done how many were before */
+	static int countDone(Client client, List<Hop> travel, int done)
+	{
+		WorldPoint here = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldLocation();
+		for (int i = done; here != null && i < travel.size(); i++)
+		{
+			WorldPoint to = travel.get(i).to;
+			// Some boats land on their own deck.
+			if (to != null && (here.distanceTo2D(to) <= LANDING_TILES || (isHouse(to) && isAtHome(client))))
+			{
+				done = i + 1;
+			}
+		}
+		return done;
 	}
 
 	/** What to click in a house for a teleport: the portal by its name, or whatever else in there goes to the same place. */

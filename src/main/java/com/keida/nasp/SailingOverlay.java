@@ -13,6 +13,7 @@ import net.runelite.api.GameObject;
 import net.runelite.api.NPC;
 import net.runelite.api.Perspective;
 import net.runelite.api.Point;
+import net.runelite.api.TileObject;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.overlay.Overlay;
@@ -29,7 +30,7 @@ class SailingOverlay extends Overlay
 	private final SailingGuide guide;
 	private final Deck deck;
 	private final NaspConfig config;
-	private GameObject object;
+	private TileObject object;
 	/** Who to click at the stop, or null. */
 	private NPC person;
 	/** Caves, stairs and people on the way. */
@@ -64,8 +65,9 @@ class SailingOverlay extends Overlay
 		}
 		else if (stop != null)
 		{
-			object = deck.getTarget();
-			person = stop.shipwright ? Scenery.findShipwright(client, new WorldPoint(stop.x, stop.y, 0)) : deck.getPerson();
+			WorldPoint place = new WorldPoint(stop.x, stop.y, 0);
+			person = stop.shipwright ? Scenery.findShipwright(client, place) : stop.bank ? Scenery.findTeller(client, place, GuideOverlay.BANK_TILES, "Bank") : deck.getPerson();
+			object = !stop.bank ? deck.getTarget() : person == null ? Scenery.findBank(client, place, GuideOverlay.BANK_TILES) : null;
 			// On the way to something on land, the dock is what to look out for.
 			target = person != null ? person.getWorldLocation() : object != null ? object.getWorldLocation() : guide.isAboard() && stop.dock != null
 				? new WorldPoint(stop.dock.getX(), stop.dock.getY(), 0) : new WorldPoint(stop.spotX, stop.spotY, 0);
@@ -110,7 +112,7 @@ class SailingOverlay extends Overlay
 			{
 				OverlayUtil.renderPolygon(graphics, hull, deck.isClose() ? Ui.GREEN : Sign.GOLD);
 				Rectangle bounds = hull.getBounds();
-				Sign.drawAt(graphics, view.stop.shipwright ? "Talk to " + someone.getName() : deck.isClose() ? deck.getClose() : view.stop.title, (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
+				Sign.drawAt(graphics, view.stop.shipwright ? "Talk to " + someone.getName() : describe(view.stop), (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
 			}
 			return null;
 		}
@@ -127,9 +129,14 @@ class SailingOverlay extends Overlay
 		Point spot = Perspective.localToCanvas(client, middle, 0);
 		if (spot != null)
 		{
-			Sign.draw(graphics, null, null, deck.isClose() ? deck.getClose() : view.stop.title, spot.getX(), spot.getY());
+			Sign.draw(graphics, null, null, describe(view.stop), spot.getX(), spot.getY());
 		}
 		return null;
+	}
+
+	private String describe(Stop stop)
+	{
+		return deck.isClose() ? deck.getClose() : stop.bank && (person != null || object != null) ? "Open your bank" : stop.title;
 	}
 
 	/** The area to get the boat into, and the part of the boat to click. */

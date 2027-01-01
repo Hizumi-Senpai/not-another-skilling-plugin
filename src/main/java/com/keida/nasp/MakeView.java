@@ -63,6 +63,10 @@ final class MakeView
 	Step step;
 	boolean here;
 	String todo;
+	/** What to put in the bank before taking anything out, or null. */
+	String first;
+	/** What to buy or take right now, and how many. */
+	final Map<String, Integer> items = new LinkedHashMap<>();
 	List<Hop> travel = List.of();
 	long left;
 	/** Everything to the goal, and how much of it the player has. */

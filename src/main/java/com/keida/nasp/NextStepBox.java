@@ -118,8 +118,29 @@ class NextStepBox extends SignBox
 	private String make(MakeView view)
 	{
 		line(view.getHead(), Ui.GREEN);
-		view.travel.forEach(t -> line(t.getText()));
-		line(view.todo);
+		WayFinder.Way way = plugin.getMaking().getWay();
+		if (way != null && !view.items.isEmpty())
+		{
+			line(way.slot.getPlace());
+		}
+		if (!view.here)
+		{
+			view.travel.forEach(t -> line(t.getText()));
+			findPath();
+		}
+		if (view.first != null)
+		{
+			line(view.first, Sign.GOLD);
+		}
+		if (view.items.isEmpty())
+		{
+			line(view.todo);
+		}
+		view.items.forEach((name, n) -> line(name, Format.number(n)));
+		if (plugin.shouldDrink())
+		{
+			line("Low on energy: drink stamina", Sign.GOLD);
+		}
 		line("To level " + view.now().to, Format.number(view.left));
 		return view.now().recipe.getName();
 	}

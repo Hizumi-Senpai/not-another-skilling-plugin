@@ -66,6 +66,7 @@ class MakeGuide
 	private MakeView view;
 	private Packing packing;
 	private WayFinder.Way way;
+	private int hopsDone;
 	private String asked = "";
 	private boolean drawn;
 	private TileObject station;
@@ -91,6 +92,7 @@ class MakeGuide
 		wayFinder = new WayFinder("making", eventBus::post, w ->
 		{
 			way = w;
+			hopsDone = 0;
 			// So the line shows right away.
 			ticks = 0;
 		});
@@ -115,6 +117,18 @@ class MakeGuide
 	boolean isFetching()
 	{
 		return view != null && view.step == MakeView.Step.TAKE;
+	}
+
+	/** Whether it's time to go to the Grand Exchange. */
+	boolean isBuying()
+	{
+		return on != null && view != null && view.step == MakeView.Step.BUY && !view.ironman;
+	}
+
+	/** The way the player is going, or null when they're there. */
+	WayFinder.Way getWay()
+	{
+		return on == null || view == null || view.here ? null : way;
 	}
 
 	/** What to click once there, or null. */
@@ -443,20 +457,26 @@ class MakeGuide
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId()));
 		Craft.Place place = placeFor(recipe);
 		boolean near = place == null || isAt(recipe);
-		packing = Packing.gear(MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready))), bag, owned, true);
+		// Notes can't be used, and they come out of the bank as the real thing.
+		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG));
+		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
+		packing = Packing.gear(MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready))), bag, owned, true).withNotes(notes);
 		List<Slot> to;
 		if (now.ready == 0 || recipe.getTools().stream().anyMatch(t -> !owned.containsKey(t.getItemId())))
 		{
 			now.step = MakeView.Step.BUY;
 			now.todo = (now.ironman ? "Get what's missing below." : "Buy what's missing below at the Grand Exchange.") + " It takes " + Format.number(leg.count) + " to get to level " + leg.to + ".";
+			now.have.forEach((s, n) -> now.items.put(s.getName(), s.getQuantity() - n));
+			now.items.values().removeIf(n -> n <= 0);
 			to = now.ironman ? List.of() : List.of(Banks.EXCHANGE);
 		}
 		else if (ready == 0 || !tools || (bankTab.isBankOpen() && !packing.getToTake().isEmpty()))
 		{
 			now.step = MakeView.Step.TAKE;
-			// Notes can't be used, and they come out of the bank as the real thing.
-			boolean notes = recipe.getInputs().stream().anyMatch(i -> stock.total(NaspPlugin.BAG).getOrDefault(i.getItemId(), 0) > carried.getOrDefault(i.getItemId(), 0));
-			now.todo = (notes ? "Bank your notes first. " : packing.getSlotsToClear(empty) > 0 ? "Put the rest away first. " : "") + "Take " + packing.getToTake().stream().map(l -> Format.number(l.getTakeNow()) + " x " + l.need.getName().toLowerCase(Locale.ENGLISH)).collect(Collectors.joining(", "));
+			int others = packing.getSlotsToClear(empty);
+			now.first = recipe.getInputs().stream().anyMatch(i -> notes.getOrDefault(i.getItemId(), 0) > 0) ? "Put your notes in the bank first" : others > 0 ? "First put " + Format.count(others, "thing") + " in the bank" : null;
+			packing.getToTake().forEach(l -> now.items.put(l.need.getName(), l.getTakeNow()));
+			now.todo = (now.first == null ? "" : now.first + ". ") + "Take " + now.items.entrySet().stream().map(i -> Format.number(i.getValue()) + " x " + i.getKey().toLowerCase(Locale.ENGLISH)).collect(Collectors.joining(", "));
 			to = Banks.from(client);
 		}
 		else
@@ -480,7 +500,7 @@ class MakeGuide
 		}
 		if (way != null && !now.here)
 		{
-			now.travel = new ArrayList<>(way.travel);
+			now.travel = new ArrayList<>(way.travel.subList(hopsDone, way.travel.size()));
 			if (config.drawPath() && !drawn)
 			{
 				drawn = true;
@@ -557,7 +577,9 @@ class MakeGuide
 			lastXp = xp;
 		}
 		wayFinder.onTick();
-		if (ticks++ % REPLAN_TICKS == 0 || changed())
+		int before = hopsDone;
+		hopsDone = way == null ? 0 : Scenery.countDone(client, way.travel, before);
+		if (ticks++ % REPLAN_TICKS == 0 || hopsDone != before || changed())
 		{
 			refresh(on);
 		}
