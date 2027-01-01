@@ -325,7 +325,7 @@ public class SailingTest
 		Chart dive = Chart.all().stream().filter(Chart::isDive).findFirst().get();
 		assertEquals(2, dive.getTools().size());
 		assertTrue("a quest gives those", dive.getQuest() != null);
-		assertEquals(Banks.ALL.size() + 1, Banks.SAILOR.size());
+		assertEquals("the same ones as in 0.33.3", 23, Banks.SAILOR.size());
 	}
 
 	@Test

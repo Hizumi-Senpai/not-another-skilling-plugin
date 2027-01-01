@@ -162,7 +162,8 @@ class DestinationOverlay extends Overlay
 	/** Where in his window a tool is. */
 	static int slotFor(String tool)
 	{
-		return tool.endsWith("cure") ? InterfaceID.FarmingTools.PLANTCURE : tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE : tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER : InterfaceID.FarmingTools.SECATEURS;
+		return tool.endsWith("cure") ? InterfaceID.FarmingTools.PLANTCURE : tool.endsWith("spade") ? InterfaceID.FarmingTools.SPADE
+			: tool.endsWith("dibber") ? InterfaceID.FarmingTools.DIBBER : tool.endsWith("rake") ? InterfaceID.FarmingTools.RAKE : InterfaceID.FarmingTools.SECATEURS;
 	}
 
 	/** @return where it is, or null if it isn't on screen */

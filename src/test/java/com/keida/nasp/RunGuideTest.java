@@ -451,6 +451,7 @@ public class RunGuideTest
 		assertFalse("the seed stays out of it", noting.isUsing());
 		assertEquals(InterfaceID.FarmingTools.SPADE, DestinationOverlay.slotFor("a spade"));
 		assertEquals(InterfaceID.FarmingTools.DIBBER, DestinationOverlay.slotFor("a seed dibber"));
+		assertEquals(InterfaceID.FarmingTools.RAKE, DestinationOverlay.slotFor("a rake"));
 		assertEquals(InterfaceID.FarmingTools.SECATEURS, DestinationOverlay.slotFor("your magic secateurs"));
 		RunView room = new RunView(guide, ranarr, null, List.of(), true, null, null, null, null, null, false);
 		assertEquals("Pick it", room.getSign());

@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.34.0
+## 0.34.1
 
-Everything here is for farming runs. Sailing is the same as before.
+Everything here is for farming runs. Sailing is the same as before, except that stairs and doors are pointed out from further away.
 
 **Packing**
 
@@ -18,13 +18,14 @@ Everything here is for farming runs. Sailing is the same as before.
 
 - **Trees go first when your bag is full**, then fruit trees, then herbs. Every sapling you plant gives back a slot.
 - **No more magic mushtrees you haven't found yet**, and none that drop you in the swamp.
-- **Left-click the next step** now also opens the bank, resets bird houses, dials fairy rings, gets your next contract and drops empty pots. It's still off until you turn it on.
+- **Left-click the next step** now also opens the bank, resets bird houses, dials fairy rings, gets your next contract, and drops empty pots when the sign says to. It's still off until you turn it on.
 - Places to click are found on the glider's map, the mushtree window and mounted jewellery too.
 
 **At the patch**
 
 - **The tool leprechaun, one step at a time.** What to click lights up with an arrow and a number: compost in, the right amount out, herbs noted.
 - **Contracts in one visit to the Farming Guild.** Do the contract, hand it in, get the next one and plant it.
+- **No rake for the weeds?** You're sent to the tool leprechaun for his.
 - **A sign for what to drop and when to drink stamina.** Hold Alt to drag it anywhere.
 - Fruit and bark are noted before you leave when your bag is nearly full.
 - Only the item to click is outlined, and only when it's time for it.
