@@ -62,6 +62,8 @@ class MakeGuide
 	private static final int SERVANT_LEVEL = 40;
 	private static final int DADDYS_HOME_LEVEL = 8;
 	private static final int REPLAN_TICKS = 10;
+	/** Ticks a new room can take to show up. The coins for it are gone before that. */
+	private static final int SETTLING = 5;
 	private static final int DEFAULT_GOAL = 99;
 	private static final String SAVED = "making";
 	private static final String PORTAL = "Portal";
@@ -104,7 +106,7 @@ class MakeGuide
 	private TileObject station;
 	private NPC person;
 	private int ticks;
-	private int looked;
+	private int looked = SETTLING;
 	/** The stock, bank and place the page was last worked out for, in one number. */
 	private int seen;
 	private int lastXp;
@@ -406,6 +408,7 @@ class MakeGuide
 		{
 			configManager.setRSProfileConfiguration(NaspConfig.GROUP, BUILT, built);
 			configManager.setRSProfileConfiguration(NaspConfig.GROUP, ROOMS, rooms);
+			looked = SETTLING;
 			refresh(Craft.CONSTRUCTION);
 		}
 	}
@@ -854,7 +857,8 @@ class MakeGuide
 
 	void onTick()
 	{
-		if (++looked % REPLAN_TICKS == 0 || configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS) == null)
+		looked = isPlacing() ? -1 : looked + 1;
+		if (looked < SETTLING || looked % REPLAN_TICKS == 0 || configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS) == null)
 		{
 			lookAround();
 		}
@@ -875,12 +879,12 @@ class MakeGuide
 		wayFinder.onTick();
 		int before = hopsDone;
 		hopsDone = way == null ? 0 : Scenery.countDone(client, way.travel, before);
-		if (ticks++ % REPLAN_TICKS == 0 || hopsDone != before || changed())
+		if (looked >= SETTLING && (ticks++ % REPLAN_TICKS == 0 || hopsDone != before || changed()))
 		{
 			refresh(on);
 		}
 		// Every tick, since furniture is there one moment and gone the next.
-		Recipe recipe = isMaking() ? view.now().recipe : null;
+		Recipe recipe = isMaking() && looked >= SETTLING ? view.now().recipe : null;
 		// Without any planks there's only the servant to go to.
 		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
 		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : view.fetching ? Servant.find(client) : null;

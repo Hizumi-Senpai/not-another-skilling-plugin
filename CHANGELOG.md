@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.34
+
+- **Fixed:** for a few seconds after you added a room, it sent you back to something you could build in another one.
+
 ## 0.50.33
 
 - When planks, or anything else you're training with, are the last thing to take and fill your inventory, one click takes them all. One or two more than you need can come along, for the next one you make.
