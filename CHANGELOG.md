@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.11
+
+- **Hespori: your rune pouch is packed** when a spell is what gets you home. The plugin counted on the spell, but left the pouch in the bank.
+- **Weeds and no rake?** You're sent to the tool leprechaun for his. It only said to rake, or asked for a seed dibber first.
+- **Left click drops empty pots only while the sign says to drop them.** It did that all through a run.
+- Updating halfway through a run no longer sends you back to the bank for a rune pouch.
+- Sailing never picks the bank inside the Farming Guild.
+
 ## 0.50.10
 
 - **Room for two kinds of herbs.** When you plant different herbs on one run, each gets its own slot for the notes next to your nests. It only counted one.

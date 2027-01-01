@@ -454,7 +454,7 @@ public class PackingTest
 	@Test
 	public void whatRunsOutOnTheWayIsNoReasonToPackAgain()
 	{
-		for (int item : new int[]{ItemID.COINS, ItemID.RAKE, ItemID.HALF_GARDEN_PIE, ItemID.EARTHRUNE, ItemID.POH_TABLET_VARROCKTELEPORT})
+		for (int item : new int[]{ItemID.COINS, ItemID.RAKE, ItemID.HALF_GARDEN_PIE, ItemID.DIVINE_RUNE_POUCH, ItemID.EARTHRUNE, ItemID.POH_TABLET_VARROCKTELEPORT})
 		{
 			assertTrue("less of it after a while: " + item, NaspPlugin.isUsedUp(item));
 		}

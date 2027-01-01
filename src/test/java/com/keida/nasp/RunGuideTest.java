@@ -453,6 +453,7 @@ public class RunGuideTest
 		assertEquals(InterfaceID.FarmingTools.SPADE, DestinationOverlay.slotFor("a spade"));
 		assertEquals(InterfaceID.FarmingTools.DIBBER, DestinationOverlay.slotFor("a seed dibber"));
 		assertEquals(InterfaceID.FarmingTools.SECATEURS, DestinationOverlay.slotFor("your magic secateurs"));
+		assertEquals(InterfaceID.FarmingTools.RAKE, DestinationOverlay.slotFor("a rake"));
 		RunView room = new RunView(guide, ranarr, null, List.of(), true, null, null, null, null, null, false);
 		assertEquals("Pick it", room.getSign());
 		assertFalse(room.isAtLeprechaun());

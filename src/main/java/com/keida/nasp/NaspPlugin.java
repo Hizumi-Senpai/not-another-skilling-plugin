@@ -936,7 +936,7 @@ public class NaspPlugin extends Plugin
 	{
 		if (now.packing == null)
 		{
-			teleportClick.item(InterfaceID.INVENTORY, "Drop", Errand.JUNK::contains);
+			teleportClick.item(InterfaceID.INVENTORY, "Drop", i -> getDropping() != null && Errand.JUNK.contains(i));
 		}
 		if (now.packing != null || now.fetching)
 		{
@@ -1384,6 +1384,10 @@ public class NaspPlugin extends Plugin
 		}
 		if (patches.contains(Hespori.SLOT))
 		{
+			if (spells.isUsed())
+			{
+				extras.add(new Supply(runePouch(), "Rune pouch", 1));
+			}
 			return Packing.gear(extras, carried, atHand, checked).withNote(Hespori.GEAR);
 		}
 		String note = null;
@@ -1557,6 +1561,10 @@ public class NaspPlugin extends Plugin
 	{
 		RunGuide.Step step = guide.getStep();
 		boolean seeds = CropPack.isComposted(stop.getKind());
+		if (guide.isWeedy() && !stock.total(BAG).containsKey(ItemID.RAKE) && isStored(ItemID.RAKE))
+		{
+			return "a rake";
+		}
 		if (step == RunGuide.Step.PICK || step == RunGuide.Step.BARK)
 		{
 			return stock.total(BAG, WORN).containsKey(ItemID.FAIRY_ENCHANTED_SECATEURS) || client.getVarbitValue(VarbitID.FARMING_TOOLS_FAIRYSECATEURS) == 0 ? null : "your magic secateurs";
@@ -2777,7 +2785,7 @@ public class NaspPlugin extends Plugin
 	/** Whether there's less of something as the run goes on, apart from what goes in the patches. */
 	static boolean isUsedUp(int item)
 	{
-		return item == ItemID.RAKE || item == ItemID.COINS || GardenPie.ITEMS.contains(item) || Revival.RUNES.contains(item) || Teleport.allItems().contains(item);
+		return item == ItemID.RAKE || item == ItemID.COINS || GardenPie.ITEMS.contains(item) || Revival.RUNES.contains(item) || Revival.POUCHES.contains(item) || Teleport.allItems().contains(item);
 	}
 
 	private static List<Slot> stillDue(View now, List<String> keys)

@@ -54,8 +54,8 @@ final class Banks
 		bank("Mistrock bank", 1380, 2866),
 		GUILD));
 
-	/** Those and one that only sailors get to. */
-	static final List<Slot> SAILOR = Collections.unmodifiableList(Stream.concat(ALL.stream(), Stream.of(bank("The Pandemonium bank", 3038, 3000))).collect(Collectors.toList()));
+	/** Those and one that only sailors get to. Not the one in the guild, which takes Farming levels. */
+	static final List<Slot> SAILOR = Collections.unmodifiableList(Stream.concat(ALL.stream().filter(b -> b != GUILD), Stream.of(bank("The Pandemonium bank", 3038, 3000))).collect(Collectors.toList()));
 
 	/** Those and the one on Fossil Island, for who has built it. */
 	static final List<Slot> ISLAND = Collections.unmodifiableList(Stream.concat(ALL.stream(), Stream.of(bank("Fossil Island bank", 3741, 3805))).collect(Collectors.toList()));

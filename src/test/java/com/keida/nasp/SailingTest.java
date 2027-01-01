@@ -331,7 +331,8 @@ public class SailingTest
 		Chart dive = Chart.all().stream().filter(Chart::isDive).findFirst().get();
 		assertEquals(2, dive.getTools().size());
 		assertTrue("a quest gives those", dive.getQuest() != null);
-		assertEquals(Banks.ALL.size() + 1, Banks.SAILOR.size());
+		assertEquals("the Pandemonium, but not the one in the Farming Guild", Banks.ALL.size(), Banks.SAILOR.size());
+		assertFalse(Banks.SAILOR.contains(Banks.GUILD));
 	}
 
 	@Test
