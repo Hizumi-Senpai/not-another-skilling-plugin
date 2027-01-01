@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.10
+
+- **Room for two kinds of herbs.** When you plant different herbs on one run, each gets its own slot for the notes next to your nests. It only counted one.
+- Closing your seed vault with one kind of seed left can't clear it any more.
+
 ## 0.50.9
 
 - **No more trips that don't fit.** When one area had too much for a single inventory, its trip could still end up over full. It's split further now.
