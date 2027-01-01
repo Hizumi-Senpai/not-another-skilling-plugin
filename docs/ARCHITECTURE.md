@@ -175,6 +175,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | File | What it does |
 |---|---|
 | `Craft`, `Recipe`, `MakePlan` | The skills, what goes in and comes out, and what to make up to the goal |
+| `Room` | Rooms to train Construction in, what adding one costs, and how to tell it's there |
 | `Upgrade`, `Boost` | Pools and teleports for the player's house, what's left to build of them, and what lets the player build early |
 
 The `.txt` files in `src/main/resources/com/keida/nasp` are plain tables. Nothing in them is run. Where the data comes from is in the [third-party notices](../THIRD-PARTY-NOTICES.md).

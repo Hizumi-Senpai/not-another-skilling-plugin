@@ -1,0 +1,55 @@
+package com.keida.nasp.making;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+/** A room to train Construction in that a new house doesn't have yet. The coins are from the OSRS Wiki, and what's in them from RuneLite's list of objects. */
+public enum Room
+{
+	KITCHEN("kitchen", 5_000, 15398, 15405, 13528, 13580),
+	DINING_ROOM("dining room", 5_000, 15298, 15304, 13293, 13309),
+	WORKSHOP("workshop", 10_000, 15439, 15450, 6786, 6799),
+	QUEST_HALL("quest hall", 25_000, 15387, 15397, 31986, 31986),
+	DUNGEON("dungeon", 7_500, 15323, 15341, 13344, 13355),
+	SUPERIOR_GARDEN("superior garden", 75_000, 29120, 29139, 29227, 29277);
+
+	/** The white doors in building mode, where a room can be added. Each style of house has its own. */
+	public static final Set<Integer> DOORS = IntStream.of(15305, 27068, 37436, 37617, 40768, 56143, 56145).flatMap(i -> IntStream.rangeClosed(i, i == 15305 ? 15322 : i + 1)).boxed().collect(Collectors.toUnmodifiableSet());
+
+	private final String label;
+	private final int cost;
+	/** From and up to which numbers the spaces in it go, and then what can be built there. */
+	private final int[] objects;
+
+	Room(String label, int cost, int... objects)
+	{
+		this.label = label;
+		this.cost = cost;
+		this.objects = objects;
+	}
+
+	/** The one by this name, or null for the parlour, which every house starts with. */
+	public static Room of(String label)
+	{
+		return Arrays.stream(values()).filter(r -> r.label.equals(label)).findFirst().orElse(null);
+	}
+
+	/** Whether any of what's around belongs in it. @param seen the names and numbers of objects */
+	public boolean isIn(Collection<String> seen)
+	{
+		return seen.stream().filter(s -> s.matches("\\d+")).mapToInt(Integer::parseInt).anyMatch(i -> (i >= objects[0] && i <= objects[1]) || (i >= objects[2] && i <= objects[3]));
+	}
+
+	public String getLabel()
+	{
+		return label;
+	}
+
+	public int getCost()
+	{
+		return cost;
+	}
+}

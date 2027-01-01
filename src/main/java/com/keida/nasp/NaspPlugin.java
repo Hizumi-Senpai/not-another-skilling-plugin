@@ -26,6 +26,7 @@ import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.hunter.BirdHouses;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.Recipe;
+import com.keida.nasp.making.Room;
 import com.keida.nasp.making.Upgrade;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Refit;
@@ -948,7 +949,7 @@ public class NaspPlugin extends Plugin
 		if (station != null && now.craft.isAtHome())
 		{
 			// Some take up two spots next to each other, such as the halves of a door.
-			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i), now.craft == Craft.CONSTRUCTION ? BUILDING::contains : "Home"::equals);
+			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i) || Room.DOORS.contains(i) && Room.DOORS.contains(station.getId()), now.craft == Craft.CONSTRUCTION ? BUILDING::contains : "Home"::equals);
 		}
 	}
 

@@ -56,7 +56,10 @@ CONSTRUCTION 1 58 300 12 8309 960:2:Plank,1539:4:Steel_nails 8794:1:Saw,2347:1:H
 CONSTRUCTION 4 115 260 6 8319 960:4:Plank,1539:8:Steel_nails 8794:1:Saw,2347:1:Hammer Wooden bookcase@parlour:4521,4522,6768
 CONSTRUCTION 9 228 180 3 8233 960:8:Plank,1539:16:Steel_nails 8794:1:Saw,2347:1:Hammer Wooden larder@kitchen:15403,13565
 CONSTRUCTION 16 240 500 6 8380 8778:4:Oak_plank 8794:1:Saw,2347:1:Hammer Crafting table@workshop:15441,6796
+CONSTRUCTION 19 120 264 12 8312 8778:2:Oak_plank 8794:1:Saw,2347:1:Hammer Oak chair@parlour:4515,4516,4517,6755
+CONSTRUCTION 26 180 385 8 8313 8778:3:Oak_plank 8794:1:Saw,2347:1:Hammer Oak armchair@parlour:4515,4516,4517,6756
 CONSTRUCTION 33 480 1000 3 8234 8778:8:Oak_plank 8794:1:Saw,2347:1:Hammer Oak larder@kitchen:15403,13566
+CONSTRUCTION 40 420 900 8 8321 8782:3:Mahogany_plank 8794:1:Saw,2347:1:Hammer Mahogany bookcase@parlour:4521,4522,6770
 CONSTRUCTION 50 370 1160 8 22114 8780:3:Teak_plank 8794:1:Saw,2347:1:Hammer,22114:1:Mythical_cape Mounted mythical cape@quest hall:15394,31986
 CONSTRUCTION 52 840 1070 4 8120 8782:6:Mahogany_plank 8794:1:Saw,2347:1:Hammer Mahogany table@dining room:15298,13298
 CONSTRUCTION 66 540 1020 4 20649 8780:6:Teak_plank 8794:1:Saw,2347:1:Hammer Teak garden bench@superior garden:29136,29137,29138,29139,29111,29112,29270,29271

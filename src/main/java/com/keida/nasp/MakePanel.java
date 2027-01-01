@@ -120,7 +120,8 @@ class MakePanel extends Page
 		card.add(text(view.todo));
 		if (!leg.recipe.isStacking())
 		{
-			card.add(note(Format.number((leg.count + leg.recipe.getLoad() - 1) / leg.recipe.getLoad()) + " inventories to go."));
+			long loads = (leg.count + leg.recipe.getLoad() - 1) / leg.recipe.getLoad();
+			card.add(note(Format.number(loads) + (loads == 1 ? " inventory" : " inventories") + " to go."));
 		}
 		card.add(Ui.button("Stop", stop));
 	}

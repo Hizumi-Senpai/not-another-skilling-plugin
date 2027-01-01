@@ -7,6 +7,7 @@ import com.keida.nasp.making.Boost;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
+import com.keida.nasp.making.Room;
 import com.keida.nasp.making.Upgrade;
 import com.keida.nasp.sailing.RateMeter;
 import java.util.ArrayList;
@@ -54,6 +55,7 @@ class MakeGuide
 	private static final String WISHES = "houseWishes";
 	private static final String BUILT = "houseBuilt";
 	private static final String BOOSTS = "houseBoosts";
+	private static final String ROOMS = "houseRooms";
 
 	private final Client client;
 	private final ConfigManager configManager;
@@ -152,7 +154,7 @@ class MakeGuide
 		Recipe recipe = view.now().recipe;
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
-		return name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") ? "Build: " + recipe.getName() : "Remove it again";
+		return Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") ? "Build: " + recipe.getName() : "Remove it again";
 	}
 
 	Hop getNextHop()
@@ -318,12 +320,23 @@ class MakeGuide
 		{
 			return;
 		}
-		String built = String.join(",", Upgrade.builtIn(Scenery.seen(client)));
-		if (!built.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT)))
+		Set<String> seen = Scenery.seen(client);
+		String built = String.join(",", Upgrade.builtIn(seen));
+		String rooms = Arrays.stream(Room.values()).filter(r -> r.isIn(seen)).map(Room::getLabel).collect(Collectors.joining(","));
+		if (!built.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT)) || !rooms.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS)))
 		{
 			configManager.setRSProfileConfiguration(NaspConfig.GROUP, BUILT, built);
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, ROOMS, rooms);
 			refresh(Craft.CONSTRUCTION);
 		}
+	}
+
+	/** The room that has to be added for this first, or null. Until the house has been seen in building mode, there's no telling. */
+	private Room missingRoom(Recipe recipe)
+	{
+		String rooms = configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS);
+		Room room = Room.of(recipe.getRoom());
+		return rooms == null || room == null || read(rooms).contains(room.getLabel()) ? null : room;
 	}
 
 	/** Each thing the player can have in their house, with what's next for it. What can be built first is on top, and what's done at the end. */
@@ -373,6 +386,8 @@ class MakeGuide
 			List<Upgrade> wanted = wanted();
 			wanted.forEach(u -> extra.addAll(u.getMaterials()));
 			int rooms = Upgrade.roomCost(wanted, read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT)));
+			// Pools and trees go in the superior garden too, and that's been counted.
+			rooms += now.plan.getLegs().stream().map(l -> missingRoom(l.recipe)).filter(r -> r != null && !(r == Room.SUPERIOR_GARDEN && !wanted.isEmpty())).distinct().mapToInt(Room::getCost).sum();
 			extra.addAll(rooms == 0 ? List.of() : List.of(new Supply(ItemID.COINS, "Coins for rooms", rooms)));
 		}
 		now.plan.shopping(extra).forEach(s -> now.all.put(s, owned.getOrDefault(s.getItemId(), 0)));
@@ -416,6 +431,7 @@ class MakeGuide
 		{
 			Quest quest = recipe.getQuest();
 			Supply missing = recipe.getMissing(owned);
+			Room room = missingRoom(recipe);
 			if (homeless)
 			{
 				closed.put(recipe.getName(), "You need a house first. The Daddy's Home miniquest gives you one and gets you to level " + DADDYS_HOME_LEVEL + ". It starts with Marlo in Varrock.");
@@ -427,6 +443,10 @@ class MakeGuide
 			else if (missing != null)
 			{
 				closed.put(recipe.getName(), "Needs " + missing.getName().toLowerCase(Locale.ENGLISH));
+			}
+			else if (room != null && owned.getOrDefault(ItemID.COINS, 0) < room.getCost())
+			{
+				closed.put(recipe.getName(), "Needs a " + room.getLabel() + ", and adding one costs " + Format.number(room.getCost()) + " coins");
 			}
 		}
 		return closed;
@@ -488,7 +508,8 @@ class MakeGuide
 		hangCape(bag);
 		countSaws(bag);
 		long ready = recipe.countFrom(bag);
-		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId()));
+		Room room = missingRoom(recipe);
+		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId())) && (room == null || bag.getOrDefault(ItemID.COINS, 0) >= room.getCost());
 		Craft.Place place = placeFor(recipe);
 		boolean near = place == null || isAt(recipe);
 		// Notes can't be used, and they come out of the bank as the real thing.
@@ -498,6 +519,10 @@ class MakeGuide
 		if (hasCrystalSaw() && !stock.total(NaspPlugin.BAG, NaspPlugin.BANK).containsKey(ItemID.POH_SAW))
 		{
 			load.replaceAll(s -> s.getItemId() == ItemID.POH_SAW ? new Supply(ItemID.EYEGLO_CRYSTAL_SAW, "Crystal saw", 1) : s);
+		}
+		if (room != null)
+		{
+			load.add(Supply.stacking(ItemID.COINS, "Coins for a " + room.getLabel(), room.getCost()));
 		}
 		packing = Packing.gear(load, bag, owned, true).withNotes(notes);
 		List<Slot> to;
@@ -556,9 +581,11 @@ class MakeGuide
 	/** What to do next for a piece of furniture, one step at a time. */
 	private String build(Recipe recipe)
 	{
+		Room room = missingRoom(recipe);
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
-			: recipe.getCraft().describe(recipe) + "." + (findStation(recipe) == null ? " No " + recipe.getRoom() + " in sight? You can add one at a door." : "");
+			: room != null ? "Your house has no " + room.getLabel() + " yet. Click a white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
+			: recipe.getCraft().describe(recipe) + ".";
 	}
 
 	private TileObject findStation(Recipe recipe)
@@ -569,7 +596,8 @@ class MakeGuide
 		}
 		if (recipe.getRoom() != null)
 		{
-			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? null : Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, recipe.getSpots());
+			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? null
+				: Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, missingRoom(recipe) != null ? Room.DOORS : recipe.getSpots());
 		}
 		String name = recipe.getPlace() == Craft.BLAST_FURNACE ? "Conveyor belt" : recipe.getCraft().getStation();
 		return name == null ? null : Scenery.find(client, client.getLocalPlayer().getWorldLocation(), recipe.getCraft().isAtHome() ? HOUSE_TILES : NEAR, o -> isNamed(o, name));

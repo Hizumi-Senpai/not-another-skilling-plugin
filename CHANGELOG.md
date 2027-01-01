@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.24
+
+Construction goes by the rooms you have.
+
+- **No kitchen? No larders.** In building mode it looks at which rooms your house has, and only picks what fits in those. A room you can pay for counts too, and then it shows you how to add it: take the coins, click the white door that's outlined and pick the room.
+- **Something for the parlour at every level:** oak chairs, oak armchairs and mahogany bookcases are new. Every house starts with a parlour, so you never have to buy a room to go on.
+- "Everything to your goal" counts the coins for rooms you still need.
+
 ## 0.50.23
 
 - **For your house:** the pools and teleports are in order of the level they take. What you can build first is on top, and what's built goes to the end.
