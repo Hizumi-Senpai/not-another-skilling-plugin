@@ -175,10 +175,16 @@ public final class Upgrade
 		return recipe.getSpots().contains(Integer.parseInt(TREE_SPACE));
 	}
 
-	/** How to get what it takes that isn't sold and that the player doesn't have, or null if there's nothing like that. */
-	public String getSource(Map<Integer, Integer> owned)
+	/** What it takes that isn't sold and that the player doesn't have, or null if there's nothing like that. */
+	public Supply getUnsold(Map<Integer, Integer> owned)
 	{
-		return materials.stream().map(Supply::getItemId).filter(id -> EARNED.containsKey(id) && !owned.containsKey(id)).map(EARNED::get).findFirst().orElse(null);
+		return materials.stream().filter(m -> EARNED.containsKey(m.getItemId()) && !owned.containsKey(m.getItemId())).findFirst().orElse(null);
+	}
+
+	/** How to get one of those. */
+	public static String howToGet(Supply unsold)
+	{
+		return EARNED.get(unsold.getItemId());
 	}
 
 	/** The level it takes with these boosts. Tea and stew help with the room for it as well, and a saw doesn't. */

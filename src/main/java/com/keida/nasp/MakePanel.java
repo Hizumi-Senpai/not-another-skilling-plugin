@@ -96,6 +96,7 @@ class MakePanel extends Page
 			boolean done = view.level >= view.goal;
 			card.add(title(done ? "Goal reached" : "Nothing to make yet"));
 			card.add(text(done ? "Set a higher goal at the top when you need it." : view.closed.values().stream().findFirst().orElse("Train a few levels first.")));
+			unlocks();
 			house();
 			nexus();
 			everything();
@@ -103,6 +104,7 @@ class MakePanel extends Page
 		}
 		now(card, leg);
 		next();
+		unlocks();
 		house();
 		nexus();
 		supplies(leg);
@@ -209,8 +211,8 @@ class MakePanel extends Page
 
 	private JPanel step(Upgrade upgrade, Set<Room> rooms)
 	{
-		String source = view.sources.get(upgrade);
-		JPanel words = words(at(view.levelFor(upgrade)) + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms) + (source == null ? "" : ". Takes " + source), source == null ? GREEN : GOLD);
+		Supply unsold = view.unsold.get(upgrade);
+		JPanel words = words(at(view.levelFor(upgrade)) + upgrade.getName(), "For your house" + cost(upgrade.cost(view.prices), upgrade.getRoom(), rooms) + (unsold == null ? "" : ". Still needs: " + unsold.getName()), unsold == null ? GREEN : GOLD);
 		return withIcon(words, upgrade.getIcon());
 	}
 
@@ -276,6 +278,20 @@ class MakePanel extends Page
 			card.add(new SwitchRow(words(boost.getLabel(), boost.getAbout(), DIM), picked, () -> wish.accept(boost.name(), !picked)));
 		}
 		card.add(note("Go into your house in building mode once, and what you already have is ticked off."));
+	}
+
+	/** What money can't buy: items to go and get, and quests for more teleports. */
+	private void unlocks()
+	{
+		int count = view.unsold.size() + view.quests.size();
+		JPanel card = count == 0 ? null : section("Worth unlocking", count + " to get", false);
+		if (card == null)
+		{
+			return;
+		}
+		view.unsold.entrySet().stream().sorted(Comparator.comparingInt(e -> view.levelFor(e.getKey()))).forEach(e -> card.add(withIcon(words(e.getValue().getName(),
+			at(view.levelFor(e.getKey())) + e.getKey().getName() + ". " + Upgrade.howToGet(e.getValue()), DIM), e.getValue().getItemId())));
+		view.quests.forEach((quest, places) -> card.add(words(quest, "Opens in your nexus: " + places, DIM)));
 	}
 
 	/** What goes in the portal nexus. */

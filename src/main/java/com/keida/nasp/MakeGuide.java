@@ -649,6 +649,9 @@ class MakeGuide
 		List<String> wishes = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES));
 		List<Upgrade> open = Upgrade.teleports().stream().filter(t -> built.contains(t.getName()) || isOpen(t)).collect(Collectors.toList());
 		now.closedTeleports = Upgrade.teleports().size() - open.size();
+		// Only what the player has the Magic level for, so the quest is all that's left.
+		now.quests = Upgrade.teleports().stream().filter(t -> !open.contains(t) && client.getRealSkillLevel(Skill.MAGIC) >= t.getMagic())
+			.collect(Collectors.groupingBy(t -> t.getQuest().getName(), LinkedHashMap::new, Collectors.mapping(Upgrade::getDestination, Collectors.joining(", "))));
 		now.farming = open.stream().filter(Upgrade::isForFarming).allMatch(t -> built.contains(t.getName()) || wishes.contains(t.getPart()));
 		now.teleports = open.stream().map(t ->
 		{
@@ -704,7 +707,7 @@ class MakeGuide
 		{
 			now.house = house(now);
 			nexus(now);
-			now.wanted.stream().filter(u -> u.getSource(owned) != null).forEach(u -> now.sources.put(u, u.getSource(owned)));
+			now.wanted.stream().filter(u -> u.getUnsold(owned) != null).forEach(u -> now.unsold.put(u, u.getUnsold(owned)));
 			now.wanted.forEach(u -> extra.addAll(u.getMaterials()));
 			now.coins = owned.getOrDefault(ItemID.COINS, 0);
 			now.rooms = Stream.concat(now.plan.getLegs().stream().map(l -> missingRoom(l.recipe)), now.wanted.stream().map(u -> missingRoom(u.getRecipe()))).filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));

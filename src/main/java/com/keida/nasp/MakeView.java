@@ -94,8 +94,10 @@ final class MakeView
 	int nexusFits;
 	/** What's still to be built of that, and the rooms that have to be added for it or for training. */
 	List<Upgrade> wanted = List.of();
-	/** How to get what some of it takes that isn't sold and isn't there yet. */
-	final Map<Upgrade, String> sources = new HashMap<>();
+	/** What some of it takes that isn't sold and isn't there yet. */
+	final Map<Upgrade, Supply> unsold = new HashMap<>();
+	/** Quests that open more nexus teleports, and which ones. */
+	Map<String, String> quests = Map.of();
 	Set<Room> rooms = Set.of();
 	long coins;
 	/** What's still to be bought for all of it, rooms too, and how farm runs can pay for what's short. */

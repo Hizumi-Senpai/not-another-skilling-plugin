@@ -413,9 +413,9 @@ public class PlannerTest
 	public void whatIsNotSoldSaysWhereItComesFrom()
 	{
 		Upgrade ring = Upgrade.best("RING");
-		assertTrue(ring.getSource(Map.of()).contains("Zanaris"));
-		assertEquals("they have it", null, ring.getSource(Map.of(ItemID.POH_FAIRY_ENCHANTMENT, 1)));
-		assertEquals("all of it is sold", null, Upgrade.best("POOL").getSource(Map.of()));
+		assertTrue(Upgrade.howToGet(ring.getUnsold(Map.of())).contains("Zanaris"));
+		assertEquals("they have it", null, ring.getUnsold(Map.of(ItemID.POH_FAIRY_ENCHANTMENT, 1)));
+		assertEquals("all of it is sold", null, Upgrade.best("POOL").getUnsold(Map.of()));
 		assertTrue("one space for both", ring.isPlanted() && Upgrade.best("TREE").isPlanted() && !Upgrade.best("POOL").isPlanted());
 		assertEquals("a watering can and no saw", List.of(ItemID.WATERING_CAN_0), ring.getRecipe().getTools().stream().map(com.keida.nasp.core.Supply::getItemId).collect(Collectors.toList()));
 		assertEquals("an achievement gallery", com.keida.nasp.making.Room.ACHIEVEMENT_GALLERY.getWithArticle());

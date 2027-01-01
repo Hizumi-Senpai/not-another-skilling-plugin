@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.44
+
+- **Worth unlocking:** Construction has this section now, like Farming. It lists what you can't buy for your house and how to get it, and the quests that open more nexus teleports.
+
 ## 0.50.43
 
 The whole way to a finished house, checked from start to end.
