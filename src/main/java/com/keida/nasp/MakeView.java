@@ -39,6 +39,9 @@ final class MakeView
 		final String about;
 		/** Whether there's nothing left to do for it, or the next piece can be built right away. */
 		final boolean good;
+		/** What to wish for to stop a step earlier, or to go a step further. Null if it can't. */
+		String less;
+		String more;
 
 		Wish(String part, String name, int icon, boolean on, String about, boolean good)
 		{
@@ -81,6 +84,13 @@ final class MakeView
 	/** What the player can have in their house, for Construction. */
 	List<Wish> house = List.of();
 	Set<Boost> boosts = Set.of();
+	/** What the nexus can go to with the player's Magic level and quests, how many more there are, and whether all that farm runs use are picked. */
+	List<Wish> teleports = List.of();
+	long closedTeleports;
+	boolean farming;
+	/** How many teleports are in the nexus already, and how many fit in it now. */
+	long inNexus;
+	int nexusFits;
 	/** What's still to be built of that, and the rooms that have to be added for it or for training. */
 	List<Upgrade> wanted = List.of();
 	Set<Room> rooms = Set.of();
@@ -88,6 +98,8 @@ final class MakeView
 	/** What's still to be bought for all of it, rooms too, and how farm runs can pay for what's short. */
 	long cost;
 	String earn;
+	/** What a servant costs until the goal. */
+	long pay;
 	/** Whether someone is worth hiring, and whether the player wants that. */
 	boolean unserved;
 	boolean hiring;
@@ -99,17 +111,29 @@ final class MakeView
 
 	String getHead()
 	{
-		return step == Step.BUY && ironman ? "Get what's missing" : step == Step.MAKE && now().recipe.isHiring() ? "Hire him" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
+		return step == Step.BUY && ironman ? "Get what's missing" : step == Step.MAKE && now().recipe.isHiring() ? "Hire him" : step == Step.MAKE && now().recipe.isTeleport() ? "Fill your nexus" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
 	}
 
 	/** From when something for the house is worth building. A kitchen for tea can wait until there's something to build early with it. */
 	int levelFor(Upgrade upgrade)
 	{
+		if (upgrade.isTeleport())
+		{
+			// They go in as they were picked, and the rest waits for a bigger nexus.
+			long place = inNexus + wanted.stream().filter(Upgrade::isTeleport).takeWhile(t -> t != upgrade).count();
+			return place < nexusFits ? 1 : Upgrade.steps("NEXUS").stream().filter(n -> Upgrade.fits(List.of(n.getName())) > place).mapToInt(n -> n.getLevel(boosts)).findFirst().orElse(goal);
+		}
 		int level = upgrade.getLevel(boosts);
 		Set<Boost> dry = boosts.stream().filter(b -> b != Boost.TEA).collect(Collectors.toSet());
 		return upgrade.getPart().equals(Upgrade.BED) ? Math.max(level, Servant.BUTLER.getLevel())
 			: upgrade.getRoom() != Room.KITCHEN ? level
 			: Math.max(level, wanted.stream().filter(u -> u.getRoom() != Room.KITCHEN && u.getLevel(boosts) < u.getLevel(dry)).mapToInt(u -> u.getLevel(boosts)).filter(l -> l >= level).min().orElse(level));
+	}
+
+	/** Whether the player has the level for it. A teleport takes a nexus with room for it instead. */
+	boolean canDo(Upgrade upgrade)
+	{
+		return levelFor(upgrade) <= (upgrade.isTeleport() ? 1 : level);
 	}
 
 	MakePlan.Leg now()

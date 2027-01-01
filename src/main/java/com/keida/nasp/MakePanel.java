@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -45,6 +46,8 @@ class MakePanel extends Page
 	static final String ALL = "ALL";
 	static final String SERVANT = "SERVANT";
 	static final String CHEAP = "CHEAP";
+	/** Every teleport in the nexus that farm runs use. */
+	static final String FARMING = "FARMING";
 	private static final int COLUMNS = 5;
 	private static final int SWITCH_TEXT_WIDTH = 125;
 
@@ -94,12 +97,14 @@ class MakePanel extends Page
 			card.add(title(done ? "Goal reached" : "Nothing to make yet"));
 			card.add(text(done ? "Set a higher goal at the top when you need it." : view.closed.values().stream().findFirst().orElse("Train a few levels first.")));
 			house();
+			nexus();
 			everything();
 			return;
 		}
 		now(card, leg);
 		next();
 		house();
+		nexus();
 		supplies(leg);
 		everything();
 		choices(leg);
@@ -156,7 +161,7 @@ class MakePanel extends Page
 		}
 		Set<Room> rooms = new HashSet<>(view.rooms);
 		List<MakePlan.Leg> legs = view.plan.getLegs().stream().filter(l -> l.to > l.from).collect(Collectors.toList());
-		List<Upgrade> wanted = view.wanted.stream().sorted(Comparator.comparingInt(view::levelFor)).collect(Collectors.toList());
+		List<Upgrade> wanted = view.wanted.stream().filter(u -> !u.isTeleport()).sorted(Comparator.comparingInt(view::levelFor)).collect(Collectors.toList());
 		if (view.unserved)
 		{
 			String pay = Format.number(Servant.BUTLER.getPay());
@@ -175,13 +180,20 @@ class MakePanel extends Page
 				Format.number(leg.count) + " of them, " + Format.hours(leg.getHours()) + cost(Math.round(leg.count * leg.recipe.cost(view.prices)), Room.of(leg.recipe.getRoom()), rooms), DIM), leg.recipe.getMade()));
 		}
 		wanted.forEach(u -> card.add(step(u, rooms)));
+		view.wanted.stream().filter(Upgrade::isTeleport).collect(Collectors.groupingBy(view::levelFor, TreeMap::new, Collectors.toList())).forEach((level, teleports) -> card.add(withIcon(words(
+			(level > 1 && level <= view.level ? "After that: " : at(level)) + Format.count(teleports.size(), "nexus teleport"), teleports.stream().map(Upgrade::getDestination).collect(Collectors.joining(", ")) + cost(teleports.stream().mapToLong(t -> t.cost(view.prices)).sum(), null, rooms), GREEN),
+			teleports.get(0).getIcon())));
 		if (view.rooms.stream().anyMatch(Room::isByPortal))
 		{
 			card.add(note("The quest hall, superior garden, portal nexus and achievement gallery go around your portal. What you train in goes behind another room, so it's not in the way."));
 		}
+		if (view.pay > 0)
+		{
+			card.add(note("Your servant's pay comes to about " + Format.gp(view.pay) + " by then."));
+		}
 		if (view.cost > view.coins && !view.ironman)
 		{
-			card.add(note("All of it takes about " + Format.gp(view.cost) + " more in supplies and rooms. You have " + Format.gp(view.coins) + "."));
+			card.add(note("All of it takes about " + Format.gp(view.cost) + " more in supplies, rooms" + (view.pay > 0 ? ", pay" : "") + (view.teleports.isEmpty() ? "" : " and runes") + ". You have " + Format.gp(view.coins) + "."));
 		}
 		if (view.earn != null)
 		{
@@ -247,6 +259,14 @@ class MakePanel extends Page
 		for (MakeView.Wish thing : view.house)
 		{
 			card.add(new SwitchRow(withIcon(words(thing.name, thing.about, thing.good ? GREEN : DIM), thing.icon), thing.on, () -> wish.accept(thing.part, !thing.on)));
+			if (thing.less != null || thing.more != null)
+			{
+				JPanel steps = new JPanel(new GridLayout(1, 2, 2, 0));
+				steps.setOpaque(false);
+				steps.add(Ui.pressable("Stop earlier", LINE, thing.less == null ? null : () -> wish.accept(thing.less, true)));
+				steps.add(Ui.pressable("Go further", LINE, thing.more == null ? null : () -> wish.accept(thing.more, true)));
+				card.add(steps);
+			}
 		}
 		card.add(Ui.wrap("To build them sooner", TEXT, Ui.bold(), Ui.TEXT_WIDTH));
 		for (Boost boost : Boost.values())
@@ -255,6 +275,28 @@ class MakePanel extends Page
 			card.add(new SwitchRow(words(boost.getLabel(), boost.getAbout(), DIM), picked, () -> wish.accept(boost.name(), !picked)));
 		}
 		card.add(note("Go into your house in building mode once, and what you already have is ticked off."));
+	}
+
+	/** What goes in the portal nexus. */
+	private void nexus()
+	{
+		long on = view.teleports.stream().filter(t -> t.on || t.good).count();
+		JPanel card = view.teleports.isEmpty() ? null : section("Nexus teleports", on == 0 ? "pick some" : on + " picked", false);
+		if (card == null)
+		{
+			return;
+		}
+		card.add(note("Each one takes 1,000 casts of runes, once. They stay when you build a better nexus. The marble one fits 4, the gilded one 8, and the crystalline one all of them."));
+		card.add(new SwitchRow(words("The ones for farm runs", "Close to trees and herbs", view.farming ? GREEN : DIM), view.farming, () -> wish.accept(FARMING, !view.farming)));
+		for (MakeView.Wish teleport : view.teleports)
+		{
+			JPanel words = words(teleport.name, teleport.about, teleport.good ? GREEN : DIM);
+			card.add(teleport.good ? words : new SwitchRow(words, teleport.on, () -> wish.accept(teleport.part, !teleport.on)));
+		}
+		if (view.closedTeleports > 0)
+		{
+			card.add(note(view.closedTeleports + " more take a higher Magic level or a quest."));
+		}
 	}
 
 	private static JPanel words(String name, String about, Color color)

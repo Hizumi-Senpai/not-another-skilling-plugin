@@ -54,6 +54,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.util.Text;
 
 /** Takes the player through making things: buy what's missing, take out an inventory, go to where it's done, and back again. */
 class MakeGuide
@@ -74,7 +75,9 @@ class MakeGuide
 	private static final String PORTAL = "Portal";
 	/** What the player wants in their house, and what's there already, by account. */
 	private static final String WISHES = "houseWishes";
-	private static final String BUILT = "houseBuilt";
+	static final String BUILT = "houseBuilt";
+	/** What the player has paid for in their nexus. */
+	static final String IN_NEXUS = "nexusTeleports";
 	private static final String HIRED = "servantHired";
 	private static final String BOOSTS = "houseBoosts";
 	/** One of the choices while a new room is placed. */
@@ -241,7 +244,7 @@ class MakeGuide
 		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
-		return brewing != null ? "Your " + brewing : recipe.getOthers().contains(station.getId()) ? "Remove this first" : Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
+		return recipe.isTeleport() && recipe.getSpots().contains(station.getId()) ? "Pick Configuration" : brewing != null ? "Your " + brewing : recipe.getOthers().contains(station.getId()) ? "Remove this first" : Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
 	}
 
 	Hop getNextHop()
@@ -255,14 +258,69 @@ class MakeGuide
 		// So that the next step shows right away.
 		ticks = carried.equals(this.carried) ? ticks : 0;
 		// It takes a few ticks until what was just built is there, and what it took is gone before that.
-		looked = building != null && Scenery.isAtHome(client) && hasAll(this.carried) && !hasAll(carried) ? 0 : looked;
+		looked = building != null && !building.isTeleport() && Scenery.isAtHome(client) && hasAll(this.carried) && !hasAll(carried) ? 0 : looked;
 		int paid = this.carried.getOrDefault(ItemID.COINS, 0) - carried.getOrDefault(ItemID.COINS, 0);
+		if (isFilling())
+		{
+			Map<Integer, Integer> spent = new HashMap<>(this.carried);
+			carried.forEach((id, n) -> spent.merge(id, -n, Integer::sum));
+			spent.values().removeIf(n -> n <= 0);
+			// Some take all that another does and more, so what fits exactly comes first.
+			addToNexus(view.wanted.stream().filter(u -> u.isTeleport() && view.canDo(u)).sorted(Comparator.comparing(u -> !isAllOf(u, spent))).filter(u -> take(u, spent)).collect(Collectors.toList()));
+		}
 		this.carried = carried;
 		this.empty = empty;
 		if (paid > 0 && isNear(Craft.SERVANTS_GUILD.x, Craft.SERVANTS_GUILD.y))
 		{
 			remember(Servant.paid(paid));
 		}
+	}
+
+	/** Whether the player is home to put teleports in their nexus. */
+	private boolean isFilling()
+	{
+		return on != null && view != null && view.now() != null && view.now().recipe.isTeleport() && Scenery.isAtHome(client);
+	}
+
+	private static boolean isAllOf(Upgrade teleport, Map<Integer, Integer> runes)
+	{
+		return teleport.getMaterials().size() == runes.size() && teleport.getMaterials().stream().allMatch(m -> runes.getOrDefault(m.getItemId(), 0) == m.getQuantity());
+	}
+
+	/** Takes the runes for a teleport out of these, if they're all there. */
+	private static boolean take(Upgrade teleport, Map<Integer, Integer> runes)
+	{
+		boolean enough = teleport.getMaterials().stream().allMatch(m -> runes.getOrDefault(m.getItemId(), 0) >= m.getQuantity());
+		teleport.getMaterials().stream().filter(m -> enough).forEach(m -> runes.merge(m.getItemId(), -m.getQuantity(), Integer::sum));
+		return enough;
+	}
+
+	private void addToNexus(List<Upgrade> teleports)
+	{
+		Set<String> there = new LinkedHashSet<>(read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, IN_NEXUS)));
+		if (there.addAll(teleports.stream().map(Upgrade::getName).collect(Collectors.toList())))
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, IN_NEXUS, String.join(",", there));
+			ticks = 0;
+		}
+	}
+
+	/** Notices teleports that were in the nexus before, when the player opens its list: "1 : Varrock". */
+	private void readNexus()
+	{
+		Widget list = client.getWidget(InterfaceID.TelenexusTeleport.TEXT1);
+		Widget[] lines = list == null || list.isHidden() ? null : list.getDynamicChildren();
+		if (lines != null)
+		{
+			Set<String> places = Arrays.stream(lines).filter(l -> l != null && l.getText() != null).map(l -> Text.removeTags(l.getText()).replaceFirst("^\\w+\\s*:\\s*", "")).collect(Collectors.toSet());
+			addToNexus(Upgrade.teleports().stream().filter(t -> places.contains(t.getDestination())).collect(Collectors.toList()));
+		}
+	}
+
+	/** Everything in the player's house that's been seen or paid for, by name. */
+	private List<String> built()
+	{
+		return Stream.of(BUILT, IN_NEXUS).flatMap(k -> read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, k)).stream()).collect(Collectors.toList());
 	}
 
 	private Servant servant()
@@ -373,7 +431,7 @@ class MakeGuide
 			.map(Supply::getItemId).collect(Collectors.toList());
 	}
 
-	/** Adds something to the player's house plans or takes it off, and aims for the level that takes. @param part one of {@link Upgrade#parts}, {@link MakePanel#ALL}, {@link MakePanel#SERVANT}, {@link MakePanel#CHEAP} or a {@link Boost} */
+	/** Adds something to the player's house plans or takes it off, and aims for the level that takes. @param part one of {@link Upgrade#parts}, {@link MakePanel#ALL}, {@link MakePanel#SERVANT}, {@link MakePanel#CHEAP}, {@link MakePanel#FARMING}, a teleport or a {@link Boost} */
 	void wish(String part, boolean on)
 	{
 		Boost boost = Arrays.stream(Boost.values()).filter(b -> b.name().equals(part)).findFirst().orElse(null);
@@ -387,14 +445,15 @@ class MakeGuide
 		else
 		{
 			Set<String> wishes = new LinkedHashSet<>(read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)));
-			List<String> parts = part.equals(MakePanel.ALL) ? Upgrade.parts() : List.of(part);
-			wishes.removeAll(parts);
+			List<String> parts = part.equals(MakePanel.ALL) ? Upgrade.parts()
+				: part.equals(MakePanel.FARMING) ? Upgrade.teleports().stream().filter(t -> t.isForFarming() && isOpen(t)).map(Upgrade::getPart).collect(Collectors.toList()) : List.of(part);
+			wishes.removeIf(w -> parts.stream().anyMatch(p -> Upgrade.isFor(w, p)));
 			wishes.addAll(on ? parts : List.of());
 			configManager.setConfiguration(NaspConfig.GROUP, WISHES, String.join(",", wishes));
 		}
 		Set<Boost> boosts = boosts();
-		// A butler or another route doesn't change what it's for.
-		int goal = part.equals(MakePanel.SERVANT) || part.equals(MakePanel.CHEAP) ? 0 : wanted().stream().filter(u -> !u.getPart().equals(Upgrade.BED)).mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
+		// A butler, another route or a teleport doesn't change what it's for.
+		int goal = boost == null && !part.equals(MakePanel.ALL) && Upgrade.parts().stream().noneMatch(p -> Upgrade.isFor(part, p)) ? 0 : wanted().stream().filter(u -> !u.getPart().equals(Upgrade.BED)).mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
 		if (goal > 0)
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "goal" + Craft.CONSTRUCTION.getLabel(), goal);
@@ -437,8 +496,10 @@ class MakeGuide
 	/** Everything that's still to be built of what the player wants. */
 	private List<Upgrade> wanted()
 	{
-		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
-		List<Upgrade> wanted = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).stream().flatMap(p -> Upgrade.left(p, built).stream()).collect(Collectors.toList());
+		List<String> built = built();
+		List<Upgrade> wished = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).stream().flatMap(p -> Upgrade.left(p, built).stream()).collect(Collectors.toList());
+		List<Upgrade> wanted = wished.stream().filter(u -> !u.isTeleport()).collect(Collectors.toList());
+		wished.stream().filter(Upgrade::isTeleport).limit(Math.max(0, fits(built, wanted) - inNexus(built))).forEach(wanted::add);
 		if (isWished(MakePanel.SERVANT) && servant() == null)
 		{
 			wanted.addAll(Upgrade.left(Upgrade.BED, built));
@@ -451,6 +512,23 @@ class MakeGuide
 			wanted.addAll(Upgrade.leftForTea(built, wanted.stream().mapToInt(u -> u.getLevel(Set.of())).max().orElse(0)));
 		}
 		return wanted;
+	}
+
+	/** How many teleports the player's nexus is going to have room for. */
+	private static int fits(List<String> built, List<Upgrade> wanted)
+	{
+		return Upgrade.fits(Stream.concat(built.stream(), wanted.stream().map(Upgrade::getName)).collect(Collectors.toList()));
+	}
+
+	private static long inNexus(List<String> built)
+	{
+		return Upgrade.teleports().stream().filter(t -> built.contains(t.getName())).count();
+	}
+
+	/** Whether the player can cast what this takes. */
+	private boolean isOpen(Upgrade teleport)
+	{
+		return client.getRealSkillLevel(Skill.MAGIC) >= teleport.getMagic() && (teleport.getQuest() == null || teleport.getQuest().getState(client) == QuestState.FINISHED);
 	}
 
 	/** Ticks off what's in the player's house already. Only in building mode, since that can't be anyone else's. */
@@ -520,19 +598,50 @@ class MakeGuide
 	/** Each thing the player can have in their house, with what's next for it. What can be built first is on top, and what's done at the end. */
 	private List<MakeView.Wish> house(MakeView now)
 	{
-		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
+		List<String> built = built();
 		List<String> wishes = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES));
 		Comparator<String> byLevel = Comparator.comparingInt(p -> Upgrade.left(p, built).stream().mapToInt(u -> u.getLevel(now.boosts)).min().orElse(Integer.MAX_VALUE));
 		return Upgrade.parts().stream().sorted(byLevel.thenComparingInt(p -> Upgrade.best(p).getLevel(now.boosts))).map(p ->
 		{
-			List<Upgrade> left = Upgrade.left(p, built);
-			Upgrade best = Upgrade.best(p);
+			String wish = wishes.stream().filter(w -> Upgrade.isFor(w, p)).findFirst().orElse(null);
+			List<Upgrade> left = Upgrade.left(wish == null ? p : wish, built);
+			Upgrade best = Upgrade.best(wish == null ? p : wish);
 			Upgrade next = left.isEmpty() ? null : left.get(0);
 			boolean ready = next != null && now.level >= next.getLevel(now.boosts);
 			long cost = left.stream().mapToLong(u -> u.cost(now.prices)).sum();
 			String about = next == null ? "Built" : (ready ? "Ready: " + next.getName() : left.size() > 1 ? "Levels " + next.getLevel(now.boosts) + " to " + best.getLevel(now.boosts) : "Level " + best.getLevel(now.boosts))
 				+ (best.getAlso().isEmpty() ? "" : ", takes " + best.getAlso()) + (now.ironman || cost == 0 ? "" : ", " + Format.gp(cost));
-			return new MakeView.Wish(p, best.getName(), best.getIcon(), wishes.contains(p), about, next == null || ready);
+			MakeView.Wish row = new MakeView.Wish(p, best.getName(), best.getIcon(), wish != null, about, next == null || ready);
+			if (wish != null)
+			{
+				int steps = Upgrade.steps(wish).size();
+				row.less = left.size() > 1 ? Upgrade.stopAt(p, steps - 1) : null;
+				row.more = Upgrade.stopAt(p, steps + 1);
+			}
+			return row;
+		}).collect(Collectors.toList());
+	}
+
+	/** What can go in the nexus. Only for who has one or wants one. */
+	private void nexus(MakeView now)
+	{
+		List<String> built = built();
+		now.inNexus = inNexus(built);
+		now.nexusFits = Upgrade.fits(built);
+		if (fits(built, now.wanted) == 0)
+		{
+			return;
+		}
+		List<String> wishes = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES));
+		List<Upgrade> open = Upgrade.teleports().stream().filter(t -> built.contains(t.getName()) || isOpen(t)).collect(Collectors.toList());
+		now.closedTeleports = Upgrade.teleports().size() - open.size();
+		now.farming = open.stream().filter(Upgrade::isForFarming).allMatch(t -> built.contains(t.getName()) || wishes.contains(t.getPart()));
+		now.teleports = open.stream().map(t ->
+		{
+			boolean there = built.contains(t.getName());
+			boolean on = wishes.contains(t.getPart());
+			long cost = t.cost(now.prices);
+			return new MakeView.Wish(t.getPart(), t.getDestination(), t.getIcon(), on, there ? "In your nexus" : on && !now.wanted.contains(t) ? "Doesn't fit in the nexus you picked" : now.ironman || cost == 0 ? "Magic " + t.getMagic() : Format.gp(cost) + " in runes", there);
 		}).collect(Collectors.toList());
 	}
 
@@ -566,7 +675,10 @@ class MakeGuide
 		List<Recipe> open = Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName()) && (!r.isContract() || config.spendStyle() == SpendStyle.THRIFTY || r.getName().equals(picked))).collect(Collectors.toList());
 		MakePlan usual = new MakePlan(open, xp, now.goal, config.spendStyle(), now.prices, picked);
 		MakePlan cheaper = building && config.spendStyle() == SpendStyle.FASTEST ? new MakePlan(open, xp, now.goal, SpendStyle.BALANCED, now.prices, picked) : usual;
-		long saved = usual.getCost() - cheaper.getCost();
+		now.unserved = building && servant() == null && now.goal - Math.max(level, Servant.BUTLER.getLevel()) >= WORTH_HIRING;
+		now.hiring = isWished(MakePanel.SERVANT);
+		now.pay = payFor(now.cheap ? cheaper : usual, now);
+		long saved = usual.getCost() + payFor(usual, now) - cheaper.getCost() - payFor(cheaper, now);
 		now.plan = now.cheap ? cheaper : usual;
 		now.cheaper = saved <= 0 || now.ironman ? null : "Saves about " + Format.gp(saved) + " to level " + now.goal + ", for " + Format.number(cheaper.getLoads() - usual.getLoads()) + " more inventories";
 		RateMeter meter = meters.get(craft);
@@ -575,6 +687,7 @@ class MakeGuide
 		if (craft == Craft.CONSTRUCTION)
 		{
 			now.house = house(now);
+			nexus(now);
 			now.wanted.forEach(u -> extra.addAll(u.getMaterials()));
 			now.coins = owned.getOrDefault(ItemID.COINS, 0);
 			now.rooms = Stream.concat(now.plan.getLegs().stream().map(l -> missingRoom(l.recipe)), now.wanted.stream().map(u -> missingRoom(u.getRecipe()))).filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
@@ -585,8 +698,7 @@ class MakeGuide
 		}
 		now.plan.shopping(extra).forEach(s -> now.all.put(s, owned.getOrDefault(s.getItemId(), 0)));
 		now.cost = now.all.entrySet().stream().mapToLong(e -> e.getKey().getItemId() == ItemID.COINS ? e.getKey().getQuantity() : Math.max(0, e.getKey().getQuantity() - e.getValue()) * now.prices.getOrDefault(e.getKey().getItemId(), 0L)).sum();
-		now.unserved = building && servant() == null && now.goal - Math.max(level, Servant.BUTLER.getLevel()) >= WORTH_HIRING;
-		now.hiring = isWished(MakePanel.SERVANT);
+		now.cost += now.pay;
 		now.earn = craft != Craft.CONSTRUCTION || now.ironman || now.cost <= now.coins ? null : earning.apply(now.cost - now.coins);
 		Upgrade ready = now.wanted.stream().filter(u -> isReady(u, now, owned)).min(Comparator.comparingInt(now::levelFor)).orElse(null);
 		boolean hire = ready == null && now.unserved && now.hiring && level >= Servant.BUTLER.getLevel() && now.coins >= Servant.BUTLER.getPay() && now.wanted.stream().noneMatch(u -> u.getPart().equals(Upgrade.BED));
@@ -607,7 +719,11 @@ class MakeGuide
 			trip = ready == null ? List.of() : trip(ready, now, owned);
 			Map<Integer, Supply> needs = new LinkedHashMap<>();
 			MakePlan.shopping(leg).forEach(s -> s.addTo(needs));
-			trip.stream().filter(u -> u != ready).forEach(u -> u.getMaterials().forEach(s -> s.addTo(needs)));
+			trip.stream().filter(u -> u != ready).forEach(u ->
+			{
+				u.getMaterials().forEach(s -> s.addTo(needs));
+				u.getRecipe().getTools().forEach(t -> needs.putIfAbsent(t.getItemId(), t));
+			});
 			needs.values().forEach(s -> now.have.put(s, owned.getOrDefault(s.getItemId(), 0)));
 			now.ready = Math.min(leg.count, leg.recipe.countFrom(owned));
 			now.left = leg.count;
@@ -625,6 +741,14 @@ class MakeGuide
 		show.accept(craft, now);
 	}
 
+	/** What whoever brings the planks costs for all of this. */
+	private long payFor(MakePlan plan, MakeView now)
+	{
+		Servant who = servant() != null ? servant() : now.unserved && now.hiring ? Servant.BUTLER : null;
+		return who == null ? 0 : plan.getLegs().stream().filter(l -> l.recipe.getRoom() != null && l.to > who.getLevel())
+			.mapToLong(l -> l.count * l.recipe.getInputs().get(0).getQuantity() / who.getCarries()).sum() / Servant.TRIPS_PER_PAY * who.getPay();
+	}
+
 	/** Whether something for the house can be built now. Until it can be paid for, training goes on. What can't be bought has to be there already. */
 	private boolean isReady(Upgrade upgrade, MakeView now, Map<Integer, Integer> owned)
 	{
@@ -634,7 +758,7 @@ class MakeGuide
 		Set<Boost> boosts = now.boosts.stream().filter(b -> b != Boost.TEA || brewing).collect(Collectors.toSet());
 		// At home it has to be on the player, so they can go on with what they brought.
 		boolean here = !Scenery.isAtHome(client) || !isForLater(room) && upgrade.getMaterials().stream().allMatch(m -> carried.getOrDefault(m.getItemId(), 0) >= m.getQuantity());
-		return cost >= 0 && now.level >= Math.max(upgrade.getLevel(boosts), now.levelFor(upgrade)) && here && (now.plan.getLegs().isEmpty() || cost <= now.coins);
+		return cost >= 0 && now.canDo(upgrade) && now.level >= upgrade.getLevel(boosts) && here && (now.plan.getLegs().isEmpty() || cost <= now.coins);
 	}
 
 	/** This and whatever else for the house can be built by now, as far as there are coins for it. */
@@ -642,7 +766,7 @@ class MakeGuide
 	{
 		List<Upgrade> trip = new ArrayList<>(List.of(first));
 		long coins = now.coins - costOf(first, now, owned);
-		for (Upgrade other : now.wanted.stream().filter(u -> u != first && now.level >= now.levelFor(u)).sorted(Comparator.comparingInt(now::levelFor)).collect(Collectors.toList()))
+		for (Upgrade other : now.wanted.stream().filter(u -> u != first && now.canDo(u)).sorted(Comparator.comparingInt(now::levelFor)).collect(Collectors.toList()))
 		{
 			long cost = costOf(other, now, owned);
 			if (cost >= 0 && cost <= coins && !Scenery.isAtHome(client))
@@ -838,7 +962,7 @@ class MakeGuide
 		{
 			now.step = near ? MakeView.Step.MAKE : MakeView.Step.GO;
 			now.first = now.fetching ? askServant(recipe) : null;
-			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.isHiring() ? "Talk to the butler in the Servants' Guild, north of the market in East Ardougne, and hire him." : recipe.getRoom() != null ? build(recipe) : recipe.getCraft().describe(recipe) + ".";
+			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.isHiring() ? "Talk to the butler in the Servants' Guild, north of the market in East Ardougne, and hire him." : recipe.getRoom() != null ? build(recipe, now) : recipe.getCraft().describe(recipe) + ".";
 			to = recipe.isContract() ? contracts.getStops() : place == null ? List.of() : List.of(new Slot("make." + place.name, place.name, "MAKE", 1, place.x, place.y));
 		}
 		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || (now.step != MakeView.Step.GO || !recipe.isContract()) && to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || now.step != MakeView.Step.GO && bankTab.isBankOpen();
@@ -882,6 +1006,8 @@ class MakeGuide
 		{
 			List<Supply> more = new ArrayList<>(load);
 			other.getMaterials().forEach(m -> more.add(MakePlan.pile(m, m.getQuantity())));
+			// A teleport takes no tools, but what's built on the same trip can.
+			other.getRecipe().getTools().stream().filter(t -> more.stream().noneMatch(s -> s.getItemId() == t.getItemId())).forEach(more::add);
 			Room room = missingRoom(other.getRecipe());
 			if (room != null && !rooms.contains(room))
 			{
@@ -939,17 +1065,25 @@ class MakeGuide
 	}
 
 	/** What to do next for a piece of furniture, one step at a time. */
-	private String build(Recipe recipe)
+	private String build(Recipe recipe, MakeView now)
 	{
 		Room room = missingRoom(recipe);
 		String early = Scenery.isAtHome(client) && room == null ? early(recipe) : "";
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
+			: recipe.isTeleport() ? "Right-click your nexus and pick Configuration. Then drag " + carriedTeleports(now) + " into the open slots. That takes the runes."
 			: !early.isEmpty() ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
 			: room != null && room.isByPortal() && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free."
 			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel().replace("second ", "") + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
 			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";
+	}
+
+	/** The teleports that the player has the runes for on them, in words. */
+	private String carriedTeleports(MakeView now)
+	{
+		Map<Integer, Integer> runes = new HashMap<>(carried);
+		return now.wanted.stream().filter(u -> u.isTeleport() && now.canDo(u) && take(u, runes)).map(Upgrade::getDestination).collect(Collectors.joining(", "));
 	}
 
 	/** What to drink or eat first for something that's still too high a level, or nothing. */
@@ -983,6 +1117,10 @@ class MakeGuide
 		if (recipe.getCraft().isAtHome() && !Scenery.isAtHome(client))
 		{
 			return Scenery.find(client, client.getLocalPlayer().getWorldLocation(), NEAR, o -> isNamed(o, PORTAL));
+		}
+		if (recipe.isTeleport())
+		{
+			return Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, recipe.getSpots());
 		}
 		if (recipe.getRoom() != null)
 		{
@@ -1038,6 +1176,10 @@ class MakeGuide
 		if (view != null && view.now() != null && view.now().recipe.isContract())
 		{
 			contracts.onTick();
+		}
+		if (isFilling())
+		{
+			readNexus();
 		}
 		wayFinder.onTick();
 		int before = hopsDone;

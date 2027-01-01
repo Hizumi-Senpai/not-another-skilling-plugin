@@ -22,3 +22,42 @@ TEASHELVES 23 saw kitchen 8225 13547/13549/13550 960:3:Plank,1539:6:Steel_nails,
 TEASHELVES 67 saw kitchen 8229 13551 8780:3:Teak_plank,1761:6:Soft_clay,8784:2:Gold_leaf 15399,15400,13545,13546,13547,13548,13549,13550 Teak shelves 2
 BED 20 saw bedroom 8031 bed_1 960:3:Plank,1539:6:Steel_nails,8790:2:Bolt_of_cloth 15260 Wooden bed
 BED 20 saw second_bedroom 8031 bed_2 960:3:Plank,1539:6:Steel_nails,8790:2:Bolt_of_cloth 15260 Second wooden bed
+# Teleports for the portal nexus, from the OSRS Wiki: 1,000 casts of runes each. After the @: the Magic level, the quest, and whether farm runs go there. Marim, Weiss and Troll Stronghold are left out, since those take things that don't stack or can't be bought.
+TELE_ARCEUUS_LIBRARY 1 - portal_nexus 22705 - 557:2000:Earth_rune,563:1000:Law_rune 33408,33409,33410 Arceuus Library teleport@6 X_MARKS_THE_SPOT
+TELE_DRAYNOR_MANOR 1 - portal_nexus 22705 - 557:1000:Earth_rune,555:1000:Water_rune,563:1000:Law_rune 33408,33409,33410 Draynor Manor teleport@17
+TELE_BATTLEFRONT 1 - portal_nexus 22705 - 557:1000:Earth_rune,554:1000:Fire_rune,563:1000:Law_rune 33408,33409,33410 Battlefront teleport@23
+TELE_VARROCK 1 - portal_nexus 22705 - 556:3000:Air_rune,554:1000:Fire_rune,563:1000:Law_rune 33408,33409,33410 Varrock teleport@25 farm
+TELE_MIND_ALTAR 1 - portal_nexus 22705 - 563:1000:Law_rune,558:2000:Mind_rune 33408,33409,33410 Mind Altar teleport@28
+TELE_LUMBRIDGE 1 - portal_nexus 22705 - 556:3000:Air_rune,557:1000:Earth_rune,563:1000:Law_rune 33408,33409,33410 Lumbridge teleport@31 farm
+TELE_RESPAWN 1 - portal_nexus 22705 - 563:1000:Law_rune,566:1000:Soul_rune 33408,33409,33410 Respawn point teleport@34
+TELE_FALADOR 1 - portal_nexus 22705 - 556:3000:Air_rune,555:1000:Water_rune,563:1000:Law_rune 33408,33409,33410 Falador teleport@37 farm
+TELE_SALVE_GRAVEYARD 1 - portal_nexus 22705 - 563:1000:Law_rune,566:2000:Soul_rune 33408,33409,33410 Salve Graveyard teleport@40 PRIEST_IN_PERIL
+TELE_CAMELOT 1 - portal_nexus 22705 - 556:5000:Air_rune,563:1000:Law_rune 33408,33409,33410 Camelot teleport@45 farm
+TELE_KOUREND 1 - portal_nexus 22705 - 554:1000:Fire_rune,555:1000:Water_rune,563:2000:Law_rune 33408,33409,33410 Kourend Castle teleport@48 CLIENT_OF_KOUREND
+TELE_FENKENSTRAINS_CASTLE 1 - portal_nexus 22705 - 557:1000:Earth_rune,563:1000:Law_rune,566:1000:Soul_rune 33408,33409,33410 Fenkenstrain's Castle teleport@48 PRIEST_IN_PERIL
+TELE_ARDOUGNE 1 - portal_nexus 22705 - 555:2000:Water_rune,563:2000:Law_rune 33408,33409,33410 East Ardougne teleport@51 PLAGUE_CITY farm
+TELE_CIVITAS_ILLA_FORTIS 1 - portal_nexus 22705 - 557:1000:Earth_rune,554:1000:Fire_rune,563:2000:Law_rune 33408,33409,33410 Civitas illa Fortis teleport@54 TWILIGHTS_PROMISE farm
+TELE_PADDEWWA 1 - portal_nexus 22705 - 556:1000:Air_rune,554:1000:Fire_rune,563:2000:Law_rune 33408,33409,33410 Paddewwa teleport@54 DESERT_TREASURE_I
+TELE_WATCHTOWER 1 - portal_nexus 22705 - 557:2000:Earth_rune,563:2000:Law_rune 33408,33409,33410 Watchtower teleport@58 WATCHTOWER
+TELE_SENNTISTEN 1 - portal_nexus 22705 - 563:2000:Law_rune,566:1000:Soul_rune 33408,33409,33410 Senntisten teleport@60 DESERT_TREASURE_I
+TELE_WEST_ARDOUGNE 1 - portal_nexus 22705 - 563:2000:Law_rune,566:2000:Soul_rune 33408,33409,33410 West Ardougne teleport@61 BIOHAZARD
+TELE_TROLLHEIM 1 - portal_nexus 22705 - 554:2000:Fire_rune,563:2000:Law_rune 33408,33409,33410 Trollheim teleport@61 EADGARS_RUSE farm
+TELE_HARMONY_ISLAND 1 - portal_nexus 22705 - 563:1000:Law_rune,561:1000:Nature_rune,566:1000:Soul_rune 33408,33409,33410 Harmony Island teleport@65 THE_GREAT_BRAIN_ROBBERY
+TELE_KHARYRLL 1 - portal_nexus 22705 - 565:1000:Blood_rune,563:2000:Law_rune 33408,33409,33410 Kharyrll teleport@66 DESERT_TREASURE_I
+TELE_BOAT 1 - portal_nexus 22705 - 557:2000:Earth_rune,555:2000:Water_rune,563:2000:Law_rune 33408,33409,33410 Boat teleport@67 PANDEMONIUM
+TELE_LUNAR_ISLE 1 - portal_nexus 22705 - 557:2000:Earth_rune,9075:2000:Astral_rune,563:1000:Law_rune 33408,33409,33410 Lunar Isle teleport@69 LUNAR_DIPLOMACY
+TELE_CEMETERY 1 - portal_nexus 22705 - 565:1000:Blood_rune,563:1000:Law_rune,566:1000:Soul_rune 33408,33409,33410 The Forgotten Cemetery teleport@71
+TELE_OURANIA 1 - portal_nexus 22705 - 557:6000:Earth_rune,9075:2000:Astral_rune,563:1000:Law_rune 33408,33409,33410 Ourania Cave teleport@71 LUNAR_DIPLOMACY
+TELE_WATERBIRTH_ISLAND 1 - portal_nexus 22705 - 555:1000:Water_rune,9075:2000:Astral_rune,563:1000:Law_rune 33408,33409,33410 Waterbirth Island teleport@72 LUNAR_DIPLOMACY
+TELE_LASSAR 1 - portal_nexus 22705 - 555:2000:Water_rune,563:2000:Law_rune 33408,33409,33410 Lassar teleport@72 DESERT_TREASURE_I
+TELE_BARBARIAN_OUTPOST 1 - portal_nexus 22705 - 554:3000:Fire_rune,9075:2000:Astral_rune,563:2000:Law_rune 33408,33409,33410 Barbarian Outpost teleport@75 LUNAR_DIPLOMACY
+TELE_PORT_KHAZARD 1 - portal_nexus 22705 - 555:4000:Water_rune,9075:2000:Astral_rune,563:2000:Law_rune 33408,33409,33410 Port Khazard teleport@78 LUNAR_DIPLOMACY
+TELE_DAREEYAK 1 - portal_nexus 22705 - 556:2000:Air_rune,554:3000:Fire_rune,563:2000:Law_rune 33408,33409,33410 Dareeyak teleport@78 DESERT_TREASURE_I
+TELE_BARROWS 1 - portal_nexus 22705 - 565:1000:Blood_rune,563:2000:Law_rune,566:2000:Soul_rune 33408,33409,33410 Barrows teleport@83 PRIEST_IN_PERIL
+TELE_CARRALLANGER 1 - portal_nexus 22705 - 563:2000:Law_rune,566:2000:Soul_rune 33408,33409,33410 Carrallanger teleport@84 DESERT_TREASURE_I
+TELE_FISHING_GUILD 1 - portal_nexus 22705 - 555:10000:Water_rune,9075:3000:Astral_rune,563:3000:Law_rune 33408,33409,33410 Fishing Guild teleport@85 LUNAR_DIPLOMACY
+TELE_CATHERBY 1 - portal_nexus 22705 - 555:10000:Water_rune,9075:3000:Astral_rune,563:3000:Law_rune 33408,33409,33410 Catherby teleport@87 LUNAR_DIPLOMACY
+TELE_ICE_PLATEAU 1 - portal_nexus 22705 - 555:8000:Water_rune,9075:3000:Astral_rune,563:3000:Law_rune 33408,33409,33410 Ice Plateau teleport@89 LUNAR_DIPLOMACY
+TELE_ANNAKARL 1 - portal_nexus 22705 - 565:2000:Blood_rune,563:2000:Law_rune 33408,33409,33410 Annakarl teleport@90 DESERT_TREASURE_I
+TELE_APE_ATOLL_DUNGEON 1 - portal_nexus 22705 - 565:2000:Blood_rune,563:2000:Law_rune,566:2000:Soul_rune 33408,33409,33410 Ape Atoll Dungeon teleport@90 MONKEY_MADNESS_I
+TELE_GHORROCK 1 - portal_nexus 22705 - 555:8000:Water_rune,563:2000:Law_rune 33408,33409,33410 Ghorrock teleport@96 DESERT_TREASURE_I

@@ -20,6 +20,7 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.core.SkillPack;
 import com.keida.nasp.farming.GardenPie;
+import com.keida.nasp.farming.House;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
@@ -403,6 +404,51 @@ public class PlannerTest
 		assertEquals("their pay", Set.of(1), Servant.answer(List.of("Select an option", "Okay, here's 10,000 coins.", "I'll pay you later.", "You're fired!"), oak));
 		assertEquals(Set.of(), Servant.answer(List.of("Select an option", "Serve drinks please."), oak));
 		assertEquals("the same again", Set.of(1), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 20 x Oak plank", "Something else..."), oak));
+	}
+
+	@Test
+	public void aPartCanStopEarly()
+	{
+		assertEquals(List.of("Restoration pool", "Revitalisation pool"), Upgrade.left("POOL:2", Set.of()).stream().map(Upgrade::getName).collect(Collectors.toList()));
+		assertEquals("already further than that", 0, Upgrade.left("POOL:2", Set.of("Fancy pool")).size());
+		assertEquals("Gilded nexus", Upgrade.best("NEXUS:2").getName());
+		assertEquals("all of it goes by its own name", "NEXUS", Upgrade.stopAt("NEXUS", 3));
+		assertEquals("NEXUS:1", Upgrade.stopAt("NEXUS", 1));
+		assertTrue(Upgrade.stopAt("NEXUS", 0) == null && Upgrade.stopAt("NEXUS", 4) == null && Upgrade.isFor("NEXUS:2", "NEXUS"));
+	}
+
+	@Test
+	public void nexusTeleportsCostAThousandCasts()
+	{
+		List<Upgrade> teleports = Upgrade.teleports();
+		assertEquals("by Magic level", teleports.stream().map(Upgrade::getMagic).sorted().collect(Collectors.toList()), teleports.stream().map(Upgrade::getMagic).collect(Collectors.toList()));
+		assertTrue("not something to build", Upgrade.parts().stream().noneMatch(p -> p.startsWith("TELE")));
+		assertTrue("only whole thousands of things that stack", teleports.stream().flatMap(t -> t.getMaterials().stream()).allMatch(m -> m.getQuantity() % 1000 == 0));
+		Upgrade ardougne = teleports.stream().filter(t -> t.getPortal().equals("ARDOUGNE")).findFirst().get();
+		assertEquals(Quest.PLAGUE_CITY, ardougne.getQuest());
+		assertTrue(ardougne.isForFarming() && ardougne.getRecipe().isTeleport() && !Upgrade.best("NEXUS").getRecipe().isTeleport());
+		teleports.forEach(Upgrade::getQuest);
+		assertEquals(4, Upgrade.fits(Set.of("Marble nexus")));
+		assertEquals(0, Upgrade.fits(Set.of("Varrock teleport")));
+	}
+
+	@Test
+	public void farmRunsUseWhatWasBuilt()
+	{
+		assertEquals("nothing to add", Map.of(), House.settings(k -> null, Set.of("Ornate pool", "Mounted glory")));
+		Map<String, Object> fresh = House.settings(k -> null, Set.of("Fancy jewellery box", "Spirit tree"));
+		assertEquals(Map.of("usePoh", true, "useTeleportationPortalsPoh", false, "usePohMountedItems", false, "usePohSpiritTree", true, "pohJewelleryBoxTier", "Fancy"), fresh);
+		assertTrue(House.read(k -> fresh.containsKey(k) ? fresh.get(k).toString() : null).isUsed());
+		assertFalse("no portals that aren't there", House.read(k -> fresh.containsKey(k) ? fresh.get(k).toString() : null).hasPortal("VARROCK"));
+		Map<String, String> ticked = Map.of("usePoh", "true", "pohNexusPortals", "[\"VARROCK\"]", "pohJewelleryBoxTier", "ORNATE");
+		assertEquals("what the player ticked stays", Map.of("usePohSpiritTree", true, "pohJewelleryBoxTier", "Ornate"), House.settings(ticked::get, Set.of("Spirit tree")));
+		assertTrue(House.read(ticked::get).hasPortal("VARROCK"));
+	}
+
+	@Test
+	public void magicRootsGoUpEveryEightLevels()
+	{
+		assertEquals(List.of(1, 1, 2, 3, 4), IntStream.of(75, 82, 83, 91, 99).mapToObj(FarmingPack::magicRoots).collect(Collectors.toList()));
 	}
 
 	@Test

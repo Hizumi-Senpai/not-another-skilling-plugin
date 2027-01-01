@@ -12,7 +12,7 @@ A guide for anyone reviewing or changing Not Another Skilling Plugin. You don't 
 | **Reads from RuneLite** | Item names and cached Grand Exchange prices, what Time Tracking saved about your patches, and which house teleports are ticked in Shortest Path |
 | **Saves** | Only its own settings, group `notanotherskillingplugin`, through RuneLite: your settings, and per account what's in your bank and seed vault, the run in progress, what you chose to plant or skip, and what it learned about distances and XP rates. RuneLite may sync these like any other setting. |
 | **Shows** | A side panel, overlays, the hint arrow, a tab in the bank through Bank Tags, notifications, and one chat line after a run that only you see |
-| **Tells other plugins** | Shortest Path: where to draw the line, and which teleports to use while a run lasts. Its saved settings aren't changed. |
+| **Tells other plugins** | Shortest Path: where to draw the line, and which teleports to use while a run lasts, with the spirit tree and jewellery box in the player's house. Its saved settings aren't changed. |
 
 What it does **not** do:
 

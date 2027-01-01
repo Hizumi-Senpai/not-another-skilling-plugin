@@ -985,7 +985,7 @@ public class NaspPlugin extends Plugin
 				return;
 			}
 			// Some take up two spots next to each other.
-			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() && !now.now().recipe.getOthers().contains(station.getId()) && !now.now().recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? KEEPING::contains : BUILDING::contains);
+			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isTeleport() && now.now().recipe.getSpots().contains(station.getId()) ? "Configuration"::equals : now.now().recipe.isForHouse() && !now.now().recipe.getOthers().contains(station.getId()) && !now.now().recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? KEEPING::contains : BUILDING::contains);
 		}
 	}
 
@@ -1456,6 +1456,12 @@ public class NaspPlugin extends Plugin
 			{
 				tip = "Have portals in your house? Tick them in Shortest Path's settings under Player-Owned House, and I'll pack house teleports instead.";
 			}
+			String unticked = Upgrade.teleports().stream().filter(t -> t.isForFarming() && inHouse(MakeGuide.IN_NEXUS).contains(t.getName()) && !house.hasPortal(t.getPortal())).map(Upgrade::getDestination)
+				.collect(Collectors.joining(", "));
+			if (!unticked.isEmpty())
+			{
+				tip = "In your nexus, but not used yet: " + unticked + ". Tick them in Shortest Path's settings under Player-Owned House.";
+			}
 		}
 		if (patches.contains(Hespori.SLOT))
 		{
@@ -1557,10 +1563,23 @@ public class NaspPlugin extends Plugin
 		return Revival.POUCHES.stream().filter(id -> owned.getOrDefault(id, 0) > 0).findFirst().orElse(-1);
 	}
 
-	/** The player's house teleports, as set up in Shortest Path. */
+	/** The player's house teleports, as set up in Shortest Path, and with what was built since. */
 	private House house()
 	{
-		return House.read(key -> configManager.getConfiguration("shortestpath", key));
+		Map<String, Object> more = houseSettings();
+		return House.read(key -> more.containsKey(key) ? more.get(key).toString() : configManager.getConfiguration("shortestpath", key));
+	}
+
+	private Map<String, Object> houseSettings()
+	{
+		return House.settings(key -> configManager.getConfiguration("shortestpath", key), inHouse(MakeGuide.BUILT));
+	}
+
+	/** What the player has in their house, by name. */
+	private List<String> inHouse(String key)
+	{
+		String saved = configManager.getRSProfileConfiguration(NaspConfig.GROUP, key);
+		return saved == null ? List.of() : Arrays.asList(saved.split(","));
 	}
 
 	/** Saplings for another trip and teleports for nothing on this one, which can stay behind to make room. */
@@ -1747,6 +1766,10 @@ public class NaspPlugin extends Plugin
 		}
 		List<Slot> trees = patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).collect(Collectors.toList());
 		boolean boat = patches.stream().map(Teleport::areaOf).anyMatch(a -> a.equals("Brimhaven") || a.equals("Tai Bwo Wannai"));
+		int woodcutting = client.getRealSkillLevel(Skill.WOODCUTTING);
+		int axe = Arrays.stream(AXES).filter(a -> a[1] <= woodcutting && owned.getOrDefault(a[0], 0) > 0).reduce((worse, better) -> better).map(a -> a[0]).orElse(-1);
+		boolean roots = axe != -1 && trees.stream().anyMatch(this::isForRoots);
+		trees.removeIf(s -> roots && isForRoots(s));
 		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARES : 0);
 		int coins = Math.min(fees, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
@@ -1754,11 +1777,10 @@ public class NaspPlugin extends Plugin
 			extras.add(new Supply(ItemID.COINS, "Coins", coins));
 		}
 		boolean bark = trees.stream().anyMatch(s -> s.getKind().equals(FarmingPack.CELASTRUS));
-		if (coins < fees || bark)
+		if (coins < fees || bark || roots)
 		{
 			// Not enough to have every tree cut down, or one that nobody else does, so some of it is up to the player.
-			int woodcutting = client.getRealSkillLevel(Skill.WOODCUTTING);
-			int axe = Arrays.stream(AXES).filter(a -> a[1] <= woodcutting && owned.getOrDefault(a[0], 0) > 0).reduce((worse, better) -> better).map(a -> a[0]).orElse(bark ? ItemID.BRONZE_AXE : -1);
+			axe = axe == -1 && bark ? ItemID.BRONZE_AXE : axe;
 			if (axe != -1)
 			{
 				extras.add(new Supply(axe, "Axe", 1));
@@ -2180,6 +2202,10 @@ public class NaspPlugin extends Plugin
 	private Supply cuttingFee(Slot stop)
 	{
 		int fee = FarmingPack.cuttingFee(stop);
+		if (isForRoots(stop) && hasAxe())
+		{
+			return null;
+		}
 		// Nobody can cut down a redwood by themselves, so that's what to do with or without the coins.
 		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
 	}
@@ -2188,6 +2214,13 @@ public class NaspPlugin extends Plugin
 	private boolean isParkSafe()
 	{
 		return client.getVarbitValue(VarbitID.FALADOR_DIARY_ELITE_COMPLETE) == 1;
+	}
+
+	/** Whether the player wants to dig up the roots of what's here, which the gardener keeps. */
+	private boolean isForRoots(Slot slot)
+	{
+		Option crop = config.digRoots() && client.getRealSkillLevel(Skill.WOODCUTTING) >= FarmingPack.MAGIC_LEVEL ? readPatch(slot, now()).getCrop() : null;
+		return crop != null && crop.getKey().equals(FarmingPack.MAGIC);
 	}
 
 	private boolean hasAxe()
@@ -2635,6 +2668,10 @@ public class NaspPlugin extends Plugin
 		{
 			// It's all of them or none.
 			settings.put("useMagicMushtrees", false);
+		}
+		if (config.packTeleports())
+		{
+			settings.putAll(houseSettings());
 		}
 		if (!settings.isEmpty())
 		{
@@ -3309,7 +3346,7 @@ public class NaspPlugin extends Plugin
 		}
 
 		Stream.of(Stream.of(ItemID.SPADE, ItemID.RAKE, ItemID.DIBBER), Teleport.allItems().stream(), Stamina.allItems().stream(), CropPack.items().stream(),
-			BirdHouses.items().stream(), Stream.of(ItemID.BRONZE_AXE, ItemID.GARDEN_PIE)).flatMap(s -> s)
+			BirdHouses.items().stream(), Stream.of(ItemID.BRONZE_AXE, ItemID.GARDEN_PIE, ItemID.MAGIC_ROOTS)).flatMap(s -> s)
 			.forEach(id -> prices.put(id, (long) itemManager.getItemPrice(id)));
 
 		long now = now();
@@ -3389,6 +3426,10 @@ public class NaspPlugin extends Plugin
 		if (config.trees() && config.pickFruit())
 		{
 			on.add(Extra.FRUIT);
+		}
+		if (config.trees() && config.digRoots())
+		{
+			on.add(Extra.ROOTS);
 		}
 		if (config.gardenPie())
 		{
@@ -3480,6 +3521,9 @@ public class NaspPlugin extends Plugin
 		view.planting = new HashMap<>();
 		view.plan.getSteps().stream().filter(s -> s.getDay() == 0).forEach(s -> view.planting.put(s.getSlot().getKey(), s.getOption()));
 		extras.addTo(view, account, prices, atHand, skipped);
+		int roots = FarmingPack.magicRoots(view.level);
+		long worth = roots * prices.getOrDefault(ItemID.MAGIC_ROOTS, 0L);
+		view.notes.put(Extra.ROOTS, "Chop magic trees yourself for " + Format.count(roots, "root") + " each" + (view.ironman || worth == 0 ? "" : ", about " + Format.gp(worth)) + ". Slower, and logs take up room");
 		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
 		List<Option> planting = view.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(e -> view.planting.get(e.getKey().getKey()))
 			.filter(o -> o != null).map(o -> CropPack.orCoins(o, atHand)).collect(Collectors.toList());

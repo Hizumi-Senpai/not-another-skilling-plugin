@@ -80,6 +80,12 @@ public final class Recipe
 		return place == Craft.SERVANTS_GUILD;
 	}
 
+	/** Whether this is paying for a teleport in the nexus, which needs no building. */
+	public boolean isTeleport()
+	{
+		return isForHouse() && name.endsWith(" teleport");
+	}
+
 	/** Whether this is for Mahogany Homes, and not in the player's own house. The better ones come first in the list. */
 	public boolean isContract()
 	{

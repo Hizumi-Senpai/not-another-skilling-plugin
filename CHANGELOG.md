@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.50.42
+
+- **Nexus teleports:** pick what goes in your portal nexus, or all the ones for farm runs at once. The runes are on your list and in the total, and you're shown how to put them in.
+- **Stop earlier:** under a pool, nexus or jewellery box you picked. Your goal level and what to buy follow from it.
+- **Your servant's pay** is in the total now.
+- **Magic roots:** a new switch for tree runs, off to start with. It packs an axe, and you chop magic trees and dig up the roots in place of paying the gardener.
+- **Your house on farm runs:** a spirit tree and a jewellery box you built are used without ticking them in Shortest Path. For nexus teleports it tells you which ones to tick.
+- **Fixed:** the saw and hammer could be missing from the list on a trip for more than one thing.
+
 ## 0.50.41
 
 - **Elite Falador diary:** the tree in Falador can't get diseased with it, so you no longer pack for its gardener or get sent to pay them.
