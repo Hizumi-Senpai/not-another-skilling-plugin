@@ -439,7 +439,7 @@ public class NaspPlugin extends Plugin
 		});
 		pages.add(FARMING_PAGE, panel, skillIcons.getSkillImage(Skill.FARMING));
 		pages.add(SAILING_PAGE, sailingPanel, skillIcons.getSkillImage(Skill.SAILING));
-		making = new MakeGuide(client, configManager, itemManager, config, bankTab, stock, eventBus, this::showMaking, this::earning);
+		making = new MakeGuide(client, configManager, itemManager, config, bankTab, stock, eventBus, this::showMaking, this::earning, this::spells);
 		for (Craft craft : Craft.values())
 		{
 			MakePanel page = new MakePanel((label, id) -> itemManager.getImage(id).addTo(label), craft, () -> startMaking(craft), () -> clientThread.invokeLater(making::stop),

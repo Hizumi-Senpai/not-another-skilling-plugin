@@ -34,6 +34,8 @@ public final class MakePlan
 		}
 	}
 
+	private static final int SLOTS = 28;
+
 	private final List<Leg> legs = new ArrayList<>();
 	private final Map<Integer, Long> prices;
 
@@ -115,11 +117,14 @@ public final class MakePlan
 		return new ArrayList<>(needs.values());
 	}
 
-	/** What to take out of the bank for one inventory, or for all of it if it stacks. */
-	public static List<Supply> load(Recipe recipe, long left)
+	/** What to take out of the bank for one inventory, or for all of it if it stacks. @param others what has to fit next to it */
+	public static List<Supply> load(Recipe recipe, long left, List<Supply> others)
 	{
-		long count = Math.min(left, recipe.getLoad());
 		List<Supply> load = new ArrayList<>(recipe.getTools());
+		load.addAll(others);
+		Map<Boolean, Integer> slots = recipe.getInputs().stream().collect(Collectors.partitioningBy(i -> recipe.isStacking() || i.getItemId() == ItemID.NAILS, Collectors.summingInt(Supply::getQuantity)));
+		int room = SLOTS - load.size() - (slots.get(true) > 0 ? 1 : 0);
+		long count = Math.max(1, Math.min(left, others.isEmpty() || slots.get(false) == 0 ? recipe.getLoad() : Math.min(recipe.getLoad(), room / slots.get(false))));
 		for (Supply input : recipe.getInputs())
 		{
 			int many = (int) (input.getQuantity() * count);

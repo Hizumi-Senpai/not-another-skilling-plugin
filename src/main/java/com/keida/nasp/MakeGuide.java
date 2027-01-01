@@ -4,6 +4,8 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.SpendStyle;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
+import com.keida.nasp.farming.Spells;
+import com.keida.nasp.farming.Teleport;
 import com.keida.nasp.making.Boost;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
@@ -27,6 +29,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiConsumer;
 import java.util.function.LongFunction;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -53,6 +56,7 @@ import net.runelite.client.game.ItemManager;
 class MakeGuide
 {
 	private static final int NEAR = 12;
+	private static final String TO_WEAR = " to wear";
 	/** How far to look for furniture from where the player stands in their house. */
 	private static final int HOUSE_TILES = 30;
 	private static final int SERVANT_LEVEL = 40;
@@ -81,6 +85,8 @@ class MakeGuide
 	private final Stock stock;
 	private final BiConsumer<Craft, MakeView> show;
 	private final WayFinder wayFinder;
+	/** What the player can cast in place of a tab. */
+	private final Supplier<Spells> spells;
 	private final Contracts contracts;
 	/** How farm runs can pay for something, in words, by how much it is. */
 	private final LongFunction<String> earning;
@@ -107,8 +113,9 @@ class MakeGuide
 	private int empty;
 	private boolean hasCape;
 
-	MakeGuide(Client client, ConfigManager configManager, ItemManager itemManager, NaspConfig config, BankTab bankTab, Stock stock, EventBus eventBus, BiConsumer<Craft, MakeView> show, LongFunction<String> earning)
+	MakeGuide(Client client, ConfigManager configManager, ItemManager itemManager, NaspConfig config, BankTab bankTab, Stock stock, EventBus eventBus, BiConsumer<Craft, MakeView> show, LongFunction<String> earning, Supplier<Spells> spells)
 	{
+		this.spells = spells;
 		this.earning = earning;
 		contracts = new Contracts(client, configManager);
 		this.client = client;
@@ -662,14 +669,18 @@ class MakeGuide
 		// Notes can't be used, and they come out of the bank as the real thing.
 		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG));
 		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
-		List<Supply> load = MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready)));
+		List<Supply> along = teleports(recipe, bag, owned, leg.count);
+		boolean stranded = along.stream().anyMatch(t -> !bag.containsKey(t.getItemId()) && !t.getName().endsWith(TO_WEAR)) && Banks.from(client).stream().anyMatch(b -> isNear(b.getX(), b.getY()));
+		if (room != null)
+		{
+			along.add(Supply.stacking(ItemID.COINS, "Coins for a " + room.getLabel(), room.getCost()));
+		}
+		// What's worn doesn't take up a slot.
+		along.removeIf(t -> bag.containsKey(t.getItemId()) && !carried.containsKey(t.getItemId()));
+		List<Supply> load = MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready)), along);
 		if (crystal || hasCrystalSaw() && !stock.total(NaspPlugin.BAG, NaspPlugin.BANK).containsKey(ItemID.POH_SAW))
 		{
 			load.replaceAll(s -> s.getItemId() == ItemID.POH_SAW ? new Supply(ItemID.EYEGLO_CRYSTAL_SAW, "Crystal saw", 1) : s);
-		}
-		if (room != null)
-		{
-			load.add(Supply.stacking(ItemID.COINS, "Coins for a " + room.getLabel(), room.getCost()));
 		}
 		packing = Packing.gear(load, bag, owned, true).withNotes(notes);
 		List<Slot> to;
@@ -687,7 +698,7 @@ class MakeGuide
 			now.todo = askServant(recipe);
 			to = List.of();
 		}
-		else if (!stocked && (ready == 0 || recipe.isContract()) || !tools || (bankTab.isBankOpen() && !packing.getToTake().isEmpty()))
+		else if (!stocked && (ready == 0 || recipe.isContract()) || !tools || stranded || (bankTab.isBankOpen() && !packing.getToTake().isEmpty()))
 		{
 			now.step = MakeView.Step.TAKE;
 			int others = packing.getSlotsToClear(empty);
@@ -713,6 +724,10 @@ class MakeGuide
 			wayFinder.clear();
 			if (!now.here)
 			{
+				if (config.packTeleports())
+				{
+					wayFinder.adjust(WayFinder.itemSettings(config.minigameTeleports(), spells.get().canCast(Teleport.HOUSE_TAB)));
+				}
 				wayFinder.ask(to);
 			}
 		}
@@ -730,6 +745,28 @@ class MakeGuide
 			drawn = false;
 			wayFinder.hide();
 		}
+	}
+
+	/** What goes to the house, enough for every trip since tabs stack, and the ring that goes back to a bank. */
+	private List<Supply> teleports(Recipe recipe, Map<Integer, Integer> bag, Map<Integer, Integer> owned, long count)
+	{
+		List<Supply> list = new ArrayList<>();
+		if (!config.packTeleports() || !recipe.getCraft().isAtHome() || recipe.isContract() || Scenery.isAtHome(client))
+		{
+			return list;
+		}
+		Supply home = Teleport.home(1, bag, owned, id -> false, spells.get());
+		if (home != null)
+		{
+			int trips = bag.containsKey(home.getItemId()) ? 1 : (int) Math.min(owned.get(home.getItemId()), 1 + count / recipe.getLoad());
+			list.add(Teleport.isTab(home.getItemId()) ? Supply.stacking(home.getItemId(), home.getName(), trips) : home);
+		}
+		Supply back = Teleport.toExchange(bag, owned);
+		if (back != null)
+		{
+			list.add(new Supply(back.getItemId(), back.getName() + TO_WEAR, 1));
+		}
+		return list;
 	}
 
 	/** Whether the player is at home with someone to fetch more planks, and is about to run out of nothing but those. */

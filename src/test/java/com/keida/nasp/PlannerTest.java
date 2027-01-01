@@ -1,5 +1,6 @@
 package com.keida.nasp;
 
+import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -19,6 +20,9 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.core.SkillPack;
 import com.keida.nasp.farming.GardenPie;
+import com.keida.nasp.making.Craft;
+import com.keida.nasp.making.MakePlan;
+import com.keida.nasp.making.Recipe;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -306,7 +310,7 @@ public class PlannerTest
 			assertTrue(craft + " has something to start with", recipes.stream().anyMatch(r -> r.getLevel() <= from && r.getMissing(Map.of()) == null));
 			for (com.keida.nasp.making.Recipe recipe : recipes)
 			{
-				int slots = com.keida.nasp.making.MakePlan.load(recipe, recipe.getLoad()).stream().mapToInt(s -> s.isStacking() ? 1 : s.getQuantity()).sum();
+				int slots = MakePlan.load(recipe, recipe.getLoad(), List.of()).stream().mapToInt(s -> s.isStacking() ? 1 : s.getQuantity()).sum();
 				assertTrue(recipe.getName() + " fits in one inventory: " + slots, slots <= 28);
 				assertTrue(recipe.getName(), recipe.getXp() > 0 && recipe.getRate() > 0);
 			}
@@ -397,5 +401,14 @@ public class PlannerTest
 		assertEquals("in other words", 1, DestinationOverlay.rowOf(List.of("Pool of Revitalisation", "Pool of Restoration"), "Restoration pool"));
 		assertEquals("the menu for something else", -1, DestinationOverlay.rowOf(List.of("Wooden shelves 1", "Wooden shelves 2"), "Wooden larder"));
 		assertEquals(2, DestinationOverlay.rowOf(List.of("Parlour 1,000 coins", "Garden", "Kitchen 5,000 coins"), "kitchen"));
+	}
+
+	@Test
+	public void anInventoryLeavesRoomForTheTeleports()
+	{
+		Recipe table = Recipe.of(Craft.CONSTRUCTION).stream().filter(r -> r.getName().equals("Crafting table")).findFirst().get();
+		List<Supply> along = List.of(Supply.stacking(ItemID.POH_TABLET_TELEPORTTOHOUSE, "Teleport to house", 5), new Supply(ItemID.RING_OF_WEALTH_5, "Ring of wealth", 1), Supply.stacking(ItemID.COINS, "Coins", 10_000));
+		assertEquals(24, MakePlan.load(table, 25, List.of()).get(2).getQuantity());
+		assertEquals(20, MakePlan.load(table, 25, along).get(5).getQuantity());
 	}
 }

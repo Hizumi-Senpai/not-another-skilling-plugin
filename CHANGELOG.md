@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.30
+
+- For Construction, and for bones at your own altar, the teleports are on your list and in the bank tab: tablets to your house, and a ring of wealth to get back to a bank. An inventory leaves room for them.
+- The way there goes by the teleports you carry, like on a farm run.
+
 ## 0.50.29
 
 - What to build is outlined in the furniture menu, and so is the room in the list of rooms.
