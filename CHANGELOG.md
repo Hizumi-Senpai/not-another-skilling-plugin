@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.12
+
+- **The drop sign only shows when there's something to drop or drink.** It also came up whenever you held Alt, with nothing to drop.
+
 ## 0.50.11
 
 - **Hespori: your rune pouch is packed** when a spell is what gets you home. The plugin counted on the spell, but left the pouch in the bank.
