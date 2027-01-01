@@ -33,6 +33,8 @@ public final class Recipe
 	/** For furniture: the room it goes in, and the objects that are the space for it and the thing itself. */
 	private final String room;
 	private final Set<Integer> spots;
+	/** Other things that can be there already, and have to go first. */
+	private final Set<Integer> others;
 	private final boolean contract;
 
 	private Recipe(String[] parts)
@@ -49,9 +51,16 @@ public final class Recipe
 		name = where[0];
 		String[] furniture = where.length == 1 ? new String[0] : where[1].split(":");
 		room = furniture.length < 2 ? null : furniture[0];
-		spots = furniture.length < 2 ? Set.of() : Arrays.stream(furniture[1].split(",")).map(Integer::parseInt).collect(Collectors.toSet());
+		String[] objects = furniture.length < 2 ? new String[0] : furniture[1].split(";");
+		spots = objects.length < 1 ? Set.of() : ids(objects[0]);
+		others = objects.length < 2 ? Set.of() : ids(objects[1]);
 		contract = where.length > 1 && where[1].equals("contract");
 		place = where.length == 1 || room != null ? craft.getPlace() : contract || where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
+	}
+
+	private static Set<Integer> ids(String text)
+	{
+		return Arrays.stream(text.split(",")).map(Integer::parseInt).collect(Collectors.toSet());
 	}
 
 	/** Something for the player's house, to build once. @param where the name, room and spots, as in the file */
@@ -133,6 +142,11 @@ public final class Recipe
 	public Set<Integer> getSpots()
 	{
 		return spots;
+	}
+
+	public Set<Integer> getOthers()
+	{
+		return others;
 	}
 
 	public List<Supply> getInputs()

@@ -976,7 +976,7 @@ public class NaspPlugin extends Plugin
 				return;
 			}
 			// Some take up two spots next to each other.
-			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() && !now.now().recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? KEEPING::contains : BUILDING::contains);
+			teleportClick.object(i -> i == station.getId() || now.now().recipe.getSpots().contains(i), now.craft != Craft.CONSTRUCTION ? "Home"::equals : now.now().recipe.isForHouse() && !now.now().recipe.getOthers().contains(station.getId()) && !now.now().recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? KEEPING::contains : BUILDING::contains);
 		}
 	}
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.35
+
+- **Fixed:** nothing was pointed at when there was other furniture where you build, such as a wooden larder where an oak one goes. Now it says to remove that first, and a left click does.
+
 ## 0.50.34
 
 - **Fixed:** for a few seconds after you added a room, it sent you back to something you could build in another one.

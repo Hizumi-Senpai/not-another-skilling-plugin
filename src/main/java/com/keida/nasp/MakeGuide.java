@@ -225,7 +225,7 @@ class MakeGuide
 		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
-		return Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
+		return recipe.getOthers().contains(station.getId()) ? "Remove this first" : Room.DOORS.contains(station.getId()) ? "Add a " + recipe.getRoom() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
 	}
 
 	Hop getNextHop()
@@ -824,7 +824,7 @@ class MakeGuide
 		if (recipe.getRoom() != null)
 		{
 			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 || missingRoom(recipe) == null && !early(recipe).isEmpty() ? null
-				: missingRoom(recipe) == null ? Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, recipe.getSpots())
+				: missingRoom(recipe) == null ? Stream.of(recipe.getSpots(), recipe.getOthers()).map(s -> Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, s)).filter(Objects::nonNull).findFirst().orElse(null)
 				: isPlacing() ? null : findDoor(missingRoom(recipe));
 		}
 		String name = recipe.getPlace() == Craft.BLAST_FURNACE ? "Conveyor belt" : recipe.getCraft().getStation();
