@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.15
+
+- **Empty vials are on the list of what to drop**, like the one a stamina potion leaves, with the empty pots, buckets and weeds.
+
 ## 0.50.14
 
 - **The steps in the tool leprechaun's window start at 1.** Opening it was number 1, so what to click in there began at 2.
