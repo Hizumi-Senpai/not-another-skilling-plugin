@@ -34,7 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Shortest Path
 
-Guided runs talk to the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin through its public plugin messages. The quetzal landing sites in `QuetzalMap.java`, `docks.txt`, the stopping tiles in `charts.txt`, the bank tiles in `Banks.java` and the teleport names in `Teleport.java` are from its data, used under this license:
+Guided runs talk to the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin through its public plugin messages. The quetzal landing sites in `QuetzalMap.java`, `docks.txt`, the stopping tiles in `charts.txt`, the bank tiles in `Banks.java`, the house portals in `Craft.java` and the teleport names in `Teleport.java` are from its data, used under this license:
 
 ```
 BSD 2-Clause License

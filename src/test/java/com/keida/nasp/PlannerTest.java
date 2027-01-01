@@ -314,4 +314,17 @@ public class PlannerTest
 			assertEquals(craft + " goes all the way", 99, plan.getLegs().get(plan.getLegs().size() - 1).to);
 		}
 	}
+
+	@Test
+	public void furnitureKnowsItsRoom()
+	{
+		for (com.keida.nasp.making.Recipe recipe : com.keida.nasp.making.Recipe.of(com.keida.nasp.making.Craft.CONSTRUCTION))
+		{
+			assertTrue(recipe.getName(), recipe.getRoom() != null && recipe.getSpots().size() > 1);
+		}
+		assertEquals("Build the oak larder in your kitchen, take it out and build it again", com.keida.nasp.making.Recipe.of(com.keida.nasp.making.Craft.CONSTRUCTION).stream()
+			.filter(r -> r.getName().equals("Oak larder")).map(r -> r.getCraft().describe(r)).findFirst().orElse(""));
+		assertEquals("Taverley", 2893, com.keida.nasp.making.Craft.houseIn(2).x);
+		assertEquals("Rimmington when it can't be told", 2953, com.keida.nasp.making.Craft.houseIn(7).x);
+	}
 }

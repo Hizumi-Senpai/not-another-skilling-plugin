@@ -23,6 +23,7 @@ import net.runelite.api.GameObject;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
+import net.runelite.api.TileObject;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
@@ -35,9 +36,14 @@ import net.runelite.client.game.ItemManager;
 class MakeGuide
 {
 	private static final int NEAR = 12;
+	/** How far to look for furniture from where the player stands in their house. */
+	private static final int HOUSE_TILES = 30;
+	private static final int SERVANT_LEVEL = 40;
+	private static final int DADDYS_HOME_LEVEL = 8;
 	private static final int REPLAN_TICKS = 10;
 	private static final int DEFAULT_GOAL = 99;
 	private static final String SAVED = "making";
+	private static final String PORTAL = "Portal";
 
 	private final Client client;
 	private final ConfigManager configManager;
@@ -55,7 +61,7 @@ class MakeGuide
 	private WayFinder.Way way;
 	private String asked = "";
 	private boolean drawn;
-	private GameObject station;
+	private TileObject station;
 	private int ticks;
 	/** The stock, bank and place the page was last worked out for, in one number. */
 	private int seen;
@@ -63,6 +69,7 @@ class MakeGuide
 	/** What's in the inventory and can be used, so without notes, and how many slots are free. */
 	private Map<Integer, Integer> carried = Map.of();
 	private int empty;
+	private boolean hasCape;
 
 	MakeGuide(Client client, ConfigManager configManager, ItemManager itemManager, NaspConfig config, BankTab bankTab, Stock stock, EventBus eventBus, BiConsumer<Craft, MakeView> show)
 	{
@@ -103,9 +110,18 @@ class MakeGuide
 	}
 
 	/** What to click once there, or null. */
-	GameObject getStation()
+	TileObject getStation()
 	{
 		return station;
+	}
+
+	/** What to do with it, in a few words. */
+	String getSign()
+	{
+		Recipe recipe = view.now().recipe;
+		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
+		String name = shape == null || shape.getName() == null ? "" : shape.getName();
+		return name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") ? "Build: " + recipe.getName() : "Remove it again";
 	}
 
 	Hop getNextHop()
@@ -207,7 +223,8 @@ class MakeGuide
 		now.progress = Math.min(1, xp / (double) Experience.getXpForLevel(now.goal));
 		now.prices = prices(craft);
 		now.ironman = client.getVarbitValue(VarbitID.IRONMAN) != 0;
-		Map<Integer, Integer> owned = stock.total(NaspPlugin.BAG, NaspPlugin.NOTES, NaspPlugin.WORN, NaspPlugin.BANK);
+		Map<Integer, Integer> owned = new HashMap<>(stock.total(NaspPlugin.BAG, NaspPlugin.NOTES, NaspPlugin.WORN, NaspPlugin.BANK));
+		hangCape(owned);
 		now.closed = closed(craft, owned);
 		now.plan = new MakePlan(Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName())).collect(Collectors.toList()), xp, now.goal, config.spendStyle(), now.prices, configManager.getConfiguration(NaspConfig.GROUP, "make" + craft.getLabel()));
 		RateMeter meter = meters.get(craft);
@@ -232,16 +249,31 @@ class MakeGuide
 		show.accept(craft, now);
 	}
 
+	/** A Mythical cape on the wall is still the player's, and it comes back when it's taken down. */
+	private void hangCape(Map<Integer, Integer> items)
+	{
+		hasCape = carried.containsKey(ItemID.MYTHICAL_CAPE) || (hasCape && Scenery.isAtHome(client));
+		if (hasCape)
+		{
+			items.putIfAbsent(ItemID.MYTHICAL_CAPE, 1);
+		}
+	}
+
 	/** What the player can't make at any level yet, and why. */
 	private Map<String, String> closed(Craft craft, Map<Integer, Integer> owned)
 	{
 		Map<Quest, Boolean> quests = new EnumMap<>(Quest.class);
+		boolean homeless = craft == Craft.CONSTRUCTION && client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION) == 0;
 		Map<String, String> closed = new LinkedHashMap<>();
 		for (Recipe recipe : Recipe.of(craft))
 		{
 			Quest quest = recipe.getQuest();
 			Supply missing = recipe.getMissing(owned);
-			if (quest != null && !quests.computeIfAbsent(quest, this::isFarEnough))
+			if (homeless)
+			{
+				closed.put(recipe.getName(), "You need a house first. The Daddy's Home miniquest gives you one and gets you to level " + DADDYS_HOME_LEVEL + ". It starts with Marlo in Varrock.");
+			}
+			else if (quest != null && !quests.computeIfAbsent(quest, this::isFarEnough))
 			{
 				closed.put(recipe.getName(), (quest == Quest.THE_GIANT_DWARF ? "Start " : "Finish ") + quest.getName() + " first");
 			}
@@ -288,7 +320,10 @@ class MakeGuide
 		}
 		if (craft == Craft.CONSTRUCTION)
 		{
-			return "A servant can fetch planks from the bank for you, so you don't have to leave.";
+			int level = client.getRealSkillLevel(craft.getSkill());
+			return client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0 ? "Your servant can fetch planks from the bank, so you don't have to leave."
+				: level < DADDYS_HOME_LEVEL && Quest.DADDYS_HOME.getState(client) != QuestState.FINISHED ? "The Daddy's Home miniquest gets you to level " + DADDYS_HOME_LEVEL + " for free. It starts with Marlo in Varrock."
+				: level >= SERVANT_LEVEL ? "Without a servant you walk to the bank for every inventory, which is a lot slower. Hire one at the Servants' Guild in East Ardougne. Your house needs two bedrooms with a bed." : null;
 		}
 		return recipe.getPlace() == Craft.BLAST_FURNACE ? "The Blast Furnace costs coins to use below 60 Smithing, and to have the dwarves run it." : null;
 	}
@@ -298,9 +333,11 @@ class MakeGuide
 		Recipe recipe = leg.recipe;
 		Map<Integer, Integer> bag = new HashMap<>(stock.total(NaspPlugin.WORN));
 		carried.forEach((id, n) -> bag.merge(id, n, Integer::sum));
+		hangCape(bag);
 		long ready = recipe.countFrom(bag);
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId()));
-		boolean near = recipe.getPlace() == null || isNear(recipe.getPlace().x, recipe.getPlace().y);
+		Craft.Place place = placeFor(recipe);
+		boolean near = place == null || isAt(recipe);
 		packing = Packing.gear(MakePlan.load(recipe, Math.max(1, Math.min(leg.count, now.ready))), bag, owned, true);
 		List<Slot> to;
 		if (now.ready == 0 || recipe.getTools().stream().anyMatch(t -> !owned.containsKey(t.getItemId())))
@@ -320,10 +357,10 @@ class MakeGuide
 		else
 		{
 			now.step = near ? MakeView.Step.MAKE : MakeView.Step.GO;
-			now.todo = recipe.getCraft().describe(recipe) + ".";
-			to = recipe.getPlace() == null ? List.of() : List.of(new Slot("make." + recipe.getPlace().name, recipe.getPlace().name, "MAKE", 1, recipe.getPlace().x, recipe.getPlace().y));
+			now.todo = recipe.getRoom() != null ? build(recipe) : recipe.getCraft().describe(recipe) + ".";
+			to = place == null ? List.of() : List.of(new Slot("make." + place.name, place.name, "MAKE", 1, place.x, place.y));
 		}
-		now.here = to.isEmpty() || to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || bankTab.isBankOpen();
+		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || bankTab.isBankOpen();
 		String question = now.step + recipe.getName() + now.here;
 		if (!question.equals(asked))
 		{
@@ -350,23 +387,52 @@ class MakeGuide
 			drawn = false;
 			wayFinder.hide();
 		}
-		station = now.step == MakeView.Step.MAKE ? findStation(recipe) : null;
 	}
 
-	private GameObject findStation(Recipe recipe)
+	/** What to do next for a piece of furniture, one step at a time. */
+	private String build(Recipe recipe)
 	{
-		String name = recipe.getPlace() == Craft.BLAST_FURNACE ? "Conveyor belt" : recipe.getCraft().getStation();
-		return name == null ? null : Scenery.find(client, client.getLocalPlayer().getWorldLocation(), NEAR, o ->
+		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
+			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
+			: recipe.getCraft().describe(recipe) + "." + (findStation(recipe) == null ? " No " + recipe.getRoom() + " in sight? You can add one at a door." : "");
+	}
+
+	private TileObject findStation(Recipe recipe)
+	{
+		if (recipe.getCraft().isAtHome() && !Scenery.isAtHome(client))
 		{
-			ObjectComposition shape = client.getObjectDefinition(o.getId());
-			return shape != null && shape.getName() != null && shape.getName().endsWith(name);
-		});
+			return Scenery.find(client, client.getLocalPlayer().getWorldLocation(), NEAR, o -> isNamed(o, PORTAL));
+		}
+		if (recipe.getRoom() != null)
+		{
+			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? null : Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, recipe.getSpots());
+		}
+		String name = recipe.getPlace() == Craft.BLAST_FURNACE ? "Conveyor belt" : recipe.getCraft().getStation();
+		return name == null ? null : Scenery.find(client, client.getLocalPlayer().getWorldLocation(), recipe.getCraft().isAtHome() ? HOUSE_TILES : NEAR, o -> isNamed(o, name));
+	}
+
+	private boolean isNamed(GameObject object, String name)
+	{
+		ObjectComposition shape = client.getObjectDefinition(object.getId());
+		return shape != null && shape.getName() != null && shape.getName().endsWith(name);
+	}
+
+	/** Where to do it, or null for right at the bank. */
+	private Craft.Place placeFor(Recipe recipe)
+	{
+		return recipe.getCraft().isAtHome() ? Craft.houseIn(client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION)) : recipe.getPlace();
+	}
+
+	private boolean isAt(Recipe recipe)
+	{
+		Craft.Place place = placeFor(recipe);
+		return place != null && (isNear(place.x, place.y) || (recipe.getCraft().isAtHome() && Scenery.isAtHome(client)));
 	}
 
 	private boolean isNear(int x, int y)
 	{
 		WorldPoint at = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldLocation();
-		return at != null && (at.distanceTo2D(new WorldPoint(x, y, 0)) <= NEAR || (Scenery.isHouse(at) && client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION) != 0 && x == Craft.PRAYER.getPlace().x));
+		return at != null && at.distanceTo2D(new WorldPoint(x, y, 0)) <= NEAR;
 	}
 
 	void onTick()
@@ -386,13 +452,15 @@ class MakeGuide
 		{
 			refresh(on);
 		}
+		// Every tick, since furniture is there one moment and gone the next.
+		station = view == null || view.step != MakeView.Step.MAKE ? null : findStation(view.now().recipe);
 	}
 
 	/** Whether the player has something else on them, or has arrived, since the page was worked out. */
 	private boolean changed()
 	{
 		MakePlan.Leg leg = view == null ? null : view.now();
-		int now = stock.getVersion() * 4 + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && leg.recipe.getPlace() != null && isNear(leg.recipe.getPlace().x, leg.recipe.getPlace().y) ? 1 : 0);
+		int now = stock.getVersion() * 16 + client.getVarbitValue(VarbitID.POH_BUILDING_MODE) * 8 + (Scenery.isAtHome(client) ? 4 : 0) + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && isAt(leg.recipe) ? 1 : 0);
 		boolean changed = now != seen;
 		seen = now;
 		return changed;

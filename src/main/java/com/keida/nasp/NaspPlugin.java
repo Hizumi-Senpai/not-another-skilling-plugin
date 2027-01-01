@@ -887,9 +887,9 @@ public class NaspPlugin extends Plugin
 		// What comes later ends up on top.
 		Hop next = getNextHop();
 		teleportClick.swap(next);
-		if (making.getStation() != null)
+		if (making.getStation() != null && making.getView().craft.getStation() != null)
 		{
-			teleportClick.object(making.getView().craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith") || o.equals("Build"));
+			teleportClick.object(making.getView().craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith"));
 		}
 		if (pouch.getStep() == PouchGuide.Step.OPEN)
 		{
@@ -1012,7 +1012,7 @@ public class NaspPlugin extends Plugin
 	{
 		RunView now = run;
 		boolean going = stamina(stock.total(BAG, WORN)) == Stamina.POOL && now != null && now.packing == null && !now.arrived;
-		boolean home = now != null && client.getTopLevelWorldView().isInstance() && Scenery.isHouse(realTile());
+		boolean home = now != null && Scenery.isAtHome(client);
 		Set<Integer> ways = Teleport.itemsFor(PoolGuide.HOME.getWays());
 		homeSpell = going && stock.total(BAG, WORN).keySet().stream().noneMatch(ways::contains) && stock.total(BAG).containsKey(runePouch()) && spells().canCast(Teleport.HOUSE_TAB);
 		poolGuide.refresh(going ? now.next : null, way == null ? 0 : way.tiles, home,

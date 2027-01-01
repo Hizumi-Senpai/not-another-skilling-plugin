@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
@@ -35,6 +36,12 @@ final class Scenery
 	static boolean isHouse(WorldPoint tile)
 	{
 		return tile != null && tile.getX() >= 1856 && tile.getX() < 2048 && tile.getY() >= 7040 && tile.getY() < 7112;
+	}
+
+	/** Whether the player is in a house now. It's a copy, so it has to be looked up which part of the map it's a copy of. */
+	static boolean isAtHome(Client client)
+	{
+		return client.getTopLevelWorldView().isInstance() && client.getLocalPlayer() != null && isHouse(WorldPoint.fromLocalInstance(client, client.getLocalPlayer().getLocalLocation()));
 	}
 
 	/** What to click in a house for a teleport: the portal by its name, or whatever else in there goes to the same place. */
@@ -110,6 +117,12 @@ final class Scenery
 		TileObject known = findAny(client, hop.from, range, hop.id);
 		// A door by the same name is another door.
 		return known != null || hop.isShort() ? known : findAny(client, hop.from, range, o -> hop.isObject(nameOf(client, o)));
+	}
+
+	/** The closest of these, hanging on a wall or not. */
+	static TileObject findAny(Client client, WorldPoint around, int range, Set<Integer> ids)
+	{
+		return findAny(client, around, range, o -> ids.contains(o.getId()));
 	}
 
 	/** Every matching object in a part of the world, such as the player's boat. */

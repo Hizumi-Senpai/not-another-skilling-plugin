@@ -1,4 +1,4 @@
-# skill level xp an-hour load made inputs tools name@place, where it differs
+# skill level xp an-hour load made inputs tools name@place, where it differs, or for furniture name@room:its space and itself
 HERBLORE 3 25 2500 14 121 91:1:Guam_potion_(unf),221:1:Eye_of_newt - Attack potion
 HERBLORE 12 50 2500 14 115 95:1:Tarromin_potion_(unf),225:1:Limpwurt_root - Strength potion
 HERBLORE 38 87.5 2500 14 139 99:1:Ranarr_potion_(unf),231:1:Snape_grass - Prayer potion
@@ -52,12 +52,16 @@ PRAYER 1 52.5 2550 28 532 532:1:Big_bones - Big bones
 PRAYER 1 105 2550 28 534 534:1:Babydragon_bones - Babydragon bones
 PRAYER 1 252 2550 28 536 536:1:Dragon_bones - Dragon bones
 PRAYER 70 525 2550 28 22124 22124:1:Superior_dragon_bones - Superior dragon bones
-CONSTRUCTION 1 58 300 12 960 960:2:Plank,1539:2:Steel_nails 8794:1:Saw,2347:1:Hammer Crude wooden chair
-CONSTRUCTION 9 228 180 3 960 960:8:Plank,1539:8:Steel_nails 8794:1:Saw,2347:1:Hammer Wooden larder
-CONSTRUCTION 16 240 500 6 8778 8778:4:Oak_plank 8794:1:Saw,2347:1:Hammer Crafting table
-CONSTRUCTION 33 480 1010 3 8778 8778:8:Oak_plank 8794:1:Saw,2347:1:Hammer Oak larder
-CONSTRUCTION 52 840 1070 4 8782 8782:6:Mahogany_plank 8794:1:Saw,2347:1:Hammer Mahogany table
-CONSTRUCTION 77 840 1309 4 8782 8782:6:Mahogany_plank 8794:1:Saw,2347:1:Hammer Gnome bench
+CONSTRUCTION 1 58 300 12 8309 960:2:Plank,1539:4:Steel_nails 8794:1:Saw,2347:1:Hammer Crude wooden chair@parlour:4515,4516,4517,6752
+CONSTRUCTION 4 115 260 6 8319 960:4:Plank,1539:8:Steel_nails 8794:1:Saw,2347:1:Hammer Wooden bookcase@parlour:4521,4522,6768
+CONSTRUCTION 9 228 180 3 8233 960:8:Plank,1539:16:Steel_nails 8794:1:Saw,2347:1:Hammer Wooden larder@kitchen:15403,13565
+CONSTRUCTION 16 240 500 6 8380 8778:4:Oak_plank 8794:1:Saw,2347:1:Hammer Crafting table@workshop:15441,6796
+CONSTRUCTION 33 480 1000 3 8234 8778:8:Oak_plank 8794:1:Saw,2347:1:Hammer Oak larder@kitchen:15403,13566
+CONSTRUCTION 50 370 1160 8 22114 8780:3:Teak_plank 8794:1:Saw,2347:1:Hammer,22114:1:Mythical_cape Mounted mythical cape@quest hall:15394,31986
+CONSTRUCTION 52 840 1070 4 8120 8782:6:Mahogany_plank 8794:1:Saw,2347:1:Hammer Mahogany table@dining room:15298,13298
+CONSTRUCTION 66 540 1020 4 20649 8780:6:Teak_plank 8794:1:Saw,2347:1:Hammer Teak garden bench@superior garden:29136,29137,29138,29139,29111,29112,29270,29271
+CONSTRUCTION 74 600 850 2 8122 8778:10:Oak_plank 8794:1:Saw,2347:1:Hammer Oak door@dungeon:15326,15327,15328,15329,15338,15339,13344,13345
+CONSTRUCTION 77 840 1309 4 20650 8782:6:Mahogany_plank 8794:1:Saw,2347:1:Hammer Gnome bench@superior garden:29136,29137,29138,29139,29113,29114,29272,29273
 FIREMAKING 1 40 975 27 1511 1511:1:Logs 590:1:Tinderbox Logs
 FIREMAKING 15 60 975 27 1521 1521:1:Oak_logs 590:1:Tinderbox Oak logs
 FIREMAKING 30 90 975 27 1519 1519:1:Willow_logs 590:1:Tinderbox Willow logs

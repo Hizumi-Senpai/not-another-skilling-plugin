@@ -3,6 +3,7 @@ package com.keida.nasp.making;
 import com.keida.nasp.core.Lines;
 import com.keida.nasp.core.Supply;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,7 @@ public final class Recipe
 {
 	private static final List<Recipe> ALL = Lines.of("recipes.txt").stream().map(l -> new Recipe(l.split(" ", 9))).collect(Collectors.toList());
 
-	private static final Set<Integer> EARNED = Set.of(ItemID.GAUNTLETS_OF_GOLDSMITHING, ItemID.ICE_GLOVES);
+	private static final Set<Integer> EARNED = Set.of(ItemID.GAUNTLETS_OF_GOLDSMITHING, ItemID.ICE_GLOVES, ItemID.MYTHICAL_CAPE);
 
 	private final Craft craft;
 	private final int level;
@@ -29,6 +30,9 @@ public final class Recipe
 	private final List<Supply> tools;
 	private final String name;
 	private final Craft.Place place;
+	/** For furniture: the room it goes in, and the objects that are the space for it and the thing itself. */
+	private final String room;
+	private final Set<Integer> spots;
 
 	private Recipe(String[] parts)
 	{
@@ -42,7 +46,10 @@ public final class Recipe
 		tools = supplies(parts[7]);
 		String[] where = parts[8].split("@");
 		name = where[0];
-		place = where.length == 1 ? craft.getPlace() : where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
+		String[] furniture = where.length == 1 ? new String[0] : where[1].split(":");
+		room = furniture.length < 2 ? null : furniture[0];
+		spots = furniture.length < 2 ? Set.of() : Arrays.stream(furniture[1].split(",")).map(Integer::parseInt).collect(Collectors.toSet());
+		place = where.length == 1 || room != null ? craft.getPlace() : where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
 	}
 
 	private static List<Supply> supplies(String text)
@@ -97,6 +104,16 @@ public final class Recipe
 		return place;
 	}
 
+	public String getRoom()
+	{
+		return room;
+	}
+
+	public Set<Integer> getSpots()
+	{
+		return spots;
+	}
+
 	public List<Supply> getInputs()
 	{
 		return inputs;
@@ -110,7 +127,8 @@ public final class Recipe
 	/** The quest it takes, or null. Starting it is enough for the Blast Furnace. */
 	public Quest getQuest()
 	{
-		return craft == Craft.HERBLORE ? Quest.DRUIDIC_RITUAL : place == Craft.BLAST_FURNACE ? Quest.THE_GIANT_DWARF : made == ItemID.TBWT_COOKED_KARAMBWAN ? Quest.TAI_BWO_WANNAI_TRIO : null;
+		return craft == Craft.HERBLORE ? Quest.DRUIDIC_RITUAL : place == Craft.BLAST_FURNACE ? Quest.THE_GIANT_DWARF : made == ItemID.TBWT_COOKED_KARAMBWAN ? Quest.TAI_BWO_WANNAI_TRIO
+			: made == ItemID.MYTHICAL_CAPE ? Quest.DRAGON_SLAYER_II : null;
 	}
 
 	/** Something it takes that can't be bought and that the player doesn't have, or null. */

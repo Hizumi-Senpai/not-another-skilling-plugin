@@ -62,13 +62,13 @@ public final class MakePlan
 		}
 	}
 
-	/** The fastest that costs no more for each XP than the player wants to spend, or the cheapest if they all do. */
+	/** The fastest that costs no more for each XP than the player wants to spend, or the cheapest if they all do, and of those that cost the same the fastest. */
 	private static Recipe best(List<Recipe> recipes, int level, SpendStyle style, Map<Integer, Long> prices, String favourite)
 	{
 		List<Recipe> open = recipes.stream().filter(r -> r.getLevel() <= level).collect(Collectors.toList());
 		return open.stream().filter(r -> r.getName().equals(favourite)).findFirst()
 			.orElseGet(() -> open.stream().filter(r -> r.cost(prices) / r.getXp() <= style.getGpPerXp()).max(Comparator.comparingDouble(Recipe::getRate))
-				.orElseGet(() -> open.stream().min(Comparator.comparingDouble(r -> r.cost(prices) / r.getXp())).orElse(null)));
+				.orElseGet(() -> open.stream().min(Comparator.<Recipe>comparingDouble(r -> r.cost(prices) / r.getXp()).thenComparing(Comparator.comparingDouble(Recipe::getRate).reversed())).orElse(null)));
 	}
 
 	public List<Leg> getLegs()

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.50.16
+
+The first step for Construction. It's still an early page.
+
+- **Goes to your own house**, in whichever town it is, and not always to Rimmington. Your portal is outlined, with a reminder to enter in building mode.
+- **Points at the right spot in your house**, and says whether to build or remove. If you don't have the room for it, it says which one you need.
+- **Four more things to build:** bookcases, the mounted Mythical cape, teak garden benches and oak doors.
+- **Enough nails.** They bend, so it now packs and buys twice as many.
+- **No house yet?** It sends you to the Daddy's Home miniquest.
+- Left-clicking no longer picks Build for you.
+- Prayer: your altar is found in your house too, and the line goes to your own portal.
+
 ## 0.50.15
 
 - **Empty vials are on the list of what to drop**, like the one a stamina potion leaves, with the empty pots, buckets and weeds.
