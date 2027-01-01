@@ -41,6 +41,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ScheduledExecutorService;
@@ -60,6 +61,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
 import net.runelite.api.Player;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
@@ -85,6 +87,7 @@ import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetUtil;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -108,6 +111,7 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.Text;
 
 /** Watches the account, plans on a background thread, and hands the result to the panel and overlays. */
 @PluginDependency(BankTagsPlugin.class)
@@ -322,6 +326,10 @@ public class NaspPlugin extends Plugin
 	private int inHandAt;
 	/** When the player last had enough for the gardener to cut a tree down. */
 	private int feeAt = -PAID_TICKS;
+	private final BankClicks bankClicks = new BankClicks();
+	private final BankClicks storeClicks = new BankClicks();
+	/** How much compost to have at this stop, or -1 when it doesn't matter. */
+	private int compostWanted = -1;
 	private List<Visit.Step> visit = List.of();
 	/** How many steps this visit had at the most. */
 	private int visitTotal;
@@ -777,6 +785,16 @@ public class NaspPlugin extends Plugin
 		deck.onClick(event);
 		NPC person = event.getMenuEntry().getNpc();
 		handing = event.getMenuAction() == MenuAction.WIDGET_TARGET_ON_NPC && person != null && GuideOverlay.LEPRECHAUN.equalsIgnoreCase(person.getName());
+		Widget spot = event.getWidget();
+		Packing.Line line = spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? null : lineFor(spot.getItemId());
+		if (line != null)
+		{
+			bankClicks.click(line.need.getItemId(), event.getMenuOption(), line.need.getQuantity() - line.toTake, ticks);
+		}
+		if (isTakingCompost(event.getMenuEntry()))
+		{
+			storeClicks.click(ItemID.BUCKET_ULTRACOMPOST, event.getMenuOption(), carriedCompost(), ticks);
+		}
 	}
 
 	/** After the swaps the player set up themselves, so this one ends up on top. */
@@ -786,6 +804,18 @@ public class NaspPlugin extends Plugin
 		if (!config.leftClickTeleports())
 		{
 			return;
+		}
+		if (bankTab.isBankOpen())
+		{
+			// Right after the last one that was needed, a click would go over.
+			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, bankTab.isActive() ? this::isLeftAlone : this::isComing);
+			Widget spot = topWidget();
+			teleportClick.take("Withdraw", spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? 0 : missing(spot.getItemId()), spot == null ? 0 : spot.getItemQuantity());
+		}
+		if (compostWanted >= 0 && run != null)
+		{
+			sortStore();
+			teleportClick.nothing(e -> isTakingCompost(e) && isTooMuch(e.getOption()));
 		}
 		// What comes later ends up on top.
 		Hop next = getNextHop();
@@ -808,6 +838,24 @@ public class NaspPlugin extends Plugin
 				teleportClick.fairyRing(next.getFairyCode());
 			}
 		}
+	}
+
+	/** What the mouse is on in a window, or null. */
+	private Widget topWidget()
+	{
+		MenuEntry top = teleportClick.top();
+		return top == null ? null : top.getWidget();
+	}
+
+	/** In the tool leprechaun's window, a click puts in everything and takes out just enough, whatever amount is chosen. */
+	private void sortStore()
+	{
+		MenuEntry top = teleportClick.top();
+		if (top != null && isTakingCompost(top))
+		{
+			teleportClick.take("Remove", storeClicks.missing(ItemID.BUCKET_ULTRACOMPOST, compostWanted, carriedCompost(), ticks), storedCompost());
+		}
+		getVisit().stream().filter(v -> v.spot == InterfaceID.FarmingToolsSide.ULTRACOMPOST || v.spot == InterfaceID.FarmingToolsSide.BUCKET).forEach(v -> teleportClick.window(v.spot, "Store-All"));
 	}
 
 	/** Left clicks for anywhere on a run: opening the bank or the Exchange while packing, and dropping what's empty after that. */
@@ -1029,10 +1077,30 @@ public class NaspPlugin extends Plugin
 		return client.getVarbitValue(VarbitID.FARMING_TOOLS_BOTTOMLESS_BUCKET_QUANTITY) > 0;
 	}
 
+	private int carriedCompost()
+	{
+		return stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0);
+	}
+
 	/** How much the tool leprechaun keeps. */
 	private int storedCompost()
 	{
 		return client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST);
+	}
+
+	/** Whether this takes ultracompost out of the tool leprechaun's window. */
+	private static boolean isTakingCompost(MenuEntry entry)
+	{
+		return entry.getWidget() != null && WidgetUtil.componentToInterface(entry.getWidget().getId()) == WidgetUtil.componentToInterface(InterfaceID.FarmingTools.FRAME)
+			&& entry.getOption() != null && entry.getOption().startsWith("Remove-") && entry.getTarget() != null && Text.removeTags(entry.getTarget()).equals("Ultracompost");
+	}
+
+	/** Whether the player has all the compost there's a use or room for, or would get more than that by taking all of it. */
+	private boolean isTooMuch(String option)
+	{
+		int carried = carriedCompost();
+		return carried >= compostWanted || storeClicks.isEnough(ItemID.BUCKET_ULTRACOMPOST, compostWanted, ticks)
+			|| option.startsWith("Remove-All") && carried + storedCompost() > compostWanted;
 	}
 
 	/** What matters for a visit to the tool leprechaun. */
@@ -1064,7 +1132,8 @@ public class NaspPlugin extends Plugin
 		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
 		boolean open = window != null && !window.isHidden();
 		int chosen = open ? chosenAmount() : -1;
-		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, chosen);
+		Set<String> swaps = swaps(open);
+		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, chosen, swaps);
 		RunGuide.Step step = guide.getStep();
 		if (step == RunGuide.Step.TALK)
 		{
@@ -1072,7 +1141,7 @@ public class NaspPlugin extends Plugin
 			bag.notable = Math.max(notable, notableCrops);
 			boolean reward = client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0;
 			Errand room = !reward || bag.empty > 0 ? null : Errand.forReward(bag, notableCrops >= notable ? Errand.CROPS : "a herb");
-			visit = room == null || room.kind != Errand.Kind.NOTE ? List.of() : Visit.steps(List.of(room), null, false, open, chosen);
+			visit = room == null || room.kind != Errand.Kind.NOTE ? List.of() : Visit.steps(List.of(room), null, false, open, chosen, swaps);
 			return room;
 		}
 		boolean herbs = stop.getKind().equals(CropPack.HERB);
@@ -1133,14 +1202,15 @@ public class NaspPlugin extends Plugin
 		}
 		String picked = fruit ? bark ? "the bark" : "the fruit" : herbs || nesting ? "a herb" : Errand.CROPS;
 		boolean noting = herbs || nesting || crops || bark;
+		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
-		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, chosen);
+		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, chosen, swaps);
 		// He's right here, so what else was picked can go too. Not once the player goes on picking.
 		int rest = fruit ? notable : notableFruit;
 		if (errand == null && run != null && run.isNoting() && step != RunGuide.Step.DONE && !open && rest > 1 && (fruit ? notableFruit : notable) == 0)
 		{
 			errand = Errand.also(fruit ? "a herb" : "the fruit");
-			visit = Visit.steps(List.of(errand), null, false, false, chosen);
+			visit = Visit.steps(List.of(errand), null, false, false, chosen, swaps);
 		}
 		return errand;
 	}
@@ -1158,6 +1228,14 @@ public class NaspPlugin extends Plugin
 			.map(w -> w == null ? List.<Integer>of() : Stream.concat(Stream.of(w), DestinationOverlay.children(w).stream()).map(Widget::getSpriteId).collect(Collectors.toList()))
 			.collect(Collectors.toList());
 		return new HashSet<>(looks).size() != 2 ? -1 : IntStream.range(0, amounts.length).filter(i -> Collections.frequency(looks, looks.get(i)) == 1).map(i -> amounts[i]).findFirst().orElse(-1);
+	}
+
+	/** What a left click can do in the tool leprechaun's window without setting the amount first. Until that's open, it's assumed to be all of it. */
+	private Set<String> swaps(boolean open)
+	{
+		return !config.leftClickTeleports() ? Set.of() : !open ? Set.of("Store-All", "Remove-1", "Remove-5", "Remove-All")
+			: IntStream.of(InterfaceID.FarmingTools.ULTRACOMPOST, InterfaceID.FarmingToolsSide.ULTRACOMPOST).mapToObj(client::getWidget)
+				.filter(w -> w != null && w.getActions() != null).flatMap(w -> Arrays.stream(w.getActions())).filter(Objects::nonNull).collect(Collectors.toSet());
 	}
 
 	/** What to click at the tool leprechaun, in order. Empty if he isn't needed. */
@@ -1342,6 +1420,35 @@ public class NaspPlugin extends Plugin
 		return line.isWrongWay(client.getVarbitValue(VarbitID.BANK_WITHDRAWNOTES) == 1, itemManager.getItemComposition(line.need.getItemId()).isStackable());
 	}
 
+	/** Whether a stray click on something in the bank would take too many, or a note where the item is needed, or the other way around. */
+	private boolean isLeftAlone(int item)
+	{
+		Packing.Line line = lineFor(item);
+		return line != null && (line.isTaken() || isWrongWay(line) || isComing(item));
+	}
+
+	/** Whether enough has just been clicked out of the bank. */
+	private boolean isComing(int item)
+	{
+		Packing.Line line = lineFor(item);
+		return line != null && bankClicks.isEnough(line.need.getItemId(), line.need.getQuantity(), ticks);
+	}
+
+	/** How many of something in the bank still have to come out, or 0 if that's none, or not like this. */
+	private int missing(int item)
+	{
+		Packing.Line line = lineFor(item);
+		return line == null || line.isTaken() || isWrongWay(line) ? 0 : bankClicks.missing(line.need.getItemId(), line.need.getQuantity(), line.need.getQuantity() - line.toTake, ticks);
+	}
+
+	/** What the packing list says about something in the bank, or null if it isn't on there. */
+	private Packing.Line lineFor(int item)
+	{
+		Packing packing = packingList;
+		int id = itemManager.canonicalize(item);
+		return packing == null ? null : packing.getLines().stream().filter(l -> l.need.getItemId() == id).findFirst().orElse(null);
+	}
+
 	/** Whether to have a tool on the list: always, except when the only one is with the tool leprechaun, where it's fetched on the way. */
 	private boolean isPacked(int tool, Map<Integer, Integer> owned)
 	{
@@ -1483,6 +1590,7 @@ public class NaspPlugin extends Plugin
 	/** Checks the current stop and moves on once it's finished. */
 	private void followRun()
 	{
+		compostWanted = -1;
 		if (packing)
 		{
 			followPacking();

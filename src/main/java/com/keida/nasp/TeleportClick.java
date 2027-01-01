@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
@@ -106,6 +107,29 @@ class TeleportClick
 		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == window && option.equals(e.getOption()) && item.test(e.getWidget().getItemId()));
 	}
 
+	/** What a left click would do now, or null. */
+	MenuEntry top()
+	{
+		MenuEntry[] entries = client.getMenu().getMenuEntries();
+		return entries.length == 0 ? null : entries[entries.length - 1];
+	}
+
+	/** Makes a left click take out the right amount. @param verb "Withdraw" or "Remove" @param missing how many still have to come out @param stock how many there are */
+	void take(String verb, int missing, int stock)
+	{
+		String best = missing <= 0 ? null : BankClicks.best(verb, Arrays.stream(client.getMenu().getMenuEntries()).map(MenuEntry::getOption).filter(Objects::nonNull).collect(Collectors.toSet()), missing, stock);
+		if (best != null)
+		{
+			raise(e -> best.equals(e.getOption()));
+		}
+	}
+
+	/** Makes a left click do something else in a window. @param component what's clicked there */
+	void window(int component, String option)
+	{
+		raise(e -> e.getWidget() != null && e.getWidget().getId() == component && option.equals(e.getOption()));
+	}
+
 	/** Makes a left click buy one of these. Goes by the words in the menu, since those are the same in every shop. */
 	void buy(int item)
 	{
@@ -123,6 +147,35 @@ class TeleportClick
 	{
 		raise(e -> USING.contains(e.getType()) && e.getOption() != null && e.getTarget() != null
 			&& Text.removeTags(e.getTarget()).toLowerCase(Locale.ENGLISH).endsWith(name) && option.test(e.getOption()));
+	}
+
+	/** Makes a left click do nothing with an item. Everything is still there on a right click, and holding shift gives the usual click. */
+	void nothing(int component, IntPredicate item)
+	{
+		nothing(e -> e.getWidget() != null && e.getWidget().getId() == component && item.test(e.getWidget().getItemId()));
+	}
+
+	/** The same for anything else. @param usual what the click would do now */
+	void nothing(Predicate<MenuEntry> usual)
+	{
+		if (client.isMenuOpen() || client.isKeyPressed(KeyCode.KC_SHIFT))
+		{
+			return;
+		}
+		Menu menu = client.getMenu();
+		MenuEntry[] entries = menu.getMenuEntries();
+		if (entries.length > 1 && entries[0].getType() == MenuAction.CANCEL && usual.test(entries[entries.length - 1]))
+		{
+			menu.setMenuEntries(cancelFirst(entries));
+		}
+	}
+
+	/** Moves Cancel, at the bottom of every menu, to the top, and leaves the rest in order. The last entry is the one on top. */
+	static MenuEntry[] cancelFirst(MenuEntry[] entries)
+	{
+		MenuEntry[] moved = Arrays.copyOfRange(entries, 1, entries.length + 1);
+		moved[entries.length - 1] = entries[0];
+		return moved;
 	}
 
 	/** Puts the first entry that fits on top. */
