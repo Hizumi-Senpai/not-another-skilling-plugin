@@ -1,5 +1,6 @@
 package com.keida.nasp;
 
+import com.keida.nasp.core.Account;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.SpendStyle;
 import com.keida.nasp.core.Supply;
@@ -61,11 +62,13 @@ class MakeGuide
 	private static final String TO_WEAR = " to wear";
 	/** How far to look for furniture from where the player stands in their house. */
 	private static final int HOUSE_TILES = 30;
-	private static final int SERVANT_LEVEL = 40;
 	private static final int DADDYS_HOME_LEVEL = 8;
 	private static final int REPLAN_TICKS = 10;
 	/** Ticks a new room can take to show up. The coins for it are gone before that. */
 	private static final int SETTLING = 5;
+	/** Where a bed can go, and every kind of bed, by their numbers. */
+	private static final String BED_SPACE = "15260";
+	private static final Set<String> BEDS = IntStream.rangeClosed(13148, 13154).mapToObj(Integer::toString).collect(Collectors.toUnmodifiableSet());
 	private static final int DEFAULT_GOAL = 99;
 	private static final String SAVED = "making";
 	private static final String PORTAL = "Portal";
@@ -216,6 +219,10 @@ class MakeGuide
 			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(tier + " contract")).limit(1).boxed().collect(Collectors.toSet());
 		}
 		int build = options.stream().anyMatch(o -> o.contains(TURNING)) ? options.indexOf("Build") : options.contains("Upgrade") ? options.indexOf("Remove") : -1;
+		if (recipe.isHiring())
+		{
+			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains("hired")).limit(1).boxed().collect(Collectors.toSet());
+		}
 		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId()) : Set.of();
 	}
 
@@ -229,7 +236,7 @@ class MakeGuide
 		}
 		if (station == null)
 		{
-			return "Ask for planks";
+			return recipe.isHiring() ? "Hire him" : "Ask for planks";
 		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
@@ -345,7 +352,7 @@ class MakeGuide
 			.map(Supply::getItemId).collect(Collectors.toList());
 	}
 
-	/** Adds something to the player's house plans or takes it off, and aims for the level that takes. @param part one of {@link Upgrade#parts}, {@link MakePanel#ALL} or a {@link Boost} */
+	/** Adds something to the player's house plans or takes it off, and aims for the level that takes. @param part one of {@link Upgrade#parts}, {@link MakePanel#ALL}, {@link MakePanel#SERVANT}, {@link MakePanel#CHEAP} or a {@link Boost} */
 	void wish(String part, boolean on)
 	{
 		Boost boost = Arrays.stream(Boost.values()).filter(b -> b.name().equals(part)).findFirst().orElse(null);
@@ -365,7 +372,8 @@ class MakeGuide
 			configManager.setConfiguration(NaspConfig.GROUP, WISHES, String.join(",", wishes));
 		}
 		Set<Boost> boosts = boosts();
-		int goal = wanted().stream().mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
+		// A butler or another route doesn't change what it's for.
+		int goal = part.equals(MakePanel.SERVANT) || part.equals(MakePanel.CHEAP) ? 0 : wanted().stream().filter(u -> !u.getPart().equals(Upgrade.BED)).mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
 		if (goal > 0)
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "goal" + Craft.CONSTRUCTION.getLabel(), goal);
@@ -400,11 +408,20 @@ class MakeGuide
 		return saved == null || saved.isEmpty() ? List.of() : Arrays.asList(saved.split(","));
 	}
 
+	private boolean isWished(String wish)
+	{
+		return read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).contains(wish);
+	}
+
 	/** Everything that's still to be built of what the player wants. */
 	private List<Upgrade> wanted()
 	{
 		List<String> built = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
 		List<Upgrade> wanted = read(configManager.getConfiguration(NaspConfig.GROUP, WISHES)).stream().flatMap(p -> Upgrade.left(p, built).stream()).collect(Collectors.toList());
+		if (isWished(MakePanel.SERVANT) && Servant.hired(client) == null)
+		{
+			wanted.addAll(Upgrade.left(Upgrade.BED, built));
+		}
 		Set<Boost> dry = boosts();
 		dry.remove(Boost.TEA);
 		// Not for what can be built without it by now.
@@ -425,6 +442,10 @@ class MakeGuide
 		Set<String> seen = Scenery.seen(client);
 		List<String> before = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, BUILT));
 		List<String> roomsBefore = read(configManager.getRSProfileConfiguration(NaspConfig.GROUP, ROOMS));
+		int beds = seen.stream().noneMatch(BEDS::contains) ? 0 : Scenery.count(client, BEDS);
+		int bedrooms = beds + (seen.contains(BED_SPACE) ? Scenery.count(client, Set.of(BED_SPACE)) : 0);
+		IntStream.rangeClosed(1, beds).forEach(i -> seen.add("bed " + i));
+		Stream.of(Room.BEDROOM, Room.SECOND_BEDROOM).limit(bedrooms).forEach(r -> seen.add(r.getLabel()));
 		Set<String> built = new LinkedHashSet<>(Upgrade.builtIn(seen));
 		Set<String> rooms = Arrays.stream(Room.values()).filter(r -> r.isIn(seen)).map(Room::getLabel).collect(Collectors.toCollection(LinkedHashSet::new));
 		// The house comes in bit by bit after it loads, so something is only gone once it has been for a while.
@@ -518,8 +539,14 @@ class MakeGuide
 		now.closed = closed(craft, owned);
 		// Cheap but slow, so only for who wants that.
 		String picked = configManager.getConfiguration(NaspConfig.GROUP, "make" + craft.getLabel());
-		now.plan = new MakePlan(Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName()) && (!r.isContract() || config.spendStyle() == SpendStyle.THRIFTY || r.getName().equals(picked))).collect(Collectors.toList()),
-			xp, now.goal, config.spendStyle(), now.prices, picked);
+		boolean building = craft == Craft.CONSTRUCTION;
+		now.cheap = building && isWished(MakePanel.CHEAP);
+		List<Recipe> open = Recipe.of(craft).stream().filter(r -> !now.closed.containsKey(r.getName()) && (!r.isContract() || config.spendStyle() == SpendStyle.THRIFTY || r.getName().equals(picked))).collect(Collectors.toList());
+		MakePlan usual = new MakePlan(open, xp, now.goal, config.spendStyle(), now.prices, picked);
+		MakePlan cheaper = building && config.spendStyle() == SpendStyle.FASTEST ? new MakePlan(open, xp, now.goal, SpendStyle.BALANCED, now.prices, picked) : usual;
+		long saved = usual.getCost() - cheaper.getCost();
+		now.plan = now.cheap ? cheaper : usual;
+		now.cheaper = saved <= 0 || now.ironman ? null : "Saves about " + Format.gp(saved) + " to level " + now.goal + ", for " + Format.number(cheaper.getLoads() - usual.getLoads()) + " more inventories";
 		RateMeter meter = meters.get(craft);
 		now.actual = meter == null ? 0 : meter.getRate();
 		List<Supply> extra = new ArrayList<>();
@@ -536,21 +563,22 @@ class MakeGuide
 		}
 		now.plan.shopping(extra).forEach(s -> now.all.put(s, owned.getOrDefault(s.getItemId(), 0)));
 		now.cost = now.all.entrySet().stream().mapToLong(e -> e.getKey().getItemId() == ItemID.COINS ? e.getKey().getQuantity() : Math.max(0, e.getKey().getQuantity() - e.getValue()) * now.prices.getOrDefault(e.getKey().getItemId(), 0L)).sum();
-		Servant best = Servant.bestFor(level);
-		now.servant = craft == Craft.CONSTRUCTION && client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) == 0 && now.goal - Math.max(level, best.getLevel()) >= WORTH_HIRING ? best : null;
+		now.unserved = building && Servant.hired(client) == null && now.goal - Math.max(level, Servant.BUTLER.getLevel()) >= WORTH_HIRING;
+		now.hiring = isWished(MakePanel.SERVANT);
 		now.earn = craft != Craft.CONSTRUCTION || now.ironman || now.cost <= now.coins ? null : earning.apply(now.cost - now.coins);
 		Upgrade ready = now.wanted.stream().filter(u -> isReady(u, now, owned)).min(Comparator.comparingInt(now::levelFor)).orElse(null);
-		if (ready != null)
+		boolean hire = ready == null && now.unserved && now.hiring && level >= Servant.BUTLER.getLevel() && now.coins >= Servant.BUTLER.getPay() && now.wanted.stream().noneMatch(u -> u.getPart().equals(Upgrade.BED));
+		if (ready != null || hire)
 		{
-			now.plan.buildFirst(ready.getRecipe(), level, 1);
+			now.plan.buildFirst(hire ? Recipe.hire(Servant.BUTLER.getLabel(), Servant.BUTLER.getLevel(), Servant.BUTLER.getPay()) : ready.getRecipe(), level, 1);
 		}
-		Room later = ready != null || now.now() == null ? null : missingRoom(now.now().recipe);
+		Room later = ready != null || hire || now.now() == null ? null : missingRoom(now.now().recipe);
 		Recipe meanwhile = isForLater(later) ? meanwhile(now) : null;
 		if (meanwhile != null)
 		{
 			now.plan.buildFirst(meanwhile, level, meanwhile.countFrom(carried));
 		}
-		building = craft == Craft.CONSTRUCTION ? ready : building;
+		this.building = building ? ready : this.building;
 		MakePlan.Leg leg = now.now();
 		if (leg != null)
 		{
@@ -707,7 +735,7 @@ class MakeGuide
 			int level = client.getRealSkillLevel(craft.getSkill());
 			return client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0 ? "Your servant can fetch planks from the bank, so you don't have to leave."
 				: level < DADDYS_HOME_LEVEL && Quest.DADDYS_HOME.getState(client) != QuestState.FINISHED ? "The Daddy's Home miniquest gets you to level " + DADDYS_HOME_LEVEL + " for free. It starts with Marlo in Varrock."
-				: level >= SERVANT_LEVEL ? "Without a servant you walk to the bank for every inventory, which is a lot slower. Hire one at the Servants' Guild in East Ardougne. Your house needs two bedrooms with a bed." : null;
+				: level >= Servant.BUTLER.getLevel() && !isWished(MakePanel.SERVANT) ? "Without a servant you walk to the bank for every inventory, which is a lot slower. Switch on the butler above to get one." : null;
 		}
 		return recipe.getPlace() == Craft.BLAST_FURNACE ? "The Blast Furnace costs coins to use below 60 Smithing, and to have the dwarves run it." : null;
 	}
@@ -733,7 +761,15 @@ class MakeGuide
 		// Notes can't be used, and they come out of the bank as the real thing.
 		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG));
 		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
-		List<Supply> along = teleports(recipe, bag, owned, leg.count);
+		Servant servant = recipe.getRoom() == null || recipe.isForHouse() ? null : Servant.hired(client);
+		List<Supply> along = teleports(recipe, bag, owned, servant == null ? leg.count : 1);
+		if (servant != null)
+		{
+			// Only takes coins out of the inventory, and not before he has worked for them.
+			long trips = leg.count * recipe.getInputs().get(0).getQuantity() / servant.getCarries();
+			int pay = (int) Math.min(owned.getOrDefault(ItemID.COINS, 0), servant.getPay() * (1 + trips / Servant.TRIPS_PER_PAY));
+			along.addAll(pay < servant.getPay() || Scenery.isAtHome(client) ? List.of() : List.of(Supply.stacking(ItemID.COINS, "Coins for your " + servant.getLabel().toLowerCase(Locale.ENGLISH), pay)));
+		}
 		boolean stranded = along.stream().anyMatch(t -> !bag.containsKey(t.getItemId()) && !t.getName().endsWith(TO_WEAR)) && !asked.startsWith(MakeView.Step.GO + recipe.getName()) && Banks.from(client).stream().anyMatch(b -> isNear(b.getX(), b.getY()));
 		if (room != null)
 		{
@@ -780,7 +816,7 @@ class MakeGuide
 		{
 			now.step = near ? MakeView.Step.MAKE : MakeView.Step.GO;
 			now.first = now.fetching ? askServant(recipe) : null;
-			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.getRoom() != null ? build(recipe) : recipe.getCraft().describe(recipe) + ".";
+			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.isHiring() ? "Talk to the butler in the Servants' Guild, north of the market in East Ardougne, and hire him." : recipe.getRoom() != null ? build(recipe) : recipe.getCraft().describe(recipe) + ".";
 			to = recipe.isContract() ? contracts.getStops() : place == null ? List.of() : List.of(new Slot("make." + place.name, place.name, "MAKE", 1, place.x, place.y));
 		}
 		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || (now.step != MakeView.Step.GO || !recipe.isContract()) && to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || now.step != MakeView.Step.GO && bankTab.isBankOpen();
@@ -848,6 +884,12 @@ class MakeGuide
 		{
 			return list;
 		}
+		if (recipe.isHiring())
+		{
+			Account account = new Account(Map.of(), Map.of(Quest.PLAGUE_CITY, Quest.PLAGUE_CITY.getState(client)), client.getVarbitValue(VarbitID.IRONMAN) != 0);
+			list.addAll(Teleport.pack(List.of(new Slot("hire", "Ardougne", "MAKE", 1, recipe.getPlace().x, recipe.getPlace().y)), account, bag, owned, id -> false));
+			return list;
+		}
 		Supply home = Teleport.home(1, bag, owned, id -> false, spells.get());
 		if (home != null)
 		{
@@ -871,7 +913,7 @@ class MakeGuide
 
 	private String askServant(Recipe recipe)
 	{
-		return "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + (Servant.find(client) == null ? ". You can call them in the house options, with a bell-pull in your dining room." : ".");
+		return "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + (Servant.hired(client) == null ? "" : ". When he asks how many, type " + Servant.hired(client).getCarries()) + (Servant.find(client) == null ? ". You can call them in the house options, with a bell-pull in your dining room." : ".");
 	}
 
 	/** What to do next for a piece of furniture, one step at a time. */
@@ -883,7 +925,7 @@ class MakeGuide
 			: !early.isEmpty() ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
 			: room != null && room.isByPortal() && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free."
-			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
+			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel().replace("second ", "") + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
 			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";
 	}
@@ -912,6 +954,10 @@ class MakeGuide
 		{
 			return contracts.getThing();
 		}
+		if (recipe.isHiring())
+		{
+			return null;
+		}
 		if (recipe.getCraft().isAtHome() && !Scenery.isAtHome(client))
 		{
 			return Scenery.find(client, client.getLocalPlayer().getWorldLocation(), NEAR, o -> isNamed(o, PORTAL));
@@ -935,7 +981,7 @@ class MakeGuide
 	/** Where to do it, or null for right at the bank. */
 	private Craft.Place placeFor(Recipe recipe)
 	{
-		return recipe.getCraft().isAtHome() && !recipe.isContract() ? Craft.houseIn(client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION)) : recipe.getPlace();
+		return recipe.getCraft().isAtHome() && !recipe.isContract() && !recipe.isHiring() ? Craft.houseIn(client.getVarbitValue(VarbitID.POH_HOUSE_LOCATION)) : recipe.getPlace();
 	}
 
 	private boolean isAt(Recipe recipe)
@@ -983,7 +1029,7 @@ class MakeGuide
 		// Without any planks there's only the servant to go to.
 		brewing = null;
 		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
-		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : view.fetching ? Servant.find(client) : null;
+		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : recipe.isHiring() ? Servant.BUTLER.inGuild(client) : view.fetching ? Servant.find(client) : null;
 	}
 
 	/** Whether the player has something else on them, or has arrived, since the page was worked out. */

@@ -88,14 +88,18 @@ final class MakeView
 	/** What's still to be bought for all of it, rooms too, and how farm runs can pay for what's short. */
 	long cost;
 	String earn;
-	/** Who's worth hiring next, or null. */
-	Servant servant;
+	/** Whether someone is worth hiring, and whether the player wants that. */
+	boolean unserved;
+	boolean hiring;
+	/** What a cheaper route saves, or null if there's none, and whether it's on. */
+	String cheaper;
+	boolean cheap;
 	/** Whether something for this comes in from farming runs. */
 	String tip;
 
 	String getHead()
 	{
-		return step == Step.BUY && ironman ? "Get what's missing" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
+		return step == Step.BUY && ironman ? "Get what's missing" : step == Step.MAKE && now().recipe.isHiring() ? "Hire him" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
 	}
 
 	/** From when something for the house is worth building. A kitchen for tea can wait until there's something to build early with it. */
@@ -103,7 +107,8 @@ final class MakeView
 	{
 		int level = upgrade.getLevel(boosts);
 		Set<Boost> dry = boosts.stream().filter(b -> b != Boost.TEA).collect(Collectors.toSet());
-		return upgrade.getRoom() != Room.KITCHEN ? level
+		return upgrade.getPart().equals(Upgrade.BED) ? Math.max(level, Servant.BUTLER.getLevel())
+			: upgrade.getRoom() != Room.KITCHEN ? level
 			: Math.max(level, wanted.stream().filter(u -> u.getRoom() != Room.KITCHEN && u.getLevel(boosts) < u.getLevel(dry)).mapToInt(u -> u.getLevel(boosts)).filter(l -> l >= level).min().orElse(level));
 	}
 

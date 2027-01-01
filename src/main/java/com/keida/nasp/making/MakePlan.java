@@ -92,6 +92,12 @@ public final class MakePlan
 		return legs.stream().mapToDouble(Leg::getHours).sum();
 	}
 
+	/** How many times an inventory has to be filled. */
+	public long getLoads()
+	{
+		return legs.stream().mapToLong(l -> (l.count + l.recipe.getLoad() - 1) / l.recipe.getLoad()).sum();
+	}
+
 	/** What all of it costs after selling what's made. Less than nothing is a profit. */
 	public long getCost()
 	{

@@ -12,6 +12,9 @@ public enum Room
 	PARLOUR("parlour", 1, 1_000, 4515, 4522, 6752, 6758),
 	KITCHEN("kitchen", 5, 5_000, 15398, 15405, 13528, 13580),
 	DINING_ROOM("dining room", 10, 5_000, 15298, 15304, 13293, 13309),
+	BEDROOM("bedroom", 20, 10_000),
+	/** A servant takes two. */
+	SECOND_BEDROOM("second bedroom", 20, 10_000),
 	WORKSHOP("workshop", 15, 10_000, 15439, 15450, 6786, 6799),
 	QUEST_HALL("quest hall", 35, 25_000, 15387, 15397, 13510, 13527),
 	DUNGEON("dungeon", 70, 7_500, 15323, 15341, 13344, 13355),
@@ -25,7 +28,7 @@ public enum Room
 	private final String label;
 	private final int level;
 	private final int cost;
-	/** From and up to which numbers the spaces in it go, and then what can be built there. */
+	/** From and up to which numbers the spaces in it go, and then what can be built there. None for what's counted. */
 	private final int[] objects;
 
 	Room(String label, int level, int cost, int... objects)
@@ -42,10 +45,10 @@ public enum Room
 		return Arrays.stream(values()).filter(r -> r.label.equals(label)).findFirst().orElse(null);
 	}
 
-	/** Whether any of what's around belongs in it. @param seen the names and numbers of objects */
+	/** Whether any of what's around belongs in it. @param seen the names and numbers of objects, and the names of rooms that were counted */
 	public boolean isIn(Collection<String> seen)
 	{
-		return seen.stream().filter(s -> s.matches("\\d+")).mapToInt(Integer::parseInt).anyMatch(i -> (i >= objects[0] && i <= objects[1]) || (i >= objects[2] && i <= objects[3]));
+		return objects.length == 0 ? seen.contains(label) : seen.stream().filter(s -> s.matches("\\d+")).mapToInt(Integer::parseInt).anyMatch(i -> (i >= objects[0] && i <= objects[1]) || (i >= objects[2] && i <= objects[3]));
 	}
 
 	public String getLabel()

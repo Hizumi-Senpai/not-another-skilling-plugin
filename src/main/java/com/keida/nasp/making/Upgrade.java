@@ -15,6 +15,8 @@ import java.util.stream.IntStream;
 public final class Upgrade
 {
 	private static final String TEA = "TEA";
+	/** What a servant needs, which isn't something to pick either. */
+	public static final String BED = "BED";
 	private static final List<Upgrade> ALL = Lines.of("house.txt").stream().map(l -> new Upgrade(l.split(" ", 9))).collect(Collectors.toList());
 
 	/** What it's part of. Every pool is built on top of the one before it. */
@@ -49,7 +51,7 @@ public final class Upgrade
 	/** The parts, in order, such as "POOL". */
 	public static List<String> parts()
 	{
-		return ALL.stream().map(u -> u.part).filter(p -> !p.startsWith(TEA)).distinct().collect(Collectors.toList());
+		return ALL.stream().map(u -> u.part).filter(p -> !p.startsWith(TEA) && !p.equals(BED)).distinct().collect(Collectors.toList());
 	}
 
 	/** What's left to build for making tea. @param best the level of the best thing to build with it: the last shelves are only worth it for something higher than those */

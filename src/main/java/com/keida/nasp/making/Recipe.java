@@ -55,7 +55,7 @@ public final class Recipe
 		spots = objects.length < 1 ? Set.of() : ids(objects[0]);
 		others = objects.length < 2 ? Set.of() : ids(objects[1]);
 		contract = where.length > 1 && where[1].equals("contract");
-		place = where.length == 1 || room != null ? craft.getPlace() : contract || where[1].equals("bank") ? null : Craft.BLAST_FURNACE;
+		place = where.length == 1 || room != null ? craft.getPlace() : contract || where[1].equals("bank") ? null : where[1].equals("guild") ? Craft.SERVANTS_GUILD : Craft.BLAST_FURNACE;
 	}
 
 	private static Set<Integer> ids(String text)
@@ -67,6 +67,17 @@ public final class Recipe
 	static Recipe forHouse(int level, int icon, String materials, boolean sawn, String where)
 	{
 		return new Recipe(new String[]{"CONSTRUCTION", Integer.toString(level), "0", "1", "1", Integer.toString(icon), materials, sawn ? "8794:1:Saw,2347:1:Hammer" : "-", where});
+	}
+
+	/** Hiring someone for the player's house, as the next thing to do. */
+	public static Recipe hire(String name, int level, int pay)
+	{
+		return forHouse(level, ItemID.POH_BED_1, ItemID.COINS + ":" + pay + ":Coins", false, name + "@guild");
+	}
+
+	public boolean isHiring()
+	{
+		return place == Craft.SERVANTS_GUILD;
 	}
 
 	/** Whether this is for Mahogany Homes, and not in the player's own house. The better ones come first in the list. */

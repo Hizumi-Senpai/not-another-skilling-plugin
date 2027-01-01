@@ -120,19 +120,20 @@ class DestinationOverlay extends Overlay
 		}
 		if (plugin.getMaking().isMaking())
 		{
-			outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), plugin.getMaking()::answer);
+			Set<Integer> answer = outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), plugin.getMaking()::answer);
 			MakeView now = plugin.getMaking().getView();
 			if (now.craft == Craft.CONSTRUCTION)
 			{
 				Widget row = outlineRow(graphics, client.getWidget(InterfaceID.PohFurnitureCreation.LIST), now.now().recipe.getName());
 				boolean swapped = row != null && config.leftClickTeleports();
-				buildKey.want(swapped ? row.getId() - InterfaceID.PohFurnitureCreation.LIST : 0);
+				// The first option of a question is what it's called, so the numbers start after that.
+				buildKey.want(swapped ? row.getId() - InterfaceID.PohFurnitureCreation.LIST : config.leftClickTeleports() ? answer.stream().findFirst().orElse(0) : 0);
 				if (swapped)
 				{
 					// The game puts its own number there, such as "4:".
 					children(row).stream().filter(w -> w.getText() != null && w.getText().matches("[2-9]: *")).forEach(w -> w.setText("1:"));
 				}
-				outlineRow(graphics, client.getWidget(InterfaceID.PohAddRoom.LIST), now.now().recipe.getRoom());
+				outlineRow(graphics, client.getWidget(InterfaceID.PohAddRoom.LIST), now.now().recipe.getRoom() == null ? null : now.now().recipe.getRoom().replace("second ", ""));
 			}
 			return null;
 		}
@@ -392,11 +393,12 @@ class DestinationOverlay extends Overlay
 	}
 
 	/** @param which picks from what the options say */
-	private static void outlineOption(Graphics2D graphics, Widget menu, Function<List<String>, Set<Integer>> which)
+	private static Set<Integer> outlineOption(Graphics2D graphics, Widget menu, Function<List<String>, Set<Integer>> which)
 	{
 		Widget[] options = menu == null || menu.isHidden() || menu.getDynamicChildren() == null ? new Widget[0] : menu.getDynamicChildren();
 		List<String> texts = Arrays.stream(options).map(o -> o == null || o.isHidden() || o.getText() == null ? "" : o.getText()).collect(Collectors.toList());
-		for (int i : which.apply(texts))
+		Set<Integer> picked = which.apply(texts);
+		for (int i : picked)
 		{
 			// Leaves nothing to draw when it's scrolled out of sight.
 			Rectangle spot = options[i].getBounds().intersection(menu.getBounds());
@@ -405,6 +407,7 @@ class DestinationOverlay extends Overlay
 				outline(graphics, spot);
 			}
 		}
+		return picked;
 	}
 
 	/** Which option says yes to a gardener, by way of Pay or of Talk-to, to another contract, or to digging up a patch. Only the first, since the next can be "Yes, and don't ask again". */

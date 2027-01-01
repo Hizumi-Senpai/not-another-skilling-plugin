@@ -12,12 +12,15 @@ import java.util.stream.Stream;
 import net.runelite.api.Client;
 import net.runelite.api.NPC;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.util.Text;
 
 /** Whoever works in the player's house. What they cost and what they say is from the OSRS Wiki. */
 enum Servant
 {
-	RICK("Rick", 20, 500), MAID("Maid", 25, 1_000), COOK("Cook", 30, 3_000), BUTLER("Butler", 40, 5_000), DEMON("Demon butler", 50, 10_000);
+	RICK("Rick", 20, 500, 6), MAID("Maid", 25, 1_000, 10), COOK("Cook", 30, 3_000, 16), BUTLER("Butler", 40, 5_000, 20), DEMON("Demon butler", 50, 10_000, 26);
+
+	static final int TRIPS_PER_PAY = 8;
 
 	/** What can be fetched, and what it's called when asking for it. */
 	private static final Map<Integer, String> PLANKS = Map.of(ItemID.WOODPLANK, "wooden planks", ItemID.PLANK_OAK, "oak planks", ItemID.PLANK_TEAK, "teak planks", ItemID.PLANK_MAHOGANY, "mahogany planks");
@@ -26,9 +29,11 @@ enum Servant
 	private final int level;
 	/** To hire them, and again after every eight trips. */
 	private final int pay;
+	private final int carries;
 
-	Servant(String label, int level, int pay)
+	Servant(String label, int level, int pay, int carries)
 	{
+		this.carries = carries;
 		this.label = label;
 		this.level = level;
 		this.pay = pay;
@@ -49,10 +54,23 @@ enum Servant
 		return pay;
 	}
 
-	/** The best one who's worth having at a level or soon after: the ones before the butler are slower than walking. */
-	static Servant bestFor(int level)
+	/** How many things they bring at a time. */
+	int getCarries()
 	{
-		return level >= DEMON.level ? DEMON : BUTLER;
+		return carries;
+	}
+
+	/** Who works for the player now, or null. */
+	static Servant hired(Client client)
+	{
+		int type = client.getVarbitValue(VarbitID.POH_SERVANT_TYPE);
+		return type < 1 || type > values().length ? null : values()[type - 1];
+	}
+
+	/** This one where they can be hired, or null if they aren't in sight. */
+	NPC inGuild(Client client)
+	{
+		return Scenery.findNamed(client, client.getLocalPlayer().getWorldLocation(), label::equals);
 	}
 
 	/** Whoever is in sight, or null. */
@@ -76,7 +94,7 @@ enum Servant
 	static Set<Integer> answer(List<String> options, int item)
 	{
 		List<String> texts = options.stream().map(o -> Text.removeTags(o).toLowerCase(Locale.ENGLISH)).collect(Collectors.toList());
-		return Stream.of(nameOf(item), "bring something from the bank", "go to the bank", "okay, here's").filter(Objects::nonNull)
+		return Stream.of(nameOf(item) == null ? null : nameOf(item).replaceFirst("s$", ""), "bring something from the bank", "go to the bank", "okay, here's").filter(Objects::nonNull)
 			.map(w -> IntStream.range(0, texts.size()).filter(i -> texts.get(i).contains(w)).boxed().findFirst().orElse(-1)).filter(i -> i >= 0).limit(1).collect(Collectors.toSet());
 	}
 }

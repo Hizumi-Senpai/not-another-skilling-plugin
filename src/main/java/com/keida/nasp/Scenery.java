@@ -164,6 +164,13 @@ final class Scenery
 			.filter(o -> o != null && !doors.contains(o.getId())).map(o -> shapeOf(client, o)).anyMatch(s -> s != null && offers(s.getActions(), a -> a.equals("Build") || a.equals("Remove")));
 	}
 
+	/** How many of these there are. What takes up several tiles counts once. @param ids their numbers */
+	static int count(Client client, Set<String> ids)
+	{
+		return (int) Arrays.stream(client.getTopLevelWorldView().getScene().getTiles()).flatMap(Arrays::stream).flatMap(Arrays::stream).filter(Objects::nonNull).flatMap(t -> on(t).stream())
+			.filter(o -> o != null && ids.contains(Integer.toString(o.getId()))).map(o -> o.getLocalLocation().getX() + "," + o.getLocalLocation().getY()).distinct().count();
+	}
+
 	/** What an object has turned into, or null if it can't or if nothing is showing there. */
 	static ObjectComposition turned(Client client, int id)
 	{

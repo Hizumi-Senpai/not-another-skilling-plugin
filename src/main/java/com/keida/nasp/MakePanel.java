@@ -43,6 +43,8 @@ class MakePanel extends Page
 {
 	/** In place of one thing for the house: all of them. */
 	static final String ALL = "ALL";
+	static final String SERVANT = "SERVANT";
+	static final String CHEAP = "CHEAP";
 	private static final int COLUMNS = 5;
 	private static final int SWITCH_TEXT_WIDTH = 125;
 
@@ -113,7 +115,7 @@ class MakePanel extends Page
 		boolean keeping = leg.recipe.isForHouse();
 		if (keeping)
 		{
-			card.add(note("For your house. You have the level for it."));
+			card.add(note(leg.recipe.isHiring() ? "He works in your house." : "For your house. You have the level for it."));
 		}
 		else
 		{
@@ -155,10 +157,15 @@ class MakePanel extends Page
 		Set<Room> rooms = new HashSet<>(view.rooms);
 		List<MakePlan.Leg> legs = view.plan.getLegs().stream().filter(l -> l.to > l.from).collect(Collectors.toList());
 		List<Upgrade> wanted = view.wanted.stream().sorted(Comparator.comparingInt(view::levelFor)).collect(Collectors.toList());
-		Servant servant = view.servant;
-		if (servant != null && servant.getLevel() <= view.level)
+		if (view.unserved)
 		{
-			card.add(hire(servant));
+			String pay = Format.number(Servant.BUTLER.getPay());
+			card.add(new SwitchRow(words("A butler", "Brings your planks, so you can stay home. From level " + Servant.BUTLER.getLevel() + ", " + pay + " coins to hire and after every " + Servant.TRIPS_PER_PAY
+				+ " trips, and two bedrooms with a bed", view.hiring ? GREEN : DIM), view.hiring, () -> wish.accept(SERVANT, !view.hiring)));
+		}
+		if (view.cheaper != null)
+		{
+			card.add(new SwitchRow(words("Cheaper route", view.cheaper, view.cheap ? GREEN : DIM), view.cheap, () -> wish.accept(CHEAP, !view.cheap)));
 		}
 		for (MakePlan.Leg leg : legs)
 		{
@@ -166,10 +173,6 @@ class MakePanel extends Page
 			wanted.removeIf(u -> view.levelFor(u) <= leg.from);
 			card.add(withIcon(words(leg.from + " to " + leg.to + ": " + leg.recipe.getName().toLowerCase(Locale.ENGLISH),
 				Format.number(leg.count) + " of them, " + Format.hours(leg.getHours()) + cost(Math.round(leg.count * leg.recipe.cost(view.prices)), Room.of(leg.recipe.getRoom()), rooms), DIM), leg.recipe.getMade()));
-			if (servant != null && servant.getLevel() > leg.from && servant.getLevel() <= leg.to)
-			{
-				card.add(hire(servant));
-			}
 		}
 		wanted.forEach(u -> card.add(step(u, rooms)));
 		if (view.rooms.stream().anyMatch(Room::isByPortal))
@@ -184,12 +187,6 @@ class MakePanel extends Page
 		{
 			card.add(note(view.earn));
 		}
-	}
-
-	private JPanel hire(Servant servant)
-	{
-		return withIcon(words(at(servant.getLevel()) + servant.getLabel().toLowerCase(Locale.ENGLISH), "Fetches your planks. " + Format.number(servant.getPay())
-			+ " coins at the Servants' Guild in East Ardougne, once you have two bedrooms with a bed. Those are 10,000 each", GREEN), ItemID.POH_BED_1);
 	}
 
 	/** "At 44: ", or "Ready: " for what the player has the level for. */

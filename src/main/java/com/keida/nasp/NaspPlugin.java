@@ -967,10 +967,13 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.object(now.craft.getStation().toLowerCase(Locale.ENGLISH), o -> o.equals("Cook") || o.equals("Smith"));
 		}
+		NPC person = making.getPerson();
+		if (person != null)
+		{
+			teleportClick.swap(n -> n == person, now.now().recipe.isContract() ? "Contract" : "Talk-to");
+		}
 		if (now.now().recipe.isContract())
 		{
-			NPC person = making.getPerson();
-			teleportClick.swap(n -> n == person, "Contract");
 			teleportClick.object(i -> station != null && i == station.getId(), WORKING::contains);
 		}
 		// Making tea goes by the game's own clicks.

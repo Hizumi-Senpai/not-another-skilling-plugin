@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.39
+
+- **A cheaper route:** a switch under What's next in Construction. It shows what it saves and how many more inventories it takes. Your farming isn't affected.
+- **A butler:** another switch there. It takes you through two bedrooms with a bed, and then to the Servants' Guild to hire him.
+- With a servant, your list has the coins for his pay. A left click talks to him, and what to answer is outlined. 1 picks that too, also when he asks to do the same again.
+
 ## 0.50.38
 
 - **Fixed:** after you added a room it could think your other furniture was gone, and send you to the bank for nothing. The same for a few seconds after building something for your house.

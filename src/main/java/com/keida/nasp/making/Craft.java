@@ -43,6 +43,8 @@ public enum Craft
 	private static final Map<Integer, int[]> PORTALS = Map.of(1, new int[]{2953, 3224}, 2, new int[]{2893, 3465}, 3, new int[]{3340, 3003}, 4, new int[]{2670, 3631},
 		5, new int[]{2757, 3178}, 6, new int[]{2544, 3096}, 8, new int[]{1743, 3517}, 9, new int[]{3239, 6076}, 13, new int[]{1422, 2963});
 
+	/** Inside by the door, from the map on the OSRS Wiki. */
+	public static final Place SERVANTS_GUILD = new Place("Servants' Guild", 2663, 3334);
 	public static final Place BLAST_FURNACE = new Place("Blast Furnace", 1942, 4958);
 
 	private final String label;

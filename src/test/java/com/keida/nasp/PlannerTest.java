@@ -23,6 +23,7 @@ import com.keida.nasp.farming.GardenPie;
 import com.keida.nasp.making.Craft;
 import com.keida.nasp.making.MakePlan;
 import com.keida.nasp.making.Recipe;
+import com.keida.nasp.making.Upgrade;
 import java.awt.Canvas;
 import java.awt.event.KeyEvent;
 import java.util.HashSet;
@@ -390,8 +391,21 @@ public class PlannerTest
 		assertEquals(Set.of(2), Servant.answer(List.of("Select an option", "Wooden planks", "Oak planks", "Teak planks"), oak));
 		assertEquals("their pay", Set.of(1), Servant.answer(List.of("Select an option", "Okay, here's 10,000 coins.", "I'll pay you later.", "You're fired!"), oak));
 		assertEquals(Set.of(), Servant.answer(List.of("Select an option", "Serve drinks please."), oak));
-		assertEquals(Servant.DEMON, Servant.bestFor(50));
-		assertEquals(Servant.BUTLER, Servant.bestFor(15));
+		assertEquals("the same again", Set.of(1), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 20 x Oak plank", "Something else..."), oak));
+	}
+
+	@Test
+	public void aButlerNeedsTwoBedroomsWithABed()
+	{
+		List<Upgrade> beds = Upgrade.left(Upgrade.BED, Set.of());
+		assertEquals(List.of("bedroom", "second bedroom"), beds.stream().map(u -> u.getRoom().getLabel()).collect(Collectors.toList()));
+		assertFalse("not something to pick", Upgrade.parts().contains(Upgrade.BED));
+		assertEquals("one bed is there", 1, Upgrade.left(Upgrade.BED, Upgrade.builtIn(Set.of("bed 1"))).size());
+		assertEquals("both", 0, Upgrade.left(Upgrade.BED, Upgrade.builtIn(Set.of("bed 1", "bed 2"))).size());
+		assertTrue(com.keida.nasp.making.Room.BEDROOM.isIn(Set.of("bedroom")) && !com.keida.nasp.making.Room.SECOND_BEDROOM.isIn(Set.of("bedroom")));
+		Recipe hire = Recipe.hire("Butler", 40, 5_000);
+		assertTrue(hire.isHiring() && hire.isForHouse());
+		assertEquals(5_000, MakePlan.load(hire, 1, List.of()).stream().filter(s -> s.getItemId() == ItemID.COINS).findFirst().get().getQuantity());
 	}
 
 	@Test

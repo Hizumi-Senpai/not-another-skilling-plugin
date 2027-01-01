@@ -137,7 +137,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `View`, `Advisor` | What the Farming page shows, and its one line of advice |
 | `GoalPicker`, `ItemTile`, `SwitchRow`, `Ui`, `Pictures`, `Format` | The parts pages are made of |
 | `GuideOverlay`, `RunItemOverlay`, `DestinationOverlay` | Outlines on the patch, on items and in windows |
-| `BuildKey` | Makes 1 pick what's outlined in the furniture menu |
+| `BuildKey` | Makes 1 pick what's outlined in the furniture menu, or the answer that's outlined |
 | `DropSign` | Says what to drop or when to drink stamina, and can be dragged anywhere |
 | `NextStepBox`, `SignBox`, `RunPrompt`, `Sign` | The run box, messages with buttons, and signs |
 | `BankTab`, `BankLabels` | The bank tab with only what the run needs |
