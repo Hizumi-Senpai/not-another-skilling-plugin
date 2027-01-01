@@ -591,6 +591,13 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void whatToClickInHisWindowStartsAtOne()
+	{
+		assertEquals("", Visit.number(0));
+		assertEquals("1.", Visit.number(1));
+	}
+
+	@Test
 	public void withTheLeftClickThereIsNoAmountToSet()
 	{
 		Set<String> swaps = Set.of("Store-All", "Remove-1", "Remove-5", "Remove-All");

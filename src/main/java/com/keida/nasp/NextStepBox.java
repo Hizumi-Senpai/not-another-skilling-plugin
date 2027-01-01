@@ -79,7 +79,7 @@ class NextStepBox extends SignBox
 		List<Visit.Step> steps = plugin.getVisit();
 		for (int i = 0; i < steps.size(); i++)
 		{
-			line(plugin.getVisitNumber() + i + ". " + steps.get(i).text, i == plugin.getVisitStep() ? Sign.GOLD : Color.WHITE);
+			line((Visit.number(plugin.getVisitNumber() + i) + " " + steps.get(i).text).trim(), i == plugin.getVisitStep() ? Sign.GOLD : Color.WHITE);
 		}
 		if (run.slotsToClear > 0 && run.packing.isTakingOut())
 		{

@@ -69,8 +69,8 @@ final class Sign
 		{
 			graphics.setFont(i == now ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeFont());
 			graphics.setColor(i == now ? GOLD : i < now ? Ui.DIM : Color.WHITE);
-			graphics.drawString(first + i + ".", left + PADDING, y + plain.getAscent());
-			graphics.drawString(steps.get(i).text, left + PADDING + NUMBER, y + plain.getAscent());
+			graphics.drawString(Visit.number(first + i), left + PADDING, y + plain.getAscent());
+			graphics.drawString(steps.get(i).text, left + PADDING + (first + i > 0 ? NUMBER : 0), y + plain.getAscent());
 			y += plain.getHeight();
 		}
 	}

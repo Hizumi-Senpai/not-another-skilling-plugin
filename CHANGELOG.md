@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.34.4
+## 0.34.5
 
 Everything here is for farming runs. Sailing is the same as before, except that stairs and doors are pointed out from further away.
 
