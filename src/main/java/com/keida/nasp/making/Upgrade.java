@@ -19,8 +19,9 @@ public final class Upgrade
 {
 	private static final String TEA = "TEA";
 	private static final String FARMING = "farm";
-	/** What a servant needs, which isn't something to pick either. */
+	/** What a servant needs to work here, and what calls them over. Those aren't something to pick either. */
 	public static final String BED = "BED";
+	public static final String BELL = "BELL";
 	private static final String NEXUS = "NEXUS";
 	/** Something to put in the nexus, which has its own list to pick from. Any number of these go in, in any order. */
 	private static final String TELEPORT = "TELE_";
@@ -68,7 +69,12 @@ public final class Upgrade
 	/** The parts, in order, such as "POOL". */
 	public static List<String> parts()
 	{
-		return ALL.stream().map(u -> u.part).filter(p -> !p.startsWith(TEA) && !p.startsWith(TELEPORT) && !p.equals(BED)).distinct().collect(Collectors.toList());
+		return ALL.stream().map(u -> u.part).filter(p -> !p.startsWith(TEA) && !p.startsWith(TELEPORT) && !isForServant(p)).distinct().collect(Collectors.toList());
+	}
+
+	public static boolean isForServant(String part)
+	{
+		return part.equals(BED) || part.equals(BELL);
 	}
 
 	/** What's left to build for making tea. @param best the level of the best thing to build with it: the last shelves are only worth it for something higher than those */

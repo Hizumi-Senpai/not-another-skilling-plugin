@@ -41,6 +41,9 @@ class DestinationOverlay extends Overlay
 	/** Where the game lists destinations to choose from: the chatbox, the bigger menu for longer lists, and what's in a house. */
 	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1, InterfaceID.TelenexusTeleport.TEXT1, InterfaceID.TelenexusTeleport.EXTRAS,
 		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
+	/** The button that calls a servant, and how to get to it from the settings tab. */
+	private static final int[] CALLING = {InterfaceID.PohOptions.CALL_SERVANT, InterfaceID.SettingsSide.HOUSEOPTIONS, InterfaceID.ToplevelOsrsStretch.STONE11,
+		InterfaceID.ToplevelPreEoc.STONE11, InterfaceID.Toplevel.STONE11};
 	/** How the player says yes to a gardener. */
 	/** When there can be a question to say yes to: about another contract, or whether to dig the patch up. */
 	private static final Set<RunGuide.Step> ASKING = EnumSet.of(RunGuide.Step.TALK, RunGuide.Step.CLEAR, RunGuide.Step.BURY);
@@ -122,6 +125,11 @@ class DestinationOverlay extends Overlay
 		{
 			Set<Integer> answer = outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), plugin.getMaking()::answer);
 			MakeView now = plugin.getMaking().getView();
+			if (plugin.getMaking().isCalling())
+			{
+				// Each of these opens the one before it.
+				IntStream.of(CALLING).filter(id -> bounds(id) != null).limit(1).forEach(id -> outline(graphics, id));
+			}
 			if (now.craft == Craft.CONSTRUCTION)
 			{
 				Widget row = outlineRow(graphics, client.getWidget(InterfaceID.PohFurnitureCreation.LIST), now.now().recipe.getName());

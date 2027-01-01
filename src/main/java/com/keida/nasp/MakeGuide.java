@@ -458,7 +458,7 @@ class MakeGuide
 		}
 		Set<Boost> boosts = boosts();
 		// A butler, another route or a teleport doesn't change what it's for.
-		int goal = boost == null && !part.equals(MakePanel.ALL) && Upgrade.parts().stream().noneMatch(p -> Upgrade.isFor(part, p)) ? 0 : wanted().stream().filter(u -> !u.getPart().equals(Upgrade.BED)).mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
+		int goal = boost == null && !part.equals(MakePanel.ALL) && Upgrade.parts().stream().noneMatch(p -> Upgrade.isFor(part, p)) ? 0 : wanted().stream().filter(u -> !Upgrade.isForServant(u.getPart())).mapToInt(u -> u.getLevel(boosts)).max().orElse(0);
 		if (goal > 0)
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "goal" + Craft.CONSTRUCTION.getLabel(), goal);
@@ -513,6 +513,8 @@ class MakeGuide
 		{
 			wanted.addAll(Upgrade.left(Upgrade.BED, built));
 		}
+		// Without a bell there's no calling them, and they don't come on their own.
+		wanted.addAll(isWished(MakePanel.SERVANT) || servant() != null ? Upgrade.left(Upgrade.BELL, built) : List.of());
 		Set<Boost> dry = boosts();
 		dry.remove(Boost.TEA);
 		// Not for what can be built without it by now.
@@ -918,7 +920,7 @@ class MakeGuide
 		if (craft == Craft.CONSTRUCTION)
 		{
 			int level = client.getRealSkillLevel(craft.getSkill());
-			return servant() != null ? "Your servant can fetch planks from the bank, so you don't have to leave."
+			return servant() != null ? Upgrade.left(Upgrade.BELL, built()).isEmpty() ? "Your servant can fetch planks from the bank, so you don't have to leave." : "Your servant only comes when you call him, and that takes a bell-pull."
 				: level < DADDYS_HOME_LEVEL && Quest.DADDYS_HOME.getState(client) != QuestState.FINISHED ? "The Daddy's Home miniquest gets you to level " + DADDYS_HOME_LEVEL + " for free. It starts with Marlo in Varrock."
 				: level >= Servant.BUTLER.getLevel() && !isWished(MakePanel.SERVANT) ? "Without a servant you walk to the bank for every inventory, which is a lot slower. Switch on the butler above to get one." : null;
 		}
@@ -1117,12 +1119,20 @@ class MakeGuide
 	private boolean isServed(Recipe recipe, Map<Integer, Integer> bag, Map<Integer, Integer> owned, long ready)
 	{
 		return recipe.getRoom() != null && !recipe.isForHouse() && ready <= 1 && Scenery.isAtHome(client) && servant() != null
+			&& (Servant.find(client) != null || Upgrade.left(Upgrade.BELL, built()).isEmpty())
 			&& recipe.getInputs().stream().allMatch(i -> Servant.isFetching(i.getItemId()) ? owned.getOrDefault(i.getItemId(), 0) - bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity() : bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity());
 	}
 
 	private String askServant(Recipe recipe)
 	{
-		return "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + (servant() == null ? "" : ". When he asks how many, type " + servant().getCarries()) + (Servant.find(client) == null ? ". You can call them in the house options, with a bell-pull in your dining room." : ".");
+		return Servant.find(client) == null ? "Call your servant: open House Options in your settings tab, and click Call Servant."
+			: "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + ". When he asks how many, type " + servant().getCarries() + ".";
+	}
+
+	/** Whether the servant has to be called over, with the button for that. */
+	boolean isCalling()
+	{
+		return isMaking() && view.fetching && person == null;
 	}
 
 	/** What to do next for a piece of furniture, one step at a time. */
@@ -1266,7 +1276,7 @@ class MakeGuide
 	private boolean changed()
 	{
 		MakePlan.Leg leg = view == null ? null : view.now();
-		int now = stock.getVersion() * 16 + client.getVarbitValue(VarbitID.POH_BUILDING_MODE) * 8 + (Scenery.isAtHome(client) ? 4 : 0) + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && isAt(leg.recipe) ? 1 : 0) + (leg != null && leg.recipe.isContract() ? contracts.getProgress() * 31 : 0);
+		int now = stock.getVersion() * 16 + client.getVarbitValue(VarbitID.POH_BUILDING_MODE) * 8 + (Scenery.isAtHome(client) ? 4 : 0) + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && isAt(leg.recipe) ? 1 : 0) + (view != null && view.fetching && Servant.find(client) != null ? 127 : 0) + (leg != null && leg.recipe.isContract() ? contracts.getProgress() * 31 : 0);
 		boolean changed = now != seen;
 		seen = now;
 		return changed;

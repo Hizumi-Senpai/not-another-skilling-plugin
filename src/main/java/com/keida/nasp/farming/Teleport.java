@@ -115,8 +115,10 @@ public enum Teleport
 	/** In the same area as the park, but these only go to this one. */
 	private static final String CABBAGES = "Falador farm";
 	private static final List<Teleport> TO_CABBAGES = List.of(EXPLORERS_RING, AMULET_OF_GLORY);
+	/** What the way from the ring's spot in the park goes by. */
+	private static final Set<String> TOWN = Set.of("Falador", "Taverley");
 	/** Places a short run apart, so going from one to the other doesn't take a teleport. */
-	private static final Map<String, String> NEXT_DOOR = Map.of("Falador", "Taverley", "Taverley", "Falador",
+	private static final Map<String, String> NEXT_DOOR = Map.of("Falador", "Taverley", "Taverley", "Falador", CABBAGES, "Falador",
 		"Brimhaven", "Tai Bwo Wannai", "Tai Bwo Wannai", "Brimhaven");
 	/** The one of each pair that has the teleports, so the other is run to from there. */
 	private static final Set<String> RUN_TO = Set.of("Taverley", "Tai Bwo Wannai");
@@ -169,29 +171,37 @@ public enum Teleport
 		return placeOf(patch) == null ? patch.getPlace() : placeOf(patch);
 	}
 
+	/** The same, but the farm south of Falador is an area of its own for who has something that goes there. */
+	public static String areaOf(Slot patch, Map<Integer, Integer> carried)
+	{
+		return patch.getPlace().equals(CABBAGES) && toCabbages(carried, Map.of()) != null ? CABBAGES : areaOf(patch);
+	}
+
 	/**
 	 * The stops to finish before teleporting away: the ones in this area, or else the ones in the area next door.
 	 * What's quickest to reach from here is often a teleport away, and coming back for these would take another.
 	 */
-	public static List<Slot> nearby(Collection<Slot> left, String area)
+	public static List<Slot> nearby(Collection<Slot> left, String area, Map<Integer, Integer> carried)
 	{
-		List<Slot> here = left.stream().filter(s -> areaOf(s).equals(area)).collect(Collectors.toList());
+		List<Slot> here = left.stream().filter(s -> areaOf(s, carried).equals(area)).collect(Collectors.toList());
 		return here.isEmpty() ? left.stream().filter(s -> areaOf(s).equals(NEXT_DOOR.get(area))).collect(Collectors.toList()) : here;
 	}
 
 	/**
 	 * With a teleport of its own, the farm south of Falador goes before the park. From there a ring or tab goes to the park, and
-	 * Taverley is on the other side of that, so there's no running back and forth.
+	 * Taverley is on the other side of that, so there's no running back and forth. Taverley waits too, since the way there is
+	 * through the park.
 	 *
-	 * @param area where the player is, since the park comes first for who's already there
+	 * @param area where the player is, since the park and Taverley come first for who's already at one of them
 	 */
 	public static List<Slot> farmFirst(List<Slot> left, String area, Map<Integer, Integer> carried)
 	{
-		if (area.equals("Falador") || left.stream().noneMatch(s -> s.getPlace().equals(CABBAGES)) || toCabbages(carried, Map.of()) == null)
+		if (left.stream().noneMatch(s -> areaOf(s, carried).equals(CABBAGES)))
 		{
 			return left;
 		}
-		return left.stream().filter(s -> !areaOf(s).equals("Falador") || s.getPlace().equals(CABBAGES)).collect(Collectors.toList());
+		boolean there = TOWN.contains(area) && left.stream().anyMatch(s -> TOWN.contains(areaOf(s, carried)));
+		return left.stream().filter(s -> !(there ? Set.of(CABBAGES) : TOWN).contains(areaOf(s, carried))).collect(Collectors.toList());
 	}
 
 	/** What the player has that goes near the farm, or null. */

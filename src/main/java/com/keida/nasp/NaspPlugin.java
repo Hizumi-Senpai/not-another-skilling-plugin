@@ -2368,6 +2368,7 @@ public class NaspPlugin extends Plugin
 		// Bird houses give more nests than fit next to everything else, so they go last.
 		List<Slot> others = left.stream().filter(s -> !Teleport.areaOf(s).equals(BirdHouses.AREA)).collect(Collectors.toList());
 		String area = areaAround();
+		Map<Integer, Integer> carried = stock.total(BAG, WORN);
 		if (!others.isEmpty() && left.stream().anyMatch(BirdHouses::isHouse) && !BirdHouses.AREA.equals(area))
 		{
 			left = others;
@@ -2375,14 +2376,14 @@ public class NaspPlugin extends Plugin
 		// Without room for what a place gives, it's walk after walk to the leprechaun. Every sapling in the ground gives a slot, so what fits goes first, and herbs last.
 		for (int room : new int[]{room(), Errand.FRUIT})
 		{
-			Set<String> full = left.stream().filter(s -> gives(s) > room).map(Teleport::areaOf).collect(Collectors.toSet());
-			List<Slot> roomy = left.stream().filter(s -> Teleport.areaOf(s).equals(area) || !full.contains(Teleport.areaOf(s))).collect(Collectors.toList());
+			Set<String> full = left.stream().filter(s -> gives(s) > room).map(Slot::getPlace).collect(Collectors.toSet());
+			List<Slot> roomy = left.stream().filter(s -> Teleport.areaOf(s, carried).equals(area) || !full.contains(s.getPlace())).collect(Collectors.toList());
 			if (roomy.stream().anyMatch(this::hasSapling))
 			{
-				return roomy;
+				return Teleport.farmFirst(roomy, area, carried);
 			}
 		}
-		return left;
+		return Teleport.farmFirst(left, area, carried);
 	}
 
 	/** Free slots, with the junk dropped. */
@@ -2424,8 +2425,8 @@ public class NaspPlugin extends Plugin
 			setTravel();
 		}
 		String area = areaAround();
-		List<Slot> left = Teleport.farmFirst(stopsLeft(), area, stock.total(BAG, WORN));
-		List<Slot> around = Teleport.nearby(left, area);
+		List<Slot> left = stopsLeft();
+		List<Slot> around = Teleport.nearby(left, area, stock.total(BAG, WORN));
 		List<Slot> fitting = around.stream().filter(s -> gives(s) <= room()).collect(Collectors.toList());
 		List<Slot> nearby = fitting.isEmpty() ? around : fitting;
 		boolean exchange = isNear(WayFinder.tile(Banks.EXCHANGE), SPIRIT_TREE_TILES);
@@ -2441,7 +2442,7 @@ public class NaspPlugin extends Plugin
 		WorldPoint here = realTile();
 		return here == null ? "" : Stream.of(pack.slots(), CropPack.slots(), BirdHouses.slots()).flatMap(Collection::stream)
 			.filter(s -> WayFinder.tile(s).distanceTo2D(here) <= AROUND_TILES)
-			.min(Comparator.comparingInt(s -> WayFinder.tile(s).distanceTo2D(here))).map(Teleport::areaOf).orElse("");
+			.min(Comparator.comparingInt(s -> WayFinder.tile(s).distanceTo2D(here))).map(s -> Teleport.areaOf(s, stock.total(BAG, WORN))).orElse("");
 	}
 
 	/** Checks what's still needed before the first patch, and which bank to be at. */

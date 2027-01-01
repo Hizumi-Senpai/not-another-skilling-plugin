@@ -471,7 +471,9 @@ public class PlannerTest
 	{
 		List<Upgrade> beds = Upgrade.left(Upgrade.BED, Set.of());
 		assertEquals(List.of("bedroom", "second bedroom"), beds.stream().map(u -> u.getRoom().getLabel()).collect(Collectors.toList()));
-		assertFalse("not something to pick", Upgrade.parts().contains(Upgrade.BED));
+		assertFalse("not something to pick", Upgrade.parts().stream().anyMatch(Upgrade::isForServant));
+		assertEquals("dining room", Upgrade.left(Upgrade.BELL, Set.of()).get(0).getRoom().getLabel());
+		assertEquals("a better one is fine too", 0, Upgrade.left(Upgrade.BELL, Upgrade.builtIn(Set.of("13308"))).size());
 		assertEquals("one bed is there", 1, Upgrade.left(Upgrade.BED, Upgrade.builtIn(Set.of("bed 1"))).size());
 		assertEquals("both", 0, Upgrade.left(Upgrade.BED, Upgrade.builtIn(Set.of("bed 1", "bed 2"))).size());
 		assertTrue(com.keida.nasp.making.Room.BEDROOM.isIn(Set.of("bedroom")) && !com.keida.nasp.making.Room.SECOND_BEDROOM.isIn(Set.of("bedroom")));

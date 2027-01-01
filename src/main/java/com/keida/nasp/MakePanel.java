@@ -168,7 +168,7 @@ class MakePanel extends Page
 		{
 			String pay = Format.number(Servant.BUTLER.getPay());
 			card.add(new SwitchRow(words("A butler", "Brings your planks, so you can stay home. From level " + Servant.BUTLER.getLevel() + ", " + pay + " coins to hire and after every " + Servant.TRIPS_PER_PAY
-				+ " trips, and two bedrooms with a bed", view.hiring ? GREEN : DIM), view.hiring, () -> wish.accept(SERVANT, !view.hiring)));
+				+ " trips, two bedrooms with a bed, and a bell to call him with", view.hiring ? GREEN : DIM), view.hiring, () -> wish.accept(SERVANT, !view.hiring)));
 		}
 		if (view.cheaper != null)
 		{

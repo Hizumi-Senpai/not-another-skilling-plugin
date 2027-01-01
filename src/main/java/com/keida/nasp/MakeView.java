@@ -130,7 +130,7 @@ final class MakeView
 		}
 		int level = upgrade.getLevel(boosts);
 		Set<Boost> dry = boosts.stream().filter(b -> b != Boost.TEA).collect(Collectors.toSet());
-		return upgrade.getPart().equals(Upgrade.BED) ? Math.max(level, Servant.BUTLER.getLevel())
+		return Upgrade.isForServant(upgrade.getPart()) ? Math.max(level, Servant.BUTLER.getLevel())
 			: upgrade.getRoom() != Room.KITCHEN ? level
 			: Math.max(level, wanted.stream().filter(u -> u.getRoom() != Room.KITCHEN && u.getLevel(boosts) < u.getLevel(dry)).mapToInt(u -> u.getLevel(boosts)).filter(l -> l >= level).min().orElse(level));
 	}

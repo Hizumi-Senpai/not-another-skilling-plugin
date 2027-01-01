@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.50.46
+
+- **Falador in the right order:** the herb patch south of Falador, then the tree in the park, then Taverley. You could be sent past the park tree to Taverley first, and then back to Falador twice.
+- **With a full bag** you go to the park and Taverley first, and to the herbs once there's room.
+- **Calling your servant:** he only comes when you call him, and that takes a bell-pull in a dining room. The setup left that out. It's a step now, for a rope, an oak plank and 5,000 coins for the room.
+- **The button for it** is outlined: your settings tab, then House Options, then Call Servant.
+
 ## 0.50.45
 
 - When a room is in the way, it says to move it and not to delete it. Moving is free and keeps the furniture.
