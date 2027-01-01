@@ -75,7 +75,8 @@ class NextStepBox extends SignBox
 		{
 			line("Drink from your pool first", Sign.GOLD);
 		}
-		if (!run.arrived)
+		// With the bank open there's something to do right here first.
+		if (!run.arrived && !(run.packing != null && plugin.isBankOpen()))
 		{
 			run.travel.forEach(this::line);
 			findPath();
@@ -83,7 +84,7 @@ class NextStepBox extends SignBox
 		List<Visit.Step> steps = plugin.getVisit();
 		for (int i = 0; i < steps.size(); i++)
 		{
-			line(i + 1 + ". " + steps.get(i).text, i == plugin.getVisitStep() ? Sign.GOLD : Color.WHITE);
+			line(plugin.getVisitNumber() + i + ". " + steps.get(i).text, i == plugin.getVisitStep() ? Sign.GOLD : Color.WHITE);
 		}
 		if (run.slotsToClear > 0 && run.packing.isTakingOut())
 		{

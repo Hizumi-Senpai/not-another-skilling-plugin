@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
@@ -540,7 +541,7 @@ public class RunGuideTest
 
 	private static List<String> visit(Errand.Bag bag, Errand.Moment moment, int next, String tool, boolean buckets, boolean open, int chosen)
 	{
-		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, chosen).stream().map(s -> s.text).collect(Collectors.toList());
+		return Visit.steps(Errand.plan(bag, moment, "a herb", true, next, open), tool, buckets, open, chosen, Set.of()).stream().map(s -> s.text).collect(Collectors.toList());
 	}
 
 	@Test
@@ -549,7 +550,7 @@ public class RunGuideTest
 		Errand.Bag bag = new Errand.Bag();
 		bag.empty = 12;
 		bag.notedCompost = 8;
-		assertEquals(List.of("Exchange with the tool leprechaun", "Put in your empty buckets", "Click All, then your ultracompost", "Click 1, then take 4 ultracompost"),
+		assertEquals(List.of("Exchange with the tool leprechaun", "Put in your empty buckets", "Click All", "Put in your ultracompost", "Click 1", "Click the ultracompost 4 times"),
 			visit(bag, Errand.Moment.COMPOSTING, 3, null, true, false, -1));
 
 		bag = new Errand.Bag();
@@ -568,7 +569,7 @@ public class RunGuideTest
 		bag = leaving();
 		bag.compost = 0;
 		bag.stored = 9;
-		assertEquals("no need to open it twice", List.of("Click 1, then take 2 ultracompost", "Close this window", "Click a herb", "Click the tool leprechaun"),
+		assertEquals("no need to open it twice", List.of("Click 1", "Click the ultracompost 2 times", "Close this window", "Click a herb", "Click the tool leprechaun"),
 			visit(bag, Errand.Moment.LEAVING, 3, null, false, true, InterfaceID.FarmingTools.QUANTITY_ALL));
 	}
 
@@ -582,11 +583,27 @@ public class RunGuideTest
 		bag = new Errand.Bag();
 		bag.empty = 12;
 		bag.stored = 9;
-		assertEquals("five would be too many", List.of("Click 1, then take 4 ultracompost"), visit(bag, Errand.Moment.COMPOSTING, 3, null, false, true, InterfaceID.FarmingTools.QUANTITY_5));
+		assertEquals("five would be too many", List.of("Click 1", "Click the ultracompost 4 times"), visit(bag, Errand.Moment.COMPOSTING, 3, null, false, true, InterfaceID.FarmingTools.QUANTITY_5));
 		bag = new Errand.Bag();
 		bag.empty = 12;
 		bag.stored = 9;
 		assertEquals(List.of("Take 1 ultracompost"), visit(bag, Errand.Moment.COMPOSTING, 0, null, false, true, InterfaceID.FarmingTools.QUANTITY_1));
+	}
+
+	@Test
+	public void withTheLeftClickThereIsNoAmountToSet()
+	{
+		Set<String> swaps = Set.of("Store-All", "Remove-1", "Remove-5", "Remove-All");
+		Errand.Bag bag = new Errand.Bag();
+		bag.empty = 14;
+		bag.notedCompost = 8;
+		assertEquals(List.of("Exchange with the tool leprechaun", "Put in your ultracompost", "Click the ultracompost 2 times"), Visit.steps(Errand.plan(bag, Errand.Moment.COMPOSTING, "a herb", true, 5, false), null, false, false, -1, swaps)
+			.stream().map(s -> s.text).collect(Collectors.toList()));
+		bag = new Errand.Bag();
+		bag.empty = 14;
+		bag.stored = 3;
+		assertEquals("all there is", List.of("Take 3 ultracompost"), Visit.steps(Errand.plan(bag, Errand.Moment.COMPOSTING, "a herb", true, 5, true), null, false, true, InterfaceID.FarmingTools.QUANTITY_1, swaps)
+			.stream().map(s -> s.text).collect(Collectors.toList()));
 	}
 
 	@Test

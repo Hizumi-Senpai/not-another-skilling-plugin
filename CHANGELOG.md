@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.6
+
+- **The tool leprechaun's window shows one click at a time.** Only what to click now lights up, with an arrow over it and the number of the step. The list above it says what comes after that.
+- **Fewer clicks in that window** with "Left-click the next step" on. Your compost goes in all at once and comes out in the right amount, so there's no switching between 1 and All.
+- **The sign for what to drop is in the middle of your screen**, above your character, and you can put it anywhere you like: hold Alt and drag it. During a run it also shows up while you hold Alt, so you can move it at any time.
+- **More banks to start at**, such as Yanille, Ardougne north, Canifis, Nardah and Port Piscarilius. You could be standing in one and still be sent to Falador.
+- With the bank open, the box no longer lists the whole way to the Grand Exchange.
+
 ## 0.50.5
 
 - **Clicking as fast as you can in the bank is safe.** Clicks still count when the game takes up to 3 seconds to hand things over. Once you have enough, extra clicks do nothing for a moment, also outside the plugin's own bank tab.

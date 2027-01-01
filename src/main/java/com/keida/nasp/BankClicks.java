@@ -50,27 +50,36 @@ final class BankClicks
 	/**
 	 * What to click to have the right amount with as few clicks as possible, and never too many.
 	 *
-	 * @param options what the bank offers for this item, such as "Withdraw-10"
+	 * @param verb "Withdraw" in the bank, "Remove" with the tool leprechaun
+	 * @param options what there is to pick for this item, such as "Withdraw-10"
 	 * @param missing how many to take, more than 0
-	 * @param stock how many there are in the bank
+	 * @param stock how many there are in there
 	 * @return null to leave the usual click
 	 */
-	static String best(Collection<String> options, int missing, int stock)
+	static String best(String verb, Collection<String> options, int missing, int stock)
 	{
-		if (stock <= missing && options.contains("Withdraw-All"))
+		if (stock <= missing && options.contains(verb + "-All"))
 		{
-			return "Withdraw-All";
+			return verb + "-All";
 		}
+		List<Integer> amounts = amounts(options, missing);
+		// Typing it once beats clicking all day, and from then on that amount has an option of its own.
+		return amounts.isEmpty() ? null : clicks(amounts, missing) > MANY && options.contains(verb + "-X") ? verb + "-X"
+			: options.stream().filter(o -> offered(o) == amounts.get(0)).findFirst().orElse(null);
+	}
+
+	/** How many clicks that takes, or 0 if there's nothing to pick. */
+	static int count(Collection<String> options, int missing, int stock)
+	{
+		return stock <= missing && options.stream().anyMatch(o -> o.endsWith("-All")) ? 1 : clicks(amounts(options, missing), missing);
+	}
+
+	/** The amounts to use, from high to low. Without the highest it can be fewer clicks: five times 10 and not 14, 14, 14, 5, 1, 1 and 1. */
+	private static List<Integer> amounts(Collection<String> options, int missing)
+	{
 		List<Integer> amounts = options.stream().map(BankClicks::offered).filter(n -> n > 0 && n <= missing).map(Long::intValue)
 			.sorted(Comparator.reverseOrder()).collect(Collectors.toList());
-		int first = IntStream.range(0, amounts.size()).boxed().min(Comparator.comparingInt(n -> clicks(amounts.subList(n, amounts.size()), missing))).orElse(-1);
-		if (first == -1)
-		{
-			return null;
-		}
-		// Typing it once beats clicking all day, and from then on that amount has an option of its own.
-		return clicks(amounts.subList(first, amounts.size()), missing) > MANY && options.contains("Withdraw-X") ? "Withdraw-X"
-			: options.stream().filter(o -> offered(o) == amounts.get(first)).findFirst().orElse(null);
+		return IntStream.range(0, amounts.size()).mapToObj(n -> amounts.subList(n, amounts.size())).min(Comparator.comparingInt(a -> clicks(a, missing))).orElse(amounts);
 	}
 
 	/** The number in "Withdraw-1,000", or 0 without one. */

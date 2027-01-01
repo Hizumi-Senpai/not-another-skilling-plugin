@@ -229,6 +229,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private NextStepBox nextStepBox;
 	@Inject
+	private DropSign dropSign;
+	@Inject
 	private GuideOverlay guideOverlay;
 	@Inject
 	private DestinationOverlay destinationOverlay;
@@ -346,6 +348,8 @@ public class NaspPlugin extends Plugin
 	/** How much compost to have at this stop, or -1 when it doesn't matter. */
 	private int compostWanted = -1;
 	private List<Visit.Step> visit = List.of();
+	/** How many steps this visit had at the most. */
+	private int visitTotal;
 	private int emptySlots = Packing.INVENTORY;
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
@@ -479,7 +483,7 @@ public class NaspPlugin extends Plugin
 
 	private List<Overlay> overlays()
 	{
-		return Arrays.asList(itemOverlay, nextStepBox, guideOverlay, destinationOverlay, runPrompt, sailingOverlay, boardOverlay,
+		return Arrays.asList(itemOverlay, nextStepBox, dropSign, guideOverlay, destinationOverlay, runPrompt, sailingOverlay, boardOverlay,
 			spotAlert, sea, crateLabels, raceLine, healthBox);
 	}
 
@@ -865,6 +869,10 @@ public class NaspPlugin extends Plugin
 		}
 		if (compostWanted >= 0 && run != null)
 		{
+			if (config.leftClickTeleports())
+			{
+				sortStore();
+			}
 			teleportClick.nothing(e -> isTakingCompost(e) && isTooMuch(e.getOption()));
 		}
 		if (!config.leftClickTeleports())
@@ -873,7 +881,8 @@ public class NaspPlugin extends Plugin
 		}
 		if (bankTab.isBankOpen())
 		{
-			teleportClick.withdraw(this::missing);
+			Widget spot = topWidget();
+			teleportClick.take("Withdraw", spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? 0 : missing(spot.getItemId()), spot == null ? 0 : spot.getItemQuantity());
 		}
 		// What comes later ends up on top.
 		Hop next = getNextHop();
@@ -904,6 +913,24 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.fairyRing(next.getFairyCode());
 		}
+	}
+
+	/** What the mouse is on in a window, or null. */
+	private Widget topWidget()
+	{
+		MenuEntry top = teleportClick.top();
+		return top == null ? null : top.getWidget();
+	}
+
+	/** In the tool leprechaun's window, a click puts in everything and takes out just enough, whatever amount is chosen. */
+	private void sortStore()
+	{
+		MenuEntry top = teleportClick.top();
+		if (top != null && isTakingCompost(top))
+		{
+			teleportClick.take("Remove", storeClicks.missing(ItemID.BUCKET_ULTRACOMPOST, compostWanted, stock.total(BAG).getOrDefault(ItemID.BUCKET_ULTRACOMPOST, 0), ticks), client.getVarbitValue(VarbitID.FARMING_TOOLS_ULTRACOMPOST));
+		}
+		getVisit().stream().filter(v -> v.spot == InterfaceID.FarmingToolsSide.ULTRACOMPOST || v.spot == InterfaceID.FarmingToolsSide.BUCKET).forEach(v -> teleportClick.window(v.spot, "Store-All"));
 	}
 
 	/** Left clicks for anywhere on a run: opening the bank or the Exchange while packing, and dropping what's empty after that. */
@@ -1179,7 +1206,8 @@ public class NaspPlugin extends Plugin
 		Widget window = client.getWidget(InterfaceID.FarmingTools.FRAME);
 		boolean open = window != null && !window.isHidden();
 		int chosen = open ? chosenAmount() : -1;
-		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, chosen);
+		Set<String> swaps = swaps(open);
+		visit = tool == null ? List.of() : Visit.steps(List.of(), tool, hasEmptyBuckets(), open, chosen, swaps);
 		RunGuide.Step step = guide.getStep();
 		if (step == RunGuide.Step.TALK)
 		{
@@ -1187,7 +1215,7 @@ public class NaspPlugin extends Plugin
 			bag.notable = Math.max(notable, notableCrops);
 			boolean reward = client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0;
 			Errand room = !reward || bag.empty > 0 ? null : Errand.forReward(bag, notableCrops >= notable ? Errand.CROPS : "a herb");
-			visit = room == null || room.kind != Errand.Kind.NOTE ? List.of() : Visit.steps(List.of(room), null, false, open, chosen);
+			visit = room == null || room.kind != Errand.Kind.NOTE ? List.of() : Visit.steps(List.of(room), null, false, open, chosen, swaps);
 			return room;
 		}
 		boolean herbs = stop.getKind().equals(CropPack.HERB);
@@ -1250,13 +1278,13 @@ public class NaspPlugin extends Plugin
 		boolean noting = herbs || nesting || crops || bark;
 		compostWanted = Errand.wanted(bag, moment, next);
 		Errand errand = Errand.next(bag, moment, picked, noting, next, open);
-		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, chosen);
+		visit = Visit.steps(Errand.plan(bag, moment, picked, noting, next, open), tool, hasEmptyBuckets(), open, chosen, swaps);
 		// He's right here, so what else was picked can go too. Not once the player goes on picking.
 		int rest = fruit ? notable : notableFruit;
 		if (errand == null && run != null && run.isNoting() && step != RunGuide.Step.DONE && !open && rest > 1 && (fruit ? notableFruit : notable) == 0)
 		{
 			errand = Errand.also(fruit ? "a herb" : "the fruit");
-			visit = Visit.steps(List.of(errand), null, false, false, chosen);
+			visit = Visit.steps(List.of(errand), null, false, false, chosen, swaps);
 		}
 		return errand;
 	}
@@ -1276,11 +1304,25 @@ public class NaspPlugin extends Plugin
 		return new HashSet<>(looks).size() != 2 ? -1 : IntStream.range(0, amounts.length).filter(i -> Collections.frequency(looks, looks.get(i)) == 1).map(i -> amounts[i]).findFirst().orElse(-1);
 	}
 
+	/** What a left click can do in the tool leprechaun's window without setting the amount first. Until that's open, it's assumed to be all of it. */
+	private Set<String> swaps(boolean open)
+	{
+		return !config.leftClickTeleports() ? Set.of() : !open ? Set.of("Store-All", "Remove-1", "Remove-5", "Remove-All")
+			: IntStream.of(InterfaceID.FarmingTools.ULTRACOMPOST, InterfaceID.FarmingToolsSide.ULTRACOMPOST).mapToObj(client::getWidget)
+				.filter(w -> w != null && w.getActions() != null).flatMap(w -> Arrays.stream(w.getActions())).filter(Objects::nonNull).collect(Collectors.toSet());
+	}
+
 	/** What to click at the tool leprechaun, in order. Empty if he isn't needed. */
 	List<Visit.Step> getVisit()
 	{
 		RunView now = run;
 		return now != null && now.isAtLeprechaun() ? visit : List.of();
+	}
+
+	/** What number the first of those has, so they go on counting while they're done. */
+	int getVisitNumber()
+	{
+		return Math.max(1, visitTotal - getVisit().size() + 1);
 	}
 
 	/** Which of those is next: his own turn comes once a herb has been picked to use on him. */
@@ -1746,6 +1788,7 @@ public class NaspPlugin extends Plugin
 				way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller, fetching);
 			showPanel();
 		}
+		visitTotal = getVisit().isEmpty() ? 0 : Math.max(visitTotal, getVisit().size());
 		guideOverlay.refresh();
 	}
 

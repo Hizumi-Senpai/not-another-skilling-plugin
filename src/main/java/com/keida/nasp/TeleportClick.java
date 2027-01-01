@@ -8,7 +8,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.IntPredicate;
-import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -104,17 +103,27 @@ class TeleportClick
 		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == window && option.equals(e.getOption()) && item.test(e.getWidget().getItemId()));
 	}
 
-	/** Makes a left click take out the right amount. @param missing how many of an item still have to come out of the bank, or 0 to leave it alone */
-	void withdraw(IntUnaryOperator missing)
+	/** What a left click would do now, or null. */
+	MenuEntry top()
 	{
 		MenuEntry[] entries = client.getMenu().getMenuEntries();
-		Widget spot = entries.length == 0 ? null : entries[entries.length - 1].getWidget();
-		int amount = spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? 0 : missing.applyAsInt(spot.getItemId());
-		String best = amount == 0 ? null : BankClicks.best(Arrays.stream(entries).map(MenuEntry::getOption).filter(Objects::nonNull).collect(Collectors.toSet()), amount, spot.getItemQuantity());
+		return entries.length == 0 ? null : entries[entries.length - 1];
+	}
+
+	/** Makes a left click take out the right amount. @param verb "Withdraw" or "Remove" @param missing how many still have to come out @param stock how many there are */
+	void take(String verb, int missing, int stock)
+	{
+		String best = missing <= 0 ? null : BankClicks.best(verb, Arrays.stream(client.getMenu().getMenuEntries()).map(MenuEntry::getOption).filter(Objects::nonNull).collect(Collectors.toSet()), missing, stock);
 		if (best != null)
 		{
 			raise(e -> best.equals(e.getOption()));
 		}
+	}
+
+	/** Makes a left click do something else in a window. @param component what's clicked there */
+	void window(int component, String option)
+	{
+		raise(e -> e.getWidget() != null && e.getWidget().getId() == component && option.equals(e.getOption()));
 	}
 
 	/** Makes a left click buy one of these. Goes by the words in the menu, since those are the same in every shop. */

@@ -459,23 +459,23 @@ public class PackingTest
 	public void theFewestClicksForTheRightAmount()
 	{
 		Set<String> usual = Set.of("Withdraw-1", "Withdraw-5", "Withdraw-10", "Withdraw-X", "Withdraw-All", "Withdraw-All-but-1", "Examine");
-		assertEquals("Withdraw-10", BankClicks.best(usual, 50, 900));
-		assertEquals("Withdraw-10", BankClicks.best(usual, 13, 900));
-		assertEquals("Withdraw-1", BankClicks.best(usual, 3, 900));
-		assertEquals("Withdraw-5", BankClicks.best(usual, 7, 900));
-		assertEquals("never more than there's a use for", "Withdraw-All", BankClicks.best(usual, 7, 7));
-		assertEquals("Withdraw-5", BankClicks.best(usual, 7, 8));
-		assertEquals("typed once instead of 100 clicks", "Withdraw-X", BankClicks.best(usual, 1000, 90000));
+		assertEquals("Withdraw-10", BankClicks.best("Withdraw", usual, 50, 900));
+		assertEquals("Withdraw-10", BankClicks.best("Withdraw", usual, 13, 900));
+		assertEquals("Withdraw-1", BankClicks.best("Withdraw", usual, 3, 900));
+		assertEquals("Withdraw-5", BankClicks.best("Withdraw", usual, 7, 900));
+		assertEquals("never more than there's a use for", "Withdraw-All", BankClicks.best("Withdraw", usual, 7, 7));
+		assertEquals("Withdraw-5", BankClicks.best("Withdraw", usual, 7, 8));
+		assertEquals("typed once instead of 100 clicks", "Withdraw-X", BankClicks.best("Withdraw", usual, 1000, 90000));
 		Set<String> typed = new HashSet<>(usual);
 		typed.add("Withdraw-50");
-		assertEquals("Withdraw-50", BankClicks.best(typed, 50, 900));
-		assertEquals("Withdraw-50", BankClicks.best(typed, 60, 900));
-		assertEquals("Withdraw-10", BankClicks.best(typed, 49, 900));
+		assertEquals("Withdraw-50", BankClicks.best("Withdraw", typed, 50, 900));
+		assertEquals("Withdraw-50", BankClicks.best("Withdraw", typed, 60, 900));
+		assertEquals("Withdraw-10", BankClicks.best("Withdraw", typed, 49, 900));
 		typed.add("Withdraw-14");
 		typed.remove("Withdraw-50");
-		assertEquals("five tens, and not three of these and then some", "Withdraw-10", BankClicks.best(typed, 50, 900));
-		assertEquals("Withdraw-14", BankClicks.best(typed, 28, 900));
-		assertNull("nothing to take with", BankClicks.best(Set.of("Examine"), 5, 900));
+		assertEquals("five tens, and not three of these and then some", "Withdraw-10", BankClicks.best("Withdraw", typed, 50, 900));
+		assertEquals("Withdraw-14", BankClicks.best("Withdraw", typed, 28, 900));
+		assertNull("nothing to take with", BankClicks.best("Withdraw", Set.of("Examine"), 5, 900));
 	}
 
 	/** Opening the box would replace the amount the player chose. */
@@ -485,10 +485,10 @@ public class PackingTest
 		Set<String> hundred = Set.of("Withdraw-1", "Withdraw-5", "Withdraw-10", "Withdraw-100", "Withdraw-X", "Withdraw-All");
 		for (int missing = 1; missing < 200; missing++)
 		{
-			assertFalse(missing + "", "Withdraw-X".equals(BankClicks.best(hundred, missing, 9000)));
+			assertFalse(missing + "", "Withdraw-X".equals(BankClicks.best("Withdraw", hundred, missing, 9000)));
 		}
-		assertEquals("Withdraw-100", BankClicks.best(hundred, 1000, 9000));
-		assertEquals("Withdraw-1,000", BankClicks.best(Set.of("Withdraw-1", "Withdraw-10", "Withdraw-1,000", "Withdraw-X"), 3000, 90000));
+		assertEquals("Withdraw-100", BankClicks.best("Withdraw", hundred, 1000, 9000));
+		assertEquals("Withdraw-1,000", BankClicks.best("Withdraw", Set.of("Withdraw-1", "Withdraw-10", "Withdraw-1,000", "Withdraw-X"), 3000, 90000));
 	}
 
 	@Test

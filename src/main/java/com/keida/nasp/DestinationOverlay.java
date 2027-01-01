@@ -27,7 +27,7 @@ import net.runelite.client.util.Text;
 
 /**
  * Points out what to pick in a window during a guided run: a destination on the quetzal or glider map or in jewellery and spirit tree menus,
- * what to store or take out at the tool leprechaun, and what to drop.
+ * and what to store or take out at the tool leprechaun.
  */
 class DestinationOverlay extends Overlay
 {
@@ -57,12 +57,10 @@ class DestinationOverlay extends Overlay
 
 	private final Client client;
 	private final NaspPlugin plugin;
-	private final NaspConfig config;
 
 	@Inject
-	DestinationOverlay(Client client, NaspPlugin plugin, NaspConfig config)
+	DestinationOverlay(Client client, NaspPlugin plugin)
 	{
-		this.config = config;
 		this.client = client;
 		this.plugin = plugin;
 		setPosition(OverlayPosition.DYNAMIC);
@@ -77,7 +75,6 @@ class DestinationOverlay extends Overlay
 			pouch(graphics, plugin.getPouch());
 			return null;
 		}
-		drop(graphics);
 		RunView run = plugin.getRun();
 		if (run != null && run.isAtLeprechaun())
 		{
@@ -144,16 +141,6 @@ class DestinationOverlay extends Overlay
 		return null;
 	}
 
-	/** Says what the outlines in the inventory are for when there's something to drop. */
-	private void drop(Graphics2D graphics)
-	{
-		Rectangle bag = plugin.getDropping() == null || !config.highlightItems() ? null : bounds(InterfaceID.Inventory.ITEMS);
-		if (bag != null)
-		{
-			Sign.draw(graphics, null, "Drop your " + plugin.getDropping(), "Highlighted in your inventory", (int) bag.getCenterX(), bag.y);
-		}
-	}
-
 	/** What to do with the rune pouch at the bank. */
 	private void pouch(Graphics2D graphics, PouchGuide pouch)
 	{
@@ -203,25 +190,23 @@ class DestinationOverlay extends Overlay
 			return;
 		}
 		List<Visit.Step> steps = plugin.getVisit();
-		for (int i = steps.size() - 1; i >= 0; i--)
+		if (steps.isEmpty())
 		{
-			for (int id : steps.get(i).spots)
-			{
-				Rectangle spot = id == Visit.CLOSE ? cross(store) : bounds(id);
-				if (spot != null)
-				{
-					outline(graphics, spot);
-					Sign.number(graphics, spot, i + 1, i == 0);
-				}
-			}
+			return;
 		}
-		if (!steps.isEmpty())
+		// One at a time, since the next one is often in the same place.
+		int number = plugin.getVisitNumber();
+		int next = steps.get(0).spot;
+		Rectangle spot = next == Visit.CLOSE ? cross(store) : bounds(next);
+		if (spot != null)
 		{
-			// Only the first one where the whole list would cover the window.
-			Rectangle window = store.getBounds();
-			boolean fits = window.y > Sign.height(graphics, steps.size());
-			Sign.steps(graphics, fits ? steps : steps.subList(0, 1), 0, (int) window.getCenterX(), Math.max(Sign.height(graphics, 1), window.y - 4));
+			outline(graphics, spot);
+			Sign.next(graphics, spot, number);
 		}
+		// Only that one where the whole list would cover the window.
+		Rectangle window = store.getBounds();
+		boolean fits = window.y > Sign.height(graphics, steps.size());
+		Sign.steps(graphics, fits ? steps : steps.subList(0, 1), number, 0, (int) window.getCenterX(), Math.max(Sign.height(graphics, 1), window.y - 4));
 	}
 
 	/** What closes a window. */

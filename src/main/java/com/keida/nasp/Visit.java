@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import net.runelite.api.gameval.InterfaceID;
 
@@ -13,13 +14,13 @@ final class Visit
 	static final class Step
 	{
 		final String text;
-		/** What to click in his window, or empty if it isn't in there. */
-		final List<Integer> spots;
+		/** What to click in his window, or 0 if it isn't in there. */
+		final int spot;
 
-		private Step(String text, Integer... spots)
+		private Step(String text, int spot)
 		{
 			this.text = text;
-			this.spots = List.of(spots);
+			this.spot = spot;
 		}
 	}
 
@@ -35,8 +36,9 @@ final class Visit
 	 * @param buckets whether there are empty buckets to leave with him
 	 * @param open whether his window is open
 	 * @param chosen which of the four amounts is chosen in there, or -1 if that's not known
+	 * @param swaps what a left click can do by itself in there, such as "Store-All", or empty when the player sets the amount
 	 */
-	static List<Step> steps(List<Errand> plan, String tool, boolean buckets, boolean open, int chosen)
+	static List<Step> steps(List<Errand> plan, String tool, boolean buckets, boolean open, int chosen, Collection<String> swaps)
 	{
 		List<Step> steps = new ArrayList<>();
 		boolean noting = !plan.isEmpty() && plan.get(0).kind == Errand.Kind.NOTE;
@@ -46,7 +48,7 @@ final class Visit
 		}
 		if (!open)
 		{
-			steps.add(new Step("Exchange with the tool leprechaun"));
+			steps.add(new Step("Exchange with the tool leprechaun", 0));
 		}
 		if (buckets)
 		{
@@ -56,17 +58,25 @@ final class Visit
 		{
 			if (errand.kind == Errand.Kind.STORE)
 			{
-				steps.add(chosen == InterfaceID.FarmingTools.QUANTITY_ALL ? new Step("Put in your ultracompost", InterfaceID.FarmingToolsSide.ULTRACOMPOST)
-					: new Step("Click All, then your ultracompost", InterfaceID.FarmingTools.QUANTITY_ALL, InterfaceID.FarmingToolsSide.ULTRACOMPOST));
-				chosen = InterfaceID.FarmingTools.QUANTITY_ALL;
+				if (chosen != InterfaceID.FarmingTools.QUANTITY_ALL && !swaps.contains("Store-All"))
+				{
+					steps.add(new Step("Click All", InterfaceID.FarmingTools.QUANTITY_ALL));
+					chosen = InterfaceID.FarmingTools.QUANTITY_ALL;
+				}
+				steps.add(new Step("Put in your ultracompost", InterfaceID.FarmingToolsSide.ULTRACOMPOST));
 			}
 			else if (errand.kind == Errand.Kind.TAKE)
 			{
-				int spot = errand.bottomless ? InterfaceID.FarmingTools.BOTTOMLESS_BUCKET : InterfaceID.FarmingTools.ULTRACOMPOST;
+				int clicks = errand.bottomless ? 1 : BankClicks.count(swaps, errand.amount, errand.some ? Integer.MAX_VALUE : errand.amount);
 				// All of it would take up the room for the herbs.
-				steps.add(errand.some && (chosen == InterfaceID.FarmingTools.QUANTITY_ALL || chosen == InterfaceID.FarmingTools.QUANTITY_5 && errand.amount < 5)
-					? new Step("Click 1, then take " + errand.what, InterfaceID.FarmingTools.QUANTITY_1, spot)
-					: new Step(chosen == InterfaceID.FarmingTools.QUANTITY_1 && errand.amount > 1 ? "Click the ultracompost " + errand.amount + " times" : "Take " + errand.what, spot));
+				if (clicks == 0 && errand.some && (chosen == InterfaceID.FarmingTools.QUANTITY_ALL || chosen == InterfaceID.FarmingTools.QUANTITY_5 && errand.amount < 5))
+				{
+					steps.add(new Step("Click 1", InterfaceID.FarmingTools.QUANTITY_1));
+					chosen = InterfaceID.FarmingTools.QUANTITY_1;
+				}
+				clicks = clicks == 0 && chosen == InterfaceID.FarmingTools.QUANTITY_1 ? errand.amount : clicks;
+				steps.add(new Step(clicks > 1 ? "Click the ultracompost " + clicks + " times" : "Take " + errand.what,
+					errand.bottomless ? InterfaceID.FarmingTools.BOTTOMLESS_BUCKET : InterfaceID.FarmingTools.ULTRACOMPOST));
 			}
 			else if (errand.kind == Errand.Kind.NOTE)
 			{
@@ -83,8 +93,8 @@ final class Visit
 
 	private static List<Step> note(List<Step> steps, Errand errand)
 	{
-		steps.add(new Step("Click " + errand.what));
-		steps.add(new Step("Click the tool leprechaun"));
+		steps.add(new Step("Click " + errand.what, 0));
+		steps.add(new Step("Click the tool leprechaun", 0));
 		return steps;
 	}
 }

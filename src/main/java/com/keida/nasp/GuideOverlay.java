@@ -308,9 +308,9 @@ class GuideOverlay extends Overlay
 		if (!steps.isEmpty())
 		{
 			// Once his window is open, they're above that.
-			if (steps.get(0).spots.isEmpty())
+			if (steps.get(0).spot == 0)
 			{
-				Sign.steps(graphics, steps, plugin.getVisitStep(), spot.getX(), spot.getY() - Sign.LIFT);
+				Sign.steps(graphics, steps, plugin.getVisitNumber(), plugin.getVisitStep(), spot.getX(), spot.getY() - Sign.LIFT);
 			}
 			return;
 		}

@@ -4,6 +4,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
@@ -53,8 +54,8 @@ final class Sign
 		return PADDING * 2 + steps * graphics.getFontMetrics(FontManager.getRunescapeFont()).getHeight();
 	}
 
-	/** Numbered steps, with the one to do now in gold. @param bottom the height on screen the sign ends at */
-	static void steps(Graphics2D graphics, List<Visit.Step> steps, int now, int x, int bottom)
+	/** Numbered steps, with the one to do now in gold. @param first the number of the first one @param bottom the height on screen the sign ends at */
+	static void steps(Graphics2D graphics, List<Visit.Step> steps, int first, int now, int x, int bottom)
 	{
 		FontMetrics bold = graphics.getFontMetrics(FontManager.getRunescapeBoldFont());
 		FontMetrics plain = graphics.getFontMetrics(FontManager.getRunescapeFont());
@@ -68,24 +69,29 @@ final class Sign
 		{
 			graphics.setFont(i == now ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeFont());
 			graphics.setColor(i == now ? GOLD : i < now ? Ui.DIM : Color.WHITE);
-			graphics.drawString(i + 1 + ".", left + PADDING, y + plain.getAscent());
+			graphics.drawString(first + i + ".", left + PADDING, y + plain.getAscent());
 			graphics.drawString(steps.get(i).text, left + PADDING + NUMBER, y + plain.getAscent());
 			y += plain.getHeight();
 		}
 	}
 
-	/** Which step something is for, on its corner. The one to do now glows. */
-	static void number(Graphics2D graphics, Rectangle spot, int number, boolean now)
+	/** What to click now: it glows, with an arrow over it and the number of the step on its corner. */
+	static void next(Graphics2D graphics, Rectangle spot, int number)
 	{
-		if (now)
-		{
-			int glow = (int) (55 + 35 * Math.sin(System.currentTimeMillis() / 250.0));
-			graphics.setColor(new Color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(), glow));
-			graphics.fillRect(spot.x, spot.y, spot.width, spot.height);
-		}
+		double wave = Math.sin(System.currentTimeMillis() / 250.0);
+		graphics.setColor(new Color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(), (int) (55 + 35 * wave)));
+		graphics.fillRect(spot.x, spot.y, spot.width, spot.height);
+		int x = (int) spot.getCenterX();
+		int y = spot.y - 5 - (int) (3 * wave);
+		Polygon arrow = new Polygon(new int[]{x, x - 11, x - 4, x - 4, x + 4, x + 4, x + 11}, new int[]{y, y - 12, y - 12, y - 24, y - 24, y - 12, y - 12}, 7);
+		graphics.setColor(GOLD);
+		graphics.fillPolygon(arrow);
+		graphics.setColor(Color.BLACK);
+		graphics.setStroke(new BasicStroke(1));
+		graphics.drawPolygon(arrow);
 		graphics.setFont(FontManager.getRunescapeBoldFont());
 		FontMetrics bold = graphics.getFontMetrics();
-		graphics.setColor(now ? GOLD : Color.WHITE);
+		graphics.setColor(GOLD);
 		graphics.fillOval(spot.x - BADGE / 2, spot.y - BADGE / 2, BADGE, BADGE);
 		graphics.setColor(Color.BLACK);
 		String text = Integer.toString(number);
