@@ -464,7 +464,7 @@ public class NaspConstructionPlugin extends Plugin
 			guideOverlay.refresh();
 		}
 		packingList = making.isGuiding() && bankTab.isBankOpen() && !making.isBuying() ? making.getPacking() : null;
-		itemOverlay.refresh();
+		itemOverlay.refresh(stock.total(BAG).keySet(), stock.total(WORN).keySet());
 		bankTab.refresh(packingList, this::isWrongWay, packingList != null && making.isFetching() && config.openBankTab());
 	}
 
@@ -644,6 +644,11 @@ public class NaspConstructionPlugin extends Plugin
 	Packing getPackingList()
 	{
 		return packingList;
+	}
+
+	ItemOverlay getItemOverlay()
+	{
+		return itemOverlay;
 	}
 
 	boolean isBankOpen()

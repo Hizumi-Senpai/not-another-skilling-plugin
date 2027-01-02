@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.17
+
+- **Wearing the teleport you need next?** The Worn Equipment tab is outlined until you open it, and the teleport is outlined in there. The same goes for the inventory when that's closed.
+- The word on something you're wearing isn't cut off any more.
+
 ## 0.1.16
 
 - **Fixed: the game froze as soon as an item was outlined**, such as when you opened your bank on a run. That came with the setting *How to point them out*.
