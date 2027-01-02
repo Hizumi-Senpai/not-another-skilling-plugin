@@ -5,6 +5,10 @@ def folders = project.property('testClient').toString().split(File.pathSeparator
 // A plugin for another skill that came out after this folder was made is downloaded next to it, once. From then on the script finds it.
 def projects = System.getenv('NASP_PROJECTS') ?: (System.getenv('HOME') ? "${System.getenv('HOME')}/Projects" : null)
 if (project.hasProperty('devHome') && projects && projectDir.parentFile == new File(projects).absoluteFile) {
+	// Once: the desktop icon for this gets the picture the player likes.
+	if (!new File(System.getenv('HOME') ?: projects, '.local/share/plugin-test-client/split-picture').exists()) {
+		['bash', "$projectDir/scripts/test-client.sh".toString(), '--picture'].execute().waitForProcessOutput(System.out, System.err)
+	}
 	['nasp-construction'].collect { new File(projects, it) }.findAll { !it.exists() }.each { folder ->
 		def origin = ['git', 'remote', 'get-url', 'origin'].execute(null, projectDir).text.trim()
 		def clone = ['git', 'clone', '--quiet', '--branch', "dev/${folder.name}".toString(), origin, folder.path].execute(null, projectDir)
