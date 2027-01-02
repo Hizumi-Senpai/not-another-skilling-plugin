@@ -2,6 +2,20 @@
 // The other projects are compiled from their own folders into this one's build folder, so nothing in them changes.
 def folders = project.property('testClient').toString().split(File.pathSeparator).findAll { it }.collect { file(it) }
 
+// A plugin for another skill that came out after this folder was made is downloaded next to it, once. From then on the script finds it.
+def projects = System.getenv('NASP_PROJECTS') ?: (System.getenv('HOME') ? "${System.getenv('HOME')}/Projects" : null)
+if (project.hasProperty('devHome') && projects && projectDir.parentFile == new File(projects).absoluteFile) {
+	['nasp-construction'].collect { new File(projects, it) }.findAll { !it.exists() }.each { folder ->
+		def origin = ['git', 'remote', 'get-url', 'origin'].execute(null, projectDir).text.trim()
+		def clone = ['git', 'clone', '--quiet', '--branch', "dev/${folder.name}".toString(), origin, folder.path].execute(null, projectDir)
+		clone.waitForProcessOutput(System.out, System.err)
+		println clone.exitValue() == 0 ? "New here: $folder.name" : "(couldn't download $folder.name, going on without it)"
+		if (clone.exitValue() == 0) {
+			folders << folder
+		}
+	}
+}
+
 def pluginsOf = { folder ->
 	def about = new Properties()
 	new File(folder, 'runelite-plugin.properties').withInputStream { about.load(it) }
