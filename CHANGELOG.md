@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0
+
+- **Get upgrades step by step.** Under *Next for your boat*, press **Get this now**. You're taken to the Grand Exchange for what's missing, to the bank, and to a shipwright. In the Exchange, type the start of a name and only what you need comes up.
+- **Hidden plans.** If an upgrade takes plans, press **Find the plans**: first to where the key is buried, then to the lockbox.
+- **New crew.** The side panel says who you can hire, and takes you to them.
+- **Salvaging takes you to the wrecks,** the biggest ones your level and boat can handle. It says when to put salvage away or sort it, and if you don't have a salvaging station on board it takes you to one at a port.
+- **Deep sea trawling** and **bounty tasks.** Both start switched off. Trawling takes you to a shoal and a sign on it says how deep it is, what to do with your net and when it moves on. Bounties take you to where the animals are, show how many are left, and take you back to hand them in.
+- **More upgrades:** cargo holds, cannons, trawling nets, the keg, the eternal brazier, and an adamant helm for tangled kelp.
+- **Special water.** Spots to chart in stormy, fetid, crystal, tangled and icy water open up once a boat of yours can take it.
+- **Charting stops are better.** The line ends where your boat fits. Five spots only a raft fits, and seven a sloop doesn't, so those wait until you're in the right boat.
+- **Barracuda Trials:** the line stays further off the rocks, so there are fewer corners your boat would catch on. *Cut corners in trials* brings back the shortest line. A box around rocks that need a toad shows how close you have to be to throw it.
+- **Cargo count:** how full your cargo hold is. Open it once for the count to start.
+- **Your boats** and where they are, in the side panel. On the world map they stay at the edge when they're out of view.
+- **New tasks on the boards:** how many more to finish until there are new ones.
+- More options, all off at first: *Outline rocks in trials* and *Show where you're heading*.
+
 ## 1.1.0
 
 - **Upgrades when they pay off.** *Next for your boat* now picks what helps most at your level, and says how many hours it saves on the way to your goal. New: faster hulls and better sails up to rosewood, wind and gale catchers, the teleport focus, the crystal extractor, salvaging hooks, the salvaging station and the sloop. It tells you when a shipwright can build something for a fee, and where to find plans you still need.

@@ -9,7 +9,9 @@ Pick a goal level, press **Show me the way**, and follow the line. It picks what
 - **Sea charting:** one sea at a time, starting with the one that gives the most for the least sailing. It knows where ducks stop, where to use a weather station, and the answers to the mermaids' riddles.
 - **Courier tasks:** sends you to the notice board that pays best, outlines the tasks to take, and shows where each crate goes. If there's something to chart on the way and it pays, you do that too.
 - **Barracuda Trials:** from level 30. A green line shows where to sail, around rocks and clouds and from crate to crate.
-- **Shipwreck salvaging:** slower but easy going, so it starts switched off.
+- **Shipwreck salvaging:** takes you to the biggest wrecks you can do, and to a salvaging station when you're full. Slower but easy going, so it starts switched off.
+- **Deep sea trawling:** takes you to a shoal and says what to do with your net. It starts switched off.
+- **Bounty tasks:** takes you hunting for the ones you've taken, and back to hand them in. It starts switched off.
 
 You can turn each of them on or off in the side panel.
 
@@ -39,13 +41,18 @@ The line always goes by water, and only to ports you can dock at.
 
 - **XP an hour:** what to expect, next to what you're really getting. Yours shows up after about five minutes.
 - **Worth unlocking:** quests that give Sailing XP and that you have the level for.
-- **Next for your boat:** which upgrade helps most right now, how much time it saves, and what's missing for it.
+- **Next for your boat:** which upgrade helps most right now, how much time it saves, and what's missing for it. **Get this now** takes you through it, hidden plans included.
+- **Crew you can hire:** who's next, and the way there.
+- **Your boats:** where each one is.
 - **Road to your goal:** what to do from which level, and how long it takes.
 
 ## Options worth knowing
 
 - **Easier clicks:** a left click can do what's up next, like taking the helm, setting the sails or opening the cargo hold. They're off until you press **Turn on** in the side panel. Hold shift for the usual click.
 - **Boats and charting on the map** marks your boats on the world map, and what's left to chart while you're being shown the way. It starts on.
+- **Cargo count** shows how full your cargo hold is. It starts on.
+- **Cut corners in trials** draws the shortest line, right along the rocks. Off gives you one that's easier to sail.
+- **Show where you're heading** marks the tile your boat is really on and where it's going.
 - **Quiet crews** hides what crewmates say above their heads.
 
 ## Good to know

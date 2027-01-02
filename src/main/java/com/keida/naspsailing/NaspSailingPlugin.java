@@ -24,6 +24,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.GrandExchangeSearched;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.OverheadTextChanged;
@@ -33,6 +34,7 @@ import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
@@ -59,7 +61,7 @@ import net.runelite.client.util.ImageUtil;
 @PluginDescriptor(
 	name = "NASP-Sailing",
 	description = "Not Another Skilling Plugin, for Sailing. The fastest way to your next level: what to do, where to go and what to bring",
-	tags = {"sailing", "courier", "port tasks", "charting", "sea", "barracuda", "trial", "salvaging", "boat", "99", "goal", "guide", "nasp", "not another"}
+	tags = {"sailing", "courier", "port tasks", "charting", "sea", "barracuda", "trial", "salvaging", "trawling", "bounty", "boat", "99", "goal", "guide", "nasp", "not another"}
 )
 @PluginDependency(BankTagsPlugin.class)
 public class NaspSailingPlugin extends Plugin
@@ -76,8 +78,6 @@ public class NaspSailingPlugin extends Plugin
 		"packTeleports", "leftClickTeleports", "minigameTeleports");
 	/** What's saved about Sailing starts with this. */
 	private static final String SAILING = "sailing";
-	/** What a crewmate says when there's no room for more salvage. */
-	private static final String FULL = "The cargo hold is full.";
 	/** How long the bank has to stay the same before it's saved. */
 	private static final int SAVE_TICKS = 5;
 	/** Lets the game settle after logging in before going on. Just ahead of NASP-Farming, so that one knows. */
@@ -121,6 +121,12 @@ public class NaspSailingPlugin extends Plugin
 	private MapMarks map;
 	@Inject
 	private SeaOverlay sea;
+	@Inject
+	private Cargo cargo;
+	@Inject
+	private ShoalOverlay shoal;
+	@Inject
+	private CourseOverlay course;
 	@Inject
 	private SailingOverlay sailingOverlay;
 	@Inject
@@ -170,7 +176,7 @@ public class NaspSailingPlugin extends Plugin
 		moveSettings();
 		turns = new Turns(Skill.SAILING.getName(), eventBus::post);
 		panel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label), this::set, () -> clientThread.invokeLater(this::start), () -> clientThread.invokeLater(this::stop),
-			level -> set("sailingGoal", level));
+			name -> clientThread.invokeLater(() -> errand(name)), level -> set("sailingGoal", level));
 		pages = new Pages(panel);
 		guide.begin(stock, this::show);
 		button = NavigationButton.builder()
@@ -207,7 +213,7 @@ public class NaspSailingPlugin extends Plugin
 
 	private List<Overlay> overlays()
 	{
-		return Arrays.asList(sea, raceLine, sailingOverlay, boardOverlay, spotAlert, crateLabels, itemOverlay, destinationOverlay, nextStepBox, healthBox);
+		return Arrays.asList(sea, raceLine, shoal, course, sailingOverlay, boardOverlay, spotAlert, crateLabels, itemOverlay, destinationOverlay, nextStepBox, healthBox);
 	}
 
 	/** Takes over the settings from before Sailing had a plugin of its own. Only once, and the old ones stay. */
@@ -259,6 +265,7 @@ public class NaspSailingPlugin extends Plugin
 		guide.reset();
 		deck.reset();
 		fittings.reset();
+		cargo.reset();
 		comeBack = true;
 		loggedInAt = ticks;
 		stock.load(BANK, configManager.getRSProfileConfiguration(SailingConfig.GROUP, BANK));
@@ -278,6 +285,15 @@ public class NaspSailingPlugin extends Plugin
 	{
 		turns.lead(true);
 		guide.start();
+	}
+
+	private void errand(String name)
+	{
+		if (!name.isEmpty())
+		{
+			turns.lead(true);
+		}
+		guide.setErrand(name);
 	}
 
 	private void stop()
@@ -379,6 +395,7 @@ public class NaspSailingPlugin extends Plugin
 		if (event.getSkill() == Skill.SAILING)
 		{
 			guide.onXp(client.getSkillExperience(Skill.SAILING));
+			cargo.onXp();
 		}
 	}
 
@@ -396,6 +413,7 @@ public class NaspSailingPlugin extends Plugin
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
 		read(event.getContainerId(), event.getItemContainer().getItems());
+		cargo.read(event.getContainerId(), event.getItemContainer().getItems(), guide.getCargo());
 	}
 
 	private void read(int id, Item[] all)
@@ -460,11 +478,13 @@ public class NaspSailingPlugin extends Plugin
 			{
 				guide.refresh();
 			}
+			cargo.onTick();
 			guide.onTick(pages.isOpen());
 			deck.refresh();
 			speedBoost.onTick();
 			sea.refresh();
 			raceLine.refresh();
+			shoal.refresh();
 			map.refresh();
 		}
 		// It also stops by itself once the goal is reached.
@@ -492,7 +512,7 @@ public class NaspSailingPlugin extends Plugin
 		{
 			return;
 		}
-		if (config.sailFinds() && event.getOverheadText().startsWith(FULL) && guide.isAboard() && event.getActor().getWorldView() == client.getLocalPlayer().getWorldView())
+		if (guide.isAboard() && event.getActor().getWorldView() == client.getLocalPlayer().getWorldView() && cargo.hear(event.getOverheadText()) && config.sailFinds())
 		{
 			spotAlert.say("Your cargo hold is full", "Your crew can't store any more salvage");
 		}
@@ -507,6 +527,10 @@ public class NaspSailingPlugin extends Plugin
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		deck.onClick(event);
+		if (event.getMenuOption() != null && event.getMenuOption().startsWith("Deposit") && Deck.isHold(event.getId()))
+		{
+			cargo.onPut();
+		}
 		Widget spot = event.getWidget();
 		Packing.Line line = spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? null : lineFor(spot.getItemId());
 		if (line != null)
@@ -564,6 +588,26 @@ public class NaspSailingPlugin extends Plugin
 		}
 	}
 
+	/** Puts what's missing in the results of the Exchange's search box, so one letter finds it. Before RuneLite's own search, which leaves it alone then. */
+	@Subscribe(priority = 1)
+	public void onGrandExchangeSearched(GrandExchangeSearched event)
+	{
+		List<Integer> found = guide.getErrands().search(client.getVarcStrValue(VarClientID.MESLAYERINPUT));
+		if (event.isConsumed() || found.isEmpty() || !guide.isGuiding())
+		{
+			return;
+		}
+		short[] ids = new short[found.size()];
+		for (int i = 0; i < ids.length; i++)
+		{
+			ids[i] = found.get(i).shortValue();
+		}
+		event.consume();
+		client.setGeSearchResultIndex(0);
+		client.setGeSearchResultCount(ids.length);
+		client.setGeSearchResultIds(ids);
+	}
+
 	/** What the packing list says about something in the bank, or null if it isn't on there. */
 	private Packing.Line lineFor(int item)
 	{
@@ -608,10 +652,10 @@ public class NaspSailingPlugin extends Plugin
 		return bankTab.isActive();
 	}
 
-	/** What to click in the inventory at a charting spot, or null. */
+	/** What to click in the inventory at a charting spot or for an errand, or null. */
 	Supply getChartingTool()
 	{
-		return deck.getTool();
+		return deck.getTool() != null || !guide.isGuiding() ? deck.getTool() : guide.getErrands().getUse();
 	}
 
 	/** What to mend the boat with right now, or null. */
@@ -645,6 +689,7 @@ public class NaspSailingPlugin extends Plugin
 		Set<Integer> ids = new HashSet<>(Set.of(ItemID.COINS));
 		ids.addAll(Refit.items());
 		ids.addAll(RepairKit.items());
+		ids.addAll(Errands.items());
 		ids.addAll(Chart.toolItems().stream().collect(Collectors.toSet()));
 		ids.addAll(Teleport.allItems());
 		return ids;

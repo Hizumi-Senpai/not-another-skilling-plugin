@@ -50,6 +50,9 @@ class SeaOverlay extends Overlay
 	/** How many tiles across the boat can be to pick up a crate, or to salvage a wreck. */
 	private static final int CRATE_TILES = 5;
 	private static final int WRECK_TILES = 15;
+	/** How many tiles across a toad can be thrown from, and how close the boat is before that shows. */
+	private static final int TOAD_TILES = 23;
+	private static final int NEAR_TOAD = 25;
 	/** The level for each kind of wreck. In the game's list, each is followed by what's left of it once it's empty. */
 	private static final int[] WRECK_LEVELS = {15, 26, 35, 53, 64, 73, 80, 87};
 	/** What the trial's own panel shows while there's rum aboard, and for rocks that already have a toad or the jubbly on them. */
@@ -59,6 +62,7 @@ class SeaOverlay extends Overlay
 	private static final int ROCKS = 7;
 	private static final int NEXT_ROCK = ObjectID.SAILING_BT_JUBBLY_JIVE_PILLAR_CLICKBOX_2_PARENT - ObjectID.SAILING_BT_JUBBLY_JIVE_PILLAR_CLICKBOX_1_PARENT;
 	private static final int SIGN_HEIGHT = 34;
+	private static final String TOAD_SIGN = "Needs a toad";
 
 	private static final class Mark
 	{
@@ -85,6 +89,8 @@ class SeaOverlay extends Overlay
 	private volatile List<Mark> marks = List.of();
 	private volatile List<Chart> charts = List.of();
 	private volatile List<NPC> finds = List.of();
+	/** What the player is hunting for a bounty. */
+	private volatile List<NPC> prey = List.of();
 	private int ticks;
 
 	@Inject
@@ -113,12 +119,13 @@ class SeaOverlay extends Overlay
 			marks = List.of();
 			charts = List.of();
 			finds = List.of();
+			prey = List.of();
 			return;
 		}
 		int helm = deck.getHelmTier();
 		int level = client.getBoostedSkillLevel(Skill.SAILING);
 		List<Mark> found = new ArrayList<>();
-		for (GameObject object : Scenery.around(client, here, racing ? IN_TRIAL : IN_SIGHT, o -> isOurs(o.getId())))
+		for (GameObject object : Scenery.around(client, here, racing ? IN_TRIAL : IN_SIGHT, o -> isOurs(o.getId()) || (racing && config.sailRocks() && RaceLine.isRock(o.getId()))))
 		{
 			int id = object.getId();
 			int kind = config.sailRapids() && isRapid(id) ? kind(object) : -1;
@@ -132,6 +139,14 @@ class SeaOverlay extends Overlay
 				if (mark != null)
 				{
 					found.add(mark);
+				}
+				if (mark != null && TOAD_SIGN.equals(mark.text) && object.getWorldLocation().distanceTo(here) <= NEAR_TOAD)
+				{
+					found.add(new Mark(object, Ui.GOLD, TOAD_TILES, null));
+				}
+				if (mark == null && config.sailRocks() && RaceLine.isRock(id))
+				{
+					found.add(new Mark(object, DANGER, -1, null));
 				}
 			}
 			else if (config.sailSalvaging() && wreckLevel(id) <= level)
@@ -169,6 +184,18 @@ class SeaOverlay extends Overlay
 			}
 		}
 		finds = out;
+		List<NPC> game = new ArrayList<>();
+		if (!racing && !guide.getHunts().isEmpty())
+		{
+			for (NPC npc : client.getTopLevelWorldView().npcs())
+			{
+				if (npc != null && hunt(npc.getId()) != null)
+				{
+					game.add(npc);
+				}
+			}
+		}
+		prey = game;
 		// The one the player is being led to has a sign of its own.
 		Stop stop = guide.isGuiding() && guide.getView() != null ? guide.getView().stop : null;
 		charts = racing || !config.sailCharting() ? List.of() : guide.getOpenCharts().stream()
@@ -190,6 +217,13 @@ class SeaOverlay extends Overlay
 		return npc == NpcID.SAILING_CHANCE_ENCOUNTERS_GLOW ? "Sail over the glow" : npc == NpcID.SAILING_CHANCE_ENCOUNTERS_CLAM_OPEN ? "Feed the giant clam"
 			: npc == NpcID.SAILING_CHANCE_ENCOUNTERS_CLAM_PEARL ? "Take the clam's pearl" : npc == NpcID.SAILING_CHANCE_ENCOUNTER_CLUE_TURTLE ? "Get the turtle's clue"
 			: npc == NpcID.SAILING_CHANCE_ENCOUNTERS_OCEAN_MAN ? "Talk to the Ocean Man" : null;
+	}
+
+	/** What to do with an animal the player has a bounty for, or null for any other. */
+	private String hunt(int npc)
+	{
+		return guide.getHunts().entrySet().stream().filter(h -> h.getValue() > 0 && (h.getKey().getAlive() == npc || h.getKey().getDead() == npc)).findFirst()
+			.map(h -> h.getKey().getDead() == npc ? "Take what it dropped" : h.getValue() + " to go").orElse(null);
 	}
 
 	private static boolean isRum(int id)
@@ -274,7 +308,7 @@ class SeaOverlay extends Overlay
 		Widget panel = client.getWidget(InterfaceID.SailingBtHud.BT_MIDDLE_CONTENT);
 		int now = sprite(panel, rock);
 		// With one jubbly to go, the rocks it has passed don't matter any more.
-		return now < 0 || now == JUBBLY || now == TOAD || (isLast() && rock <= jubbly(panel)) ? null : new Mark(object, Ui.GOLD, -1, "Needs a toad");
+		return now < 0 || now == JUBBLY || now == TOAD || (isLast() && rock <= jubbly(panel)) ? null : new Mark(object, Ui.GOLD, -1, TOAD_SIGN);
 	}
 
 	private static int sprite(Widget panel, int child)
@@ -326,6 +360,10 @@ class SeaOverlay extends Overlay
 		for (NPC find : finds)
 		{
 			draw(graphics, find.getConvexHull(), Ui.GREEN, false, find(find.getId()));
+		}
+		for (NPC npc : prey)
+		{
+			draw(graphics, npc.getConvexHull(), Ui.GOLD, false, hunt(npc.getId()));
 		}
 		if (config.sailRapids() && guide.isAboard())
 		{

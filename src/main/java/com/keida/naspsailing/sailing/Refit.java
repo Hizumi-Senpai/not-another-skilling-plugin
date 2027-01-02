@@ -5,6 +5,7 @@ import com.keida.naspsailing.core.Supply;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
@@ -41,21 +42,22 @@ public final class Refit
 	 */
 	public enum Part
 	{
-		BOAT, HULL, SAILS, HELM, KEEL, FOCUS, HOOK, STATION, CATCHER, INOCULATION, EXTRACTOR
+		BOAT, HULL, SAILS, HELM, KEEL, FOCUS, HOOK, STATION, CATCHER, INOCULATION, EXTRACTOR, BRAZIER, HOLD, KEG, CANNON, NET
 	}
 
 	/** What it's good for. The last two are for before the first trial. */
 	private enum Use
 	{
-		SAIL, TRIALS, SEA, COURIERS, SALVAGE, RAFT, SKIFF;
+		SAIL, TRIALS, SEA, COURIERS, SALVAGE, TRAWL, BOUNTY, RAFT, SKIFF;
 
 		private boolean isFor(Method method)
 		{
-			return this == SAIL ? method != Method.SALVAGING : this == TRIALS ? method.isTrial() : this == SEA ? method.isTrial() || method == Method.SALVAGING
+			return this == TRAWL ? method == Method.TRAWLING : this == BOUNTY ? method == Method.BOUNTIES : this == SAIL ? method != Method.SALVAGING : this == TRIALS ? method.isTrial() : this == SEA ? method.isTrial() || method == Method.SALVAGING
 				: this == COURIERS ? method == Method.COURIERS : this == SALVAGE && method == Method.SALVAGING;
 		}
 	}
 
+	private static final Set<Part> ON_RAFTS = EnumSet.of(Part.HOOK, Part.HOLD, Part.CANNON);
 	private static final List<Refit> ALL = Lines.of("refits.txt").stream().map(Refit::new).collect(Collectors.toList());
 
 	private final Part part;
@@ -142,7 +144,7 @@ public final class Refit
 	/** What the player could do but for this, or null. A better version will do. */
 	private Method opens(int[][] boats, Collection<Method> on, int goal)
 	{
-		return ALL.stream().filter(r -> r.part == part && r.tier <= tier && r.opens != null && r.isMissing(boats, on, goal)).map(r -> r.opens).findFirst().orElse(null);
+		return ALL.stream().filter(r -> r.part == part && r.use == use && r.tier <= tier && r.opens != null && r.isMissing(boats, on, goal)).map(r -> r.opens).findFirst().orElse(null);
 	}
 
 	private boolean isMissing(int[][] boats, Collection<Method> on, int goal)
@@ -156,14 +158,14 @@ public final class Refit
 		{
 			return boats[tier] == null && (tier != Boat.SKIFF || boats[Boat.SLOOP] == null || on.stream().anyMatch(Method::isTrial));
 		}
-		// Without the boat it goes on, that comes first. A raft only has room for a hook. And what isn't known isn't called missing.
-		return boat != null && (boat[0] > Boat.RAFT || part == Part.HOOK) && boat[part.ordinal()] >= 0 && boat[part.ordinal()] < tier;
+		// Without the boat it goes on, that comes first. A raft doesn't have room for much. And what isn't known isn't called missing.
+		return boat != null && (boat[0] > Boat.RAFT || ON_RAFTS.contains(part)) && boat[part.ordinal()] >= 0 && boat[part.ordinal()] < tier;
 	}
 
 	/** Whether there's a better version that can go on right now, or this one has to wait and an earlier one doesn't. */
 	private boolean isBeaten(int[][] boats, int level, int construction, Collection<Method> on, int goal)
 	{
-		return part != Part.BOAT && ALL.stream().anyMatch(r -> r.part == part && r != this && r.isMissing(boats, on, goal)
+		return part != Part.BOAT && ALL.stream().anyMatch(r -> r.part == part && r.use == use && r != this && r.isMissing(boats, on, goal)
 			&& (r.tier > tier ? r.isReady(level, construction) : !isReady(level, construction)));
 	}
 
@@ -176,7 +178,7 @@ public final class Refit
 	/** Which boat it goes on. Trials are always done in a skiff, and salvaging is best on the biggest boat there is. */
 	private int kind(int[][] boats, Collection<Method> on)
 	{
-		boolean salvage = use == Use.SALVAGE || (use == Use.SEA && on.stream().noneMatch(Method::isTrial));
+		boolean salvage = use == Use.SALVAGE || use == Use.TRAWL || use == Use.BOUNTY || (use == Use.SEA && on.stream().noneMatch(Method::isTrial));
 		return salvage ? biggest(boats) : Boat.SKIFF;
 	}
 
@@ -259,6 +261,12 @@ public final class Refit
 	public String getName()
 	{
 		return name;
+	}
+
+	/** Whether this is a boat and not something to build on one. */
+	public boolean isBoat()
+	{
+		return part == Part.BOAT;
 	}
 
 	public int getSailing()

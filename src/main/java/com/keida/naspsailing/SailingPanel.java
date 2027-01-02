@@ -1,5 +1,6 @@
 package com.keida.naspsailing;
 
+import java.util.function.Consumer;
 import static com.keida.naspsailing.Ui.BACK;
 import static com.keida.naspsailing.Ui.DIM;
 import static com.keida.naspsailing.Ui.GOLD;
@@ -35,25 +36,26 @@ import javax.swing.JPanel;
 class SailingPanel extends Page
 {
 	private static final Color SKILL = new Color(90, 170, 215);
-	/** When the first crewmate who carries two crates can be hired. */
-	private static final int CREW_LEVEL = 40;
 	private static final Color ON_BACK = new Color(28, 58, 76);
 
 	private final BiConsumer<String, Boolean> flip;
 	private final Runnable start;
 	private final Runnable stop;
+	private final Consumer<String> errand;
 	private SailingView view;
 
 	/**
 	 * @param icons puts an item's picture on a label
 	 * @param flip called with a setting's name when the player flips its switch
+	 * @param errand called with what to get or who to hire, or with nothing to go on with training
 	 */
-	SailingPanel(BiConsumer<JLabel, Integer> icons, BiConsumer<String, Boolean> flip, Runnable start, Runnable stop, IntConsumer setGoal)
+	SailingPanel(BiConsumer<JLabel, Integer> icons, BiConsumer<String, Boolean> flip, Runnable start, Runnable stop, Consumer<String> errand, IntConsumer setGoal)
 	{
 		super(icons, SKILL, setGoal);
 		this.flip = flip;
 		this.start = start;
 		this.stop = stop;
+		this.errand = errand;
 	}
 
 	/** Must be called on the Swing thread. @param view null if not logged in */
@@ -92,6 +94,8 @@ class SailingPanel extends Page
 		}
 		quests();
 		boat();
+		crew();
+		boats();
 		road();
 	}
 
@@ -110,7 +114,10 @@ class SailingPanel extends Page
 			return;
 		}
 		card.add(title(view.method.getLabel()));
-		card.add(row("Suggested", null, Format.xp(view.suggested) + " xp/h", TEXT));
+		if (view.suggested > 0)
+		{
+			card.add(row("Suggested", null, Format.xp(view.suggested) + " xp/h", TEXT));
+		}
 		card.add(row("You", null, view.actual == 0 ? "not measured yet" : Format.xp(view.actual) + " xp/h",
 			view.actual == 0 ? DIM : view.actual >= view.suggested * 0.9 ? GREEN : GOLD));
 		card.add(row("To level " + view.goal, null, Format.number(view.xpLeft) + " xp", TEXT));
@@ -118,9 +125,9 @@ class SailingPanel extends Page
 		{
 			card.add(note("Finishing the tasks you've taken first."));
 		}
-		if (view.method == Method.COURIERS && view.level >= CREW_LEVEL)
+		if (view.method == Method.COURIERS)
 		{
-			card.add(note("Crewmates help with the crates. Jobless Jim (40) and Ex-Captain Siad (50) carry two at a time."));
+			card.add(row("New tasks on the boards", null, "after " + view.untilNew + " more", DIM));
 		}
 		if (!view.guiding)
 		{
@@ -148,9 +155,9 @@ class SailingPanel extends Page
 		{
 			card.add(text("You don't have a boat yet. You get your first one in the Pandemonium quest."));
 		}
-		else if (view.method == Method.SALVAGING)
+		else if (!view.todo.isEmpty())
 		{
-			card.add(text("Look for " + Method.wreckName(view.level) + " shipwrecks and hook them. They're the biggest you can do."));
+			view.todo.forEach(t -> card.add(text(t)));
 		}
 		else if (view.method.isTrial())
 		{
@@ -203,7 +210,9 @@ class SailingPanel extends Page
 		settings.put("sailCouriers", Method.COURIERS);
 		settings.put("sailTrials", trial);
 		settings.put("sailSalvaging", Method.SALVAGING);
-		JPanel tiles = new JPanel(new GridLayout(1, 0, 3, 0));
+		settings.put("sailTrawling", Method.TRAWLING);
+		settings.put("sailBounties", Method.BOUNTIES);
+		JPanel tiles = new JPanel(new GridLayout(0, 3, 3, 5));
 		tiles.setOpaque(false);
 		settings.forEach((setting, method) ->
 		{
@@ -216,7 +225,7 @@ class SailingPanel extends Page
 			tile.add(new ItemTile(icons, Pictures.of(method), 38, on && !locked ? ON_BACK : BACK,
 				method == view.method ? GOLD : on && !locked ? SKILL : LINE, locked || !on, 0));
 			JLabel word = label(locked ? "Lvl " + method.getLevel() : method == trial ? "Trials" : method == Method.CHARTING ? "Charts"
-				: method == Method.COURIERS ? "Tasks" : "Wrecks", on && !locked ? TEXT : DIM);
+				: method == Method.COURIERS ? "Tasks" : method == Method.SALVAGING ? "Wrecks" : method == Method.TRAWLING ? "Trawling" : "Bounties", on && !locked ? TEXT : DIM);
 			word.setHorizontalAlignment(JLabel.CENTER);
 			tile.add(word);
 			tile.setToolTipText(name + (about.isEmpty() ? "" : ": " + about));
@@ -250,6 +259,41 @@ class SailingPanel extends Page
 			int all = material.getKey().getQuantity();
 			card.add(withIcon(row(material.getKey().getName(), null, Format.number(material.getValue()) + " / " + Format.number(all),
 				material.getValue() >= all ? GREEN : DIM), material.getKey().getItemId()));
+		}
+		if (view.blocker != null && !view.planless)
+		{
+			card.add(note("You still need: " + view.blocker + "."));
+		}
+		else if (view.level >= refit.getSailing() && !refit.isTooHard(view.construction))
+		{
+			errand(card, refit.getName(), view.planless ? "Find the plans" : "Get this now");
+		}
+	}
+
+	/** Starts an errand, or stops the one the player is on. */
+	private void errand(JPanel card, String name, String start)
+	{
+		boolean now = view.errand.equals(name);
+		card.add(now ? Ui.button("Leave it for now", () -> errand.accept("")) : Ui.mainButton(start, () -> errand.accept(name)));
+	}
+
+	private void crew()
+	{
+		JPanel card = view.crew == null ? null : section("Crew you can hire", view.crew.getName(), view.errand.equals(view.crew.getName()));
+		if (card == null)
+		{
+			return;
+		}
+		card.add(text(view.crew.getName() + ", at " + view.crew.getPlace() + ". It's free. Crewmates load crates, hook salvage and work your nets."));
+		errand(card, view.crew.getName(), "Take me there");
+	}
+
+	private void boats()
+	{
+		JPanel card = view.boats.isEmpty() ? null : section("Your boats", Integer.toString(view.boats.size()), false);
+		if (card != null)
+		{
+			view.boats.forEach((boat, place) -> card.add(row(boat, null, place, TEXT)));
 		}
 	}
 

@@ -54,11 +54,18 @@ class NextStepBox extends SignBox
 			}
 			stop.todo.forEach(this::line);
 		}
+		else if (!view.racing)
+		{
+			view.todo.forEach(this::line);
+		}
 		if (view.method.isTrial())
 		{
 			race.getTimes().forEach(this::line);
 		}
-		line("xp/h", (view.actual > 0 ? Format.xp(view.actual) : "?") + " of " + Format.xp(view.suggested));
+		if (view.actual > 0 || view.suggested > 0)
+		{
+			line("xp/h", (view.actual > 0 ? Format.xp(view.actual) : "?") + (view.suggested > 0 ? " of " + Format.xp(view.suggested) : ""));
+		}
 		return draw(graphics, stop != null ? stop.title : view.method.getLabel(), Sign.GOLD);
 	}
 }

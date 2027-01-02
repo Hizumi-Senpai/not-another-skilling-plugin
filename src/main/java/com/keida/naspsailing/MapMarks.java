@@ -44,11 +44,11 @@ class MapMarks
 		Map<String, WorldMapPoint> now = new HashMap<>();
 		if (config.sailMap())
 		{
-			guide.boats().stream().filter(b -> b.getDock() != null).forEach(b -> add(now, b.getDock().getX(), b.getDock().getY(), boat, "Your " + b.getKind()));
+			guide.boats().stream().filter(b -> b.getDock() != null).forEach(b -> add(now, b.getDock().getX(), b.getDock().getY(), boat, "Your " + b.getKind(), true));
 			// Hundreds of dots would be in the way for anyone who isn't out to chart them.
 			if (config.sailCharting() && guide.isGuiding())
 			{
-				guide.getOpenCharts().forEach(c -> add(now, c.getX(), c.getY(), dot, c.getKind()));
+				guide.getOpenCharts().forEach(c -> add(now, c.getX(), c.getY(), dot, c.getKind(), false));
 			}
 		}
 		shown.entrySet().removeIf(s ->
@@ -76,9 +76,10 @@ class MapMarks
 		ticks = 0;
 	}
 
-	private static void add(Map<String, WorldMapPoint> points, int x, int y, BufferedImage picture, String name)
+	/** @param sticks whether it stays at the edge of the map while it's out of view, where a click goes to it */
+	private static void add(Map<String, WorldMapPoint> points, int x, int y, BufferedImage picture, String name, boolean sticks)
 	{
-		points.put(name + " " + x + " " + y, WorldMapPoint.builder().worldPoint(new WorldPoint(x, y, 0)).image(picture).name(name).tooltip(name).build());
+		points.put(name + " " + x + " " + y, WorldMapPoint.builder().worldPoint(new WorldPoint(x, y, 0)).image(picture).name(name).tooltip(name).snapToEdge(sticks).jumpOnClick(sticks).build());
 	}
 
 	/** A hull with a sail. */

@@ -114,7 +114,7 @@ How boat parts are numbered and what they're made of in `refits.txt` comes from 
 
 ## Sailing
 
-Where ducks and weather trolls lead in `charts.txt`, and how `SeaOverlay.java`, `DeckClicks.java`, `CrateLabels.java` `Fittings.java` and the sail trimming in `Deck.java` tell things apart in the game, are from the [Sailing](https://github.com/LlemonDuck/sailing) plugin, used under this license:
+Where ducks and weather trolls lead in `charts.txt`, and how `SeaOverlay.java`, `DeckClicks.java`, `CrateLabels.java`, `Cargo.java`, `Fittings.java` and the sail trimming in `Deck.java` tell things apart in the game, are from the [Sailing](https://github.com/LlemonDuck/sailing) plugin, used under this license:
 
 ```
 BSD 2-Clause License
@@ -143,6 +143,14 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Deep Sea Trawling
+
+Where shoals stop and for how long in `shoals.txt`, and how `ShoalOverlay.java` tells how deep they are, are from the [Deep Sea Trawling](https://github.com/Maewi/deepSeaTrawling) plugin, Copyright (c) 2025, Maewi, under the same BSD 2-Clause terms.
+
+## Bounty Sailing Map
+
+Where to hunt in `grounds.txt` is from the [Bounty Sailing Map](https://github.com/jitterbot/bounty-sailing-map) plugin, Copyright (c) 2016-2026, Jitterbug, under the same BSD 2-Clause terms.
 
 ## Barracuda Trial Helm Lock
 

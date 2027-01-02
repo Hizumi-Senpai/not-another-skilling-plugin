@@ -1,6 +1,7 @@
 package com.keida.naspsailing;
 
 import com.keida.naspsailing.core.Lines;
+import com.keida.naspsailing.sailing.Bounty;
 import com.keida.naspsailing.sailing.Courier;
 import com.keida.naspsailing.sailing.Port;
 import java.util.ArrayList;
@@ -41,6 +42,31 @@ final class CourierReader
 				crates instanceof Integer && (Integer) crates > 0 ? (Integer) crates : 1, xp.get(row), item instanceof Integer ? (Integer) item : -1));
 		}
 		return tasks;
+	}
+
+	/** Bounties are in the same table, and come back to where they started. */
+	static List<Bounty> readBounties(Client client)
+	{
+		Map<Integer, Integer> xp = rewards();
+		List<Bounty> bounties = new ArrayList<>();
+		for (int row : client.getDBTableRows(DBTableID.PortTask.ID))
+		{
+			Port port = port(client, row, DBTableID.PortTask.COL_ENDING_PORT);
+			int alive = number(client, row, DBTableID.PortTask.COL_BOUNTY_TARGET_ALIVE);
+			Object name = field(client, row, DBTableID.PortTask.COL_NAME, 0);
+			if (port != null && alive > 0 && name instanceof String)
+			{
+				bounties.add(new Bounty(row, number(client, row, DBTableID.PortTask.COL_TASK_ID), (String) name, number(client, row, DBTableID.PortTask.COL_LEVEL_REQUIRED), port,
+					number(client, row, DBTableID.PortTask.COL_BOUNTY_OBJECT_AMOUNT), alive, number(client, row, DBTableID.PortTask.COL_BOUNTY_TARGET_DEAD), xp.getOrDefault(row, 0)));
+			}
+		}
+		return bounties;
+	}
+
+	private static int number(Client client, int row, int column)
+	{
+		Object value = field(client, row, column, 0);
+		return value instanceof Integer ? (Integer) value : 0;
 	}
 
 	private static Port port(Client client, int row, int column)

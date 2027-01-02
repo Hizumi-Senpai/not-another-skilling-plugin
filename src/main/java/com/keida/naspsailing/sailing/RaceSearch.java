@@ -26,6 +26,9 @@ public final class RaceSearch
 	private static final int MOST_STATES = 8_000_000;
 	private static final float BLOCKED = 100;
 	private static final float NEARBY = 3;
+	/** What it costs to go by something so close that the side of a skiff would touch it, and how many tiles that is. */
+	private static final float TIGHT = 8;
+	private static final int SIDE = 2;
 	private static final float BOOST = -4;
 	private static final float HINT = -10;
 	private static final float TURN = 2;
@@ -33,10 +36,16 @@ public final class RaceSearch
 
 	private final BitSet bad;
 	private final Set<Integer> boosts;
+	private final boolean cutting;
 
-	/** @param bad tiles to stay off, by key @param boosts the middles of rapids that are safe to take, by key */
-	public RaceSearch(BitSet bad, Set<Integer> boosts)
+	/**
+	 * @param bad tiles to stay off, by key
+	 * @param boosts the middles of rapids that are safe to take, by key
+	 * @param cutting whether to go for the shortest way, even if the side of the boat would touch something
+	 */
+	public RaceSearch(BitSet bad, Set<Integer> boosts, boolean cutting)
 	{
+		this.cutting = cutting;
 		this.bad = bad;
 		this.boosts = boosts;
 	}
@@ -222,10 +231,22 @@ public final class RaceSearch
 				int x = tx + minX;
 				int y = ty + minY;
 				boolean near = bad.get(key(x - 1, y)) || bad.get(key(x + 1, y)) || bad.get(key(x, y - 1)) || bad.get(key(x, y + 1));
-				costs[ty * width + tx] = (boosts.contains(key(x, y)) ? BOOST : 1) + (bad.get(key(x, y)) ? BLOCKED : near ? NEARBY : 0);
+				costs[ty * width + tx] = (boosts.contains(key(x, y)) ? BOOST : 1) + (bad.get(key(x, y)) ? BLOCKED : near ? NEARBY + (cutting ? 0 : TIGHT) : !cutting && isTight(x, y) ? TIGHT : 0);
 			}
 		}
 		return costs;
+	}
+
+	private boolean isTight(int x, int y)
+	{
+		for (int i = -SIDE; i <= SIDE; i++)
+		{
+			if (bad.get(key(x + i, y - SIDE)) || bad.get(key(x + i, y + SIDE)) || bad.get(key(x - SIDE, y + i)) || bad.get(key(x + SIDE, y + i)))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static List<int[]> trace(int[] parent, int last, int layer, int width, int minX, int minY, int[] end)

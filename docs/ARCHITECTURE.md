@@ -54,6 +54,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `NaspSailingPlugin` | Start, stop and game events |
 | `SailingConfig` | The settings |
 | `SailingGuide`, `SailingView` | Picks what to do, leads the way, and hands over what to show |
+| `Errands` | Getting an upgrade, its hidden plans or a crewmate, step by step |
 | `Helpers` | Whether Shortest Path is there |
 | `Turns` | Takes turns with the NASP plugins for other skills |
 
@@ -63,7 +64,8 @@ All in `src/main/java/com/keida/naspsailing`.
 |---|---|
 | `Deck`, `Zone` | What to do on the boat right now, and the area to be in |
 | `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
-| `CourierReader` | Reads the courier tasks from the game's tables |
+| `Cargo` | How full the cargo hold is |
+| `CourierReader` | Reads the courier tasks and bounties from the game's tables |
 | `RaceLine` | The line to sail in the Barracuda Trials |
 | `Fittings` | What's built on each boat, and when the crystal extractor is ready |
 | `DeckClicks` | *Easier clicks aboard*, and what *Left-click the next step* does at sea and by the dock |
@@ -87,6 +89,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `Pages`, `Page`, `SailingPanel` | The side panel, how a page is drawn, and what's on it |
 | `GoalPicker`, `ItemTile`, `Ui`, `Pictures`, `Format` | The parts it's made of |
 | `SailingOverlay`, `SeaOverlay` | Outlines on what to click, and what's in the water |
+| `ShoalOverlay`, `CourseOverlay` | What to do with a trawling net, and where the boat is heading |
 | `MapMarks` | Boats and things to chart on the world map |
 | `BoardOverlay`, `CrateLabels` | The notice board, which port a crate goes to, and the ones to take out here |
 | `ItemOverlay`, `DestinationOverlay` | Outlines on items, and in windows with destinations |
@@ -104,6 +107,9 @@ All in `src/main/java/com/keida/naspsailing`.
 | `RaceProgress`, `RaceSearch`, `RaceSpot` | A Barracuda Trial: what's next, and a line around what's in the way |
 | `Boat`, `RepairKit` | The player's boats, and what mends them |
 | `Refit` | Which upgrade is worth it now, and what a boat does for XP an hour |
+| `Plans`, `Crewmate` | Where hidden plans are, and who can be hired |
+| `Waters`, `Place` | Water that takes the right part, and where wrecks and animals are |
+| `Shoal`, `Bounty` | What to trawl for, and what to hunt |
 
 **`core`**
 

@@ -25,6 +25,9 @@ final class Banks
 		new int[]{Integer.parseInt(f[0]), Integer.parseInt(f[1]), Integer.parseInt(f[2])}, needs(f[3])))
 		.collect(Collectors.toUnmodifiableList());
 
+	/** Also has a bank. */
+	static final Slot EXCHANGE = named("Grand Exchange");
+
 	/** Inside, so only for who can get in. */
 	static final Slot GUILD = named("Farming Guild bank");
 

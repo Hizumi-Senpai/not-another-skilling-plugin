@@ -54,6 +54,9 @@ public final class Chart
 	private final int varbit;
 	/** Whether it's out of reach whatever the level, as in water that takes special boat parts. */
 	private final boolean special;
+	/** The special water it's in, and the biggest kind of boat that fits there. */
+	private final char water;
+	private final int size;
 	/** What's in the crate here, or null if this isn't one. Drinking it is what counts. */
 	private final Supply bottle;
 	/** Where a duck stops or a weather station has to be used, or null for any other kind. */
@@ -64,7 +67,7 @@ public final class Chart
 	private final int land;
 	private final String todo;
 
-	Chart(String sea, String kind, Supply bottle, int[] lead, int level, int x, int y, int stopX, int stopY, int varbit, boolean special, boolean ashore, int land, String todo)
+	Chart(String sea, String kind, Supply bottle, int[] lead, int level, int x, int y, int stopX, int stopY, int varbit, boolean special, char water, int size, boolean ashore, int land, String todo)
 	{
 		this.sea = sea;
 		this.kind = kind;
@@ -77,6 +80,8 @@ public final class Chart
 		this.stopX = stopX;
 		this.stopY = stopY;
 		this.special = special;
+		this.water = water;
+		this.size = size;
 		this.ashore = ashore;
 		this.land = land;
 		this.todo = todo;
@@ -107,7 +112,7 @@ public final class Chart
 					int[] extra = kind.length > 1 ? Arrays.stream(kind[1].split(",")).mapToInt(Integer::parseInt).toArray() : new int[0];
 					Supply bottle = extra.length == 1 ? new Supply(extra[0], "bottle", 1) : null;
 					charts.add(new Chart(sea, kind[0], bottle, extra.length == 2 ? extra : null, level, Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
-						Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', ashore, land, parts[8]));
+						Integer.parseInt(parts[4]), Integer.parseInt(parts[5]), varbit, parts[7].charAt(0) != '-', parts[7].charAt(0), parts[7].charAt(1) == 'R' ? Boat.RAFT : parts[7].charAt(1) == 'S' ? Boat.SKIFF : Boat.SLOOP, ashore, land, parts[8]));
 				}
 			}
 		}
@@ -191,10 +196,16 @@ public final class Chart
 		return level <= sailing && !special;
 	}
 
-	/** The same spot, for someone who hasn't done the quest it takes. */
-	public Chart closed()
+	/** The same spot, for someone who can get there, or who hasn't done the quest it takes. */
+	public Chart open(boolean open)
 	{
-		return new Chart(sea, kind, bottle, lead, level, x, y, stopX, stopY, varbit, true, ashore, land, todo);
+		return open != special ? this : new Chart(sea, kind, bottle, lead, level, x, y, stopX, stopY, varbit, !open, water, size, ashore, land, todo);
+	}
+
+	/** Whether a boat can get there. @param boat what it has, in the order of {@link Refit.Part}, or null for no boat at all */
+	public boolean isFor(int[] boat)
+	{
+		return Waters.isSafe(water, boat) && (boat == null || boat[0] <= size);
 	}
 
 	/** What comes after letting go of a duck or being given a weather station: a spot of its own that charts this one. */
@@ -206,7 +217,7 @@ public final class Chart
 
 	private Chart at(String kind, String todo)
 	{
-		return new Chart(sea, kind, null, null, level, lead[0], lead[1], lead[0], lead[1], varbit, special, false, -1, todo);
+		return new Chart(sea, kind, null, null, level, lead[0], lead[1], lead[0], lead[1], varbit, special, water, size, false, -1, todo);
 	}
 
 	/** Whether it's done by letting go of a duck. */

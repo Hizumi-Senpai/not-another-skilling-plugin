@@ -2,6 +2,7 @@ package com.keida.naspsailing;
 
 import com.keida.naspsailing.core.Supply;
 import com.keida.naspsailing.sailing.Chart;
+import com.keida.naspsailing.sailing.Crewmate;
 import com.keida.naspsailing.sailing.Dock;
 import com.keida.naspsailing.sailing.Method;
 import com.keida.naspsailing.sailing.Refit;
@@ -44,6 +45,8 @@ final class SailingView
 	/** Where to go and what to do there, or null while that's being worked out or if there's nowhere to go. */
 	Stop stop;
 	boolean arrived;
+	/** What to do when there's nowhere to go, such as at a wreck. */
+	List<String> todo = List.of();
 	List<String> travel = List.of();
 	/** The next jump to make, or null when the rest is on foot or at sea. */
 	Hop next;
@@ -64,6 +67,16 @@ final class SailingView
 	double saves;
 	boolean planless;
 	int construction;
+	/** Something the next part takes that can't be bought, or null. */
+	String blocker;
+	/** Who to hire next, or null. */
+	Crewmate crew;
+	/** What the player is getting for the boat now, or who they're hiring, or nothing. */
+	String errand = "";
+	/** The player's boats with where each one is. */
+	Map<String, String> boats = Map.of();
+	/** Tasks to finish until there are new ones on the notice boards. */
+	int untilNew;
 
 	/** One place to go on a voyage. */
 	static final class Stop
@@ -90,6 +103,10 @@ final class SailingView
 		/** Whether to talk to the shipwright here. */
 		boolean shipwright;
 		boolean bank;
+		/** Whether to buy something at the Grand Exchange here. */
+		boolean exchange;
+		/** Who to talk to here, or null. */
+		String person;
 
 		Stop(String title, List<String> todo, int x, int y, int object)
 		{
