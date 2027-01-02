@@ -126,6 +126,9 @@ public class HouseTest
 		assertTrue(Tea.next(Map.of()).startsWith("Take a kettle"));
 		assertEquals("Take tea leaves from your larder", Tea.next(Map.of(kettle, 1, cup, 1, pot, 1)));
 		assertEquals("Use the kettle on the sink", Tea.next(Map.of(kettle, 1, cup, 1, leaves, 1)));
+		assertEquals("only the kettle, and nothing of what's built after", Set.of(kettle), Tea.use("Use the kettle on the sink."));
+		assertEquals(Set.of(ItemID.POH_KETTLE_WATER), Tea.use(Tea.next(Map.of(ItemID.POH_KETTLE_WATER, 1, cup, 1, leaves, 1)) + "."));
+		assertTrue("the larder is clicked, and nothing in the inventory", Tea.use("Take tea leaves from your larder.").isEmpty());
 		assertEquals("the kettle is on the stove", "Take the kettle off the stove once it boils", Tea.next(Map.of(cup, 1, leaves, 1)));
 		assertTrue(Tea.next(Map.of(ItemID.POH_CHINACUP_TEA, 1)).startsWith("Drink"));
 	}

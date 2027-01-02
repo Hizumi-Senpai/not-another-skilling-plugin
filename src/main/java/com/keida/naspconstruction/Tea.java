@@ -1,8 +1,11 @@
 package com.keida.naspconstruction;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.runelite.api.gameval.ItemID;
 
@@ -34,6 +37,19 @@ final class Tea
 			: bag.containsKey(ItemID.POH_KETTLE_BOILED) ? "Use the hot kettle on the teapot"
 			: bag.containsKey(ItemID.POH_KETTLE_WATER) ? "Use the full kettle on the stove"
 			: bag.containsKey(ItemID.POH_KETTLE_EMPTY) ? "Use the kettle on the sink" : "Take the kettle off the stove once it boils";
+	}
+
+	/** What to click in the inventory for that, or nothing. */
+	static Set<Integer> use(String step)
+	{
+		return step.startsWith("Drink") ? new HashSet<>(DRINKS) : step.startsWith("Use the teapot") ? both(TEAPOTS, CUPS)
+			: step.startsWith("Use the tea leaves") ? both(List.of(ItemID.POH_TEA_LEAVES), POTS) : step.startsWith("Use the hot kettle") ? both(List.of(ItemID.POH_KETTLE_BOILED), LEAVES)
+			: step.startsWith("Use the full kettle") ? Set.of(ItemID.POH_KETTLE_WATER) : step.startsWith("Use the kettle") ? Set.of(ItemID.POH_KETTLE_EMPTY) : Set.of();
+	}
+
+	private static Set<Integer> both(List<Integer> first, List<Integer> second)
+	{
+		return Stream.of(first, second).flatMap(List::stream).collect(Collectors.toSet());
 	}
 
 	/** What in the kitchen a step is about, or null for what's done by hand. */

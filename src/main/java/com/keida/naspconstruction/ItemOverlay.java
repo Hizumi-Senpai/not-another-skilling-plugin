@@ -51,11 +51,10 @@ class ItemOverlay extends WidgetItemOverlay
 	{
 		Packing packing = plugin.getPackingList();
 		lines = packing == null ? Map.of() : packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
-		MakeView view = plugin.getMaking().getView();
 		Hop next = plugin.isBankOpen() ? null : plugin.getMaking().getNextHop();
 		Set<Integer> teleports = next == null ? Set.of() : Teleport.itemsFor(next.getWays());
 		other = next != null && next.id <= 0 && teleports.isEmpty() ? next : null;
-		items = packing != null ? Set.of() : plugin.getMaking().isMaking() ? view.now().recipe.getInputs().stream().map(Supply::getItemId).collect(Collectors.toSet()) : teleports;
+		items = packing != null ? Set.of() : plugin.getMaking().isMaking() ? plugin.getMaking().getUse() : teleports;
 	}
 
 	private boolean isOther(int item)
