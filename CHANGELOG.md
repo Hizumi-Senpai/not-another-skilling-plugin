@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.52.9
+
+Sailing, boat upgrades:
+
+- **The right shipwright.** They only work on a boat that's docked at their own port, so you're sent to the one where your boat is. It used to be whichever was closest, and then the game said your boat was unavailable. If there's no shipwright at that port, you're told how to get your boat to one.
+- **Which boat to pick** is outlined in the shipwright's window.
+- **At the Shipyard** you're shown what to click: the boat schematics, or the free hammer and saw and then your boat. When it's built, the way out is pointed out.
+- **The bank list asked for too much:** 6 oak planks for a helm that takes 3.
+
 ## 0.52.8
 
 - **Take everything from one spot in the bank.** What you still need always moves to the first place in our bank tab, so you can keep clicking there until it's all out. A green box and a line above it show where. Too many clicks can't take too much. Notes get their turn by themselves, with a line that says when to flip the Note switch.

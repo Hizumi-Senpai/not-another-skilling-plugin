@@ -268,6 +268,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private BoardOverlay boardOverlay;
 	@Inject
+	private YardOverlay yard;
+	@Inject
 	private SpotAlert spotAlert;
 	@Inject
 	private SpeedBoost speedBoost;
@@ -520,7 +522,7 @@ public class NaspPlugin extends Plugin
 
 	private List<Overlay> overlays()
 	{
-		return Arrays.asList(itemOverlay, nextStepBox, dropSign, guideOverlay, destinationOverlay, runPrompt, sailingOverlay, boardOverlay,
+		return Arrays.asList(itemOverlay, nextStepBox, dropSign, guideOverlay, destinationOverlay, runPrompt, sailingOverlay, boardOverlay, yard,
 			spotAlert, sea, crateLabels, raceLine, shoal, course, healthBox);
 	}
 

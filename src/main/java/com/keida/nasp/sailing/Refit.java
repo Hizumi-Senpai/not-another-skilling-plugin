@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
@@ -61,6 +62,7 @@ public final class Refit
 		}
 	}
 
+	private static final Set<Part> ON_BOARD = EnumSet.of(Part.HULL, Part.SAILS, Part.HELM, Part.KEEL, Part.BRAZIER);
 	private static final Set<Part> ON_RAFTS = EnumSet.of(Part.HOOK, Part.HOLD, Part.CANNON);
 	private static final List<Refit> ALL = Lines.of("refits.txt").stream().map(Refit::new).collect(Collectors.toList());
 
@@ -184,6 +186,24 @@ public final class Refit
 	{
 		boolean salvage = use == Use.SALVAGE || use == Use.TRAWL || use == Use.BOUNTY || (use == Use.SEA && on.stream().noneMatch(Method::isTrial));
 		return salvage ? biggest(boats) : Boat.SKIFF;
+	}
+
+	/** What kind of boat this goes on. */
+	public int getBoat(int[][] boats, Collection<Method> on)
+	{
+		return use == Use.RAFT ? Boat.RAFT : kind(boats, on);
+	}
+
+	/** Whether it's picked on the schematics board at the Shipyard. Everything else is built on the boat, with a hammer and a saw. */
+	public boolean isOnBoard()
+	{
+		return ON_BOARD.contains(part);
+	}
+
+	/** Words that say what kind of part it is, one of which is on its button. */
+	public List<String> getWords()
+	{
+		return part == Part.HULL ? List.of("hull", "base") : part == Part.SAILS ? List.of("sail", "mast") : List.of(part.name().toLowerCase(Locale.ENGLISH));
 	}
 
 	private static int biggest(int[][] boats)

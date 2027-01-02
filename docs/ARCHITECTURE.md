@@ -145,7 +145,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `DropSign` | Says what to drop or when to drink stamina, and can be dragged anywhere |
 | `NextStepBox`, `SignBox`, `RunPrompt`, `Sign` | The run box, messages with buttons, and signs |
 | `BankTab`, `BankLabels` | The bank tab with only what the run needs |
-| `SailingOverlay`, `BoardOverlay`, `SeaOverlay`, `CrateLabels`, `SpotAlert`, `BoatHealthBox` | The same kind of help on the water |
+| `SailingOverlay`, `BoardOverlay`, `YardOverlay`, `SeaOverlay`, `CrateLabels`, `SpotAlert`, `BoatHealthBox` | The same kind of help on the water |
 
 **`core`: planning for any skill**
 
