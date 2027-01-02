@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12
+
+- **Take everything from one spot in the bank.** What you still need always moves to the first place in our bank tab, so you can keep clicking there until it's all out. A green box and a line above it show where. Too many clicks can't take too much.
+
 ## 0.1.11
 
 - **No room by your portal?** You're told to move one over before you make any tea. It used to come up after, with the boost already wearing off.

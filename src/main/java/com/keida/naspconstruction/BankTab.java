@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.ScriptEvent;
@@ -94,11 +96,12 @@ class BankTab
 	 * Brings the button and tab up to date.
 	 *
 	 * @param wanted what to take, or null to take the button away
+	 * @param wrong whether the Note switch has to be flipped before taking something
 	 * @param openByItself whether to switch to the tab without being asked
 	 */
-	void refresh(Packing wanted, boolean openByItself)
+	void refresh(Packing wanted, Predicate<Packing.Line> wrong, boolean openByItself)
 	{
-		List<Integer> now = wanted == null ? List.of() : wanted.getItems();
+		List<Integer> now = wanted == null ? List.of() : wanted.inOrder(wrong).stream().map(l -> l.need.getItemId()).collect(Collectors.toList());
 		boolean changed = !now.equals(items);
 		if (changed)
 		{
@@ -165,14 +168,14 @@ class BankTab
 		((BankTagsPlugin) bankTags).openTag(TAG, layout, 0);
 	}
 
-	/** Every other column and every other row, which leaves room to write under each item. */
+	/** Every other column and every other row, which leaves room to write under each item, with an empty row above them for a heading. */
 	static int[] spread(List<Integer> items)
 	{
-		int[] spots = new int[(items.size() + PER_ROW - 1) / PER_ROW * 2 * COLUMNS];
+		int[] spots = new int[items.isEmpty() ? 0 : (1 + (items.size() + PER_ROW - 1) / PER_ROW * 2) * COLUMNS];
 		Arrays.fill(spots, -1);
 		for (int i = 0; i < items.size(); i++)
 		{
-			spots[i / PER_ROW * 2 * COLUMNS + i % PER_ROW * 2] = items.get(i);
+			spots[(1 + i / PER_ROW * 2) * COLUMNS + i % PER_ROW * 2] = items.get(i);
 		}
 		return spots;
 	}
