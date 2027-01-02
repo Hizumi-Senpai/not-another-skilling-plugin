@@ -152,6 +152,7 @@ get_branch() {
 if [[ "${1:-}" == "--split" ]]; then
 	get_branch nasp-farming dev/nasp-farming
 	get_branch nasp-sailing dev/nasp-sailing
+	get_branch nasp-construction dev/nasp-construction
 	desktop="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 	mkdir -p "$desktop"
 	icon="$desktop/NASP Split Test.desktop"
@@ -159,7 +160,7 @@ if [[ "${1:-}" == "--split" ]]; then
 		[Desktop Entry]
 		Type=Application
 		Name=NASP Split Test
-		Comment=RuneLite with NASP-Farming and NASP-Sailing, like everyone else gets them
+		Comment=RuneLite with NASP-Farming, NASP-Sailing and NASP-Construction, like everyone else gets them
 		Exec="$projects/nasp-farming/scripts/test-client.sh"
 		Icon=$projects/nasp-farming/icon.png
 		Terminal=false
