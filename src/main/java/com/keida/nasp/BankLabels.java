@@ -28,13 +28,35 @@ final class BankLabels
 	{
 	}
 
-	/** Above the first of what to take as notes, in the empty row there. @param turnOn whether to turn on Note first */
-	static void heading(Graphics2D graphics, Rectangle first, boolean turnOn)
+	/** What goes above the first item, or null. @param wrong whether to flip the Note switch first @param top whether this is the part to click now @param left how many things still have to come out */
+	static String heading(Packing.Line line, boolean wrong, boolean top, int left)
 	{
-		graphics.setColor(NOTED);
+		if (line.getTakeNow() <= 0 || line.isSwap())
+		{
+			return top && line.isTaken() ? "All packed" : null;
+		}
+		String note = "urn " + (line.noted ? "on" : "off") + " Note";
+		return !top ? wrong ? "Then t" + note + " and take these" : "Then take these" : wrong ? "T" + note + ", then take these" : clicking(line.getTakeNow(), left);
+	}
+
+	private static String clicking(int amount, int left)
+	{
+		return BankClicks.isTyped(amount) ? "Click here. If it asks, type " + Format.number(amount) : left > 1 ? "Keep clicking here, the next one moves over" : "Last one, click here";
+	}
+
+	/** In the empty row above an item. @param clicking whether to draw a box around it as well, because that's the spot to click */
+	static void heading(Graphics2D graphics, Rectangle first, String text, boolean clicking)
+	{
+		Color color = clicking || text.equals("All packed") ? Ui.GREEN : NOTED;
+		graphics.setColor(color);
 		graphics.fillRect(first.x, first.y - 23, HEADING_WIDTH, 1);
+		if (clicking)
+		{
+			graphics.drawRect(first.x - 2, first.y - 2, first.width + 3, first.height);
+			graphics.drawRect(first.x - 3, first.y - 3, first.width + 5, first.height + 2);
+		}
 		graphics.setFont(FontManager.getRunescapeBoldFont());
-		shadowed(graphics, turnOn ? "Turn on Note, then take these" : "Take these as notes", NOTED, first.x, first.y - 6);
+		shadowed(graphics, text, color, first.x, first.y - 8);
 	}
 
 	/**

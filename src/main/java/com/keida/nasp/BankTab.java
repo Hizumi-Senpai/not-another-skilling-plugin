@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.ScriptEvent;
@@ -46,7 +48,8 @@ class BankTab
 	private final BankTagsService bankTags;
 
 	private List<Integer> items = List.of();
-	private List<Integer> noted = List.of();
+	/** What goes below a second heading: the notes, or everything else once it's the notes' turn. */
+	private List<Integer> below = List.of();
 	/** Whether the bank was already open the last time. */
 	private boolean opened;
 	private Layout layout;
@@ -81,7 +84,7 @@ class BankTab
 		}
 		tagManager.unregisterTag(TAG);
 		items = List.of();
-		noted = List.of();
+		below = List.of();
 		shown.clear();
 	}
 
@@ -95,18 +98,20 @@ class BankTab
 	 * Brings the button and tab up to date.
 	 *
 	 * @param wanted what to pack for the run, or null to take the button away
+	 * @param wrong whether the Note switch has to be flipped before taking something
 	 * @param openByItself whether to switch to the tab without being asked
 	 */
-	void refresh(Packing wanted, boolean openByItself)
+	void refresh(Packing wanted, Predicate<Packing.Line> wrong, boolean openByItself)
 	{
-		List<Integer> plain = wanted == null ? List.of() : wanted.getItems(false);
-		List<Integer> notes = wanted == null ? List.of() : wanted.getItems(true);
-		boolean changed = !plain.equals(items) || !notes.equals(noted);
+		List<Packing.Line> order = wanted == null ? List.of() : wanted.inOrder(wrong);
+		List<Integer> first = order.stream().filter(l -> l.noted == order.get(0).noted).map(l -> l.need.getItemId()).collect(Collectors.toList());
+		List<Integer> second = order.stream().filter(l -> l.noted != order.get(0).noted).map(l -> l.need.getItemId()).collect(Collectors.toList());
+		boolean changed = !first.equals(items) || !second.equals(below);
 		if (changed)
 		{
-			items = plain;
-			noted = notes;
-			layout = new Layout(TAG, spread(items, noted));
+			items = first;
+			below = second;
+			layout = new Layout(TAG, spread(items, below));
 			shown.clear();
 			for (int id : wanted == null ? List.<Integer>of() : wanted.getItems())
 			{
@@ -130,7 +135,7 @@ class BankTab
 			close();
 		}
 
-		boolean available = !(items.isEmpty() && noted.isEmpty()) && bankTags instanceof BankTagsPlugin && pluginManager.isPluginActive((BankTagsPlugin) bankTags);
+		boolean available = !items.isEmpty() && bankTags instanceof BankTagsPlugin && pluginManager.isPluginActive((BankTagsPlugin) bankTags);
 		if (!available)
 		{
 			// Bank Tags reopens the last tab it showed, which would be an empty one once the run is over.
@@ -168,14 +173,14 @@ class BankTab
 		((BankTagsPlugin) bankTags).openTag(TAG, layout, 0);
 	}
 
-	/** Every other column and every other row, which leaves room to write under each item. What to take as notes comes last, below a row for a heading. */
-	static int[] spread(List<Integer> items, List<Integer> noted)
+	/** Every other column and every other row, which leaves room to write under each item. There's an empty row above each part for a heading. */
+	static int[] spread(List<Integer> items, List<Integer> below)
 	{
-		int start = noted.isEmpty() ? rows(items) : rows(items) + 1;
-		int[] spots = new int[(start + rows(noted)) * COLUMNS];
+		int start = 1 + rows(items) + (below.isEmpty() ? 0 : 1);
+		int[] spots = new int[items.isEmpty() ? 0 : (start + rows(below)) * COLUMNS];
 		Arrays.fill(spots, -1);
-		place(spots, 0, items);
-		place(spots, start, noted);
+		place(spots, 1, items);
+		place(spots, start, below);
 		return spots;
 	}
 

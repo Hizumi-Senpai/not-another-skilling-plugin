@@ -12,7 +12,7 @@ import net.runelite.client.ui.PluginPanel;
 class Pages extends PluginPanel
 {
 	/** Always on screen, so a screenshot or recording shows which version it's about. */
-	private static final String VERSION = "0.35.3";
+	private static final String VERSION = "0.35.4";
 
 	Pages(Page page)
 	{

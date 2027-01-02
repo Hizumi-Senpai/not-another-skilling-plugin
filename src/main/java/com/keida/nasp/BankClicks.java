@@ -65,6 +65,12 @@ final class BankClicks
 			.min(Comparator.<String>comparingInt(o -> clicks[missing - (int) offered(o)]).thenComparing(o -> -offered(o))).orElse(null);
 	}
 
+	/** Whether that's too many to click, without an amount of your own set in the bank. */
+	static boolean isTyped(int missing)
+	{
+		return missing / 10 + missing % 10 / 5 + missing % 5 > MANY;
+	}
+
 	/** How many clicks that takes, or 0 if there's nothing to pick. */
 	static int count(Collection<String> options, int missing, int stock)
 	{

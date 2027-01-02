@@ -742,6 +742,10 @@ public class NaspPlugin extends Plugin
 	@Subscribe(priority = -1)
 	public void onPostMenuSort(PostMenuSort event)
 	{
+		if (bankTab.isActive())
+		{
+			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isLeftAlone);
+		}
 		if (!config.leftClickTeleports())
 		{
 			return;
@@ -749,7 +753,7 @@ public class NaspPlugin extends Plugin
 		if (bankTab.isBankOpen())
 		{
 			// Right after the last one that was needed, a click would go over.
-			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, bankTab.isActive() ? this::isLeftAlone : this::isComing);
+			teleportClick.nothing(InterfaceID.Bankmain.ITEMS, this::isComing);
 			Widget spot = topWidget();
 			teleportClick.take("Withdraw", spot == null || spot.getId() != InterfaceID.Bankmain.ITEMS ? 0 : missing(spot.getItemId()), spot == null ? 0 : spot.getItemQuantity());
 		}
@@ -936,14 +940,14 @@ public class NaspPlugin extends Plugin
 		{
 			clearPacking();
 			itemOverlay.refresh();
-			bankTab.refresh(null, false);
+			bankTab.refresh(null, this::isWrongWay, false);
 			return;
 		}
 		List<Slot> patches = guide.getLeft();
 		packingList = packing && packedAt == ticks && packed != null ? packed : packingFor(now, patches, !packing || bankChecked, true);
 		wear = bankTab.isBankOpen() ? toWear(packingList) : Set.of();
 		itemOverlay.refresh();
-		bankTab.refresh(patches.isEmpty() ? null : packingList,
+		bankTab.refresh(patches.isEmpty() ? null : packingList, this::isWrongWay,
 			(packing || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
 	}
 
