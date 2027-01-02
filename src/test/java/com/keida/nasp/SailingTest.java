@@ -30,12 +30,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.Quest;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 import org.junit.Test;
 
@@ -249,28 +251,143 @@ public class SailingTest
 		assertEquals(0, RateMeter.load("soup").getRate(), 0);
 	}
 
-	@Test
-	public void theBoatGetsWhatTheNextTrialNeeds()
+	private static final Set<Method> TRIALS = EnumSet.of(Method.COURIERS, Method.TEMPOR, Method.JUBBLY, Method.GWENITH);
+
+	/** A boat with these parts, and nothing known about what else is on it. */
+	private static int[] boat(int kind, int hull, int sails, int helm, int keel)
 	{
-		assertNull("a raft is fine for now", Refit.next(null, null, 12));
-		assertNull("a raft will do until the trials", Refit.next(null, null, 30));
-		assertEquals("Skiff", Refit.next(null, null, 31).getName());
-		int[] raft = new int[6];
-		assertNull("not before it can be built", Refit.next(raft, null, 16));
-		assertEquals("Iron helm", Refit.next(raft, null, 22).getName());
-		assertEquals("a raft takes less", 4, Refit.next(raft, null, 22).getMaterials().get(1).getQuantity());
-		assertEquals("a skiff's, if there is one", 6, Refit.next(raft, new int[6], 22).getMaterials().get(1).getQuantity());
-		raft[Refit.Part.HELM.ordinal()] = 1;
-		assertEquals("Oak base", Refit.next(raft, null, 22).getName());
-		assertNull("not before it can be built", Refit.next(raft, null, 19));
-		raft[Refit.Part.HULL.ordinal()] = 1;
-		assertNull(Refit.next(raft, null, 22));
-		int[] skiff = new int[Refit.Part.values().length];
-		assertEquals("Iron helm", Refit.next(null, skiff, 31).getName());
-		skiff[Refit.Part.HELM.ordinal()] = 2;
-		assertEquals("Oak mast and linen sails", Refit.next(null, skiff, 31).getName());
-		skiff[Refit.Part.SAILS.ordinal()] = 1;
-		assertEquals("Teak hull", Refit.next(null, skiff, 40).getName());
+		return new int[]{kind, hull, sails, helm, keel, 0, -1, -1, -1, -1, -1};
+	}
+
+	private static Refit refit(int[] raft, int[] skiff, int[] sloop, int level, int construction, int goal, Set<Method> on)
+	{
+		int[][] boats = {raft, skiff, sloop};
+		double hours = road(boats, boats, level, goal, on, l -> true);
+		return Refit.next(boats, level, construction, goal, on, hours,
+			r -> hours - road(boats, r.fit(boats), level, goal, on, l -> l >= r.getSailing() && l < r.getUntil(construction)));
+	}
+
+	private static double road(int[][] boats, int[][] with, int level, int goal, Set<Method> on, IntPredicate when)
+	{
+		return new Voyage(Experience.getXpForLevel(level), goal, on, SailingTest::rate, (m, l) -> Refit.rate(m, l, rate(m, l), when.test(l) ? with : boats, 2), List.of()).getHours();
+	}
+
+	private static String next(int[] skiff, int level, int construction, int goal)
+	{
+		Refit next = refit(null, skiff, null, level, construction, goal, TRIALS);
+		return next == null ? null : next.getName();
+	}
+
+	@Test
+	public void aRaftWillDoUntilTheTrials()
+	{
+		assertNull(refit(null, null, null, 5, 1, 12, TRIALS));
+		assertNull(refit(null, null, null, 5, 1, 30, TRIALS));
+		assertEquals("Skiff", refit(null, null, null, 15, 1, 31, TRIALS).getName());
+		int[] raft = boat(0, 0, 0, 0, 0);
+		assertNull("not before it can be built", refit(raft, null, null, 5, 1, 16, TRIALS));
+		assertEquals("Iron helm", refit(raft, null, null, 5, 1, 22, TRIALS).getName());
+		assertEquals("a raft takes less", 4, refit(raft, null, null, 5, 1, 22, TRIALS).getMaterials().get(1).getQuantity());
+		assertEquals("a skiff's, if there is one", 6, refit(raft, boat(1, 0, 0, 0, 0), null, 5, 1, 22, TRIALS).getMaterials().get(1).getQuantity());
+		raft = boat(0, 0, 0, 1, 0);
+		assertEquals("Oak base", refit(raft, null, null, 5, 1, 22, TRIALS).getName());
+		assertNull("not before it can be built", refit(raft, null, null, 5, 1, 19, TRIALS));
+		assertNull(refit(boat(0, 1, 0, 1, 0), null, null, 5, 1, 22, TRIALS));
+	}
+
+	@Test
+	public void theBoatGetsWhatTheTrialsNeedFirst()
+	{
+		assertEquals("Iron helm", next(boat(1, 0, 0, 0, 0), 30, 30, 50));
+		assertEquals("Oak mast and linen sails", next(boat(1, 0, 0, 1, 0), 30, 30, 50));
+		assertEquals("a better one will do right away", "Mithril helm", next(boat(1, 0, 0, 0, 0), 60, 60, 80));
+		assertEquals("Adamant keel", next(boat(1, 2, 3, 3, 0), 72, 70, 90));
+		assertEquals("nothing for a trial past the goal", "Teak hull", next(boat(1, 0, 1, 1, 0), 32, 30, 50));
+	}
+
+	@Test
+	public void aFasterHullIsSuggestedWhenItSavesTime()
+	{
+		assertEquals("straight to the best that can be built", "Camphor hull", next(boat(1, 0, 3, 3, 4), 73, 70, 90));
+		assertEquals("only as far as Construction goes", "Teak hull", next(boat(1, 0, 3, 3, 4), 73, 50, 90));
+		assertEquals("a shipwright helps with the easier ones", "Teak hull", next(boat(1, 0, 3, 3, 4), 73, 1, 90));
+		assertEquals("no point in a stronger hull that's no faster", "Mahogany mast and canvas sails", next(boat(1, 2, 2, 3, 4), 60, 99, 80));
+		assertEquals("Camphor hull", next(boat(1, 2, 4, 3, 4), 70, 99, 85));
+		assertFalse("it isn't worth it this close to the goal", "Camphor hull".equals(next(boat(1, 2, 4, 3, 4), 69, 99, 70)));
+		assertNull("done", next(boat(1, 0, 0, 0, 0), 80, 99, 80));
+	}
+
+	@Test
+	public void whatIsNotKnownIsNotCalledMissing()
+	{
+		int[] skiff = boat(1, 4, 4, 4, 4);
+		assertEquals("Ironwood mast and cotton sails", next(skiff, 84, 99, 90));
+		skiff[Refit.Part.EXTRACTOR.ordinal()] = 0;
+		assertEquals("Crystal extractor", next(skiff, 84, 99, 90));
+		skiff[Refit.Part.EXTRACTOR.ordinal()] = 1;
+		assertEquals("Ironwood mast and cotton sails", next(skiff, 84, 99, 90));
+	}
+
+	@Test
+	public void salvagersGetHooksAndASloop()
+	{
+		Set<Method> on = EnumSet.of(Method.SALVAGING);
+		int[] skiff = boat(1, 2, 0, 1, 0);
+		skiff[Refit.Part.HOOK.ordinal()] = 0;
+		assertEquals("there's no salvaging without one", "Steel salvaging hook", refit(null, skiff, null, 30, 30, 50, on).getName());
+		skiff[Refit.Part.HOOK.ordinal()] = 4;
+		skiff[Refit.Part.STATION.ordinal()] = 1;
+		assertEquals("Sloop", refit(null, skiff, null, 60, 60, 80, on).getName());
+		int[] sloop = boat(2, 2, 0, 1, 0);
+		sloop[Refit.Part.HOOK.ordinal()] = 4;
+		sloop[Refit.Part.STATION.ordinal()] = 0;
+		assertEquals("Adamant salvaging hook", refit(null, skiff, sloop, 60, 60, 80, on).getName());
+		sloop[Refit.Part.HOOK.ordinal()] = 5;
+		assertEquals("Salvaging station", refit(null, skiff, sloop, 60, 60, 80, on).getName());
+		sloop[Refit.Part.STATION.ordinal()] = 1;
+		assertEquals("something to get ready for", "Rune salvaging hook", refit(null, skiff, sloop, 60, 60, 80, on).getName());
+	}
+
+	@Test
+	public void theBoatCountsForTheRate()
+	{
+		int[][] slow = {null, boat(1, 2, 0, 0, 0), null};
+		int[][] fast = {null, boat(1, 6, 0, 0, 0), null};
+		assertEquals("the wiki says a rosewood hull gives about 15% more", 1.15, Refit.rate(Method.GWENITH, 93, 1, fast, 2), 0.01);
+		assertTrue(Refit.rate(Method.GWENITH, 80, 1000, slow, 2) < 1000);
+		assertEquals("couriers already go by the speed of the boat", 1000, Refit.rate(Method.COURIERS, 80, 1000, slow, 2), 0);
+		assertEquals(0, Refit.rate(Method.GWENITH, 60, 0, fast, 2), 0);
+		assertEquals(198_119, Refit.rate(Method.GWENITH, 75, 184_369, new int[][]{null, extractor(), null}, 2), 200);
+		assertEquals("no boat to go by", 1000, Refit.rate(Method.GWENITH, 80, 1000, new int[3][], 2), 0);
+	}
+
+	private static int[] extractor()
+	{
+		int[] boat = boat(1, 4, 4, 4, 4);
+		boat[Refit.Part.EXTRACTOR.ordinal()] = 1;
+		return boat;
+	}
+
+	@Test
+	public void whatIsOnDeckIsToldApart()
+	{
+		assertEquals(1, Fittings.hook(ObjectID.SALVAGING_HOOK_RAFT_BRONZE));
+		assertEquals(4, Fittings.hook(ObjectID.SALVAGING_HOOK_MITHRIL));
+		assertEquals(7, Fittings.hook(ObjectID.SALVAGING_HOOK_DRAGON));
+		assertEquals(6, Fittings.hook(ObjectID.SALVAGING_HOOK_LARGE_RUNE));
+		assertEquals("the other side of a sloop", 6, Fittings.hook(ObjectID.SALVAGING_HOOK_LARGE_RUNE_B));
+		assertEquals(0, Fittings.hook(ObjectID.SAILING_GALE_CATCHER_ACTIVATED));
+		assertEquals(2, Fittings.tier(Refit.Part.CATCHER, ObjectID.SAILING_GALE_CATCHER_ACTIVATED));
+		assertEquals(0, Fittings.tier(Refit.Part.STATION, ObjectID.SAILING_GALE_CATCHER_ACTIVATED));
+	}
+
+	@Test
+	public void onlyWhatCanBePickedUpIsAFind()
+	{
+		assertEquals("Pick up the castaway", SeaOverlay.find(NpcID.SAILING_CHANCE_ENCOUNTERS_RESCUE_DOG1_ADRIFT));
+		assertNull("already on board", SeaOverlay.find(NpcID.SAILING_CHANCE_ENCOUNTERS_RESCUE_DOG1_PASSENGER));
+		assertEquals("Pick up the clue casket", SeaOverlay.find(NpcID.SAILING_CHANCE_ENCOUNTER_LOST_GOODS_CASKET_EASY));
+		assertNull("it has eaten already", SeaOverlay.find(NpcID.SAILING_CHANCE_ENCOUNTERS_CLAM_CLOSED));
 	}
 
 	@Test

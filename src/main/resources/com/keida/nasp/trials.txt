@@ -1,6 +1,6 @@
 # Where to go in the Barracuda Trials, in order, by trial and rank (1 Swordfish, 2 Shark, 3 Marlin). S is a crate, R and D are where
 # rum is picked up and dropped off, T is the pile of toads, P a rock to put one on (with its number), I and O the ways into and
-# out of a portal, W a gust to sail with, and H a tile that's good to pass on the way to the next thing.
+# out of a portal, W a good place to let go of saved up wind, and H a tile that's good to pass on the way to the next thing.
 # From the Barracuda Trials Pathfinder plugin (BSD 2-Clause).
 = TEMPOR 1
 S 2994 2891

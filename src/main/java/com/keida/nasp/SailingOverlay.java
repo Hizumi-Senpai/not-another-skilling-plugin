@@ -30,6 +30,7 @@ class SailingOverlay extends Overlay
 	private final SailingGuide guide;
 	private final Deck deck;
 	private final NaspConfig config;
+	private final Fittings fittings;
 	private TileObject object;
 	/** Who to click at the stop, or null. */
 	private NPC person;
@@ -38,12 +39,13 @@ class SailingOverlay extends Overlay
 	private WorldPoint arrow;
 
 	@Inject
-	SailingOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config)
+	SailingOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config, Fittings fittings)
 	{
 		this.client = client;
 		this.guide = guide;
 		this.deck = deck;
 		this.config = config;
+		this.fittings = fittings;
 		between = new NextClick(client);
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
@@ -91,6 +93,10 @@ class SailingOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		SailingView view = guide.getView();
+		if (config.sailFinds())
+		{
+			point(graphics, fittings.getMote(), "Harvest the mote", Ui.GREEN);
+		}
 		if (guide.isGuiding() && config.highlightPatch())
 		{
 			boat(graphics);

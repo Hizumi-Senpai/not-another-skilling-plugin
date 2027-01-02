@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.51.0
+
+All Sailing. It takes in what the other sailing plugins did that this one didn't.
+
+- **Upgrades when they pay off.** *Next for your boat* now picks what helps most at your level, and says how many hours it saves on the way to your goal. New: faster hulls and better sails up to rosewood, wind and gale catchers, the teleport focus, the crystal extractor, salvaging hooks, the salvaging station and the sloop. It tells you when a shipwright can build something for a fee, and where to find plans you still need.
+- **Your XP rate goes by your boat.** A slow hull makes the road to your goal longer, and a fast one shorter.
+- **Finds at sea.** A sign says so when there's a castaway, giant clam, lost crate, clue casket, clue turtle, mysterious glow or the Ocean Man near your boat.
+- **Crystal extractor:** it's outlined when there's a mote to harvest.
+- **Barracuda Trials:** a sign shows where to release a wind mote, and the box on screen keeps the time of each part.
+- **Easier clicks aboard** keeps everything on deck you don't need in a trial out of the way, not only the helm.
+- **World map:** your boats, and what's left to chart while you're being shown the way.
+- A sign when the cargo hold is full of salvage.
+
 ## 0.50.50
 
 - **A demon butler:** a new switch under What's next, for who already has a servant. He brings more planks, and faster, and costs more. It shows how much more that is up to your goal. From level 50 it takes you to the Servants' Guild, to let your butler go and hire him.

@@ -60,6 +60,10 @@ final class SailingView
 	/** Its materials with how many the player has, and what the rest costs. */
 	Map<Supply, Integer> have = Map.of();
 	long cost;
+	/** The hours it saves on the way to the goal, as far as we can tell, whether its plans have to be found first, and the player's level for it. */
+	double saves;
+	boolean planless;
+	int construction;
 
 	/** One place to go on a voyage. */
 	static final class Stop

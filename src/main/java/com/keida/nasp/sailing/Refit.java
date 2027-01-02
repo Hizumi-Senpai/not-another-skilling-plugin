@@ -1,109 +1,263 @@
 package com.keida.nasp.sailing;
 
+import com.keida.nasp.core.Lines;
 import com.keida.nasp.core.Supply;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.runelite.api.gameval.ItemID;
 
-/**
- * The skiff and the parts worth putting on it for training: what the Barracuda Trials ask for, and what makes it faster.
- * Levels and materials are from the OSRS Wiki, and how the game numbers the parts from the Boat Upgrades plugin
- * (BSD 2-Clause).
- */
+/** Something to build on the boat that a trial asks for or that makes training faster, and what it's worth. The list is in refits.txt. */
 public final class Refit
 {
 	/** Before the first trial opens a raft does fine, as long as it can take the gentle rapids and a few knocks. */
 	private static final int FIRST_TRIAL = 30;
+	/** Shipwrights build parts up to mahogany and mithril for a fee, for people without the Construction level. */
+	private static final int FOR_A_FEE = 55;
+	/** Saving less time than this, in hours, isn't worth the trouble. */
+	private static final double WORTH_IT = 0.25;
+	/** With less than this to go, neither is anything that only helps a little. */
+	private static final double NEARLY_THERE = 1;
 
-	/** What kind of part it is, which is also the order the plugin reads them off a boat in. */
+	/** Tiles a tick by what the hull is made of, plain wood first. */
+	private static final double[] SPEEDS = {1.5, 1.5, 2, 2, 2.5, 2.5, 3};
+	/** The wiki has a boat that's a fifth faster give about 15% more, since stopping and turning take as long as ever. */
+	private static final double SPEED_COUNTS = 0.75;
+	/** What a crystal extractor gives an hour. */
+	private static final int EXTRACTOR = 13_700;
+	/** Each better hook gets salvage about this much more often, and these are the levels for them. */
+	private static final double PER_HOOK = 1.05;
+	private static final int[] HOOKS = {15, 21, 27, 44, 59, 74, 86};
+	/** From the large wrecks up the rates are for two hooks, which only fit on a sloop. One gives this much of that. */
+	private static final int TWO_HOOKS = 53;
+	private static final double ONE_HOOK = 0.75;
+
+	/**
+	 * What kind of part it is, which is also the order the plugin reads them off a boat in. The first is what kind of boat it is. From
+	 * the hook on, 0 is not having one and -1 not knowing.
+	 */
 	public enum Part
 	{
-		BOAT, HULL, SAILS, HELM, KEEL, FACILITY
+		BOAT, HULL, SAILS, HELM, KEEL, FOCUS, HOOK, STATION, CATCHER, INOCULATION, EXTRACTOR
 	}
 
-	private static final List<Refit> ALL = Collections.unmodifiableList(Arrays.asList(
-		new Refit("Skiff", Part.BOAT, 1, 15, 1, "The only boat the trials allow. Any shipwright sells it", new Supply(ItemID.COINS, "Coins", 15_000)),
-		new Refit("Iron helm", Part.HELM, 1, 17, 14, "Needed for the Tempor Tantrum", new Supply(ItemID.PLANK_OAK, "Oak plank", 3),
-			new Supply(ItemID.IRON_BAR, "Iron bar", 6)),
-		new Refit("Oak mast and linen sails", Part.SAILS, 1, 24, 11, "Needed for the Tempor Tantrum", new Supply(ItemID.OAK_LOGS, "Oak logs", 10),
-			new Supply(ItemID.NAILS_IRON, "Iron nails", 40), new Supply(ItemID.BOLT_OF_LINEN, "Bolt of linen", 5)),
-		new Refit("Teak hull", Part.HULL, 2, 31, 23, "A third faster", new Supply(ItemID.SAILING_BOAT_HULL_PART_TEAK, "Teak hull parts", 10),
-			new Supply(ItemID.NAILS, "Steel nails", 300), new Supply(ItemID.SWAMP_TAR, "Swamp tar", 20), new Supply(ItemID.LEAD_BAR, "Lead bar", 5)),
-		new Refit("Teak mast and canvas sails", Part.SAILS, 2, 36, 26, "Longer speed boosts", new Supply(ItemID.TEAK_LOGS, "Teak logs", 10),
-			new Supply(ItemID.NAILS, "Steel nails", 40), new Supply(ItemID.BOLT_OF_CANVAS, "Bolt of canvas", 5)),
-		new Refit("Mahogany mast and canvas sails", Part.SAILS, 3, 52, 45, "Longer speed boosts", new Supply(ItemID.MAHOGANY_LOGS, "Mahogany logs", 10),
-			new Supply(ItemID.NAILS_MITHRIL, "Mithril nails", 40), new Supply(ItemID.BOLT_OF_CANVAS, "Bolt of canvas", 5)),
-		new Refit("Mithril helm", Part.HELM, 3, 55, 47, "Needed for the Jubbly Jive, with an inoculation station", new Supply(ItemID.PLANK_MAHOGANY, "Mahogany plank", 3),
-			new Supply(ItemID.MITHRIL_BAR, "Mithril bar", 6)),
-		new Refit("Adamant keel", Part.KEEL, 4, 66, 62, "Needed for the Gwenith Glide", new Supply(ItemID.SAILING_BOAT_KEEL_PART_ADAMANT, "Adamant keel parts", 10),
-			new Supply(ItemID.LEAD_BAR, "Lead bar", 5))));
+	/** What it's good for. The last two are for before the first trial. */
+	private enum Use
+	{
+		SAIL, TRIALS, SEA, COURIERS, SALVAGE, RAFT, SKIFF;
 
-	private static final String RAPIDS = "Gentle rapids damage your boat without it";
-	private static final String STURDY = "Your boat can take more damage, and fitting it repairs the boat";
-	private static final Refit RAFT_HELM = new Refit("Iron helm", Part.HELM, 1, 17, 14, RAPIDS, new Supply(ItemID.PLANK_OAK, "Oak plank", 2),
-		new Supply(ItemID.IRON_BAR, "Iron bar", 4));
-	private static final Refit SKIFF_HELM = new Refit("Iron helm", Part.HELM, 1, 17, 14, RAPIDS, new Supply(ItemID.PLANK_OAK, "Oak plank", 3),
-		new Supply(ItemID.IRON_BAR, "Iron bar", 6));
-	private static final Refit RAFT_BASE = new Refit("Oak base", Part.HULL, 1, 20, 8, STURDY, new Supply(ItemID.OAK_LOGS, "Oak logs", 10),
-		new Supply(ItemID.ROPE, "Rope", 6), new Supply(ItemID.SWAMP_TAR, "Swamp tar", 10));
-	private static final Refit SKIFF_HULL = new Refit("Oak hull", Part.HULL, 1, 20, 8, STURDY, new Supply(ItemID.SAILING_BOAT_HULL_PART_OAK, "Oak hull parts", 10),
-		new Supply(ItemID.NAILS_IRON, "Iron nails", 300), new Supply(ItemID.SWAMP_TAR, "Swamp tar", 20));
+		private boolean isFor(Method method)
+		{
+			return this == SAIL ? method != Method.SALVAGING : this == TRIALS ? method.isTrial() : this == SEA ? method.isTrial() || method == Method.SALVAGING
+				: this == COURIERS ? method == Method.COURIERS : this == SALVAGE && method == Method.SALVAGING;
+		}
+	}
 
-	private final String name;
+	private static final List<Refit> ALL = Lines.of("refits.txt").stream().map(Refit::new).collect(Collectors.toList());
+
 	private final Part part;
+	/** Which version of the part it is, as the game counts them. */
 	private final int tier;
 	private final int sailing;
 	private final int construction;
+	private final Use use;
+	/** What can't be done without it, or null. */
+	private final Method opens;
+	/** Where its plans have to be found first and the variable that says whether they have been, or null and 0. */
+	private final String plans;
+	private final int found;
+	private final String name;
 	private final String why;
-	private final List<Supply> materials;
+	private final List<Supply> materials = new ArrayList<>();
 
-	/** @param tier how the game numbers this version of the part, counting from 0 */
-	private Refit(String name, Part part, int tier, int sailing, int construction, String why, Supply... materials)
+	private Refit(String line)
 	{
-		this.name = name;
-		this.part = part;
-		this.tier = tier;
-		this.sailing = sailing;
-		this.construction = construction;
-		this.why = why;
-		this.materials = List.of(materials);
+		String[] parts = line.split(" \\| ");
+		part = Part.valueOf(parts[0]);
+		tier = Integer.parseInt(parts[1]);
+		sailing = Integer.parseInt(parts[2]);
+		construction = Integer.parseInt(parts[3]);
+		use = Use.valueOf(parts[4]);
+		opens = parts[5].equals("-") ? null : Method.valueOf(parts[5]);
+		int space = parts[6].lastIndexOf(' ');
+		plans = space < 0 ? null : parts[6].substring(0, space);
+		found = space < 0 ? 0 : Integer.parseInt(parts[6].substring(space + 1));
+		name = parts[7];
+		why = parts[8];
+		for (String material : parts[9].split(", "))
+		{
+			String[] words = material.split(" ", 3);
+			materials.add(new Supply(Integer.parseInt(words[0]), words[2], Integer.parseInt(words[1])));
+		}
 	}
 
 	/**
-	 * The next thing to get for the boat, or null if there's nothing more to do before the goal.
+	 * The next thing to get for the boat, or null if there's nothing worth it before the goal. What it takes to
+	 * start something comes first, then what saves the most time, then other help, and after that what to get ready for a later level.
 	 *
-	 * @param raft what the raft has in {@link Part} order, or null without a raft
-	 * @param skiff the same for the skiff
+	 * @param boats what the best raft, skiff and sloop have in {@link Part} order, each null without one
+	 * @param on what the player is happy to do
+	 * @param hours how long it takes to the goal with these boats, and how much of that something saves
 	 */
-	public static Refit next(int[] raft, int[] skiff, int goal)
+	public static Refit next(int[][] boats, int level, int construction, int goal, Collection<Method> on, double hours, ToDoubleFunction<Refit> saved)
 	{
-		if (goal <= FIRST_TRIAL)
+		if (level >= goal)
 		{
-			int[] boat = skiff != null ? skiff : raft;
-			return boat == null ? null : (skiff != null ? Stream.of(SKIFF_HELM, SKIFF_HULL) : Stream.of(RAFT_HELM, RAFT_BASE))
-				.filter(r -> boat[r.part.ordinal()] < r.tier && r.sailing <= goal).findFirst().orElse(null);
+			return null;
 		}
+		if (goal <= FIRST_TRIAL && !on.contains(Method.SALVAGING))
+		{
+			int[] boat = boats[Boat.SKIFF] != null ? boats[Boat.SKIFF] : boats[Boat.RAFT];
+			Use early = boats[Boat.SKIFF] != null ? Use.SKIFF : Use.RAFT;
+			return boat == null ? null : ALL.stream().filter(r -> r.use == early && boat[r.part.ordinal()] < r.tier && r.sailing <= goal).findFirst().orElse(null);
+		}
+		Refit best = null;
+		double most = -1;
 		for (Refit refit : ALL)
 		{
-			boolean has = skiff != null && (refit.part == Part.BOAT || skiff[refit.part.ordinal()] >= refit.tier);
-			// A better version of the same part makes this one pointless, so only the cheapest missing one is suggested.
-			if (!has && refit.sailing <= goal)
+			if (!refit.isMissing(boats, on, goal) || refit.isBeaten(boats, level, construction, on, goal))
 			{
-				return refit;
+				continue;
+			}
+			double saves = refit.isMeasured() ? saved.applyAsDouble(refit) : 0;
+			Method opens = refit.opens(boats, on, goal);
+			if (opens == null && (refit.isMeasured() ? saves < WORTH_IT : hours < NEARLY_THERE))
+			{
+				continue;
+			}
+			// Each group stays below the one before it: a later level counts for less, and nobody saves ten thousand hours.
+			double worth = !refit.isReady(level, construction) ? 1 - refit.sailing / 100.0 : opens != null && opens.getLevel() <= level ? 10_000 : saves > 0 ? 2 + saves : 1.5;
+			if (worth > most)
+			{
+				best = refit;
+				most = worth;
 			}
 		}
-		return null;
+		return best;
+	}
+
+	/** What the player could do but for this, or null. A better version will do. */
+	private Method opens(int[][] boats, Collection<Method> on, int goal)
+	{
+		return ALL.stream().filter(r -> r.part == part && r.tier <= tier && r.opens != null && r.isMissing(boats, on, goal)).map(r -> r.opens).findFirst().orElse(null);
+	}
+
+	private boolean isMissing(int[][] boats, Collection<Method> on, int goal)
+	{
+		if (sailing > goal || on.stream().noneMatch(use::isFor) || (opens != null && (!on.contains(opens) || opens.getLevel() >= goal)))
+		{
+			return false;
+		}
+		int[] boat = boats[kind(boats, on)];
+		if (part == Part.BOAT)
+		{
+			return boats[tier] == null && (tier != Boat.SKIFF || boats[Boat.SLOOP] == null || on.stream().anyMatch(Method::isTrial));
+		}
+		// Without the boat it goes on, that comes first. A raft only has room for a hook. And what isn't known isn't called missing.
+		return boat != null && (boat[0] > Boat.RAFT || part == Part.HOOK) && boat[part.ordinal()] >= 0 && boat[part.ordinal()] < tier;
+	}
+
+	/** Whether there's a better version that can go on right now, or this one has to wait and an earlier one doesn't. */
+	private boolean isBeaten(int[][] boats, int level, int construction, Collection<Method> on, int goal)
+	{
+		return part != Part.BOAT && ALL.stream().anyMatch(r -> r.part == part && r != this && r.isMissing(boats, on, goal)
+			&& (r.tier > tier ? r.isReady(level, construction) : !isReady(level, construction)));
+	}
+
+	/** Whether the levels are there, or a shipwright can help out. */
+	private boolean isReady(int level, int construction)
+	{
+		return sailing <= level && !isTooHard(construction);
+	}
+
+	/** Which boat it goes on. Trials are always done in a skiff, and salvaging is best on the biggest boat there is. */
+	private int kind(int[][] boats, Collection<Method> on)
+	{
+		boolean salvage = use == Use.SALVAGE || (use == Use.SEA && on.stream().noneMatch(Method::isTrial));
+		return salvage ? biggest(boats) : Boat.SKIFF;
+	}
+
+	private static int biggest(int[][] boats)
+	{
+		return boats[Boat.SLOOP] != null ? Boat.SLOOP : boats[Boat.SKIFF] != null ? Boat.SKIFF : Boat.RAFT;
+	}
+
+	/** Tiles a tick with this hull. */
+	public static double speed(int[] boat)
+	{
+		return SPEEDS[Math.min(boat[Part.HULL.ordinal()], SPEEDS.length - 1)];
+	}
+
+	/** Whether we know what it does for XP. */
+	private boolean isMeasured()
+	{
+		return part == Part.HULL || part == Part.HOOK || part == Part.EXTRACTOR || (part == Part.BOAT && use == Use.SALVAGE);
+	}
+
+	/** The level from which a better version takes over that the player could build, which is as long as this one counts. */
+	public int getUntil(int construction)
+	{
+		return ALL.stream().filter(r -> r.part == part && r.use == use && r.tier > tier && !r.isTooHard(construction)).mapToInt(r -> r.sailing).min().orElse(Integer.MAX_VALUE);
+	}
+
+	/** The boats with this on the one it's for. */
+	public int[][] fit(int[][] boats)
+	{
+		int[][] after = Arrays.stream(boats).map(b -> b == null ? null : b.clone()).toArray(int[][]::new);
+		if (part == Part.BOAT)
+		{
+			after[tier] = after[biggest(boats)] == null ? new int[Part.values().length] : after[biggest(boats)].clone();
+			after[tier][0] = tier;
+			return after;
+		}
+		for (int i = 0; i < after.length; i++)
+		{
+			if (after[i] != null && (use == Use.SALVAGE ? i == biggest(boats) : use != Use.SEA ? i == Boat.SKIFF : true))
+			{
+				after[i][part.ordinal()] = Math.max(after[i][part.ordinal()], tier);
+			}
+		}
+		return after;
+	}
+
+	/**
+	 * What the boat makes of the usual XP an hour. That goes by the hull and hook most people have by then.
+	 *
+	 * @param speed how fast a boat the rate for couriers is for, in tiles a tick
+	 */
+	public static double rate(Method method, int level, double usual, int[][] boats, double speed)
+	{
+		boolean salvaging = method == Method.SALVAGING;
+		int[] boat = boats[salvaging ? biggest(boats) : Boat.SKIFF];
+		if (boat == null || usual <= 0 || method == Method.CHARTING)
+		{
+			return usual;
+		}
+		double hull = speed(boat);
+		if (method == Method.COURIERS)
+		{
+			return usual * (1 + SPEED_COUNTS * (Math.max(hull, speed) / speed - 1));
+		}
+		double extra = boat[Part.EXTRACTOR.ordinal()] > 0 ? EXTRACTOR : 0;
+		if (!salvaging)
+		{
+			return usual * (1 + SPEED_COUNTS * (hull / (method == Method.GWENITH ? SPEEDS[4] : SPEEDS[2]) - 1)) + extra;
+		}
+		int hook = boat[Part.HOOK.ordinal()];
+		long most = Arrays.stream(HOOKS).filter(l -> l <= level).count();
+		return usual * (hook < 0 ? 1 : Math.pow(PER_HOOK, Math.min(hook, most) - most)) * (level >= TWO_HOOKS && boats[Boat.SLOOP] == null ? ONE_HOOK : 1) + extra;
 	}
 
 	public static Set<Integer> items()
 	{
-		Set<Integer> items = new HashSet<>();
-		Stream.concat(ALL.stream(), Stream.of(RAFT_HELM, RAFT_BASE, SKIFF_HELM, SKIFF_HULL)).forEach(r -> r.materials.forEach(m -> items.add(m.getItemId())));
-		return items;
+		return ALL.stream().flatMap(r -> r.materials.stream()).map(Supply::getItemId).collect(Collectors.toSet());
 	}
 
 	public String getName()
@@ -124,6 +278,24 @@ public final class Refit
 	public String getWhy()
 	{
 		return why;
+	}
+
+	/** Where to find its plans, or null if it doesn't take any. */
+	public String getPlans()
+	{
+		return plans;
+	}
+
+	/** The variable that's 1 once the plans have been found. */
+	public int getFound()
+	{
+		return found;
+	}
+
+	/** Whether the Construction level is too low for it, and a shipwright can't help out either. */
+	public boolean isTooHard(int level)
+	{
+		return level < construction && sailing > FOR_A_FEE;
 	}
 
 	public List<Supply> getMaterials()

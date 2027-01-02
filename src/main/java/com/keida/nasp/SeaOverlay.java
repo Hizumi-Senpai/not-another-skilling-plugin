@@ -34,7 +34,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 
 /**
  * Marks what's on the water around the boat: rapids and lightning to stay out of, what to pick up and use in a trial,
- * shipwrecks to salvage, and spots that can be charted in passing.
+ * shipwrecks to salvage, spots that can be charted in passing, and what there is to find at sea.
  */
 class SeaOverlay extends Overlay
 {
@@ -81,17 +81,20 @@ class SeaOverlay extends Overlay
 	private final SailingGuide guide;
 	private final Deck deck;
 	private final NaspConfig config;
+	private final SpotAlert alert;
 	private volatile List<Mark> marks = List.of();
 	private volatile List<Chart> charts = List.of();
+	private volatile List<NPC> finds = List.of();
 	private int ticks;
 
 	@Inject
-	SeaOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config)
+	SeaOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config, SpotAlert alert)
 	{
 		this.client = client;
 		this.guide = guide;
 		this.deck = deck;
 		this.config = config;
+		this.alert = alert;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
 	}
@@ -109,6 +112,7 @@ class SeaOverlay extends Overlay
 		{
 			marks = List.of();
 			charts = List.of();
+			finds = List.of();
 			return;
 		}
 		int helm = deck.getHelmTier();
@@ -148,10 +152,44 @@ class SeaOverlay extends Overlay
 			}
 		}
 		marks = found;
+		List<NPC> out = new ArrayList<>();
+		if (!racing && config.sailFinds())
+		{
+			for (NPC npc : client.getTopLevelWorldView().npcs())
+			{
+				String todo = npc == null ? null : find(npc.getId());
+				if (todo != null)
+				{
+					out.add(npc);
+					if (!finds.contains(npc))
+					{
+						alert.say("Something's out there!", todo);
+					}
+				}
+			}
+		}
+		finds = out;
 		// The one the player is being led to has a sign of its own.
 		Stop stop = guide.isGuiding() && guide.getView() != null ? guide.getView().stop : null;
 		charts = racing || !config.sailCharting() ? List.of() : guide.getOpenCharts().stream()
 			.filter(c -> (stop == null || stop.chart == null || c.getVarbit() != stop.chart.getVarbit()) && new WorldPoint(c.getX(), c.getY(), 0).distanceTo(here) <= IN_SIGHT).collect(Collectors.toList());
+	}
+
+	/** What to do with someone or something that turns up at sea now and then, or null for anyone else. */
+	static String find(int npc)
+	{
+		if (npc >= NpcID.SAILING_CHANCE_ENCOUNTERS_RESCUE_MAN1_ADRIFT && npc <= NpcID.SAILING_CHANCE_ENCOUNTERS_RESCUE_DOG1_ADRIFT)
+		{
+			// Each is followed by the same one as a passenger.
+			return (npc - NpcID.SAILING_CHANCE_ENCOUNTERS_RESCUE_MAN1_ADRIFT) % 2 == 0 ? "Pick up the castaway" : null;
+		}
+		if (npc >= NpcID.SAILING_CHANCE_ENCOUNTER_LOST_GOODS_WOOD && npc <= NpcID.SAILING_CHANCE_ENCOUNTER_LOST_GOODS_CASKET_MASTER)
+		{
+			return npc >= NpcID.SAILING_CHANCE_ENCOUNTER_LOST_GOODS_CASKET_BEGINNER ? "Pick up the clue casket" : "Pick up the lost crate";
+		}
+		return npc == NpcID.SAILING_CHANCE_ENCOUNTERS_GLOW ? "Sail over the glow" : npc == NpcID.SAILING_CHANCE_ENCOUNTERS_CLAM_OPEN ? "Feed the giant clam"
+			: npc == NpcID.SAILING_CHANCE_ENCOUNTERS_CLAM_PEARL ? "Take the clam's pearl" : npc == NpcID.SAILING_CHANCE_ENCOUNTER_CLUE_TURTLE ? "Get the turtle's clue"
+			: npc == NpcID.SAILING_CHANCE_ENCOUNTERS_OCEAN_MAN ? "Talk to the Ocean Man" : null;
 	}
 
 	private static boolean isRum(int id)
@@ -284,6 +322,10 @@ class SeaOverlay extends Overlay
 		{
 			LocalPoint middle = LocalPoint.fromWorld(client, new WorldPoint(chart.getX(), chart.getY(), 0));
 			draw(graphics, middle == null ? null : Perspective.getCanvasTileAreaPoly(client, middle, 1), Ui.GREEN, false, chart.getKind());
+		}
+		for (NPC find : finds)
+		{
+			draw(graphics, find.getConvexHull(), Ui.GREEN, false, find(find.getId()));
 		}
 		if (config.sailRapids() && guide.isAboard())
 		{

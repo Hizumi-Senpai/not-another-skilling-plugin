@@ -14,7 +14,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
@@ -42,6 +44,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.util.Text;
 
 /**
  * Draws the line to sail in a Barracuda Trial. The routes, and how to tell from the game what's in the way and what's done, are
@@ -69,6 +72,9 @@ class RaceLine extends Overlay
 	/** How much of the line the boat can cover before it's next looked at. */
 	private static final int STRETCH = 8;
 	private static final int CLOUD_TILES = 3;
+	/** How close to a good spot for saved up wind to say so, and how many ticks one burst of it takes. */
+	private static final int GUST_TILES = 8;
+	private static final int GUST_TICKS = 20;
 	/** A cloud that's doing nothing, or fading. */
 	private static final Set<Integer> HARMLESS = Set.of(-1, 8879);
 	/** The clock going back this many seconds means the trial was started over. */
@@ -111,6 +117,11 @@ class RaceLine extends Overlay
 	private volatile int at;
 	/** Where along the line the next goal is. Well past that without it being done, it was missed. */
 	private int due;
+	/** Where to let go of some saved up wind, or null, and when the player last did. */
+	private volatile RaceSpot gust;
+	private int released = -GUST_TICKS;
+	/** How far the player got and how long that took, such as "2 / 3 Jubblies lured" and "1:24.60". Stays until the next race. */
+	private volatile Map<String, String> times = Map.of();
 
 	@Inject
 	RaceLine(Client client, ClientThread clientThread, SailingGuide guide, Deck deck, NaspConfig config, ScheduledExecutorService executor)
@@ -154,6 +165,30 @@ class RaceLine extends Overlay
 		readRocks();
 		progress.pass(here.getX(), here.getY());
 		plan(here);
+		readTime();
+		RaceSpot next = goals.isEmpty() ? null : goals.get(0).getSpot();
+		gust = next != null && next.getKind() == RaceSpot.GUST && next.distanceTo(here.getX(), here.getY()) <= GUST_TILES && ticks - released >= GUST_TICKS
+			&& client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_WIND_CHARGES) > 0 ? next : null;
+	}
+
+	/** Notes the time whenever the panel says there's another part done. */
+	private void readTime()
+	{
+		Widget far = client.getWidget(InterfaceID.SailingBtHud.BT_TRACKER_PROGRESS);
+		Widget time = client.getWidget(InterfaceID.SailingBtHud.BT_CURRENT_TIME);
+		String now = far == null || far.getText() == null ? "" : Text.removeTags(far.getText());
+		if (time == null || !now.matches("[1-9].*") || times.containsKey(now))
+		{
+			return;
+		}
+		Map<String, String> more = new LinkedHashMap<>(times);
+		more.put(now, Text.removeTags(time.getText()));
+		times = more;
+	}
+
+	Map<String, String> getTimes()
+	{
+		return times;
 	}
 
 	/** Forgets the race, but not the water. */
@@ -166,6 +201,7 @@ class RaceLine extends Overlay
 		seconds = 0;
 		goals = List.of();
 		line = List.of();
+		gust = null;
 	}
 
 	/** The trial that's going on, or null. */
@@ -198,6 +234,7 @@ class RaceLine extends Overlay
 			rank = shown;
 			progress = new RaceProgress(RaceSpot.route(trial, rank));
 			goals = List.of();
+			times = Map.of();
 			Arrays.fill(fed, true);
 		}
 	}
@@ -313,6 +350,7 @@ class RaceLine extends Overlay
 		{
 			return;
 		}
+		released = event.getMessage().contains("You release the wind mote") ? ticks : released;
 		char kind = told(event.getMessage());
 		if (kind != 0)
 		{
@@ -455,6 +493,13 @@ class RaceLine extends Overlay
 		graphics.setColor(COLOR);
 		graphics.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		graphics.draw(smooth(points));
+		RaceSpot windy = gust;
+		LocalPoint there = windy == null ? null : LocalPoint.fromWorld(world, windy.getX(), windy.getY());
+		Point spot = there == null ? null : Perspective.localToCanvas(client, there, world.getPlane());
+		if (spot != null)
+		{
+			Sign.drawAt(graphics, "Release a wind mote", spot.getX(), spot.getY());
+		}
 		return null;
 	}
 

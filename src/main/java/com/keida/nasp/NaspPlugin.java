@@ -145,6 +145,8 @@ public class NaspPlugin extends Plugin
 	private static final String ASKED = "asked";
 	private static final String RUN = "run";
 	private static final String FARMING_PAGE = "Farming";
+	/** What a crewmate says when there's no room for more salvage. */
+	private static final String FULL = "The cargo hold is full.";
 	private static final String SAILING_PAGE = "Sailing";
 
 	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
@@ -254,6 +256,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private Deck deck;
 	@Inject
+	private Fittings fittings;
+	@Inject
 	private SailingOverlay sailingOverlay;
 	@Inject
 	private BoardOverlay boardOverlay;
@@ -267,6 +271,8 @@ public class NaspPlugin extends Plugin
 	private CrateLabels crateLabels;
 	@Inject
 	private RaceLine raceLine;
+	@Inject
+	private MapMarks map;
 	@Inject
 	private DeckClicks deckClicks;
 	@Inject
@@ -490,6 +496,7 @@ public class NaspPlugin extends Plugin
 			sailingOverlay.refresh();
 			speedBoost.stop();
 			raceLine.stop();
+			map.stop();
 		});
 		clientThread.invokeLater(bankTab::stop);
 		clientToolbar.removeNavigation(button);
@@ -815,11 +822,16 @@ public class NaspPlugin extends Plugin
 			{
 				guideOverlay.refresh();
 			}
+			if (fittings.refresh())
+			{
+				sailing.refresh();
+			}
 			sailing.onTick(SAILING_PAGE.equals(config.page()));
 			deck.refresh();
 			speedBoost.onTick();
 			sea.refresh();
 			raceLine.refresh();
+			map.refresh();
 		}
 		refreshBankTab();
 		sailingOverlay.refresh();
@@ -857,7 +869,15 @@ public class NaspPlugin extends Plugin
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event)
 	{
-		if (config.sailQuiet() && event.getActor() instanceof NPC && !event.getActor().getWorldView().isTopLevel())
+		if (!(event.getActor() instanceof NPC) || event.getActor().getWorldView().isTopLevel())
+		{
+			return;
+		}
+		if (config.sailFinds() && event.getOverheadText().startsWith(FULL) && sailing.isAboard() && event.getActor().getWorldView() == client.getLocalPlayer().getWorldView())
+		{
+			spotAlert.say("Your cargo hold is full", "Your crew can't store any more salvage");
+		}
+		if (config.sailQuiet())
 		{
 			event.getActor().setOverheadText("");
 			event.getActor().setOverheadCycle(0);
@@ -3338,6 +3358,7 @@ public class NaspPlugin extends Plugin
 		sailing.reset();
 		making.reset();
 		deck.reset();
+		fittings.reset();
 		savedRun = "";
 		lastRun = "";
 		comeBack = true;

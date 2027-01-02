@@ -13,15 +13,17 @@ class NextStepBox extends SignBox
 	private final NaspConfig config;
 	private final SailingGuide sailing;
 	private final Deck deck;
+	private final RaceLine race;
 
 	@Inject
-	NextStepBox(NaspPlugin plugin, NaspConfig config, SailingGuide sailing, Deck deck)
+	NextStepBox(NaspPlugin plugin, NaspConfig config, SailingGuide sailing, Deck deck, RaceLine race)
 	{
 		super(plugin);
 		this.plugin = plugin;
 		this.config = config;
 		this.sailing = sailing;
 		this.deck = deck;
+		this.race = race;
 	}
 
 	@Override
@@ -167,6 +169,10 @@ class NextStepBox extends SignBox
 				line(deck.getTodo(), deck.isClose() ? Ui.GREEN : Sign.GOLD);
 			}
 			view.stop.todo.forEach(this::line);
+		}
+		if (view.method.isTrial())
+		{
+			race.getTimes().forEach(this::line);
 		}
 		line("xp/h", (view.actual > 0 ? Format.xp(view.actual) : "?") + " of " + Format.xp(view.suggested));
 		return stopping ? view.stop.title : view.method.getLabel();

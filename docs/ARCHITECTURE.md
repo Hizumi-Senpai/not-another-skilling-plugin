@@ -11,7 +11,7 @@ A guide for anyone reviewing or changing Not Another Skilling Plugin. You don't 
 | **Reads from the game** | Levels and XP, inventory, worn gear, bank and seed vault while they're open, quests, a few diary and contract variables, and the boats, objects and NPCs around you |
 | **Reads from RuneLite** | Item names and cached Grand Exchange prices, what Time Tracking saved about your patches, and which house teleports are ticked in Shortest Path |
 | **Saves** | Only its own settings, group `notanotherskillingplugin`, through RuneLite: your settings, and per account what's in your bank and seed vault, the run in progress, what you chose to plant or skip, and what it learned about distances and XP rates. RuneLite may sync these like any other setting. |
-| **Shows** | A side panel, overlays, the hint arrow, a tab in the bank through Bank Tags, notifications, and one chat line after a run that only you see |
+| **Shows** | A side panel, overlays, marks on the world map, the hint arrow, a tab in the bank through Bank Tags, notifications, and one chat line after a run that only you see |
 | **Tells other plugins** | Shortest Path: where to draw the line, and which teleports to use while a run lasts, with the spirit tree and jewellery box in the player's house. Its saved settings aren't changed. |
 
 What it does **not** do:
@@ -115,6 +115,7 @@ All in `src/main/java/com/keida/nasp`.
 | `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
 | `CourierReader` | Reads the courier tasks from the game's tables |
 | `RaceLine` | The line to sail in the Barracuda Trials |
+| `Fittings`, `MapMarks` | What's built on each boat, and boats and things to chart on the world map |
 | `DeckClicks` | Keeps things on a crowded boat out of each other's way in the menu, and what *Left-click the next step* does at sea |
 
 **Skills that use things up**
@@ -173,7 +174,8 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `Port`, `Dock` | Where to go, and where boats are |
 | `Courier`, `Delivery`, `CourierPlanner` | Courier tasks, and which pay best together |
 | `RaceProgress`, `RaceSearch`, `RaceSpot` | A Barracuda Trial: what's next, and a line around what's in the way |
-| `Boat`, `Refit`, `RepairKit` | The player's boats, better parts, and what mends them |
+| `Boat`, `RepairKit` | The player's boats, and what mends them |
+| `Refit` | Which upgrade is worth it now, and what a boat does for XP an hour |
 
 **`making`**
 
