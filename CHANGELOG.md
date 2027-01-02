@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- **A word on what's outlined in your inventory**, like *Wear* at the bank: *Break* or *Rub* on a teleport, and the same for charting tools and repair kits.
+
 ## 1.2.2
 
 Boat upgrades:

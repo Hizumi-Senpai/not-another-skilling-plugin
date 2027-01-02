@@ -5,6 +5,8 @@ import com.keida.naspsailing.sailing.RepairKit;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -14,6 +16,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.WidgetItem;
+import net.runelite.api.widgets.WidgetUtil;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
 import net.runelite.client.ui.overlay.tooltip.Tooltip;
@@ -30,7 +33,8 @@ class ItemOverlay extends WidgetItemOverlay
 	private final SailingConfig config;
 	private final Client client;
 	private final TooltipManager tooltips;
-	private Set<Integer> items = Set.of();
+	/** What to click in the inventory and the word to put on it. Nothing stands for what the item does by itself, and null for no word. */
+	private Map<Integer, String> items = Map.of();
 	/** The packing list by item, while the bank is open and there's something on it. */
 	private Map<Integer, Packing.Line> lines = Map.of();
 	/** The first item in our bank tab, or null. */
@@ -63,7 +67,15 @@ class ItemOverlay extends WidgetItemOverlay
 		other = next != null && next.id <= 0 && teleports.isEmpty() ? next : null;
 		Supply tool = plugin.getChartingTool();
 		RepairKit kit = plugin.getRepairKit();
-		items = packing != null ? Set.of() : tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId()) : teleports;
+		items = packing != null ? Map.of() : say(tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId()) : teleports, "");
+	}
+
+	/** The same word for all of them, or null. */
+	private static Map<Integer, String> say(Collection<Integer> items, String word)
+	{
+		Map<Integer, String> words = new HashMap<>();
+		items.forEach(i -> words.put(i, word));
+		return words;
 	}
 
 	private boolean isOther(int item)
@@ -84,10 +96,15 @@ class ItemOverlay extends WidgetItemOverlay
 		boolean inBank = item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
 		// Clicking what's in the inventory would put it back in the bank.
 		boolean take = line != null && line.getTakeNow() > 0 && inBank;
-		if (config.highlightItems() && (take || itemId == id && (items.contains(id) || isOther(id))))
+		if (config.highlightItems() && (take || itemId == id && (items.containsKey(id) || isOther(id))))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);
+			String word = items.getOrDefault(id, isOther(id) ? "" : null);
+			if (word != null && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.INVENTORY)
+			{
+				BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
+			}
 		}
 		if (line == null || !inBank)
 		{
