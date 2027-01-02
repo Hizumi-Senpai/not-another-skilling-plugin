@@ -252,7 +252,7 @@ class SailingPanel extends Page
 		card.add(row("Needs", null, refit.getSailing() + " Sailing" + (refit.getConstruction() > 1 ? ", " + refit.getConstruction() + " Construction" : ""),
 			view.level < refit.getSailing() ? DIM : refit.isTooHard(view.construction) ? RED : GREEN));
 		card.add(note(view.planless ? "First find its plans, in a locked box on " + refit.getPlans() + "."
-			: "Pick Customise-boat on any shipwright to build it" + (view.construction >= refit.getConstruction() || refit.isTooHard(view.construction) ? "."
+			: "A shipwright at the port where your " + (view.boat == null ? "boat" : view.boat.getKind()) + " is docked takes you to where you build it" + (view.construction >= refit.getConstruction() || refit.isTooHard(view.construction) ? "."
 			: ". Your Construction level is too low, so you pay a fee on top.")));
 		for (Map.Entry<Supply, Integer> material : view.have.entrySet())
 		{

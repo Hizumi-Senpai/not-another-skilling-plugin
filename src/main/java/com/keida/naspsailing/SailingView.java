@@ -1,6 +1,7 @@
 package com.keida.naspsailing;
 
 import com.keida.naspsailing.core.Supply;
+import com.keida.naspsailing.sailing.Boat;
 import com.keida.naspsailing.sailing.Chart;
 import com.keida.naspsailing.sailing.Crewmate;
 import com.keida.naspsailing.sailing.Dock;
@@ -69,6 +70,8 @@ final class SailingView
 	int construction;
 	/** Something the next part takes that can't be bought, or null. */
 	String blocker;
+	/** The boat it goes on, or null. */
+	Boat boat;
 	/** Who to hire next, or null. */
 	Crewmate crew;
 	/** What the player is getting for the boat now, or who they're hiring, or nothing. */
@@ -100,6 +103,8 @@ final class SailingView
 		boolean boarding;
 		/** What to do with the boat or the person here, in the menu's own words, or null for the usual click. */
 		String action;
+		/** The boat to pick in the shipwright's window, or null. */
+		Boat boat;
 		/** Whether to talk to the shipwright here. */
 		boolean shipwright;
 		boolean bank;

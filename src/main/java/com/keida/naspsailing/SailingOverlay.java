@@ -126,7 +126,7 @@ class SailingOverlay extends Overlay
 			{
 				OverlayUtil.renderPolygon(graphics, hull, deck.isClose() ? Ui.GREEN : Sign.GOLD);
 				Rectangle bounds = hull.getBounds();
-				Sign.drawAt(graphics, view.stop.shipwright || view.stop.person != null ? "Talk to " + someone.getName() : describe(view.stop), (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
+				Sign.drawAt(graphics, view.stop.action != null && view.stop.shipwright ? "Pick " + view.stop.action : view.stop.shipwright || view.stop.person != null ? "Talk to " + someone.getName() : describe(view.stop), (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
 			}
 			return null;
 		}

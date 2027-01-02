@@ -92,6 +92,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `ShoalOverlay`, `CourseOverlay` | What to do with a trawling net, and where the boat is heading |
 | `MapMarks` | Boats and things to chart on the world map |
 | `BoardOverlay`, `CrateLabels` | The notice board, which port a crate goes to, and the ones to take out here |
+| `YardOverlay` | Which boat to pick in the shipwright's window, and which part on the schematics board |
 | `ItemOverlay`, `DestinationOverlay` | Outlines on items, and in windows with destinations |
 | `NextStepBox`, `BoatHealthBox`, `SignBox`, `SpotAlert`, `Sign` | The box with the next step, warnings and signs |
 

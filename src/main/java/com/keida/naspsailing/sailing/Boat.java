@@ -16,7 +16,7 @@ public final class Boat
 	private static final int[] RECOVERY = {250, 3_750, 50_000};
 	/** Further off than this, it's worth paying a little to have it brought over. */
 	private static final int FAR = 700;
-	private static final int WORTH_PAYING = 5_000;
+	public static final int WORTH_PAYING = 5_000;
 
 	private final int slot;
 	private final int type;

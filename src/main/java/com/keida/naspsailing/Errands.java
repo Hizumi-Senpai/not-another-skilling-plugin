@@ -3,6 +3,7 @@ package com.keida.naspsailing;
 import com.keida.naspsailing.SailingView.Stop;
 import com.keida.naspsailing.core.Slot;
 import com.keida.naspsailing.core.Supply;
+import com.keida.naspsailing.sailing.Boat;
 import com.keida.naspsailing.sailing.Chart;
 import com.keida.naspsailing.sailing.Crewmate;
 import com.keida.naspsailing.sailing.Dock;
@@ -17,8 +18,10 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
+import net.runelite.api.TileObject;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.ItemManager;
 
@@ -27,6 +30,12 @@ class Errands
 {
 	private static final Supply SPADE = new Supply(ItemID.SPADE, "spade", 1);
 	private static final int AT_DIG = 3;
+	/** How far across the Shipyard is. */
+	private static final int IN_YARD = 40;
+	private static final int HAMMER_CRATE = 59732;
+	private static final int SAW_CRATE = 59733;
+	private static final Set<Integer> HAMMERS = Set.of(ItemID.HAMMER, ItemID.IMCANDO_HAMMER, ItemID.IMCANDO_HAMMER_OFFHAND);
+	private static final Set<Integer> SAWS = Set.of(ItemID.POH_SAW, ItemID.EYEGLO_CRYSTAL_SAW, ItemID.WEARABLE_SAW, ItemID.WEARABLE_SAW_OFFHAND);
 	/** The stretch of land with the Exchange on it. */
 	private static final int MAINLAND = 0;
 
@@ -37,6 +46,8 @@ class Errands
 	/** What to click in the inventory right now, or null, and what to buy. */
 	private volatile Supply use;
 	private volatile List<Supply> shopping = List.of();
+	/** What the player had everything for on their boat at the Shipyard, or nothing. */
+	private String building = "";
 
 	Errands(Client client, ItemManager itemManager, Stock stock, SailingGuide guide)
 	{
@@ -66,6 +77,8 @@ class Errands
 	{
 		Set<Integer> items = Plans.items().collect(Collectors.toSet());
 		items.add(SPADE.getItemId());
+		items.addAll(HAMMERS);
+		items.addAll(SAWS);
 		return items;
 	}
 
@@ -115,6 +128,16 @@ class Errands
 		return (view.refit == null || !errand.equals(view.refit.getName())) && (view.crew == null || !errand.equals(view.crew.getName()));
 	}
 
+	/** Whether what it's made of is gone since. What's on a boat can only be seen from on board, and that may be a while. */
+	boolean isBuilt(String errand)
+	{
+		SailingView view = guide.getView();
+		boolean built = !building.isEmpty() && building.equals(errand) && view.refit != null && errand.equals(view.refit.getName())
+			&& !missing(view.refit.getMaterials(), stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN)).isEmpty();
+		building = built ? "" : building;
+		return built;
+	}
+
 	private List<Stop> refit(SailingView view, WorldPoint here)
 	{
 		Refit refit = view.refit;
@@ -127,20 +150,78 @@ class Errands
 		{
 			return getBlocker(refit) == null ? gather : null;
 		}
-		boolean fee = view.construction < refit.getConstruction();
-		return guide.docks().stream().filter(Dock::hasShipwright).map(d ->
+		Boat boat = refit.isBoat() ? null : view.boat;
+		Dock at = boat == null || guide.isOn(boat) ? null : boat.getDock();
+		if (at != null && at.hasShipwright())
 		{
-			List<String> todo = new ArrayList<>(List.of(refit.isBoat() ? "Buy a " + refit.getName().toLowerCase(Locale.ENGLISH) + "." : "Pick Customise-boat and fit it: " + refit.getName() + "."));
-			if (fee)
-			{
-				todo.add("Bring some extra coins. You pay a fee, because your Construction level is too low to do it yourself.");
-			}
-			Stop stop = new Stop("Shipwright, " + d.getName(), todo, d.getX(), d.getY(), -1);
-			stop.shipwright = true;
-			stop.action = refit.isBoat() ? "Buy-boat" : "Customise-boat";
-			stop.dock = d;
-			return stop;
-		}).collect(Collectors.toList());
+			return List.of(shipwright(refit, boat, at));
+		}
+		if (at != null && (guide.isAboard() || guide.isLoaded() || boat.getRecoveryCost() > Boat.WORTH_PAYING))
+		{
+			Stop board = new Stop("Your " + boat.getKind() + ", " + at.getName(), List.of("There's no shipwright here. Board it and sail it to one."), at.getX(), at.getY(), -1);
+			board.dock = at;
+			board.boarding = true;
+			return List.of(board);
+		}
+		if (boat != null && !guide.isOn(boat))
+		{
+			List<Stop> coins = guide.coins(boat.getRecoveryCost(), boat.getRecoveryCost() * 2);
+			return coins != null ? coins : guide.docks().stream().filter(Dock::hasShipwright).map(d -> guide.recovery(boat, d)).collect(Collectors.toList());
+		}
+		return guide.docks().stream().filter(Dock::hasShipwright).map(d -> shipwright(refit, boat, d)).collect(Collectors.toList());
+	}
+
+	/** Shipwrights only work on a boat that's at their own dock. */
+	private Stop shipwright(Refit refit, Boat boat, Dock dock)
+	{
+		List<String> todo = new ArrayList<>(List.of(refit.isBoat() ? "Buy a " + refit.getName().toLowerCase(Locale.ENGLISH) + "."
+			: "Pick Customise-boat" + (boat == null ? "." : " and then your " + boat.getKind() + ".") + " At the Shipyard you build it: " + refit.getName() + "."));
+		if (guide.getView().construction < refit.getConstruction())
+		{
+			todo.add("Bring some extra coins. You pay a fee, because your Construction level is too low to do it yourself.");
+		}
+		Stop stop = new Stop("Shipwright, " + dock.getName(), todo, dock.getX(), dock.getY(), -1);
+		stop.shipwright = true;
+		stop.action = refit.isBoat() ? "Buy-boat" : "Customise-boat";
+		stop.dock = dock;
+		stop.boat = boat;
+		return stop;
+	}
+
+	/** What to do inside the Shipyard, where nothing else can be reached. @param errand what the player is there for, or nothing */
+	Stop yard(String errand, WorldPoint here)
+	{
+		use = null;
+		shopping = List.of();
+		SailingView view = guide.getView();
+		Refit refit = view == null || view.refit == null || !errand.equals(view.refit.getName()) ? null : view.refit;
+		Map<Integer, Integer> bag = stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN);
+		boolean ready = refit != null && missing(refit.getMaterials(), bag).isEmpty();
+		if (refit == null || refit.isBoat() || !ready)
+		{
+			return inside(ObjectID.SAILING_SHIPYARD_PORTAL_EXIT, "Leave through the portal", refit == null ? "You're done here." : "You don't have everything for your " + refit.getName().toLowerCase(Locale.ENGLISH) + " yet.", here);
+		}
+		if (refit.isOnBoard())
+		{
+			return inside(ObjectID.SAILING_SHIPYARD_SCHEMATICS, "Click the boat schematics", "Pick: " + refit.getName() + ".", here);
+		}
+		if (HAMMERS.stream().noneMatch(bag::containsKey))
+		{
+			return inside(HAMMER_CRATE, "Take a hammer", "You need it to build your " + refit.getName().toLowerCase(Locale.ENGLISH) + ". It's free.", here);
+		}
+		if (SAWS.stream().noneMatch(bag::containsKey))
+		{
+			return inside(SAW_CRATE, "Take a saw", "You need it to build your " + refit.getName().toLowerCase(Locale.ENGLISH) + ". It's free.", here);
+		}
+		building = errand;
+		return inside(ObjectID.SAILING_GANGPLANK_SHIPYARD, "Board your boat", "Click a free spot on deck and build: " + refit.getName() + ". If you have an older one, click that.", here);
+	}
+
+	private Stop inside(int id, String title, String todo, WorldPoint here)
+	{
+		TileObject object = Scenery.findAny(client, here, IN_YARD, id);
+		WorldPoint spot = object == null ? here : object.getWorldLocation();
+		return new Stop(title, List.of(todo), spot.getX(), spot.getY(), id);
 	}
 
 	/** To the Exchange for what the player doesn't have and to the bank for the rest, or null once they're carrying all of it. */

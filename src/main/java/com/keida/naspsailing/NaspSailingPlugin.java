@@ -134,6 +134,8 @@ public class NaspSailingPlugin extends Plugin
 	@Inject
 	private BoardOverlay boardOverlay;
 	@Inject
+	private YardOverlay yard;
+	@Inject
 	private SpotAlert spotAlert;
 	@Inject
 	private CrateLabels crateLabels;
@@ -213,7 +215,7 @@ public class NaspSailingPlugin extends Plugin
 
 	private List<Overlay> overlays()
 	{
-		return Arrays.asList(sea, raceLine, shoal, course, sailingOverlay, boardOverlay, spotAlert, crateLabels, itemOverlay, destinationOverlay, nextStepBox, healthBox);
+		return Arrays.asList(sea, raceLine, shoal, course, sailingOverlay, boardOverlay, yard, spotAlert, crateLabels, itemOverlay, destinationOverlay, nextStepBox, healthBox);
 	}
 
 	/** Takes over the settings from before Sailing had a plugin of its own. Only once, and the old ones stay. */

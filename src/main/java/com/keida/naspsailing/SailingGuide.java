@@ -39,6 +39,7 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleBiFunction;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -54,6 +55,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.WorldEntity;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -95,6 +97,9 @@ class SailingGuide
 	private static final int CAPSIZED = 254;
 	/** From one boat's variables to the next one's. */
 	private static final int NEXT_BOAT = VarbitID.SAILING_BOAT_2_OWNED - VarbitID.SAILING_BOAT_1_OWNED;
+	/** The lists that the words in a boat's name are from. */
+	private static final int[] NAMES = {DBTableID.SailingBoatNameOptions.Row.SAILING_BOAT_NAME_PREFIX_OPTIONS, DBTableID.SailingBoatNameOptions.Row.SAILING_BOAT_NAME_DESCRIPTOR_OPTIONS,
+		DBTableID.SailingBoatNameOptions.Row.SAILING_BOAT_NAME_NOUN_OPTIONS};
 
 	/** Close enough to be at a stop, to be in a port, and to have left it again. */
 	private static final int AT_STOP = 15;
@@ -367,7 +372,8 @@ class SailingGuide
 		SailingView now = view;
 		if (now != null && now.refit != null && now.refit.getSailing() <= now.level && !now.planless && (errand.isEmpty() || errand.equals(now.refit.getName())) && !now.refit.isTooHard(now.construction))
 		{
-			gear.addAll(now.refit.getMaterials());
+			// What's still missing of it is among the tools already.
+			now.refit.getMaterials().stream().filter(m -> tools.stream().noneMatch(t -> t.getItemId() == m.getItemId())).forEach(gear::add);
 		}
 		return new Packing(gear, stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN), stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN, NaspSailingPlugin.BANK));
 	}
@@ -678,6 +684,11 @@ class SailingGuide
 		holdTools = List.of();
 		todo = List.of();
 		at = null;
+		if (isAtShipyard())
+		{
+			inside(here);
+			return;
+		}
 		Chart job = job();
 		List<Stop> chore = errand.isEmpty() || isRacing() || carrying || job != null || isBoatless() ? null : errands.stops(errand, here);
 		if (chore == null && view != null && !errand.isEmpty() && errands.isDone(errand))
@@ -722,6 +733,26 @@ class SailingGuide
 				stop = now;
 				refresh();
 			}
+		}
+	}
+
+	/** The Shipyard isn't on the map, so there's no way to ask for. */
+	private void inside(WorldPoint here)
+	{
+		if (!errand.isEmpty() && view != null && (errands.isDone(errand) || errands.isBuilt(errand)))
+		{
+			setErrand("");
+		}
+		Stop next = errands.yard(errand, here);
+		if (stop == null || !asked.isEmpty() || !next.title.equals(stop.title) || !next.todo.equals(stop.todo) || next.x != stop.x)
+		{
+			asked = "";
+			stop = next;
+			way = null;
+			wanted = List.of();
+			options = Map.of();
+			finder.clear();
+			refresh();
 		}
 	}
 
@@ -960,7 +991,7 @@ class SailingGuide
 			return kits;
 		}
 		List<Boat> boats = boats();
-		boolean loaded = held().stream().anyMatch(Delivery::isStarted);
+		boolean loaded = isLoaded();
 		int last = client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
 		// Crates stay on the boat they were put on, and the trials only take a skiff.
 		List<Boat> right = boats.stream().filter(b -> method.isTrial() ? b.getType() == Boat.SKIFF : !loaded || b.getSlot() == last).collect(Collectors.toList());
@@ -1012,13 +1043,7 @@ class SailingGuide
 			List<String> todo = new ArrayList<>();
 			if (way.isRecovery())
 			{
-				todo.add((boat.isCapsized() ? "Your " + boat.getKind() + " capsized. Ask the shipwright to recover it."
-					: "Ask the shipwright to bring your " + boat.getKind() + " here.") + " It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.");
-				todo.add("Anything left in its cargo hold is lost.");
-				Stop stop = new Stop("Shipwright, " + way.getDock().getName(), todo, way.getDock().getX(), way.getDock().getY(), -1);
-				stop.shipwright = true;
-				stop.action = "Recover-boat";
-				stops.add(stop);
+				stops.add(recovery(boat, way.getDock()));
 				continue;
 			}
 			todo.add(getHoldTools() != null ? "Board it and take a " + getHoldTools() + " from the cargo hold."
@@ -1041,6 +1066,49 @@ class SailingGuide
 			stops.add(stop);
 		}
 		return stops;
+	}
+
+	/** Having a boat brought over by a shipwright. */
+	Stop recovery(Boat boat, Dock dock)
+	{
+		Stop stop = new Stop("Shipwright, " + dock.getName(), List.of((boat.isCapsized() ? "Your " + boat.getKind() + " capsized. Ask the shipwright to recover it."
+			: "Ask the shipwright to bring your " + boat.getKind() + " here.") + " It costs about " + Format.number(boat.getRecoveryCost()) + " coins or a bit more.",
+			"Anything left in its cargo hold is lost."), dock.getX(), dock.getY(), -1);
+		stop.shipwright = true;
+		stop.action = "Recover-boat";
+		stop.boat = boat;
+		return stop;
+	}
+
+	/** Whether the player is on this boat. */
+	boolean isOn(Boat boat)
+	{
+		return isAboard() && client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED) == boat.getSlot();
+	}
+
+	/** Whether there are crates for a task on a boat, which would be lost if it was brought over. */
+	boolean isLoaded()
+	{
+		return held().stream().anyMatch(Delivery::isStarted);
+	}
+
+	/** Whether the player is at the Shipyard, which is a place of its own where boats are built. */
+	boolean isAtShipyard()
+	{
+		WorldPoint here = where();
+		return client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_SHIPYARD_MODE) != 0 || here != null && Scenery.findAny(client, here, IN_PORT, ObjectID.SAILING_SHIPYARD_SCHEMATICS) != null;
+	}
+
+	/** "Daylight Chaser", or nothing if it can't be told. */
+	String getName(Boat boat)
+	{
+		int offset = (boat.getSlot() - 1) * NEXT_BOAT;
+		return IntStream.range(0, NAMES.length).mapToObj(i ->
+		{
+			int pick = client.getVarbitValue(VarbitID.SAILING_BOAT_1_NAME_1 + i + offset) - 1;
+			Object[] words = pick <= 0 ? new Object[0] : client.getDBTableField(NAMES[i], DBTableID.SailingBoatNameOptions.COL_OPTION, 0);
+			return pick < words.length && pick > 0 ? String.valueOf(words[pick]) : "";
+		}).filter(w -> !w.isEmpty()).collect(Collectors.joining(" "));
 	}
 
 	static String master(Method trial)
@@ -1159,7 +1227,7 @@ class SailingGuide
 	}
 
 	/** A trip to the bank for coins, or null if the player has enough or has none to fetch. @param spare how many to bring if they have them */
-	private List<Stop> coins(int needed, int spare)
+	List<Stop> coins(int needed, int spare)
 	{
 		if (!stock.hasSeen(NaspSailingPlugin.BAG) || stock.total(NaspSailingPlugin.BAG).getOrDefault(ItemID.COINS, 0) >= needed
 			|| (stock.hasSeen(NaspSailingPlugin.BANK) && stock.total(NaspSailingPlugin.BANK).getOrDefault(ItemID.COINS, 0) < needed))
@@ -1539,20 +1607,24 @@ class SailingGuide
 	private int[][] parts()
 	{
 		int[][] best = new int[Boat.SLOOP + 1][];
-		for (Boat boat : boats())
+		for (int type = 0; type < best.length; type++)
 		{
-			int[] parts = parts(boat);
-			if (!chartsLeft.isEmpty())
+			Boat boat = best(type);
+			int[] parts = boat == null ? null : parts(boat);
+			if (parts != null && !chartsLeft.isEmpty())
 			{
 				// The ale it's for takes having charted everything, so until then there's nothing missing.
 				parts[Refit.Part.KEG.ordinal()] = 1;
 			}
-			if (boat.getType() < best.length && (best[boat.getType()] == null || Arrays.stream(parts).sum() > Arrays.stream(best[boat.getType()]).sum()))
-			{
-				best[boat.getType()] = parts;
-			}
+			best[type] = parts;
 		}
 		return best;
+	}
+
+	/** The one of this kind with the most on it, or null. */
+	private Boat best(int type)
+	{
+		return boats().stream().filter(b -> b.getType() == type).max(Comparator.comparingInt(b -> Arrays.stream(parts(b)).sum())).orElse(null);
 	}
 
 	/** What one boat has, in the order of {@link Refit.Part}. */
@@ -1705,6 +1777,7 @@ class SailingGuide
 		}
 		next.planless = next.refit.getFound() > 0 && client.getVarbitValue(next.refit.getFound()) == 0;
 		next.construction = client.getRealSkillLevel(Skill.CONSTRUCTION);
+		next.boat = next.refit.isBoat() ? null : best(next.refit.getBoat(parts(), next.on));
 		next.blocker = errands.getBlocker(next.refit);
 	}
 

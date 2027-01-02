@@ -946,4 +946,20 @@ public class SailingTest
 		int fast = new RaceSearch(wall, Set.of(), true).find(x, y, -1, goals).stream().filter(t -> t[0] >= x + 12 && t[0] < x + 15).mapToInt(t -> t[1]).min().orElse(0);
 		assertTrue(fast + " " + wide, fast >= y + 3 && wide > fast);
 	}
+
+	@Test
+	public void aPartGoesOnTheRightBoat()
+	{
+		int[][] boats = {boat(0, 0, 0, 0, 0), boat(1, 0, 0, 0, 0), null};
+		Refit helm = Refit.next(boats, 24, 99, 40, Set.of(Method.TEMPOR), 100, r -> 0);
+		assertEquals("Iron helm", helm.getName());
+		assertEquals("trials are for a skiff", Boat.SKIFF, helm.getBoat(boats, Set.of(Method.TEMPOR)));
+		assertTrue("picked on the board", helm.isOnBoard());
+		assertEquals(List.of("helm"), helm.getWords());
+		int[][] raft = {boat(0, 0, 0, 0, 0), null, null};
+		raft[0][Refit.Part.HOOK.ordinal()] = 0;
+		Refit hook = Refit.next(raft, 14, 99, 20, Set.of(Method.SALVAGING), 100, r -> r.isBoat() ? 0 : 5);
+		assertEquals(Boat.RAFT, hook.getBoat(raft, Set.of(Method.SALVAGING)));
+		assertFalse("built on the boat itself", hook.isOnBoard());
+	}
 }
