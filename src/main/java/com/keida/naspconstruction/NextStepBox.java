@@ -28,6 +28,11 @@ class NextStepBox extends SignBox
 	/** Adds the lines. @return what goes above them */
 	private String fill(MakeView view)
 	{
+		String notice = plugin.getMaking().getNotice();
+		if (notice != null)
+		{
+			line(notice, Ui.GREEN);
+		}
 		line(view.getHead(), Ui.GREEN);
 		WayFinder.Way way = plugin.getMaking().getWay();
 		if (way != null && !view.items.isEmpty())

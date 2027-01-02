@@ -88,6 +88,8 @@ class MakeGuide
 	/** Whether the player has put coins in the bag that pays the servant, as far as we know, and how many fit. */
 	private static final String FILLED = "servantBagFilled";
 	private static final int BAG_FITS = 3_000_000;
+	/** How long to say that something is done. */
+	private static final int DONE_TICKS = 25;
 	private static final String BOOSTS = "houseBoosts";
 	/** One of the choices while a new room is placed. */
 	private static final String TURNING = "Rotate clockwise";
@@ -127,6 +129,12 @@ class MakeGuide
 	private int gone;
 	/** Whether the servant has asked for their pay and hasn't had it yet. */
 	private boolean owing;
+	/** What the player last asked to remove, by number, and whether that's something they want to keep. */
+	private int removing;
+	private boolean keeping;
+	/** What was just built for the house, and when. */
+	private String done;
+	private int doneAt;
 	/** Counts ticks, with when the servant was last there to be asked, and when something was last built with enough left for another. 0 for never. */
 	private int clock;
 	private int servantAt;
@@ -243,7 +251,39 @@ class MakeGuide
 		{
 			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(servant() == null ? "hired" : "dismiss my servant")).limit(1).boxed().collect(Collectors.toSet());
 		}
-		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId(), toAskFor(recipe.getInputs().get(0))) : Set.of();
+		return build > 0 ? Set.of(build) : isRemoving(options) ? keeping ? disagree(options) : isInTheWay(removing) ? DestinationOverlay.agree(options) : Set.of() : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId(), toAskFor(recipe.getInputs().get(0))) : Set.of();
+	}
+
+	private static boolean isRemoving(List<String> options)
+	{
+		return !options.isEmpty() && options.get(0).contains("Really remove it");
+	}
+
+	private static Set<Integer> disagree(List<String> options)
+	{
+		return IntStream.range(1, options.size()).filter(i -> Text.removeTags(options.get(i)).trim().startsWith("No")).limit(1).boxed().collect(Collectors.toSet());
+	}
+
+	/** Whether something has to go to build what's next, which for training is the last one. */
+	private boolean isInTheWay(int object)
+	{
+		Recipe recipe = view.now().recipe;
+		return recipe.getOthers().contains(object) || !recipe.isForHouse() && recipe.getSpots().contains(object);
+	}
+
+	/** Call when the player asks to remove something. @param object its number @param name what it's called */
+	void onRemove(int object, String name)
+	{
+		removing = object;
+		keeping = on != null && view != null && view.now() != null && !isInTheWay(object)
+			&& (BEDS.contains(Integer.toString(object)) || !Upgrade.builtIn(Set.of(name.toLowerCase(Locale.ENGLISH), Integer.toString(object))).isEmpty());
+	}
+
+	/** Something to know right now about what's in the house, or null. */
+	String getNotice()
+	{
+		return keeping && isRemoving(optionsOf(client.getWidget(InterfaceID.Chatmenu.OPTIONS))) ? "Keep this one! It's for your house"
+			: done != null && clock - doneAt < DONE_TICKS ? done + " is done. Leave it there" : null;
 	}
 
 	/** What to click in the inventory now. Building goes by the spot and a menu, so for that it's only what goes before it: a cup of tea, or water for the can. */
@@ -276,7 +316,7 @@ class MakeGuide
 		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
-		return recipe.isTeleport() && recipe.getSpots().contains(station.getId()) ? "Pick Configuration" : brewing != null ? "Your " + brewing : recipe.getOthers().contains(station.getId()) ? "Remove this first" : Room.DOORS.contains(station.getId()) ? "Add " + Room.of(recipe.getRoom()).getWithArticle() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove it again";
+		return recipe.isTeleport() && recipe.getSpots().contains(station.getId()) ? "Pick Configuration" : brewing != null ? "Your " + brewing : recipe.getOthers().contains(station.getId()) ? "Remove the " + name.toLowerCase(Locale.ENGLISH) + " first" : Room.DOORS.contains(station.getId()) ? "Add " + Room.of(recipe.getRoom()).getWithArticle() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove the " + recipe.getName().toLowerCase(Locale.ENGLISH);
 	}
 
 	Hop getNextHop()
@@ -654,6 +694,12 @@ class MakeGuide
 		{
 			configManager.setRSProfileConfiguration(ConstructionConfig.GROUP, BUILT, String.join(",", built));
 			configManager.setRSProfileConfiguration(ConstructionConfig.GROUP, ROOMS, String.join(",", rooms));
+			// Only what it was about, and not everything there is the first time.
+			if (building != null && built.contains(building.getName()) && !before.contains(building.getName()))
+			{
+				done = building.getName();
+				doneAt = clock;
+			}
 			looked = SETTLING;
 			refresh(Craft.CONSTRUCTION);
 		}

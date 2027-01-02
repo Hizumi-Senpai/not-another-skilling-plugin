@@ -61,6 +61,7 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.Text;
 
 /** Passes on what happens in the game, and takes turns with the NASP plugins for other skills. What to do is up to {@link MakeGuide}. */
 @PluginDescriptor(
@@ -504,6 +505,10 @@ public class NaspConstructionPlugin extends Plugin
 		if (line != null)
 		{
 			bankClicks.click(line.need.getItemId(), event.getMenuOption(), line.need.getQuantity() - line.toTake, ticks);
+		}
+		if ("Remove".equals(event.getMenuOption()) && spot == null)
+		{
+			making.onRemove(event.getId(), Text.removeTags(event.getMenuTarget()));
 		}
 		if (event.getMenuOption() != null && event.getMenuOption().startsWith("Deposit"))
 		{
