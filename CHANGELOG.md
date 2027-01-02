@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- **See where to build before you drink your tea.** The white door for the new room, or the spot for the furniture, is outlined while you still have your tea in hand. It used to show only after drinking, while the boost was already wearing off.
+
 ## 0.1.8
 
 - **Fewer outlines while you build.** Planks and other materials aren't outlined in your inventory any more, since you never click those. When you're making tea, only what goes with the step you're on is.

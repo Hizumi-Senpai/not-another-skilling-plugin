@@ -30,7 +30,7 @@ final class Tea
 	{
 		boolean cup = hasAny(bag, CUPS);
 		boolean leaves = hasAny(bag, LEAVES);
-		return hasAny(bag, DRINKS) ? "Drink your tea, then build right away. It wears off"
+		return hasAny(bag, DRINKS) ? "Drink your tea first"
 			: hasAny(bag, TEAPOTS) && cup ? "Use the teapot on the cup"
 			: !cup || !(leaves || hasAny(bag, POTS) || hasAny(bag, TEAPOTS)) ? "Take a kettle, a teapot and the best cup there is from your shelves"
 			: !leaves ? bag.containsKey(ItemID.POH_TEA_LEAVES) ? "Use the tea leaves on the teapot" : "Take tea leaves from your larder"
@@ -50,6 +50,12 @@ final class Tea
 	private static Set<Integer> both(List<Integer> first, List<Integer> second)
 	{
 		return Stream.of(first, second).flatMap(List::stream).collect(Collectors.toSet());
+	}
+
+	/** Whether all that's left is to drink it. */
+	static boolean isReady(String step)
+	{
+		return step.startsWith("Drink");
 	}
 
 	/** What in the kitchen a step is about, or null for what's done by hand. */
