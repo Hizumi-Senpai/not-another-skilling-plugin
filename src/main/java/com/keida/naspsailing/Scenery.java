@@ -282,12 +282,6 @@ final class Scenery
 		return person.getName() != null && (person.getName().startsWith("Shipwright ") || person.getName().equals("Junior Jim"));
 	}
 
-	/** The closest person to a tile whose name fits, or null if they aren't in sight. */
-	static NPC findNamed(Client client, WorldPoint around, Predicate<String> fits)
-	{
-		return closest(client, around, PORT_TILES, n -> n.getName() != null && fits.test(n.getName()));
-	}
-
 	/** Every matching object around a tile. */
 	static List<GameObject> around(Client client, WorldPoint around, int range, Predicate<GameObject> matches)
 	{

@@ -239,10 +239,12 @@ class SailingPanel extends Page
 			return;
 		}
 		card.add(label(refit.getName(), GOLD));
-		card.add(text(refit.getWhy() + "."));
+		card.add(text(refit.getWhy() + "." + (view.saves > 0 ? " Saves " + Format.hours(view.saves) + " on the way to " + view.goal + "." : "")));
 		card.add(row("Needs", null, refit.getSailing() + " Sailing" + (refit.getConstruction() > 1 ? ", " + refit.getConstruction() + " Construction" : ""),
-			view.level >= refit.getSailing() ? GREEN : DIM));
-		card.add(note("Pick Customise-boat on any shipwright to build it."));
+			view.level < refit.getSailing() ? DIM : refit.isTooHard(view.construction) ? RED : GREEN));
+		card.add(note(view.planless ? "First find its plans, in a locked box on " + refit.getPlans() + "."
+			: "Pick Customise-boat on any shipwright to build it" + (view.construction >= refit.getConstruction() || refit.isTooHard(view.construction) ? "."
+			: ". Your Construction level is too low, so you pay a fee on top.")));
 		for (Map.Entry<Supply, Integer> material : view.have.entrySet())
 		{
 			int all = material.getKey().getQuantity();

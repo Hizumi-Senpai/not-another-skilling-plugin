@@ -12,7 +12,7 @@ A guide for anyone reviewing or changing NASP-Sailing (Not Another Skilling Plug
 | **Reads from RuneLite** | Item names and cached Grand Exchange prices |
 | **Saves** | Only its own settings, group `naspsailing`, through RuneLite: your settings, and per account what's in your bank, the sea you're charting, and what it learned about docks and XP rates. RuneLite may sync these like any other setting. |
 | **Takes over, once** | What the Sailing part of Not Another Skilling Plugin had saved, from before it got a plugin of its own. The old settings are only read. |
-| **Shows** | A side panel, overlays, the hint arrow, a tab in the bank through Bank Tags, and a timer |
+| **Shows** | A side panel, overlays, marks on the world map, the hint arrow, a tab in the bank through Bank Tags, and a timer |
 | **Tells other plugins** | Shortest Path: where to draw the line, and which ways to use for it. Its saved settings aren't changed. NASP plugins for other skills: that this one leads the way or is done, so only one does at a time. |
 
 What it does **not** do:
@@ -24,7 +24,7 @@ What it does **not** do:
 - It changes no other plugin's settings.
 - It doesn't look at other players.
 
-**Menus.** Two options change them, and both are off by default. *Left-click the next step* puts the next step first while you're being shown the way: the next stop on a teleport, *Travel* on whoever has the boat, *Bank* on a banker, and the right amount in the bank. *Easier clicks aboard* puts the cargo hold first when you're not steering, the sails last, and *Stop-navigating* last during a Barracuda Trial. In our own bank tab, a click does nothing once there's enough. The next stop of a teleport with a menu inside its menu is repeated on top, like RuneLite's own swapper does. Nothing is taken out of the menu, holding shift gives the usual one, and the player still makes every click. All of it is in `TeleportClick` and `DeckClicks`, and `NaspSailingPlugin.onPostMenuSort` says when.
+**Menus.** Two options change them, and both are off by default. *Left-click the next step* puts the next step first while you're being shown the way: the next stop on a teleport, *Travel* on whoever has the boat, *Bank* on a banker, and the right amount in the bank. *Easier clicks aboard* puts the cargo hold first when you're not steering, the sails last, and while steering in a Barracuda Trial everything on your own deck last that isn't for the trial. It also puts *Harvest* first on a crystal extractor that's ready. In our own bank tab, a click does nothing once there's enough. The next stop of a teleport with a menu inside its menu is repeated on top, like RuneLite's own swapper does. Nothing is taken out of the menu, holding shift gives the usual one, and the player still makes every click. All of it is in `TeleportClick` and `DeckClicks`, and `NaspSailingPlugin.onPostMenuSort` says when.
 
 **Crewmates.** *Quiet crews*, off by default, hides what NPCs on boats say above their heads, on your own screen.
 
@@ -65,6 +65,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
 | `CourierReader` | Reads the courier tasks from the game's tables |
 | `RaceLine` | The line to sail in the Barracuda Trials |
+| `Fittings` | What's built on each boat, and when the crystal extractor is ready |
 | `DeckClicks` | *Easier clicks aboard*, and what *Left-click the next step* does at sea and by the dock |
 
 **The way there and the bank**
@@ -86,6 +87,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `Pages`, `Page`, `SailingPanel` | The side panel, how a page is drawn, and what's on it |
 | `GoalPicker`, `ItemTile`, `Ui`, `Pictures`, `Format` | The parts it's made of |
 | `SailingOverlay`, `SeaOverlay` | Outlines on what to click, and what's in the water |
+| `MapMarks` | Boats and things to chart on the world map |
 | `BoardOverlay`, `CrateLabels` | The notice board, which port a crate goes to, and the ones to take out here |
 | `ItemOverlay`, `DestinationOverlay` | Outlines on items, and in windows with destinations |
 | `NextStepBox`, `BoatHealthBox`, `SignBox`, `SpotAlert`, `Sign` | The box with the next step, warnings and signs |
@@ -100,7 +102,8 @@ All in `src/main/java/com/keida/naspsailing`.
 | `Port`, `Dock` | Where to go, and where boats are |
 | `Courier`, `Delivery`, `CourierPlanner` | Courier tasks, and which pay best together |
 | `RaceProgress`, `RaceSearch`, `RaceSpot` | A Barracuda Trial: what's next, and a line around what's in the way |
-| `Boat`, `Refit`, `RepairKit` | The player's boats, better parts, and what mends them |
+| `Boat`, `RepairKit` | The player's boats, and what mends them |
+| `Refit` | Which upgrade is worth it now, and what a boat does for XP an hour |
 
 **`core`**
 

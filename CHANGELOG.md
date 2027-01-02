@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- **Upgrades when they pay off.** *Next for your boat* now picks what helps most at your level, and says how many hours it saves on the way to your goal. New: faster hulls and better sails up to rosewood, wind and gale catchers, the teleport focus, the crystal extractor, salvaging hooks, the salvaging station and the sloop. It tells you when a shipwright can build something for a fee, and where to find plans you still need.
+- **Your XP rate goes by your boat.** A slow hull makes the road to your goal longer, and a fast one shorter.
+- **Finds at sea.** A sign says so when there's a castaway, giant clam, lost crate, clue casket, clue turtle, mysterious glow or the Ocean Man near your boat.
+- **Crystal extractor:** it's outlined when there's a mote to harvest.
+- **Barracuda Trials:** a sign shows where to release a wind mote, and the box on screen keeps the time of each part.
+- **Easier clicks aboard** keeps everything on deck you don't need in a trial out of the way, not only the helm.
+- **World map:** your boats, and what's left to chart.
+- A sign when the cargo hold is full of salvage.
+
 ## 1.0.1
 
 - **Fixed:** if you already had a bank tab called "sailing", it got mixed up with the one that shows what to take, and its layout could change. Ours has its own name now. If your tab looks out of order, right-click it and pick *Disable layout*.

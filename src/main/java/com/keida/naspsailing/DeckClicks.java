@@ -2,6 +2,7 @@ package com.keida.naspsailing;
 
 import com.keida.naspsailing.Deck.Step;
 import com.keida.naspsailing.SailingView.Stop;
+import com.keida.naspsailing.sailing.Refit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -14,18 +15,23 @@ import net.runelite.api.KeyCode;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.NPC;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.NpcID;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.util.Text;
 
 /**
  * Changes the order of the menu on a boat, so that things on a crowded deck stay out of each other's way, which is an idea from
- * the Sailing plugin, and a left click does what's up next.
+ * the Sailing and Barracuda Trial Helm Lock plugins, and a left click does what's up next.
  * The player still has to click, and nothing is taken out of the menu.
  */
 class DeckClicks
 {
-	private static final Set<String> LETTING_GO = Set.of("Stop-navigating", "Escape");
+	/** A helm that the Gwenith Glide has grown crystals on. */
+	private static final Set<Integer> CRYSTALS = Set.of(ObjectID.SAILING_BOAT_STEERING_KANDARIN_1X3_CRYSTALLISED,
+		ObjectID.SAILING_BOAT_STEERING_KANDARIN_2X5_CRYSTALLISED, ObjectID.SAILING_BOAT_STEERING_KANDARIN_3X8_CRYSTALLISED);
 	/** Without Examine, which should never be a left click. */
 	static final Set<MenuAction> USING = EnumSet.of(MenuAction.GAME_OBJECT_FIRST_OPTION, MenuAction.GAME_OBJECT_SECOND_OPTION,
 		MenuAction.GAME_OBJECT_THIRD_OPTION, MenuAction.GAME_OBJECT_FOURTH_OPTION, MenuAction.GAME_OBJECT_FIFTH_OPTION);
@@ -33,10 +39,12 @@ class DeckClicks
 	private final Client client;
 	private final SailingGuide guide;
 	private final Deck deck;
+	private final Fittings fittings;
 
 	@Inject
-	DeckClicks(Client client, SailingGuide guide, Deck deck)
+	DeckClicks(Client client, SailingGuide guide, Deck deck, Fittings fittings)
 	{
+		this.fittings = fittings;
 		this.client = client;
 		this.guide = guide;
 		this.deck = deck;
@@ -54,7 +62,9 @@ class DeckClicks
 		MenuEntry[] sorted = entries;
 		if (client.getVarbitValue(VarbitID.SAILING_BT_IN_TRIAL) != 0)
 		{
-			sorted = last(sorted, e -> LETTING_GO.contains(e.getOption()));
+			// Away from the helm, everything else on deck is fair game.
+			int boat = client.getLocalPlayer().getWorldView().getId();
+			sorted = last(sorted, e -> e.getWorldViewId() == boat && e.getWidget() == null && e.getType() != MenuAction.SET_HEADING && !isForRacing(e) && deck.isSteering());
 		}
 		else if (!deck.isSteering() && deck.getStep() != Deck.Step.HELM)
 		{
@@ -64,10 +74,24 @@ class DeckClicks
 		{
 			sorted = last(sorted, e -> e.getTarget() != null && Text.removeTags(e.getTarget()).equals("Sails"));
 		}
+		if (fittings.getMote() != null)
+		{
+			sorted = first(sorted, e -> Fittings.tier(Refit.Part.EXTRACTOR, e.getIdentifier()) > 0 && "Harvest".equals(e.getOption()));
+		}
 		if (!Arrays.equals(sorted, entries))
 		{
 			menu.setMenuEntries(sorted);
 		}
+	}
+
+	/** Whether something on deck is worth a click in a trial: the sails, saved up wind, a mote to harvest, or crystals on the helm. */
+	private boolean isForRacing(MenuEntry entry)
+	{
+		int id = entry.getIdentifier();
+		NPC npc = entry.getNpc();
+		return npc != null ? npc.getId() == NpcID.SAILING_BT_GWENITH_GLIDE_CRYSTAL_STEERING_HEADBAR_NPC
+			: USING.contains(entry.getType()) && (Deck.isMast(id) || Deck.isSail(id) || Fittings.tier(Refit.Part.CATCHER, id) > 0
+			|| (Fittings.tier(Refit.Part.EXTRACTOR, id) > 0 && "Harvest".equals(entry.getOption())) || CRYSTALS.contains(id));
 	}
 
 	/** Makes a left click do what's up next: aboard, at the dock, with the crates, and with whoever starts a trial. */

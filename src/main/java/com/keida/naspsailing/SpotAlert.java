@@ -13,12 +13,15 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** Says so when there's something to chart right here: the screen lights up once, and a sign stays up until it's done. */
+/** Says so when there's something to chart right here, or something else to know about at sea: the screen lights up once, with a sign. */
 class SpotAlert extends Overlay
 {
 	/** One slow fade and no blinking, so it's easy on the eyes. */
 	private static final int FADE_MILLIS = 900;
 	private static final int STRONGEST = 90;
+	/** How long a sign that isn't about charting stays up, and how long until it can be about the same thing again. */
+	private static final int SIGN_MILLIS = 5_000;
+	private static final int AGAIN_MILLIS = 60_000;
 
 	private final Client client;
 	private final Deck deck;
@@ -26,6 +29,9 @@ class SpotAlert extends Overlay
 	private final ItemManager itemManager;
 	private Chart shown;
 	private long since;
+	private volatile String title;
+	private volatile String todo;
+	private volatile long said;
 
 	@Inject
 	SpotAlert(Client client, Deck deck, SailingConfig config, ItemManager itemManager)
@@ -38,15 +44,31 @@ class SpotAlert extends Overlay
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
 
+	/** Puts up a sign for a moment. The same one doesn't come back right away. */
+	void say(String title, String todo)
+	{
+		long now = System.currentTimeMillis();
+		if (!todo.equals(this.todo) || now - said > AGAIN_MILLIS)
+		{
+			this.title = title;
+			this.todo = todo;
+			said = now;
+		}
+	}
+
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
 		Chart ready = deck.getReady();
+		long now = System.currentTimeMillis();
 		if (ready == null || !config.sailAlert())
 		{
+			if (todo != null && now - said < SIGN_MILLIS)
+			{
+				draw(graphics, client.getCanvasWidth(), client.getCanvasHeight(), strength(now - said), title, null, todo);
+			}
 			return null;
 		}
-		long now = System.currentTimeMillis();
 		// Drifting off a spot and back on doesn't count as new.
 		if (ready != shown)
 		{

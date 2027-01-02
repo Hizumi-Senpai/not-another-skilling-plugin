@@ -1,0 +1,35 @@
+# What to build on the boat: part | version, as the game counts them | Sailing | Construction | what it's for | what can't be done without it |
+# where its plans are, with the variable that says whether they've been found | name | why | materials: number, how many and name.
+# SAIL is anything but salvaging, SEA is trials and salvaging, and RAFT and SKIFF are for before the first trial.
+# The wind catcher takes 53 Sailing, but the mote for it is from a trial that takes 55. Levels and what it does are from the OSRS Wiki, versions and materials from the Boat Upgrades plugin (BSD 2-Clause).
+BOAT | 1 | 15 | 1 | SAIL | - | - | Skiff | The only boat the trials allow. Any shipwright sells it | 995 15000 Coins
+HELM | 1 | 17 | 14 | TRIALS | TEMPOR | - | Iron helm | Needed for the Tempor Tantrum | 8778 3 Oak plank, 2351 6 Iron bar
+HELM | 3 | 55 | 47 | TRIALS | JUBBLY | - | Mithril helm | Needed for the Jubbly Jive | 8782 3 Mahogany plank, 2359 6 Mithril bar
+INOCULATION | 1 | 40 | 37 | TRIALS | JUBBLY | - | Inoculation station | Needed for the Jubbly Jive | 8780 8 Teak plank, 1539 32 Steel nails, 4842 6 Relicym's balm(4)
+KEEL | 4 | 66 | 62 | TRIALS | GWENITH | - | Adamant keel | Needed for the Gwenith Glide | 32011 10 Adamant keel parts, 32889 5 Lead bar
+SAILS | 1 | 24 | 11 | SAIL | TEMPOR | - | Oak mast and linen sails | Needed for the Tempor Tantrum | 1521 10 Oak logs, 4820 40 Iron nails, 31472 5 Bolt of linen
+SAILS | 2 | 36 | 26 | SAIL | - | - | Teak mast and canvas sails | Speed boosts last longer | 6333 10 Teak logs, 1539 40 Steel nails, 31475 5 Bolt of canvas
+SAILS | 3 | 52 | 45 | SAIL | - | - | Mahogany mast and canvas sails | Speed boosts last longer | 6332 10 Mahogany logs, 4822 40 Mithril nails, 31475 5 Bolt of canvas
+SAILS | 4 | 68 | 60 | SAIL | - | - | Camphor mast and canvas sails | Speed boosts last longer | 32904 10 Camphor logs, 4823 40 Adamantite nails, 31475 5 Bolt of canvas
+SAILS | 5 | 83 | 77 | SAIL | - | - | Ironwood mast and cotton sails | Speed boosts last longer | 32907 10 Ironwood logs, 4824 40 Rune nails, 31478 5 Bolt of cotton
+SAILS | 6 | 94 | 85 | SAIL | - | Brittle Isle 19551 | Rosewood mast and cotton sails | Speed boosts last longer | 32910 10 Rosewood logs, 31406 40 Dragon nails, 31478 5 Bolt of cotton
+HULL | 2 | 31 | 23 | SAIL | - | - | Teak hull | A third faster than wood or oak | 32047 10 Teak hull parts, 1539 300 Steel nails, 1939 20 Swamp tar, 32889 5 Lead bar
+HULL | 4 | 67 | 59 | SAIL | - | - | Camphor hull | A quarter faster than teak or mahogany | 32053 10 Camphor hull parts, 4823 300 Adamantite nails, 1939 20 Swamp tar, 32889 5 Lead bar
+HULL | 6 | 93 | 84 | SAIL | - | the Shimmering Atoll 19550 | Rosewood hull | The fastest there is | 32059 10 Rosewood hull parts, 31406 300 Dragon nails, 1939 20 Swamp tar, 32892 5 Cupronickel bar
+FOCUS | 1 | 55 | 49 | COURIERS | - | - | Teleport focus | Lets you summon your boat, so you don't have to sail back for the next tasks | 8782 8 Mahogany plank, 4822 32 Mithril nails, 32889 4 Lead bar, 8788 1 Magic stone
+CATCHER | 1 | 55 | 47 | TRIALS | - | - | Wind catcher | Saves up two bursts of speed for when you want them. The mote is from the Jubbly Jive, at Shark rank | 8780 4 Teak plank, 1539 16 Steel nails, 2353 8 Steel bar, 32889 4 Lead bar, 556 10000 Air rune, 31745 1 Captured wind mote
+CATCHER | 2 | 79 | 70 | TRIALS | - | Anglers' Retreat 19545 | Gale catcher | Saves up three bursts of speed rather than two | 31432 4 Camphor plank, 4823 16 Adamantite nails, 2361 8 Adamantite bar, 32892 4 Cupronickel bar, 556 25000 Air rune, 31745 1 Captured wind mote, 31952 5 Swift albatross feather
+EXTRACTOR | 1 | 73 | 67 | SEA | - | - | Crystal extractor | Gives 250 XP about every minute at sea. Put it right next to the helm. The heart is from the Gwenith Glide, at Shark rank | 31435 6 Ironwood plank, 32892 5 Cupronickel bar, 8788 2 Magic stone, 31757 1 Heart of Ithell
+HOOK | 1 | 15 | 1 | SALVAGE | SALVAGING | - | Bronze salvaging hook | Needed for salvaging | 960 4 Plank, 4819 16 Bronze nails, 2349 6 Bronze bar, 954 1 Rope
+HOOK | 2 | 21 | 9 | SALVAGE | - | - | Iron salvaging hook | Gets salvage more often, for you and your crew | 8778 4 Oak plank, 4820 16 Iron nails, 2351 6 Iron bar, 954 1 Rope
+HOOK | 3 | 27 | 18 | SALVAGE | - | - | Steel salvaging hook | Gets salvage more often, for you and your crew | 8780 4 Teak plank, 1539 16 Steel nails, 2353 6 Steel bar, 32889 3 Lead bar, 954 1 Rope
+HOOK | 4 | 44 | 30 | SALVAGE | - | - | Mithril salvaging hook | Gets salvage more often, for you and your crew | 8782 4 Mahogany plank, 4822 16 Mithril nails, 2359 6 Mithril bar, 32889 3 Lead bar, 954 1 Rope
+HOOK | 5 | 59 | 52 | SALVAGE | - | - | Adamant salvaging hook | Gets salvage more often, for you and your crew | 31432 4 Camphor plank, 4823 16 Adamantite nails, 2361 6 Adamantite bar, 32889 3 Lead bar, 954 1 Rope
+HOOK | 6 | 74 | 66 | SALVAGE | - | - | Rune salvaging hook | Gets salvage more often, for you and your crew | 31435 4 Ironwood plank, 4824 16 Rune nails, 2363 6 Runite bar, 32889 4 Lead bar, 32892 4 Cupronickel bar, 954 1 Rope
+HOOK | 7 | 86 | 78 | SALVAGE | - | Lledrith Island 19547 | Dragon salvaging hook | Gets salvage more often, for you and your crew | 31438 4 Rosewood plank, 31406 16 Dragon nails, 31996 6 Dragon metal sheet, 32892 4 Cupronickel bar, 954 1 Rope, 31961 1 Broken dragon hook
+STATION | 1 | 42 | 34 | SALVAGE | - | Chinchompa Island 19544 | Salvaging station | Sort your salvage on board, so you can stay at the wreck | 8780 4 Teak plank, 1539 16 Steel nails
+BOAT | 2 | 50 | 1 | SALVAGE | - | - | Sloop | Has room for a second salvaging hook for your crew. Any shipwright sells it | 995 200000 Coins
+HELM | 1 | 17 | 14 | RAFT | - | - | Iron helm | Gentle rapids damage your boat without it | 8778 2 Oak plank, 2351 4 Iron bar
+HULL | 1 | 20 | 8 | RAFT | - | - | Oak base | Your boat can take more damage, and fitting it repairs the boat | 1521 10 Oak logs, 954 6 Rope, 1939 10 Swamp tar
+HELM | 1 | 17 | 14 | SKIFF | - | - | Iron helm | Gentle rapids damage your boat without it | 8778 3 Oak plank, 2351 6 Iron bar
+HULL | 1 | 20 | 8 | SKIFF | - | - | Oak hull | Your boat can take more damage, and fitting it repairs the boat | 32044 10 Oak hull parts, 4820 300 Iron nails, 1939 20 Swamp tar

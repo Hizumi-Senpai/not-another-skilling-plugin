@@ -110,11 +110,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Boat Upgrades
 
-How `Refit.java` numbers boat parts comes from the [Boat Upgrades](https://github.com/IEarnSolo/boat-upgrades) plugin, BSD 2-Clause License, Copyright (c) 2025, IEarnSolo.
+How boat parts are numbered and what they're made of in `refits.txt` comes from the [Boat Upgrades](https://github.com/IEarnSolo/boat-upgrades) plugin, BSD 2-Clause License, Copyright (c) 2025, IEarnSolo.
 
 ## Sailing
 
-Where ducks and weather trolls lead in `charts.txt`, and how `SeaOverlay.java`, `DeckClicks.java`, `CrateLabels.java` and the sail trimming in `Deck.java` tell things apart in the game, are from the [Sailing](https://github.com/LlemonDuck/sailing) plugin, used under this license:
+Where ducks and weather trolls lead in `charts.txt`, and how `SeaOverlay.java`, `DeckClicks.java`, `CrateLabels.java` `Fittings.java` and the sail trimming in `Deck.java` tell things apart in the game, are from the [Sailing](https://github.com/LlemonDuck/sailing) plugin, used under this license:
 
 ```
 BSD 2-Clause License
@@ -143,6 +143,10 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Barracuda Trial Helm Lock
+
+Which things on deck stay clickable during a trial in `DeckClicks.java` is from the [Barracuda Trial Helm Lock](https://github.com/JoryAnderson/BarracudaTrialHelmLock) plugin, BSD 2-Clause License, Copyright (c) 2025, LlemonDuck.
 
 ## Barracuda Trials Pathfinder
 

@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.BiFunction;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleBiFunction;
 import java.util.function.ToDoubleFunction;
@@ -129,6 +131,7 @@ class SailingGuide
 	private final ItemManager itemManager;
 	private final ScheduledExecutorService executor;
 	private final SailingConfig config;
+	private final Fittings fittings;
 	private final WayFinder finder;
 	private final Map<Method, RateMeter> meters = new EnumMap<>(Method.class);
 
@@ -195,8 +198,9 @@ class SailingGuide
 
 	@Inject
 	SailingGuide(Client client, ClientThread clientThread, ConfigManager configManager, ItemManager itemManager, EventBus eventBus,
-		ScheduledExecutorService executor, SailingConfig config)
+		ScheduledExecutorService executor, SailingConfig config, Fittings fittings)
 	{
+		this.fittings = fittings;
 		this.client = client;
 		this.clientThread = clientThread;
 		this.configManager = configManager;
@@ -300,7 +304,7 @@ class SailingGuide
 	{
 		List<Supply> gear = new ArrayList<>(tools);
 		SailingView now = view;
-		if (now != null && now.refit != null && now.refit.getSailing() <= now.level && client.getRealSkillLevel(Skill.CONSTRUCTION) >= now.refit.getConstruction())
+		if (now != null && now.refit != null && now.refit.getSailing() <= now.level && !now.planless && !now.refit.isTooHard(now.construction))
 		{
 			gear.addAll(now.refit.getMaterials());
 		}
@@ -719,7 +723,7 @@ class SailingGuide
 		return !isAboard() && boats().isEmpty();
 	}
 
-	private List<Boat> boats()
+	List<Boat> boats()
 	{
 		List<Boat> boats = new ArrayList<>();
 		for (int i = 0; i < BOATS; i++)
@@ -1280,18 +1284,23 @@ class SailingGuide
 		return rank;
 	}
 
-	/** What the best boat of a kind has, in part order, or null without one. */
-	private int[] parts(int kind)
+	/** What the best raft, skiff and sloop have, in the order of {@link Refit.Part}, or null without one. */
+	private int[][] parts()
 	{
-		int[] best = null;
-		for (int i = 0; i < BOATS; i++)
+		int[][] best = new int[Boat.SLOOP + 1][];
+		for (Boat boat : boats())
 		{
-			int offset = i * NEXT_BOAT;
-			if (client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED + offset) != 0 && client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE + offset) == kind)
+			int offset = (boat.getSlot() - 1) * NEXT_BOAT;
+			int[] parts = fittings.read(boat.getSlot());
+			parts[Refit.Part.BOAT.ordinal()] = boat.getType();
+			parts[Refit.Part.HULL.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL + offset);
+			parts[Refit.Part.SAILS.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_SAIL + offset);
+			parts[Refit.Part.HELM.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING + offset);
+			parts[Refit.Part.KEEL.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL + offset);
+			parts[Refit.Part.FOCUS.ordinal()] = boat.isSummonable() ? 1 : 0;
+			if (boat.getType() < best.length && (best[boat.getType()] == null || Arrays.stream(parts).sum() > Arrays.stream(best[boat.getType()]).sum()))
 			{
-				int[] parts = {0, client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_SAIL + offset),
-					client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING + offset), client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL + offset), 0};
-				best = best == null || Arrays.stream(parts).sum() > Arrays.stream(best).sum() ? parts : best;
+				best[boat.getType()] = parts;
 			}
 		}
 		return best;
@@ -1354,33 +1363,31 @@ class SailingGuide
 			next.pathFound = way.found;
 		}
 		next.health = health.isHurt() ? health.getLabel() : null;
-		next.refit = Refit.next(parts(Boat.RAFT), parts(Boat.SKIFF), goal);
-		if (next.refit != null)
-		{
-			Map<Integer, Integer> owned = stock.total();
-			next.have = new LinkedHashMap<>();
-			for (Supply material : next.refit.getMaterials())
-			{
-				int have = Math.min(material.getQuantity(), owned.getOrDefault(material.getItemId(), 0));
-				next.have.put(material, have);
-				next.cost += client.getVarbitValue(VarbitID.IRONMAN) != 0 ? 0 : (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
-			}
-		}
-
 		List<Chart> charts = chartsLeft;
 		CourierPlanner mine = planner;
+		int[][] boats = parts();
+		int construction = client.getRealSkillLevel(Skill.CONSTRUCTION);
+		double fast = boats[Boat.SKIFF] == null ? speed : Math.max(speed, Refit.speed(boats[Boat.SKIFF]));
 		int number = ++request;
 		executor.submit(() ->
 		{
 			ToDoubleBiFunction<Method, Integer> expected = (m, l) -> closed.contains(m) ? 0 : m == Method.COURIERS ? mine.bestRate(l) : m.rate(l, ranks.get(m));
-			// Someone faster or slower than expected stays that way as the level goes up.
-			ToDoubleBiFunction<Method, Integer> rate = (m, l) ->
+			// The usual rates are for the usual boat. Someone faster or slower than expected stays that way as the level goes up.
+			Map<Method, Double> skill = new EnumMap<>(Method.class);
+			for (Method method : Method.values())
 			{
-				double usual = expected.applyAsDouble(m, level);
-				return expected.applyAsDouble(m, l) * (actual.get(m) > 0 && usual > 0 ? actual.get(m) / usual : 1);
-			};
+				double usual = Refit.rate(method, level, expected.applyAsDouble(method, level), boats, fast);
+				skill.put(method, actual.get(method) > 0 && usual > 0 ? actual.get(method) / usual : 1);
+			}
 			// What's fastest goes by the usual rates, so one bad hour doesn't change the plan. How long it takes goes by the real ones.
-			next.road = new Voyage(xp, goal, on, expected, rate, charts);
+			BiFunction<int[][], IntPredicate, Voyage> plan = (with, when) -> new Voyage(xp, goal, on, expected,
+				(m, l) -> Refit.rate(m, l, expected.applyAsDouble(m, l), when.test(l) ? with : boats, fast) * skill.get(m), charts);
+			next.road = plan.apply(boats, l -> true);
+			ToDoubleFunction<Refit> saves = r -> next.road.getHours() - plan.apply(r.fit(boats), l -> l >= r.getSailing() && l < r.getUntil(construction)).getHours();
+			Set<Method> open = EnumSet.copyOf(on);
+			open.removeAll(closed);
+			next.refit = Refit.next(boats, level, construction, goal, open, next.road.getHours(), saves);
+			next.saves = next.refit == null ? 0 : saves.applyAsDouble(next.refit);
 			Method fastest = next.road.getLegs().isEmpty() ? null : next.road.getLegs().get(0).getMethod();
 			next.finishing = holding && fastest != Method.COURIERS;
 			next.method = next.finishing ? Method.COURIERS : fastest;
@@ -1391,12 +1398,32 @@ class SailingGuide
 			{
 				if (number == request)
 				{
+					price(next);
 					road = next.road;
 					view = next;
 					changed.run();
 				}
 			});
 		});
+	}
+
+	/** How much of what the next part takes the player has, and what the rest costs. */
+	private void price(SailingView next)
+	{
+		if (next.refit == null)
+		{
+			return;
+		}
+		Map<Integer, Integer> owned = stock.total();
+		next.have = new LinkedHashMap<>();
+		for (Supply material : next.refit.getMaterials())
+		{
+			int have = Math.min(material.getQuantity(), owned.getOrDefault(material.getItemId(), 0));
+			next.have.put(material, have);
+			next.cost += client.getVarbitValue(VarbitID.IRONMAN) != 0 ? 0 : (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
+		}
+		next.planless = next.refit.getFound() > 0 && client.getVarbitValue(next.refit.getFound()) == 0;
+		next.construction = client.getRealSkillLevel(Skill.CONSTRUCTION);
 	}
 
 	private static void describe(SailingView view, ToDoubleBiFunction<Method, Integer> expected, List<Chart> charts)

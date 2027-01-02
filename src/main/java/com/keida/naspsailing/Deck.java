@@ -463,7 +463,7 @@ class Deck
 		return id >= ObjectID.SAILING_BOAT_STEERING_KANDARIN_1X3_WOOD && id <= ObjectID.SAILING_BOAT_STEERING_KANDARIN_3X8_ROSEWOOD_IDLE;
 	}
 
-	private static boolean isSail(int id)
+	static boolean isSail(int id)
 	{
 		return id >= ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_LINEN && id <= ObjectID.SAILING_BOAT_SAIL_KANDARIN_3X8_RED;
 	}
@@ -474,7 +474,7 @@ class Deck
 			|| (id >= ObjectID.SAILING_BOAT_CARGO_HOLD_REGULAR_RAFT_NO_CARGO && id <= ObjectID.SAILING_BOAT_CARGO_HOLD_ROSEWOOD_LARGE_CARGO);
 	}
 
-	private static boolean isMast(int id)
+	static boolean isMast(int id)
 	{
 		return id >= ObjectID.SAILING_BOAT_SAIL_KANDARIN_1X3_WOOD && id <= ObjectID.SAILING_BOAT_SAIL_KANDARIN_3X8_ROSEWOOD;
 	}

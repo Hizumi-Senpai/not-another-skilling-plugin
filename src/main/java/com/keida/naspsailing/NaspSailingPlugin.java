@@ -76,6 +76,8 @@ public class NaspSailingPlugin extends Plugin
 		"packTeleports", "leftClickTeleports", "minigameTeleports");
 	/** What's saved about Sailing starts with this. */
 	private static final String SAILING = "sailing";
+	/** What a crewmate says when there's no room for more salvage. */
+	private static final String FULL = "The cargo hold is full.";
 	/** How long the bank has to stay the same before it's saved. */
 	private static final int SAVE_TICKS = 5;
 	/** Lets the game settle after logging in before going on. Just ahead of NASP-Farming, so that one knows. */
@@ -104,6 +106,8 @@ public class NaspSailingPlugin extends Plugin
 	@Inject
 	private Deck deck;
 	@Inject
+	private Fittings fittings;
+	@Inject
 	private DeckClicks deckClicks;
 	@Inject
 	private TeleportClick teleportClick;
@@ -113,6 +117,8 @@ public class NaspSailingPlugin extends Plugin
 	private SpeedBoost speedBoost;
 	@Inject
 	private RaceLine raceLine;
+	@Inject
+	private MapMarks map;
 	@Inject
 	private SeaOverlay sea;
 	@Inject
@@ -192,6 +198,7 @@ public class NaspSailingPlugin extends Plugin
 			sailingOverlay.refresh();
 			speedBoost.stop();
 			raceLine.stop();
+			map.stop();
 			bankTab.stop();
 			saveBank();
 			stock.clear();
@@ -251,6 +258,7 @@ public class NaspSailingPlugin extends Plugin
 		unsavedSince = -1;
 		guide.reset();
 		deck.reset();
+		fittings.reset();
 		comeBack = true;
 		loggedInAt = ticks;
 		stock.load(BANK, configManager.getRSProfileConfiguration(SailingConfig.GROUP, BANK));
@@ -448,11 +456,16 @@ public class NaspSailingPlugin extends Plugin
 		}
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
+			if (fittings.refresh())
+			{
+				guide.refresh();
+			}
 			guide.onTick(pages.isOpen());
 			deck.refresh();
 			speedBoost.onTick();
 			sea.refresh();
 			raceLine.refresh();
+			map.refresh();
 		}
 		// It also stops by itself once the goal is reached.
 		turns.lead(guide.isGuiding());
@@ -475,7 +488,15 @@ public class NaspSailingPlugin extends Plugin
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event)
 	{
-		if (config.sailQuiet() && event.getActor() instanceof NPC && !event.getActor().getWorldView().isTopLevel())
+		if (!(event.getActor() instanceof NPC) || event.getActor().getWorldView().isTopLevel())
+		{
+			return;
+		}
+		if (config.sailFinds() && event.getOverheadText().startsWith(FULL) && guide.isAboard() && event.getActor().getWorldView() == client.getLocalPlayer().getWorldView())
+		{
+			spotAlert.say("Your cargo hold is full", "Your crew can't store any more salvage");
+		}
+		if (config.sailQuiet())
 		{
 			event.getActor().setOverheadText("");
 			event.getActor().setOverheadCycle(0);

@@ -75,15 +75,27 @@ public interface SailingConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "sailFinds", name = "Finds at sea", description = "Say when there's a castaway, giant clam, lost crate, clue or something else to grab near your boat, when your crystal extractor has a mote, and when the cargo hold is full", position = 11, section = SAILING)
+	default boolean sailFinds()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "sailMap", name = "Boats and charting on the map", description = "Show where your boats are and what's left to chart on the world map", position = 12, section = SAILING)
+	default boolean sailMap()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = "sailClicks", name = "Easier clicks aboard",
-		description = "Puts the cargo hold on top when you're not steering, keeps the sails out of the way until you are, and stops you letting go of the helm by accident in a trial. Hold shift for the usual click.",
-		position = 11, section = SAILING)
+		description = "Puts the cargo hold on top when you're not steering, keeps the sails out of the way until you are, and in a trial keeps everything on deck you don't need out of the way, so you can't let go of the helm by accident. Hold shift for the usual click.",
+		position = 13, section = SAILING)
 	default boolean sailClicks()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "sailQuiet", name = "Quiet crews", description = "Hides what crewmates say above their heads, on your boat and others", position = 12, section = SAILING)
+	@ConfigItem(keyName = "sailQuiet", name = "Quiet crews", description = "Hides what crewmates say above their heads, on your boat and others", position = 14, section = SAILING)
 	default boolean sailQuiet()
 	{
 		return false;

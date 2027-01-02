@@ -30,6 +30,8 @@ It points out:
 - **Spots to chart** as you sail past, and when you're close enough
 - **The right crate** to take out of the cargo hold
 - **Repairs,** when your boat needs mending
+- **Finds at sea:** castaways, clams, lost crates, clues and more
+- **Motes** to harvest from your crystal extractor, and where to release them in a trial
 
 The line always goes by water, and only to ports you can dock at.
 
@@ -37,12 +39,13 @@ The line always goes by water, and only to ports you can dock at.
 
 - **XP an hour:** what to expect, next to what you're really getting. Yours shows up after about five minutes.
 - **Worth unlocking:** quests that give Sailing XP and that you have the level for.
-- **Next for your boat:** which part to build next, and what's missing for it.
+- **Next for your boat:** which upgrade helps most right now, how much time it saves, and what's missing for it.
 - **Road to your goal:** what to do from which level, and how long it takes.
 
 ## Options worth knowing
 
 - **Easier clicks:** a left click can do what's up next, like taking the helm, setting the sails or opening the cargo hold. They're off until you press **Turn on** in the side panel. Hold shift for the usual click.
+- **Boats and charting on the map** marks your boats and what's left to chart on the world map. It starts on.
 - **Quiet crews** hides what crewmates say above their heads.
 
 ## Good to know
