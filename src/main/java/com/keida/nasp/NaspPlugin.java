@@ -787,6 +787,10 @@ public class NaspPlugin extends Plugin
 		{
 			teleportClick.wear(wear::contains);
 		}
+		if (pouch.getStep() == PouchGuide.Step.OPEN)
+		{
+			teleportClick.item(InterfaceID.BANKSIDE, "Configure", Revival.POUCHES::contains);
+		}
 		RunView now = run;
 		if (now != null)
 		{
