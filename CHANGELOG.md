@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.4
+
+- **Keep what you built for your house.** If you click Remove on something you want to keep, like a pool, *No* is outlined and a line says to keep it. *Yes* used to be outlined for anything.
+- The sign says what to remove, such as "Remove the mahogany table". It used to say "Remove it again".
+- When something for your house is done, it says so, and that you can leave it there.
+
 ## 0.52.3
 
 - **See where to build before you drink your tea.** The white door for the new room, or the spot for the furniture, is outlined while you still have your tea in hand. It used to show only after drinking, while the boost was already wearing off.

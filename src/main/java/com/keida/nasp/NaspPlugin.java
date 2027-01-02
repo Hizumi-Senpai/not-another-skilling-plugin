@@ -909,6 +909,10 @@ public class NaspPlugin extends Plugin
 		{
 			bankClicks.click(line.need.getItemId(), event.getMenuOption(), line.need.getQuantity() - line.toTake, ticks);
 		}
+		if ("Remove".equals(event.getMenuOption()) && spot == null)
+		{
+			making.onRemove(event.getId(), Text.removeTags(event.getMenuTarget()));
+		}
 		if (event.getMenuOption() != null && event.getMenuOption().startsWith("Deposit"))
 		{
 			depositedAt = ticks;

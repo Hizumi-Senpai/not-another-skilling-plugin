@@ -119,6 +119,11 @@ class NextStepBox extends SignBox
 
 	private String make(MakeView view)
 	{
+		String notice = plugin.getMaking().getNotice();
+		if (notice != null)
+		{
+			line(notice, Ui.GREEN);
+		}
 		line(view.getHead(), Ui.GREEN);
 		WayFinder.Way way = plugin.getMaking().getWay();
 		if (way != null && !view.items.isEmpty())
