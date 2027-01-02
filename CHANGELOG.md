@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16
+
+- **Fixed: the game froze as soon as an item was outlined**, such as when you opened your bank on a run. That came with the setting *How to point them out*.
+
 ## 0.1.15
 
 - **Every teleport has its word now.** The ectophial, quetzal whistles, capes, rare tabs and what you're wearing could be outlined without one. It also says *Wield* on your fairy ring staff.
