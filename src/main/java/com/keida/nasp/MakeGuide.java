@@ -232,7 +232,7 @@ class MakeGuide
 		int build = options.stream().anyMatch(o -> o.contains(TURNING)) ? options.indexOf("Build") : options.contains("Upgrade") ? options.indexOf("Remove") : -1;
 		if (recipe.isHiring())
 		{
-			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains("hired")).limit(1).boxed().collect(Collectors.toSet());
+			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(servant() == null ? "hired" : "dismiss my servant")).limit(1).boxed().collect(Collectors.toSet());
 		}
 		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId()) : Set.of();
 	}
@@ -247,7 +247,7 @@ class MakeGuide
 		}
 		if (station == null)
 		{
-			return recipe.isHiring() ? "Hire him" : owing ? "Pay him" : "Ask for planks";
+			return recipe.isHiring() ? servant() == null ? "Hire him" : "Let your servant go here" : owing ? "Pay him" : "Ask for planks";
 		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
@@ -701,9 +701,12 @@ class MakeGuide
 		MakePlan cheaper = building && config.spendStyle() == SpendStyle.FASTEST ? new MakePlan(open, xp, now.goal, SpendStyle.BALANCED, now.prices, picked) : usual;
 		now.unserved = building && servant() == null && now.goal - Math.max(level, Servant.BUTLER.getLevel()) >= WORTH_HIRING;
 		now.hiring = isWished(MakePanel.SERVANT);
+		now.promoting = isWished(MakePanel.DEMON);
+		now.better = building && servant() != Servant.DEMON && (servant() != null || now.promoting || now.unserved && now.hiring) && now.goal - Math.max(level, Servant.DEMON.getLevel()) >= WORTH_HIRING;
 		now.pay = payFor(now.cheap ? cheaper : usual, now);
 		long saved = usual.getCost() + payFor(usual, now) - cheaper.getCost() - payFor(cheaper, now);
 		now.plan = now.cheap ? cheaper : usual;
+		now.morePay = now.better ? payFor(now.plan, servantUntil(now), Servant.DEMON) - payFor(now.plan, servantUntil(now), servantUntil(now)) : 0;
 		now.cheaper = saved <= 0 || now.ironman ? null : "Saves about " + Format.gp(saved) + " to level " + now.goal + ", for " + Format.number(cheaper.getLoads() - usual.getLoads()) + " more inventories";
 		RateMeter meter = meters.get(craft);
 		now.actual = meter == null ? 0 : meter.getRate();
@@ -726,10 +729,13 @@ class MakeGuide
 		now.cost += now.pay;
 		now.earn = craft != Craft.CONSTRUCTION || now.ironman || now.cost <= now.coins ? null : earning.apply(now.cost - now.coins);
 		Upgrade ready = now.wanted.stream().filter(u -> isReady(u, now, owned)).min(Comparator.<Upgrade, Boolean>comparing(u -> Scenery.isAtHome(client) && !isCarried(u)).thenComparingInt(now::levelFor)).orElse(null);
-		boolean hire = ready == null && now.unserved && now.hiring && level >= Servant.BUTLER.getLevel() && now.coins >= Servant.BUTLER.getPay() && now.wanted.stream().noneMatch(u -> u.getPart().equals(Upgrade.BED));
+		Servant next = now.better && now.promoting && level >= Servant.DEMON.getLevel() ? Servant.DEMON : now.unserved && now.hiring ? Servant.BUTLER : null;
+		// Whoever has planks at home uses those first.
+		boolean busy = next == Servant.DEMON && Scenery.isAtHome(client) && now.now() != null && now.now().recipe.countFrom(carried) > 0;
+		boolean hire = ready == null && next != null && !busy && level >= next.getLevel() && now.coins >= next.getPay() && now.wanted.stream().noneMatch(u -> u.getPart().equals(Upgrade.BED));
 		if (ready != null || hire)
 		{
-			now.plan.buildFirst(hire ? Recipe.hire(Servant.BUTLER.getLabel(), Servant.BUTLER.getLevel(), Servant.BUTLER.getPay()) : ready.getRecipe(), level, 1);
+			now.plan.buildFirst(hire ? Recipe.hire(next.getLabel(), next.getLevel(), next.getPay()) : ready.getRecipe(), level, 1);
 		}
 		Room later = ready != null || hire || now.now() == null ? null : missingRoom(now.now().recipe);
 		Recipe meanwhile = isForLater(later) ? meanwhile(now) : null;
@@ -756,7 +762,8 @@ class MakeGuide
 			needs.values().forEach(s -> now.have.put(s, owned.getOrDefault(s.getItemId(), 0)));
 			now.ready = Math.min(leg.count, leg.recipe.countFrom(owned));
 			now.left = leg.count;
-			now.tip = meanwhile != null ? "Bring " + Format.number(later.getCost()) + " coins next time, to add " + later.getWithArticle() + "." : tip(craft, leg.recipe, owned);
+			now.tip = meanwhile != null ? "Bring " + Format.number(later.getCost()) + " coins next time, to add " + later.getWithArticle() + "."
+				: now.better && !now.promoting && level >= Servant.DEMON.getLevel() && Upgrade.left(Upgrade.BELL, built()).isEmpty() ? "You can have a demon butler now. He brings more planks, and faster. Switch him on under What's next." : tip(craft, leg.recipe, owned);
 			if (craft == on)
 			{
 				guide(now, leg, owned);
@@ -773,10 +780,39 @@ class MakeGuide
 	/** What whoever brings the planks costs for all of this. */
 	private long payFor(MakePlan plan, MakeView now)
 	{
-		Servant who = servant() != null ? servant() : now.unserved && now.hiring ? Servant.BUTLER : null;
-		return who == null ? 0 : plan.getLegs().stream().filter(l -> l.recipe.getRoom() != null && l.to > who.getLevel())
-			.mapToLong(l -> l.count * l.recipe.getInputs().get(0).getQuantity() / who.getCarries()).sum() / Servant.TRIPS_PER_PAY * who.getPay();
+		Servant who = servantUntil(now);
+		return payFor(plan, who, now.better && now.promoting ? Servant.DEMON : who);
 	}
+
+	/** Who brings the planks, at least until there's someone better, or null. */
+	private Servant servantUntil(MakeView now)
+	{
+		return servant() != null ? servant() : now.better && now.promoting && now.level >= Servant.DEMON.getLevel() ? Servant.DEMON : now.unserved && now.hiring ? Servant.BUTLER : null;
+	}
+
+	/** @param first who brings them now @param then who does from the level they can be hired at, or the same one */
+	private static long payFor(MakePlan plan, Servant first, Servant then)
+	{
+		if (first == null)
+		{
+			return 0;
+		}
+		double early = 0;
+		double late = 0;
+		for (MakePlan.Leg leg : plan.getLegs())
+		{
+			if (leg.recipe.getRoom() != null && leg.to > first.getLevel())
+			{
+				double planks = leg.count * (double) leg.recipe.getInputs().get(0).getQuantity();
+				int from = Math.min(leg.to, Math.max(leg.from, then.getLevel()));
+				double share = (Experience.getXpForLevel(leg.to) - Experience.getXpForLevel(from)) / (double) (Experience.getXpForLevel(leg.to) - Experience.getXpForLevel(leg.from));
+				late += planks * share;
+				early += planks * (1 - share);
+			}
+		}
+		return (long) (early / first.getCarries()) / Servant.TRIPS_PER_PAY * first.getPay() + (long) (late / then.getCarries()) / Servant.TRIPS_PER_PAY * then.getPay();
+	}
+
 
 	/** Whether the player has what this takes on them, and the coins for the room. */
 	private boolean isCarried(Upgrade upgrade)
@@ -1016,7 +1052,8 @@ class MakeGuide
 		{
 			now.step = near ? MakeView.Step.MAKE : MakeView.Step.GO;
 			now.first = now.fetching ? askServant(recipe) : null;
-			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.isHiring() ? "Talk to the butler in the Servants' Guild, north of the market in East Ardougne, and hire him." : recipe.getRoom() != null ? build(recipe, now) : recipe.getCraft().describe(recipe) + ".";
+			now.todo = recipe.isContract() ? contracts.getTodo(recipe) : recipe.isHiring() ? servant() == null ? "Talk to the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in the Servants' Guild, north of the market in East Ardougne, and hire him."
+				: "Talk to the chief servant in the Servants' Guild, north of the market in East Ardougne, and let your servant go. You can only have one." : recipe.getRoom() != null ? build(recipe, now) : recipe.getCraft().describe(recipe) + ".";
 			to = recipe.isContract() ? contracts.getStops() : place == null ? List.of() : List.of(new Slot("make." + place.name, place.name, "MAKE", 1, place.x, place.y));
 		}
 		now.here = to.isEmpty() || (near && now.step == MakeView.Step.MAKE) || (now.step != MakeView.Step.GO || !recipe.isContract()) && to.stream().anyMatch(s -> isNear(s.getX(), s.getY())) || now.step != MakeView.Step.GO && bankTab.isBankOpen();
@@ -1133,9 +1170,12 @@ class MakeGuide
 
 	private String askServant(Recipe recipe)
 	{
+		Supply planks = recipe.getInputs().get(0);
+		// What's left of the last load is built with before they're back. They hold on to what doesn't fit.
+		int room = empty + carried.getOrDefault(planks.getItemId(), 0) / planks.getQuantity() * planks.getQuantity();
 		return Servant.find(client) == null ? "Call your servant: open House Options in your settings tab, and click Call Servant."
 			: owing ? "Pay your servant " + Format.number(servant().getPay()) + " coins. Talk to him and pick \"Okay, here's " + Format.number(servant().getPay()) + " coins.\""
-			: "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + ". When he asks how many, type " + servant().getCarries() + ".";
+			: "Ask your servant for " + Servant.nameOf(planks.getItemId()) + ". When he asks how many, type " + Math.min(servant().getCarries(), room) + ".";
 	}
 
 	/** Whether the servant has to be called over, with the button for that. */
@@ -1266,6 +1306,12 @@ class MakeGuide
 		{
 			readNexus();
 		}
+		if (view != null && view.now() != null && view.now().recipe.isHiring() && servant() != null && Servant.isLetGo(textOf(client.getWidget(InterfaceID.ChatLeft.TEXT))))
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, HIRED, Servant.NOBODY);
+			owing = false;
+			ticks = 0;
+		}
 		if (!owing && Scenery.isAtHome(client) && Servant.isAskingForPay(textOf(client.getWidget(InterfaceID.ChatLeft.TEXT)), optionsOf(client.getWidget(InterfaceID.Chatmenu.OPTIONS))))
 		{
 			owing = true;
@@ -1283,7 +1329,7 @@ class MakeGuide
 		// Without any planks there's only the servant to go to.
 		brewing = null;
 		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
-		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : recipe.isHiring() ? Servant.BUTLER.inGuild(client) : view.fetching ? Servant.find(client) : null;
+		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : recipe.isHiring() ? servant() != null ? Servant.findChief(client) : Servant.paid(recipe.getInputs().get(0).getQuantity()).inGuild(client) : view.fetching ? Servant.find(client) : null;
 	}
 
 	private static String textOf(Widget widget)

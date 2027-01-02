@@ -25,7 +25,7 @@ dependencies {
 }
 
 group = 'com.keida'
-version = '0.50.49'
+version = '0.50.50'
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'

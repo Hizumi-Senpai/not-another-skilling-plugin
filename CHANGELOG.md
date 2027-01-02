@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.50
+
+- **A demon butler:** a new switch under What's next, for who already has a servant. He brings more planks, and faster, and costs more. It shows how much more that is up to your goal. From level 50 it takes you to the Servants' Guild, to let your butler go and hire him.
+- **How many planks to ask for** goes by the room in your inventory now.
+
 ## 0.50.49
 
 From a recording of a full run at 87 Farming.

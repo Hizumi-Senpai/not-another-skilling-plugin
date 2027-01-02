@@ -108,6 +108,10 @@ final class MakeView
 	/** Whether someone is worth hiring, and whether the player wants that. */
 	boolean unserved;
 	boolean hiring;
+	/** Whether a demon butler is worth it over the one they have, whether the player wants that, and what he costs more until the goal. */
+	boolean better;
+	boolean promoting;
+	long morePay;
 	/** What a cheaper route saves, or null if there's none, and whether it's on. */
 	String cheaper;
 	boolean cheap;

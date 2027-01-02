@@ -45,6 +45,7 @@ class MakePanel extends Page
 	/** In place of one thing for the house: all of them. */
 	static final String ALL = "ALL";
 	static final String SERVANT = "SERVANT";
+	static final String DEMON = "DEMON";
 	static final String CHEAP = "CHEAP";
 	/** Every teleport in the nexus that farm runs use. */
 	static final String FARMING = "FARMING";
@@ -169,6 +170,11 @@ class MakePanel extends Page
 			String pay = Format.number(Servant.BUTLER.getPay());
 			card.add(new SwitchRow(words("A butler", "Brings your planks, so you can stay home. From level " + Servant.BUTLER.getLevel() + ", " + pay + " coins to hire and after every " + Servant.TRIPS_PER_PAY
 				+ " trips, two bedrooms with a bed, and a bell to call him with", view.hiring ? GREEN : DIM), view.hiring, () -> wish.accept(SERVANT, !view.hiring)));
+		}
+		if (view.better)
+		{
+			card.add(new SwitchRow(words("A demon butler", "Brings " + Servant.DEMON.getCarries() + " planks in about 7 seconds. A butler brings " + Servant.BUTLER.getCarries() + " in 12. From level " + Servant.DEMON.getLevel() + ", "
+				+ Format.number(Servant.DEMON.getPay()) + " coins to hire and after every " + Servant.TRIPS_PER_PAY + " trips. That's about " + Format.gp(view.morePay) + " more by level " + view.goal, view.promoting ? GREEN : DIM), view.promoting, () -> wish.accept(DEMON, !view.promoting)));
 		}
 		if (view.cheaper != null)
 		{
