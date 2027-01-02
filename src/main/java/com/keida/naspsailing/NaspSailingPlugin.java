@@ -58,7 +58,7 @@ import net.runelite.client.util.ImageUtil;
 /** Passes on what happens in the game, and takes turns with the NASP plugins for other skills. What to do is up to {@link SailingGuide}. */
 @PluginDescriptor(
 	name = "NASP-Sailing",
-	description = "The fastest way to your next Sailing level: what to do, where to go and what to bring. Not Another Skilling Plugin, for Sailing",
+	description = "Not Another Skilling Plugin, for Sailing. The fastest way to your next level: what to do, where to go and what to bring",
 	tags = {"sailing", "courier", "port tasks", "charting", "sea", "barracuda", "trial", "salvaging", "boat", "99", "goal", "guide", "nasp", "not another"}
 )
 @PluginDependency(BankTagsPlugin.class)

@@ -1,35 +1,58 @@
 # NASP-Sailing
 
-Not Another Skilling Plugin, for Sailing. Pick a goal level, and it tells you what's fastest right now, takes you there, and makes sure you have what you need when you arrive.
+**N**ot **A**nother **S**killing **P**lugin. Yes, another one. This one is for Sailing.
 
-Set your goal in the side panel, press **Show me the way**, and follow the line. It leads you to training, not quests, but lists the quests that give Sailing XP. You get your first boat in the Pandemonium quest.
+Pick a goal level, press **Show me the way**, and follow the line. It picks what's fastest at your level, takes you there and helps you on board.
 
 ## What it does
 
-- **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing. It knows where ducks stop, where to use a weather station, and the answers to the mermaids' riddles.
-- **Courier tasks** sends you to the notice board that pays best on average, outlines the tasks to take together, then goes through each crate: fetch it, load it, take it out again and hand it in. Tasks you've already taken are finished first, even if something else is faster. If there's something to chart on the way and it beats sailing straight on, you chart that too.
-- **Barracuda Trials** takes over from level 30. A green line shows where to sail, around rocks and clouds and from crate to crate. Crates, the rum and the rocks that need a toad are marked.
-- **Shipwreck salvaging** is slower but easy going, so it starts switched off.
+- **Sea charting:** one sea at a time, starting with the one that gives the most for the least sailing. It knows where ducks stop, where to use a weather station, and the answers to the mermaids' riddles.
+- **Courier tasks:** sends you to the notice board that pays best, outlines the tasks to take, and shows where each crate goes. If there's something to chart on the way and it pays, you do that too.
+- **Barracuda Trials:** from level 30. A green line shows where to sail, around rocks and clouds and from crate to crate.
+- **Shipwreck salvaging:** slower but easy going, so it starts switched off.
 
-**Your boat** comes first when you need it: you're led to the dock it's at, or to a shipwright if it's lost. At sea the line always goes by water, and only to ports you can dock at. Charting tools you don't have are fetched from your bank or the boat's cargo hold.
+You can turn each of them on or off in the side panel.
 
-**On board**, it points out the helm, the sails when there's wind to catch, how long the speed boost lasts, which rapids would damage your boat, storm clouds about to strike, spots you can chart as you pass, when your boat needs mending, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
+## Getting started
 
-The page shows the XP an hour to expect next to what you're really getting, which appears after about five minutes. Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates.
+1. Do the **Pandemonium** quest. It gives you your first boat.
+2. Get **[Shortest Path](https://runelite.net/plugin-hub/show/shortest-path)** from the Plugin Hub. It draws the line to follow.
+3. Open your bank once, so it knows what you have.
+4. Open NASP-Sailing in the side panel, set your goal level and press **Show me the way**.
 
-**Next for your boat** says which part to build next, where, and what's missing for it.
+## On board
 
-## What it needs
+It points out:
 
-- **[Shortest Path](https://runelite.net/plugin-hub/show/shortest-path)** from the Plugin Hub. It draws the way and picks the quickest stop. Without it you still get the steps, arrows and outlines. The side panel tells you if it's missing or turned off.
+- **What to click next:** the helm, the sails, the cargo hold or the gangplank
+- **When to trim your sails**, and how long the speed boost lasts
+- **Danger:** rapids your boat can't take, and storm clouds about to strike
+- **Spots to chart** as you sail past, and when you're close enough
+- **The right crate** to take out of the cargo hold
+- **Repairs,** when your boat needs mending
+
+The line always goes by water, and only to ports you can dock at.
+
+## The side panel
+
+- **XP an hour:** what to expect, next to what you're really getting. Yours shows up after about five minutes.
+- **Worth unlocking:** quests that give Sailing XP and that you have the level for.
+- **Next for your boat:** which part to build next, and what's missing for it.
+- **Road to your goal:** what to do from which level, and how long it takes.
+
+## Options worth knowing
+
+- **Easier clicks:** a left click can do what's up next, like taking the helm, setting the sails or opening the cargo hold. They're off until you press **Turn on** in the side panel. Hold shift for the usual click.
+- **Quiet crews** hides what crewmates say above their heads.
 
 ## Good to know
 
-- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take.
-- **Remembers where you were.** It carries on after a restart.
-- **With NASP-Farming,** only one leads the way at a time. Start a farming run and Sailing waits, then goes on when the run is over.
-- **Coming from Not Another Skilling Plugin?** Sailing was part of it up to 0.34. Your Sailing settings, your bank and how far you got are taken over the first time.
-- **Two options change what a left click does**, and both are off by default: *Left-click the next step* and *Easier clicks aboard*. Hold shift for the usual click.
+- Need something from the bank? You go there first, and a bank tab shows just what to take.
+- Tasks you've already taken are finished first, even if something else is faster.
+- Suggested XP rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates.
+- **Used Sailing in Not Another Skilling Plugin before?** Your settings and progress are taken over the first time.
+- With NASP-Farming on too, only one leads the way at a time. Start a farming run, and Sailing waits until it's over.
+- It goes on where you were after a restart.
 - It never clicks or types for you, and makes no network requests of its own.
 
 ## How the code works
