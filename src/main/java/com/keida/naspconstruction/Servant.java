@@ -21,6 +21,12 @@ enum Servant
 	RICK("Rick", 20, 500, 6), MAID("Maid", 25, 1_000, 10), COOK("Cook", 30, 3_000, 16), BUTLER("Butler", 40, 5_000, 20), DEMON("Demon butler", 50, 10_000, 26);
 
 	static final int TRIPS_PER_PAY = 8;
+	/** What fits next to a saw, a hammer, a teleport and the coins. */
+	private static final int ROOM = 24;
+	/** What's kept in place of a name once the player has let theirs go. */
+	static final String NOBODY = "NOBODY";
+	/** Who to see about that. */
+	private static final String CHIEF = "Chief servant";
 
 	/** What can be fetched, and what it's called when asking for it. */
 	private static final Map<Integer, String> PLANKS = Map.of(ItemID.WOODPLANK, "wooden planks", ItemID.PLANK_OAK, "oak planks", ItemID.PLANK_TEAK, "teak planks", ItemID.PLANK_MAHOGANY, "mahogany planks");
@@ -54,16 +60,16 @@ enum Servant
 		return pay;
 	}
 
-	/** How many things they bring at a time. */
+	/** How many things to ask them for at a time. */
 	int getCarries()
 	{
-		return carries;
+		return Math.min(carries, ROOM);
 	}
 
 	/** Who works for the player now, or null. The game doesn't always say so right after hiring, or which one it is. @param saved who was last seen working for them, or null */
 	static Servant hired(Client client, String saved)
 	{
-		return saved != null ? valueOf(saved) : client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0 ? BUTLER : null;
+		return NOBODY.equals(saved) ? null : saved != null ? valueOf(saved) : client.getVarbitValue(VarbitID.POH_SERVANT_TYPE) > 0 ? BUTLER : null;
 	}
 
 	/** Who takes this much to be hired, or null. */
@@ -82,7 +88,23 @@ enum Servant
 	/** This one where they can be hired, or null if they aren't in sight. */
 	NPC inGuild(Client client)
 	{
-		return Scenery.findNamed(client, client.getLocalPlayer().getWorldLocation(), label::equals);
+		return Scenery.findNamed(client, client.getLocalPlayer().getWorldLocation(), label::equalsIgnoreCase);
+	}
+
+	/** Who lets the player's servant go, or null if they aren't in sight. There can only be one servant at a time. */
+	static NPC findChief(Client client)
+	{
+		return Scenery.findNamed(client, client.getLocalPlayer().getWorldLocation(), CHIEF::equalsIgnoreCase);
+	}
+
+	static boolean isLetGo(String said)
+	{
+		return plain(said).contains("no longer have a servant");
+	}
+
+	private static String plain(String said)
+	{
+		return said == null ? "" : Text.removeTags(said.replace("<br>", " ")).toLowerCase(Locale.ENGLISH);
 	}
 
 	/** Whoever is in sight, or null. */
@@ -95,8 +117,7 @@ enum Servant
 	/** Whether they won't do anything more until they're paid. @param said what they're saying, or null @param options what there is to answer */
 	static boolean isAskingForPay(String said, List<String> options)
 	{
-		String text = said == null ? "" : Text.removeTags(said.replace("<br>", " ")).toLowerCase(Locale.ENGLISH);
-		return Stream.of("do not pay me", "my fee is", "that are due me").anyMatch(text::contains) || options.stream().anyMatch(o -> o.contains("pay you later"));
+		return Stream.of("do not pay me", "my fee is", "that are due me").anyMatch(plain(said)::contains) || options.stream().anyMatch(o -> o.contains("pay you later"));
 	}
 
 	static boolean isFetching(int item)

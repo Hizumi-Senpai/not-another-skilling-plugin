@@ -131,6 +131,17 @@ public class HouseTest
 	}
 
 	@Test
+	public void aDemonButlerTakesTheOtherOnesPlace()
+	{
+		assertEquals("what fits next to the tools", 24, Servant.DEMON.getCarries());
+		assertEquals(20, Servant.BUTLER.getCarries());
+		assertTrue(Servant.isLetGo("Very well, you no longer<br>have a servant."));
+		assertFalse(Servant.isLetGo("You already have a servant."));
+		assertFalse(Servant.isLetGo(null));
+		assertEquals(Servant.DEMON, Servant.paid(10_000));
+	}
+
+	@Test
 	public void servantsAskForTheirPay()
 	{
 		assertTrue(Servant.isAskingForPay("If you do not pay me I will have to give<br>you my notice, sir. My fee is 5,000 coins.", List.of()));

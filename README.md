@@ -12,7 +12,7 @@ Pick a goal level and what you want in your house, press **Start**, and follow a
 - **Your house:** pick the pool, jewellery box, portal nexus and other teleports you want. Your goal level follows from that, and everything to build comes up in order.
 - **One trip for it:** what you can build for your house now goes on one list, as far as it fits.
 - **New rooms:** you take the coins along, and the door to put a room behind is outlined. Rooms go where they're best in the end, so you don't have to move them later.
-- **A butler:** it takes you through the two bedrooms and the bell he needs, then to the Servants' Guild to hire him. After that he brings your planks.
+- **A butler:** it takes you through the two bedrooms and the bell he needs, then to the Servants' Guild to hire him. After that he brings your planks. From level 50 you can switch to a demon butler, who's faster.
 - **Nexus teleports:** pick what goes in. The runes are on your list, and you're shown how to put them in.
 - **Mahogany Homes:** cheaper but slower. Pick it under *Make something else*, and it takes you to the right house and shows what to fix.
 
