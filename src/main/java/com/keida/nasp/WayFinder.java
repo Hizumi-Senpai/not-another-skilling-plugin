@@ -93,7 +93,7 @@ final class WayFinder
 
 	static WorldPoint tile(Slot slot)
 	{
-		return new WorldPoint(slot.getX(), slot.getY(), 0);
+		return new WorldPoint(slot.getX(), slot.getY(), slot.getFloor());
 	}
 
 	/**

@@ -1,8 +1,18 @@
 # Changelog
 
-## 0.34.6
+## 0.35.0
 
-Everything here is for farming runs. Sailing is the same as before, except that stairs and doors are pointed out from further away.
+**The new name is NASP-Farming.** Each skill gets a plugin of its own from now on, so they can each be updated on their own. Sailing is moving to NASP-Sailing. Your Farming settings stay as they were.
+
+- **Falador in the right order:** the herb patch south of Falador, then the tree in the park, then Taverley. You could be sent past the park tree to Taverley first, and then back to Falador twice.
+- **With a full bag** you go to the park and Taverley first, and to the herbs once there's room.
+- **Every bank in the game** is a place to start, and the one you're standing at counts, upstairs too. With a bank open there are no steps to another one.
+- **Elite Falador diary:** the tree in Falador can't get diseased with it, so you no longer pack for its gardener or get sent to pay them.
+- **Hosidius:** a skills necklace you own comes along in place of a Kourend tab.
+- **Bushes and cacti:** no stump to dig up, and berries aren't called herbs any more.
+- "Are you sure you want to dig up this patch?" has the plain yes outlined.
+
+## 0.34.6
 
 **Packing**
 

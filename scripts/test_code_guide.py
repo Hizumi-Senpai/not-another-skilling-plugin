@@ -21,7 +21,7 @@ SOURCES = {p: code(p) for p in (ROOT / "src/main/java").rglob("*.java")}
 LIMITS = {
     "network": (r"java\.net|okhttp|HttpClient|WebSocket|Socket\b", set()),
     "files": (r"java\.nio\.file|\bFile(?:s|path|Reader|Writer|InputStream|OutputStream)?\b\s*[.(]|RandomAccessFile", set()),
-    "tables that come with it": (r"java\.io", {"Lines", "CourierReader", "Chart", "Dock", "Port"}),
+    "tables that come with it": (r"java\.io", {"Lines"}),
     "reflection or native code": (r"java\.lang\.reflect|getDeclared|setAccessible\(|Class\.forName|\bnative\b|System\.load|sun\.misc", set()),
     "other programs": (r"ProcessBuilder|Runtime\.getRuntime|System\.getenv|Thread\.sleep", set()),
     "browser": (r"LinkBrowser|Desktop\.", set()),

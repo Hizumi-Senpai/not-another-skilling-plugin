@@ -308,12 +308,6 @@ final class Scenery
 		return null;
 	}
 
-	/** The shipwright at a dock, or null if they aren't in sight. The one at the Pandemonium is still learning. */
-	static NPC findShipwright(Client client, WorldPoint dock)
-	{
-		return findNamed(client, dock, n -> n.startsWith("Shipwright ") || n.equals("Junior Jim"));
-	}
-
 	/** The closest person to a tile whose name fits, or null if they aren't in sight. */
 	static NPC findNamed(Client client, WorldPoint around, Predicate<String> fits)
 	{

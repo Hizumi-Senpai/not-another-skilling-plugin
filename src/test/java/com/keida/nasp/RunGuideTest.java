@@ -832,6 +832,22 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void aBushHasNoStump()
+	{
+		for (Slot slot : CropPack.contractPatches())
+		{
+			RunGuide guide = new RunGuide();
+			guide.start(List.of(slot));
+			guide.goTo(slot);
+			guide.update(PatchReading.of(PatchReading.State.CHECKED, 0), false, true);
+			RunView view = new RunView(guide, null, null, List.of(), true, null, null, null, null, null, false);
+			boolean bush = slot.getKind().equals(CropPack.BUSH) || slot.getKind().equals(CropPack.CACTUS);
+			assertEquals(slot.getKind(), bush ? "Pick what's on it, then dig it up" : "Chop the old tree down, then dig up the stump", view.todo);
+			assertEquals(slot.getKind(), bush ? "Pick it, then dig it up" : "Chop it, then dig up the stump", view.getSign());
+		}
+	}
+
+	@Test
 	public void anEmptyVialIsJunkToo()
 	{
 		assertTrue(Errand.JUNK.contains(ItemID.VIAL_EMPTY));

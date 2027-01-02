@@ -13,23 +13,36 @@ public final class Slot
 	private final int level;
 	private final int x;
 	private final int y;
+	private final int floor;
 	private final List<Need> needs;
 
 	/** @param level the level in the pack's own skill, which rises as the plan goes on */
 	public Slot(String key, String place, String kind, int level, int x, int y, Need... needs)
 	{
+		this(key, place, kind, level, new int[]{x, y, 0}, needs);
+	}
+
+	/** @param tile x, y and the floor, for somewhere upstairs */
+	public Slot(String key, String place, String kind, int level, int[] tile, Need... needs)
+	{
 		this.key = key;
 		this.place = place;
 		this.kind = kind;
 		this.level = level;
-		this.x = x;
-		this.y = y;
+		x = tile[0];
+		y = tile[1];
+		floor = tile[2];
 		this.needs = Collections.unmodifiableList(Arrays.asList(needs));
 	}
 
 	public boolean isOpen(Account account)
 	{
 		return needs.stream().allMatch(n -> n.isMet(account));
+	}
+
+	public int getFloor()
+	{
+		return floor;
 	}
 
 	public String getKey()

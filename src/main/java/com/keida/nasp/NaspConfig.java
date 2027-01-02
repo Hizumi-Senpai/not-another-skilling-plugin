@@ -116,65 +116,7 @@ public interface NaspConfig extends Config
 		return 30;
 	}
 
-	@ConfigSection(name = "Sailing", description = "What to train Sailing with", position = 100)
-	String SAILING = "sailing";
-
-	@Range(min = 2, max = 99)
-	@ConfigItem(keyName = "sailingGoal", name = "Goal level", description = "The Sailing level to plan for", position = 101, section = SAILING)
-	default int sailingGoal()
-	{
-		return 30;
-	}
-
-	@ConfigItem(keyName = "sailCharting", name = "Sea charting", description = "Suggest sea charting", position = 102, section = SAILING)
-	default boolean sailCharting()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailCouriers", name = "Courier tasks", description = "Suggest courier tasks", position = 103, section = SAILING)
-	default boolean sailCouriers()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailTrials", name = "Barracuda Trials", description = "Suggest the Barracuda Trials", position = 104, section = SAILING)
-	default boolean sailTrials()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailSalvaging", name = "Shipwreck salvaging", description = "Suggest shipwreck salvaging, which is slower but easy going", position = 105, section = SAILING)
-	default boolean sailSalvaging()
-	{
-		return false;
-	}
-
-	@ConfigItem(keyName = "sailAlert", name = "Charting alert", description = "Light up the screen and show a sign when you reach something to chart", position = 106, section = SAILING)
-	default boolean sailAlert()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailBoost", name = "Speed boost timer", description = "Count down the burst of speed after you trim the sails", position = 107, section = SAILING)
-	default boolean sailBoost()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailRapids", name = "Mark rapids", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them", position = 108, section = SAILING)
-	default boolean sailRapids()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "sailHealth", name = "Boat health warning", description = "Warn you when your boat is down to half its health, and point out your repair kits", position = 109, section = SAILING)
-	default boolean sailHealth()
-	{
-		return true;
-	}
-
-	@ConfigSection(name = "Showing the way", description = "For every skill", position = 200)
+	@ConfigSection(name = "Showing the way", description = "What you see and click on a run", position = 200)
 	String GUIDE = "guide";
 
 	@ConfigItem(keyName = "drawPath", name = "Draw the way",
@@ -185,7 +127,7 @@ public interface NaspConfig extends Config
 	}
 
 	@ConfigItem(keyName = "highlightPatch", name = "Outline where to go",
-		description = "Outline patches, docks, helms, caves and whatever else to click next, and point the game's arrow at it", position = 202, section = GUIDE)
+		description = "Outline patches, caves and whatever else to click next, and point the game's arrow at it", position = 202, section = GUIDE)
 	default boolean highlightPatch()
 	{
 		return true;
@@ -233,11 +175,5 @@ public interface NaspConfig extends Config
 	default boolean minigameTeleports()
 	{
 		return false;
-	}
-
-	@ConfigItem(keyName = "page", name = "", description = "", hidden = true)
-	default String page()
-	{
-		return "";
 	}
 }

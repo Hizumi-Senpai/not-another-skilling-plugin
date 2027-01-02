@@ -1,11 +1,10 @@
-# Not Another Skilling Plugin
+# NASP-Farming
 
-Yes, another one. Pick a skill and a goal level, and it tells you what to do next, takes you there, and makes sure you have what you need when you arrive.
+Not Another Skilling Plugin, for Farming. Pick a goal level, and it tells you what to do next, takes you there, and makes sure you have what you need when you arrive: tree runs from start to finish, with herbs, bird houses and farming contracts if you want them.
 
-- **Farming**: tree runs from start to finish, with herbs, bird houses and farming contracts if you want them.
-- **Sailing**: sea charting, courier tasks and the Barracuda Trials, whichever is fastest at your level.
+Set your goal in the side panel, press the button, and follow the line.
 
-Both work the same way. Set your goal in the side panel, press the button, and follow the line.
+**Looking for Sailing?** That was part of this plugin up to 0.34 and is moving to one of its own, NASP-Sailing. Your Farming settings stay as they were.
 
 ## What it needs
 
@@ -18,9 +17,9 @@ The side panel tells you if either one is missing or turned off.
 
 - **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take. What to take as notes is kept apart at the bottom.
 - **What to click.** Caves, ladders, closed doors, boat captains, teleport menus and the quetzal map are pointed out as you get to them, with a sign saying what to do.
-- **Remembers where you were.** It carries on after a restart. Opening the page of the other skill, once you've started both, swaps the path over while the first one waits.
+- **Remembers where you were.** It carries on after a restart. With another NASP plugin, only one leads the way at a time, and the other one waits.
 
-## Farming
+## The Farming page
 
 The page answers three questions:
 
@@ -51,23 +50,6 @@ You only press the button once. From then on, a message tells you when a run is 
 **What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
 
 **On your runs** has switches for trees, herb patches, bird houses and farming contracts, and for whether the last three can start a run on their own. Done with trees? Turn them off and it does just herb runs. **Pick the fruit** has you empty fruit trees before they're cleared. **Garden pie**, at the levels where it helps, gets you into the next part of the Farming Guild three levels early. **Hespori** times the farming boss and takes you there on a trip of its own, since it needs combat gear. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
-
-## Sailing
-
-It only suggests activities, never quests. You get your first boat in the Pandemonium quest.
-
-- **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing.
-- **Courier tasks** sends you to the best notice board, outlines the tasks to take together, then goes through each crate: fetch it, load it, take it out again and hand it in. Tasks you've already taken are finished first, even if something else is faster.
-- **Barracuda Trials** takes over from level 30. The [Barracuda Trials Pathfinder](https://runelite.net/plugin-hub/show/barracuda-trials-pathfinder) plugin draws the racing line during a run.
-- **Shipwreck salvaging** is slower but easy going, so it starts switched off.
-
-**Your boat** comes first when you need it: you're led to the dock it's at, or to a shipwright if it's lost. Charting tools you don't have are fetched from your bank or the boat's cargo hold.
-
-**On board**, it points out the helm, the sails when there's wind to catch, how long the speed boost lasts, which rapids would damage your boat, when your boat needs mending, and when you're close enough to chart something or get off. How close is close enough gets more exact as you play.
-
-The page shows the XP an hour to expect next to what you're really getting, which appears after about five minutes. Suggested rates are from the OSRS Wiki, except for couriers and for charting below level 22, which are estimates.
-
-If a farming run is ready while you're sailing, you're asked whether to go now.
 
 ## Good to know
 

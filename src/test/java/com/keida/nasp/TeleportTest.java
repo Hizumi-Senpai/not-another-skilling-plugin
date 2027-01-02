@@ -113,6 +113,9 @@ public class TeleportTest
 		run.removeIf(s -> Teleport.areaOf(s).equals("Farming Guild"));
 		assertEquals("partway, with the necklace still on them", Set.of("1 Skills necklace", "1 Ring of wealth"), Set.copyOf(names(Teleport.pack(run, account, Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_3, 1), bank, ANYTHING))));
 		assertTrue("no spirit trees to go on with", names(Teleport.pack(run, newcomer, Map.of(), bank, ANYTHING)).contains("1 Necklace of passage"));
+		List<Slot> hosidius = CropPack.herbPatches().stream().filter(h -> Teleport.areaOf(h).equals("Hosidius")).collect(java.util.stream.Collectors.toList());
+		assertEquals("closer than the castle", List.of("1 Skills necklace"), names(Teleport.pack(hosidius, account, Map.of(), bank, ANYTHING)));
+		assertEquals("not worth buying for that", List.of("1 Kourend castle teleport"), names(Teleport.pack(hosidius, account, Map.of(), Map.of(), ANYTHING)));
 		Map<Integer, Integer> necklace = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1);
 		Map<Integer, Integer> owned = Map.of(ItemID.JEWL_NECKLACE_OF_SKILLS_4, 1, ItemID.ARDY_CAPE_ELITE, 1);
 		assertTrue("it never runs out", names(Teleport.pack(run, account, necklace, owned, ANYTHING)).contains("1 Ardougne cloak"));
@@ -262,7 +265,7 @@ public class TeleportTest
 
 	private List<String> next(String area, String... left)
 	{
-		return Teleport.nearby(places(left), area).stream().map(Slot::getPlace).collect(Collectors.toList());
+		return Teleport.nearby(places(left), area, Map.of()).stream().map(Slot::getPlace).collect(Collectors.toList());
 	}
 
 	@Test
@@ -316,9 +319,13 @@ public class TeleportTest
 		assertEquals("nobody has to buy one", List.of("1 Ring of wealth"), names(Teleport.pack(left.subList(0, 3), newcomer, Map.of(), Map.of(), ANYTHING)));
 		assertEquals("empty", List.of("1 Ring of wealth"), names(Teleport.pack(left.subList(0, 3), newcomer, Map.of(), Map.of(ItemID.AMULET_OF_GLORY, 1), ANYTHING)));
 
-		assertEquals(List.of("Falador farm", "Taverley", "Varrock"), farmFirst(left, "Varrock", glory));
-		assertEquals("same with this one", List.of("Falador farm", "Taverley", "Varrock"), farmFirst(left, "", Map.of(ItemID.LUMBRIDGE_RING_ELITE, 1)));
-		assertEquals("already there", 4, farmFirst(left, "Falador", glory).size());
+		assertEquals("the way to Taverley is through the park, so that waits too", List.of("Falador farm", "Varrock"), farmFirst(left, "Varrock", glory));
+		assertEquals("same with this one", List.of("Falador farm", "Varrock"), farmFirst(left, "", Map.of(ItemID.LUMBRIDGE_RING_ELITE, 1)));
+		assertEquals("already there", List.of("Falador", "Taverley", "Varrock"), farmFirst(left, "Falador", glory));
+		assertEquals("the park's done", List.of("Taverley", "Varrock"), farmFirst(List.of(left.get(0), left.get(2), left.get(3)), "Falador", glory));
+		assertEquals("only the farm left", List.of("Falador farm", "Varrock"), farmFirst(List.of(left.get(0), left.get(3)), "Taverley", glory));
+		assertEquals("at the farm", List.of("Falador farm"), places(Teleport.nearby(Teleport.farmFirst(left, "Falador farm", glory), "Falador farm", glory)));
+		assertEquals("then the park", List.of("Falador"), places(Teleport.nearby(left.subList(1, 4), "Falador farm", glory)));
 		assertEquals("nothing to get there with", 4, farmFirst(left, "Varrock", Map.of()).size());
 		assertEquals("farm's done", List.of("Falador", "Taverley", "Varrock"), farmFirst(left.subList(1, 4), "Varrock", glory));
 		assertTrue(Teleport.itemsFor(List.of("Amulet of glory: Draynor Village")).contains(ItemID.AMULET_OF_GLORY_4));
@@ -342,7 +349,12 @@ public class TeleportTest
 
 	private static List<String> farmFirst(List<Slot> left, String area, Map<Integer, Integer> carried)
 	{
-		return Teleport.farmFirst(left, area, carried).stream().map(Slot::getPlace).collect(Collectors.toList());
+		return places(Teleport.farmFirst(left, area, carried));
+	}
+
+	private static List<String> places(List<Slot> slots)
+	{
+		return slots.stream().map(Slot::getPlace).collect(Collectors.toList());
 	}
 
 	@Test

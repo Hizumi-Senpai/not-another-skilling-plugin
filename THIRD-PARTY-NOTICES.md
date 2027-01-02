@@ -34,7 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Shortest Path
 
-Guided runs talk to the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin through its public plugin messages. The quetzal landing sites in `QuetzalMap.java`, `docks.txt`, the stopping tiles in `charts.txt`, the bank tiles in `Banks.java` and the teleport names in `Teleport.java` are from its data, used under this license:
+Guided runs talk to the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin through its public plugin messages. The quetzal landing sites in `QuetzalMap.java`, the bank tiles in `banks.txt` and the teleport names in `Teleport.java` are from its data, used under this license:
 
 ```
 BSD 2-Clause License
@@ -72,46 +72,4 @@ Old School RuneScape is a trademark of Jagex Ltd. This plugin is not made or end
 
 ## Quest Helper
 
-The icon model numbers in `QuetzalMap.java`, the herb patch locations in `CropPack.java`, the charting spots in `charts.txt` and the docking areas in `docks.txt` come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper), BSD 2-Clause License, Copyright (c) 2020, Zoinkwiz. All rights reserved.
-
-## Port Tasks
-
-The ports in `Port.java`, `port-distances.txt`, `port-task-xp.txt` and the way `CourierReader.java` reads tasks are from the [Port Tasks](https://github.com/LlemonDuck/port-tasks) plugin, used under this license:
-
-```
-BSD 2-Clause License
-
-Copyright (c) 2025, nucleon <https://github.com/nucleon>
-Copyright (c) 2025, Cooper Morris <https://github.com/coopermor>
-Copyright (c) 2026, LlemonDuck <https://github.com/LlemonDuck>
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-## Boat Upgrades
-
-How `Refit.java` numbers boat parts comes from the [Boat Upgrades](https://github.com/IEarnSolo/boat-upgrades) plugin, BSD 2-Clause License, Copyright (c) 2025, IEarnSolo. The starts of the trials in `Method.java` are from [Barracuda Trials Pathfinder](https://github.com/NathanVegetable/barracuda-trial).
-
-## Sailing
-
-How to tell from the game that the sails can be trimmed was learned from the [Sailing](https://github.com/LlemonDuck/sailing) plugin (BSD 2-Clause). None of its code is included.
+The icon model numbers in `QuetzalMap.java`, and the herb patch locations in `CropPack.java` come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper), BSD 2-Clause License, Copyright (c) 2020, Zoinkwiz. All rights reserved.

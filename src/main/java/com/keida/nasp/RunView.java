@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
+import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.GardenPie;
 import java.util.ArrayList;
 import java.util.List;
@@ -165,7 +166,7 @@ final class RunView
 	{
 		return first != null ? isPie() ? "Eat a garden pie first" : "Open it, then pick" : errand != null ? errand.sign : seller != null ? isBuyingSeeds() ? "Buy " + amount(use) + " here" : "Buy a plant cure here" : fetching && tool == null ? "Get this from the bank" : tool != null ? "Get " + tool + " here"
 			: step == RunGuide.Step.CURE && use != null ? use.getItemId() == ItemID.PLANT_CURE ? "Use it here" : "Prune it here"
-			: step == RunGuide.Step.PLANT ? !arrived ? step.getLabel() : weedy ? RAKE : "Plant it here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? "Chop it, then dig up the stump" : "Pay to clear the old tree";
+			: step == RunGuide.Step.PLANT ? !arrived ? step.getLabel() : weedy ? RAKE : "Plant it here" : step != RunGuide.Step.CLEAR ? step.getLabel() : use == null ? isBush() ? "Pick it, then dig it up" : "Chop it, then dig up the stump" : "Pay to clear the old tree";
 	}
 
 	/** Whether to rake is only a question until the player gets there. */
@@ -257,11 +258,17 @@ final class RunView
 		return use.isStacking() && use.getQuantity() > 1 ? use.getQuantity() + " x " + name : one(name);
 	}
 
-	private static String todo(RunGuide.Step step, Supply use)
+	/** Something with berries or spines on it, and no stump. */
+	private boolean isBush()
+	{
+		return stop.getKind().equals(CropPack.BUSH) || stop.getKind().equals(CropPack.CACTUS);
+	}
+
+	private String todo(RunGuide.Step step, Supply use)
 	{
 		if (step == RunGuide.Step.CLEAR)
 		{
-			return use == null ? "Chop the old tree down, then dig up the stump" : "Pay the gardener " + use.getQuantity() + " coins to clear the old tree";
+			return use == null ? isBush() ? "Pick what's on it, then dig it up" : "Chop the old tree down, then dig up the stump" : "Pay the gardener " + use.getQuantity() + " coins to clear the old tree";
 		}
 		if (use == null)
 		{

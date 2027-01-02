@@ -44,6 +44,12 @@ public abstract class PackWrapper implements SkillPack
 	}
 
 	@Override
+	public boolean isSafe(Slot slot)
+	{
+		return pack.isSafe(slot);
+	}
+
+	@Override
 	public int levelFor(String kind, int level)
 	{
 		return pack.levelFor(kind, level);

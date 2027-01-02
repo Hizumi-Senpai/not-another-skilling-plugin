@@ -273,6 +273,8 @@ public class TravelTest
 	{
 		assertEquals(Set.of(1), DestinationOverlay.agree(List.of("Pay 200 coins to have your tree chopped down?", "Yes.", "No.")));
 		assertEquals("only the plain one", Set.of(1), DestinationOverlay.agree(List.of("Select an option", "<col=ff>Yes.</col>", "Yes, and don't ask again.", "No.")));
+		assertEquals("digging up a patch", Set.of(1), DestinationOverlay.agree(List.of("Are you sure you want to dig up this patch?", "Yes, I want to clear it for new crops.", "Yes, clear the patch and don't ask me again.", "No, I want to leave it as it is.")));
+		assertEquals("without the don't ask", Set.of(1), DestinationOverlay.agree(List.of("Are you sure you want to dig up this patch?", "Yes, I want to clear it for new crops.", "No, I want to leave it as it is.")));
 		assertEquals("by way of Talk-to", Set.of(1), DestinationOverlay.agree(List.of("Select an option", "Would you chop down my tree for me?", "Can you give me any Farming advice?")));
 		assertEquals(Set.of(1), DestinationOverlay.agree(List.of("Select an option", "Here's 200 Coins - chop my tree down please.", "I don't want to pay that much, sorry.")));
 		assertEquals("something else", Set.of(), DestinationOverlay.agree(List.of("Select an option", "Can you give me any Farming advice?", "I'll come back another time.")));

@@ -1,6 +1,6 @@
 # How the code works
 
-A guide for anyone reviewing or changing Not Another Skilling Plugin. You don't need to know the project, only Java.
+A guide for anyone reviewing or changing NASP-Farming (Not Another Skilling Plugin, for Farming). You don't need to know the project, only Java.
 
 **In one sentence:** the plugin looks at your levels, items and farming patches, works out what to do next, and shows it in a side panel and with outlines, signs and a line to follow.
 
@@ -8,11 +8,11 @@ A guide for anyone reviewing or changing Not Another Skilling Plugin. You don't 
 
 | | |
 |---|---|
-| **Reads from the game** | Levels and XP, inventory, worn gear, bank and seed vault while they're open, quests, a few diary and contract variables, and the boats, objects and NPCs around you |
+| **Reads from the game** | Levels and XP, inventory, worn gear, bank and seed vault while they're open, quests, a few diary and contract variables, and the objects and NPCs around you |
 | **Reads from RuneLite** | Item names and cached Grand Exchange prices, what Time Tracking saved about your patches, and which house teleports are ticked in Shortest Path |
-| **Saves** | Only its own settings, group `notanotherskillingplugin`, through RuneLite: your settings, and per account what's in your bank and seed vault, the run in progress, what you chose to plant or skip, and what it learned about distances and XP rates. RuneLite may sync these like any other setting. |
-| **Shows** | A side panel, overlays, the hint arrow, a tab in the bank through Bank Tags, notifications, and one chat line after a run that only you see |
-| **Tells other plugins** | Shortest Path: where to draw the line, and which teleports to use while a run lasts. Its saved settings aren't changed. |
+| **Saves** | Only its own settings, group `notanotherskillingplugin`, through RuneLite: your settings, and per account what's in your bank and seed vault, the run in progress, what you chose to plant or skip, and what it learned about distances. RuneLite may sync these like any other setting. |
+| **Shows** | A side panel, overlays, the hint arrow, a tab in the bank through Bank Tags, notifications, and a chat line that only you see, after a run and once about Sailing |
+| **Tells other plugins** | Shortest Path: where to draw the line, and which teleports to use while a run lasts. Its saved settings aren't changed. NASP plugins for other skills: that a run has started or is done, so only one leads the way. |
 
 What it does **not** do:
 
@@ -55,15 +55,14 @@ Each kind of work has its own thread:
 |---|---|
 | Client thread | Reads the game and follows the run |
 | Background | Works out plans, on RuneLite's own executor. It gets copies, never the client. |
-| Swing thread | Draws the side panel, from a finished `View` or `SailingView` |
+| Swing thread | Draws the side panel, from a finished `View` |
 
 ## Where to start reading
 
 1. `NaspPlugin.onGameTick`: what happens every tick, in order.
 2. `NaspPlugin.replan`: what goes into a plan, and where it comes back.
 3. `NaspPlugin.followRun`: a farming run, one stop at a time. `RunGuide.update` decides what there is to do at a patch.
-4. `SailingGuide.onTick`: the same for Sailing.
-5. `TeleportClick`: everything that has to do with menus.
+4. `TeleportClick`: everything that has to do with menus.
 
 `NaspPlugin` is long because it's the one place that ties the game, the plan and the run together. The rules themselves are in the smaller files below, and most of those don't need the game to be tested.
 
@@ -78,6 +77,7 @@ All in `src/main/java/com/keida/nasp`.
 | `NaspPlugin` | Start, stop and game events. Plans, and follows the run. |
 | `NaspConfig` | The settings |
 | `Helpers` | Whether Shortest Path and Time Tracking are there |
+| `Turns` | Takes turns with the NASP plugins for other skills |
 
 **A farming run**
 
@@ -105,30 +105,20 @@ All in `src/main/java/com/keida/nasp`.
 | `PoolGuide` | A drink from the pool at home, in place of stamina potions |
 | `TeleportClick` | *Left-click the next step* |
 
-**Sailing**
-
-| File | What it does |
-|---|---|
-| `SailingGuide`, `SailingView` | Picks what to do, leads the way, and hands over what to show |
-| `Deck`, `Zone` | What to do on the boat right now, and the area to be in |
-| `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
-| `CourierReader` | Reads the courier tasks from the game's tables |
-
 **On screen**
 
 | File | What it does |
 |---|---|
-| `Pages`, `Page` | The side panel, and what every page shares |
-| `NaspPanel`, `SailingPanel` | The Farming and Sailing pages |
+| `Pages`, `Page` | The side panel, and how its page is drawn |
+| `NaspPanel` | The Farming page |
 | `View`, `Advisor` | What the Farming page shows, and its one line of advice |
 | `GoalPicker`, `ItemTile`, `SwitchRow`, `Ui`, `Pictures`, `Format` | The parts pages are made of |
 | `GuideOverlay`, `RunItemOverlay`, `DestinationOverlay` | Outlines on the patch, on items and in windows |
 | `DropSign` | Says what to drop or when to drink stamina, and can be dragged anywhere |
 | `NextStepBox`, `SignBox`, `RunPrompt`, `Sign` | The run box, messages with buttons, and signs |
 | `BankTab`, `BankLabels` | The bank tab with only what the run needs |
-| `SailingOverlay`, `BoardOverlay`, `RapidsOverlay`, `SpotAlert`, `BoatHealthBox` | The same kind of help on the water |
 
-**`core`: planning for any skill**
+**`core`: planning**
 
 | File | What it does |
 |---|---|
@@ -147,16 +137,6 @@ All in `src/main/java/com/keida/nasp`.
 | `PatchReader`, `PatchReading` | What Time Tracking saved about a patch, brought forward to now |
 | `Teleport`, `Spells`, `House`, `Stamina`, `GardenPie` | What's worth packing |
 
-**`sailing`**
-
-| File | What it does |
-|---|---|
-| `Method`, `Voyage`, `RateMeter` | Ways to train, the road to a goal, and the XP an hour you really get |
-| `Chart`, `Reach` | Things to chart, and how close the boat has to be |
-| `Port`, `Dock` | Where to go, and where boats are |
-| `Courier`, `Delivery`, `CourierPlanner` | Courier tasks, and which pay best together |
-| `Boat`, `Refit`, `RepairKit` | The player's boats, better parts, and what mends them |
-
 The `.txt` files in `src/main/resources/com/keida/nasp` are plain tables. Nothing in them is run. Where the data comes from is in the [third-party notices](../THIRD-PARTY-NOTICES.md).
 
 ## How it's checked
@@ -168,7 +148,7 @@ The `.txt` files in `src/main/resources/com/keida/nasp` are plain tables. Nothin
 | Is the right thing packed? | `PackingTest`, `TeleportTest`, `StaminaTest` |
 | Are patches read right? | `PatchReaderTest` |
 | Is the way there read right? | `TravelTest` |
-| Does Sailing pick and follow the right thing? | `SailingTest` |
+| Does only one skill lead the way at a time? | `TurnsTest` |
 | Does it cope without the other plugins? | `HelpersTest` |
 
 Run them with `./gradlew build` on Java 17 to 23, and the guide's own check with `python3 scripts/test_code_guide.py`.

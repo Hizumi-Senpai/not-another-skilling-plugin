@@ -18,6 +18,7 @@ final class Errand
 	static final List<Integer> JUNK = List.of(ItemID.PLANTPOT_EMPTY, ItemID.BUCKET_EMPTY, ItemID.VIAL_EMPTY, ItemID.WEEDS);
 	/** What to use on him when it's neither herbs nor fruit. */
 	static final String CROPS = "what you picked";
+	static final String BERRIES = "the berries";
 	/** What a herb patch gives on a good day, and a fruit tree. */
 	static final int HARVEST = 9;
 	static final int FRUIT = 6;

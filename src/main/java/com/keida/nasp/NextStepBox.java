@@ -11,17 +11,13 @@ class NextStepBox extends SignBox
 {
 	private final NaspPlugin plugin;
 	private final NaspConfig config;
-	private final SailingGuide sailing;
-	private final Deck deck;
 
 	@Inject
-	NextStepBox(NaspPlugin plugin, NaspConfig config, SailingGuide sailing, Deck deck)
+	NextStepBox(NaspPlugin plugin, NaspConfig config)
 	{
 		super(plugin);
 		this.plugin = plugin;
 		this.config = config;
-		this.sailing = sailing;
-		this.deck = deck;
 	}
 
 	@Override
@@ -38,10 +34,6 @@ class NextStepBox extends SignBox
 		if (run != null)
 		{
 			return run(run);
-		}
-		if (sailing.isGuiding() && sailing.getView() != null && sailing.getView().method != null)
-		{
-			return sail(sailing.getView());
 		}
 		View view = plugin.getView();
 		if (view == null || view.due == 0 || plugin.isQuiet())
@@ -108,30 +100,6 @@ class NextStepBox extends SignBox
 		boolean taking = run.packing.getStep() == Packing.Step.TAKE;
 		run.packing.getTodo().forEach(l -> line(l.need.getName() + (!taking ? "" : l.isSwap() ? ", swap the note" : l.noted ? ", noted" : ""), Format.number(run.packing.amount(l))));
 		return "Farming run";
-	}
-
-	private String sail(SailingView view)
-	{
-		boolean stopping = view.stop != null && !view.racing;
-		if (stopping)
-		{
-			if (!view.arrived)
-			{
-				view.travel.forEach(this::line);
-			}
-			findPath();
-			if (deck.isTrimming())
-			{
-				line("Trim the sails!", Ui.GREEN);
-			}
-			if (deck.getTodo() != null)
-			{
-				line(deck.getTodo(), deck.isClose() ? Ui.GREEN : Sign.GOLD);
-			}
-			view.stop.todo.forEach(this::line);
-		}
-		line("xp/h", (view.actual > 0 ? Format.xp(view.actual) : "?") + " of " + Format.xp(view.suggested));
-		return stopping ? view.stop.title : view.method.getLabel();
 	}
 
 	private void findPath()

@@ -3,7 +3,6 @@ package com.keida.nasp;
 import com.keida.nasp.core.Option;
 import com.keida.nasp.farming.CropPack;
 import com.keida.nasp.farming.FarmingPack;
-import com.keida.nasp.sailing.Method;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
 
@@ -46,13 +45,5 @@ final class Pictures
 	static int of(String kind, Option crop)
 	{
 		return crop == null ? KINDS.getOrDefault(kind, ItemID.SPADE) : CROPS.getOrDefault(crop.getKey(), crop.getPlant().getItemId());
-	}
-
-	static int of(Method method)
-	{
-		return method == Method.CHARTING ? ItemID.SAILING_CHARTING_SPYGLASS
-			: method == Method.COURIERS ? ItemID.SAILING_CHARTING_DRINK_CRATE_PLATINUM_RUM
-			: method == Method.SALVAGING ? ItemID.SAILING_LARGE_SHIPWRECK_SALVAGE
-			: ItemID.SAILING_BT_TEMPOR_TANTRUM_RUM_SUPPLIES;
 	}
 }

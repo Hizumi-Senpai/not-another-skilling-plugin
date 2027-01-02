@@ -72,4 +72,10 @@ public final class Option
 	{
 		return payment;
 	}
+
+	/** The same without anyone to pay. */
+	public Option unpaid()
+	{
+		return new Option(key, name, kind, level, xp, minutes, plant, seedId, null);
+	}
 }

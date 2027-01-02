@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,6 +40,8 @@ class DestinationOverlay extends Overlay
 	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1, InterfaceID.TelenexusTeleport.TEXT1, InterfaceID.TelenexusTeleport.EXTRAS,
 		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
 	/** How the player says yes to a gardener. */
+	/** When there can be a question to say yes to: about another contract, or whether to dig the patch up. */
+	private static final Set<RunGuide.Step> ASKING = EnumSet.of(RunGuide.Step.TALK, RunGuide.Step.CLEAR, RunGuide.Step.BURY);
 	private static final List<String> AGREE = List.of("yes", "okay, it's a deal", "here's 200 coins", "would you chop", "would you look after");
 	/** The gnome glider's map: what to click for each place, and the picture under it. */
 	private static final Map<String, int[]> GLIDERS = Map.of(
@@ -87,7 +90,7 @@ class DestinationOverlay extends Overlay
 			}
 			return null;
 		}
-		if (run != null && (run.isPaying() || run.arrived && run.step == RunGuide.Step.TALK))
+		if (run != null && (run.isPaying() || run.arrived && ASKING.contains(run.step)))
 		{
 			outlineOption(graphics, client.getWidget(InterfaceID.Chatmenu.OPTIONS), DestinationOverlay::agree);
 			return null;
@@ -293,7 +296,7 @@ class DestinationOverlay extends Overlay
 		}
 	}
 
-	/** Which option says yes to a gardener, by way of Pay or of Talk-to, or to another contract. Only the first, since the next can be "Yes, and don't ask again". */
+	/** Which option says yes to a gardener, by way of Pay or of Talk-to, to another contract, or to digging up a patch. Only the first, since the next can be "Yes, and don't ask again". */
 	static Set<Integer> agree(List<String> options)
 	{
 		List<String> texts = options.stream().map(o -> Text.removeTags(o).toLowerCase(Locale.ENGLISH).trim()).collect(Collectors.toList());

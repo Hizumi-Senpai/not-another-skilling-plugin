@@ -156,20 +156,22 @@ public class AdvisorTest
 	@Test
 	public void nothingIsDrawnUnseen()
 	{
-		SailingPanel page = new SailingPanel((label, item) ->
+		// A page with one line on it.
+		Page page = new Page((label, item) ->
 		{
-		}, (setting, on) ->
+		}, java.awt.Color.GREEN, goal ->
 		{
-		}, () ->
+		})
 		{
-		}, () ->
-		{
-		}, goal ->
-		{
-		});
-		page.show(null);
+			@Override
+			void fill()
+			{
+				add(new javax.swing.JLabel("here"));
+			}
+		};
+		page.refresh();
 		assertEquals("nobody is looking", 0, page.getComponentCount());
 		page.draw();
-		assertEquals(1, page.getComponentCount());
+		assertTrue(page.getComponentCount() > 0);
 	}
 }

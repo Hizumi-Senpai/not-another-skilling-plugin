@@ -35,7 +35,6 @@ abstract class Page extends JPanel
 	private List<String> advice = List.of();
 	/** Whether there's something new to show. Nothing's drawn while nobody can see it, or while the player is typing. */
 	private boolean stale = true;
-	private double part;
 
 	/** @param color the skill's own */
 	Page(BiConsumer<JLabel, Integer> icons, Color color, IntConsumer setGoal)
@@ -76,15 +75,6 @@ abstract class Page extends JPanel
 		}
 	}
 
-	/** Draws the page if there's something new, for when it's about to be shown. */
-	void drawIfNew()
-	{
-		if (stale)
-		{
-			draw();
-		}
-	}
-
 	final void draw()
 	{
 		stale = false;
@@ -103,16 +93,9 @@ abstract class Page extends JPanel
 		repaint();
 	}
 
-	/** How far to the goal the player is, from 0 to 1. */
-	double getPart()
-	{
-		return part;
-	}
-
 	/** The level, how far it is to the goal, and the goal itself to change. */
 	void header(int level, int goalLevel, double progress)
 	{
-		part = progress;
 		goal.set(goalLevel, level);
 		JLabel now = label(Integer.toString(level), Ui.TEXT);
 		now.setFont(Ui.bold());

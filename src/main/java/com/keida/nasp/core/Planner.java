@@ -121,11 +121,12 @@ public final class Planner
 				}
 				planted[i] = best;
 				readyAt[i] = minute + best.getMinutes();
-				plan.cost += cost(best);
+				Option here = pack.isSafe(slot) ? best.unpaid() : best;
+				plan.cost += cost(here);
 				double day = minute / MINUTES_PER_DAY;
 				if (day < REMEMBER_DAYS)
 				{
-					plan.steps.add(new Plan.Step(day, slot, best));
+					plan.steps.add(new Plan.Step(day, slot, here));
 				}
 				if (seen.add(best))
 				{

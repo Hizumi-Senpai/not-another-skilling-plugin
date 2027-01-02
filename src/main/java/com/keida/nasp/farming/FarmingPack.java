@@ -2,6 +2,7 @@ package com.keida.nasp.farming;
 
 import com.keida.nasp.core.Need;
 import com.keida.nasp.core.Option;
+import com.keida.nasp.core.PackWrapper;
 import com.keida.nasp.core.SkillPack;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
@@ -142,6 +143,24 @@ public final class FarmingPack implements SkillPack
 	public List<Unlock> unlocks()
 	{
 		return UNLOCKS;
+	}
+
+	/** The same patches for who has the elite Falador diary: the tree in the park never gets diseased. */
+	public static SkillPack safeInPark(SkillPack pack)
+	{
+		return new PackWrapper(pack)
+		{
+			@Override
+			public boolean isSafe(Slot slot)
+			{
+				return isInPark(slot);
+			}
+		};
+	}
+
+	public static boolean isInPark(Slot slot)
+	{
+		return slot.getKind().equals(TREE) && slot.getPlace().equals("Falador");
 	}
 
 	/** The varbit that changes when this patch does. */
