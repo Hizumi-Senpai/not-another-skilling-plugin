@@ -176,7 +176,7 @@ declare -A folder_for newest_for
 while IFS= read -r about; do
 	folder="$(cd "$(dirname "$about")" && pwd)"
 	plugin="$(sed -n 's/^plugins=//p' "$about")"
-	[[ "$folder" != "$here" && "$plugin" == com.keida.* && "$plugin" != com.keida.nasp.* ]] || continue
+	[[ "$folder" != "$here" && "$plugin" == com.keida.* && "$plugin" != com.keida.nasp* ]] || continue
 	if (($#)); then
 		wanted=0
 		for name in "$@"; do [[ "$(basename "$folder")" == "$name" ]] && wanted=1; done
