@@ -11,6 +11,7 @@ import com.keida.nasp.sailing.SeaQuest;
 import com.keida.nasp.sailing.Voyage;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,6 +60,9 @@ final class SailingView
 	List<Refit> ready = List.of();
 	List<Long> prices = List.of();
 	Boat readyBoat;
+	/** What can go on it later, on the way to the goal, and what that costs. */
+	List<Refit> later = List.of();
+	List<Long> laterPrices = List.of();
 	/** The boat's health while it's low, or null. */
 	String health;
 	/** Whether both kinds of left clicks are on. */
@@ -90,6 +94,8 @@ final class SailingView
 	{
 		final String title;
 		final List<String> todo;
+		/** What to buy here, and how many of each. */
+		final Map<String, Integer> shopping = new LinkedHashMap<>();
 		final int x;
 		final int y;
 		/** The object to use there, or -1. */

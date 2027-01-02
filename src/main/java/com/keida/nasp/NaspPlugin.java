@@ -841,6 +841,11 @@ public class NaspPlugin extends Plugin
 				sailing.refresh();
 			}
 			cargo.onTick();
+			String part = sailing.takeNews();
+			if (part != null)
+			{
+				spotAlert.say("You can build your " + part + " now", "You have everything for it. It's in the side panel");
+			}
 			sailing.onTick(SAILING_PAGE.equals(config.page()));
 			deck.refresh();
 			speedBoost.onTick();

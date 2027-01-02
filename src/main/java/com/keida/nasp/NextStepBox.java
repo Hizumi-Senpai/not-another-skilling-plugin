@@ -173,6 +173,7 @@ class NextStepBox extends SignBox
 			{
 				line(deck.getTodo(), deck.isClose() ? Ui.GREEN : Sign.GOLD);
 			}
+			view.stop.shopping.forEach((name, n) -> line(name, Format.number(n)));
 			view.stop.todo.forEach(this::line);
 		}
 		else if (!view.racing)
@@ -183,11 +184,11 @@ class NextStepBox extends SignBox
 		{
 			race.getTimes().forEach(this::line);
 		}
-		if (view.actual > 0 || view.suggested > 0)
+		if (view.errand.isEmpty() && (view.actual > 0 || view.suggested > 0))
 		{
 			line("xp/h", (view.actual > 0 ? Format.xp(view.actual) : "?") + (view.suggested > 0 ? " of " + Format.xp(view.suggested) : ""));
 		}
-		return stopping ? view.stop.title : view.method.getLabel();
+		return stopping ? view.stop.shopping.isEmpty() || !view.arrived ? view.stop.title : "Shopping list" : view.method.getLabel();
 	}
 
 	private void findPath()

@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
@@ -157,6 +158,7 @@ class SailingGuide
 	private final Fittings fittings;
 	private final Cargo hold;
 	private Errands errands;
+	private String news;
 	private final WayFinder finder;
 	private final Map<Method, RateMeter> meters = new EnumMap<>(Method.class);
 
@@ -287,6 +289,14 @@ class SailingGuide
 		return picks;
 	}
 
+	/** Something the player has everything for and just got the level to build, or null. Only tells once. */
+	String takeNews()
+	{
+		String now = news;
+		news = null;
+		return now;
+	}
+
 	Errands getErrands()
 	{
 		return errands;
@@ -399,7 +409,7 @@ class SailingGuide
 	{
 		List<Supply> gear = new ArrayList<>(tools);
 		SailingView now = view;
-		if (errand.equals(Errands.ALL))
+		if (Errands.isAll(errand))
 		{
 			errands.getLoad().stream().filter(m -> tools.stream().noneMatch(t -> t.getItemId() == m.getItemId())).forEach(gear::add);
 		}
@@ -767,7 +777,7 @@ class SailingGuide
 		{
 			// Same place, but what's left to do there may have changed.
 			Stop now = stops.stream().filter(s -> s.title.equals(stop.title) && s.x == stop.x).findFirst().orElse(stop);
-			if (!now.todo.equals(stop.todo) || countHops(here))
+			if (!now.todo.equals(stop.todo) || !now.shopping.equals(stop.shopping) || countHops(here))
 			{
 				stop = now;
 				refresh();
@@ -1808,6 +1818,10 @@ class SailingGuide
 				if (number == request)
 				{
 					price(next);
+					if (view != null && view.level < next.level)
+					{
+						next.ready.stream().filter(r -> r.getSailing() > view.level && next.prices.get(next.ready.indexOf(r)) == 0).findFirst().ifPresent(r -> news = r.getName().toLowerCase(Locale.ENGLISH));
+					}
 					road = next.road;
 					view = next;
 					changed.run();
@@ -1850,11 +1864,25 @@ class SailingGuide
 		{
 			return;
 		}
-		next.ready = Refit.ready(boats, next.readyBoat.getType(), next.level, next.construction, next.goal, next.on).stream()
-			.filter(r -> (r.getFound() == 0 || client.getVarbitValue(r.getFound()) != 0) && errands.getBlocker(r) == null).collect(Collectors.toList());
+		int type = next.readyBoat.getType();
+		next.ready = open(Refit.ready(boats, type, next.level, next.construction, next.goal, next.on));
+		next.later = open(Refit.later(boats, type, next.level, next.construction, next.goal, next.on, next.ready));
 		Map<Integer, Integer> spare = new HashMap<>(stock.total());
-		next.prices = new ArrayList<>();
-		for (Refit refit : next.ready)
+		next.prices = prices(next.ready, spare);
+		next.laterPrices = prices(next.later, spare);
+	}
+
+	/** The ones that don't wait for plans or something that can't be bought. */
+	private List<Refit> open(List<Refit> parts)
+	{
+		return parts.stream().filter(r -> (r.getFound() == 0 || client.getVarbitValue(r.getFound()) != 0) && errands.getBlocker(r) == null).collect(Collectors.toList());
+	}
+
+	/** What each of these costs on top of what the player has. @param spare what they have, which each of them uses some of */
+	private List<Long> prices(List<Refit> parts, Map<Integer, Integer> spare)
+	{
+		List<Long> prices = new ArrayList<>();
+		for (Refit refit : parts)
 		{
 			long price = 0;
 			for (Supply material : refit.getMaterials())
@@ -1863,8 +1891,9 @@ class SailingGuide
 				spare.merge(material.getItemId(), -have, Integer::sum);
 				price += (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
 			}
-			next.prices.add(price);
+			prices.add(price);
 		}
+		return prices;
 	}
 
 	private static void describe(SailingView view, ToDoubleBiFunction<Method, Integer> expected, List<Chart> charts)
