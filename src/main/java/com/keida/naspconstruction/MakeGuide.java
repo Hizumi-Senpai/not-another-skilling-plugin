@@ -44,6 +44,7 @@ import net.runelite.api.TileObject;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
@@ -84,6 +85,9 @@ class MakeGuide
 	/** What the player has paid for in their nexus. */
 	static final String IN_NEXUS = "nexusTeleports";
 	private static final String HIRED = "servantHired";
+	/** Whether the player has put coins in the bag that pays the servant, as far as we know, and how many fit. */
+	private static final String FILLED = "servantBagFilled";
+	private static final int BAG_FITS = 3_000_000;
 	private static final String BOOSTS = "houseBoosts";
 	/** One of the choices while a new room is placed. */
 	private static final String TURNING = "Rotate clockwise";
@@ -250,6 +254,10 @@ class MakeGuide
 		{
 			return contracts.getSign();
 		}
+		if (view.filling)
+		{
+			return "Put your coins in here";
+		}
 		if (station == null)
 		{
 			return recipe.isHiring() ? servant() == null ? "Hire him" : "Let your servant go here" : owing ? "Pay him" : "Ask for planks";
@@ -281,6 +289,10 @@ class MakeGuide
 			addToNexus(view.wanted.stream().filter(u -> u.isTeleport() && view.canDo(u)).sorted(Comparator.comparing(u -> !isAllOf(u, spent))).filter(u -> take(u, spent)).collect(Collectors.toList()));
 		}
 		// Someone who wasn't paid doesn't bring anything either.
+		if (paid > 0 && !owing && view != null && view.filling)
+		{
+			setFilled(true);
+		}
 		owing &= !Scenery.isAtHome(client) || Servant.paid(paid) == null && carried.keySet().stream().noneMatch(i -> Servant.isFetching(i) && carried.get(i) > this.carried.getOrDefault(i, 0));
 		keepPace(carried);
 		this.carried = carried;
@@ -367,6 +379,23 @@ class MakeGuide
 	private List<String> built()
 	{
 		return Stream.of(BUILT, IN_NEXUS).flatMap(k -> read(configManager.getRSProfileConfiguration(ConstructionConfig.GROUP, k)).stream()).collect(Collectors.toList());
+	}
+
+	/** Whether the player has the bag that pays the servant, and whether there should be coins in it. */
+	private boolean hasPurse()
+	{
+		return Upgrade.left(Upgrade.PURSE, built()).isEmpty();
+	}
+
+	private boolean isFilled()
+	{
+		return hasPurse() && Boolean.parseBoolean(configManager.getRSProfileConfiguration(ConstructionConfig.GROUP, FILLED));
+	}
+
+	private void setFilled(boolean filled)
+	{
+		configManager.setRSProfileConfiguration(ConstructionConfig.GROUP, FILLED, filled);
+		ticks = 0;
 	}
 
 	private Servant servant()
@@ -737,6 +766,8 @@ class MakeGuide
 		now.promoting = isWished(MakePanel.DEMON);
 		now.better = servant() != Servant.DEMON && (servant() != null || now.promoting || now.unserved && now.hiring) && now.goal - Math.max(level, Servant.DEMON.getLevel()) >= WORTH_HIRING;
 		now.pay = payFor(now.cheap ? cheaper : usual, now);
+		now.purse = servant() == null || hasPurse() ? 0 : Upgrade.best(Upgrade.PURSE).cost(now.prices);
+		now.saving = isWished(Upgrade.PURSE);
 		long saved = usual.getCost() + payFor(usual, now) - cheaper.getCost() - payFor(cheaper, now);
 		now.plan = now.cheap ? cheaper : usual;
 		now.morePay = now.better ? payFor(now.plan, servantUntil(now), Servant.DEMON) - payFor(now.plan, servantUntil(now), servantUntil(now)) : 0;
@@ -992,8 +1023,10 @@ class MakeGuide
 		{
 			// Only takes coins out of the inventory, and not before he has worked for them.
 			long trips = recipe.isForHouse() ? 0 : leg.count * recipe.getInputs().get(0).getQuantity() / servant.getCarries();
-			int pay = (int) Math.min(owned.getOrDefault(ItemID.COINS, 0), servant.getPay() * (1 + trips / Servant.TRIPS_PER_PAY));
-			along.addAll(pay < servant.getPay() || Scenery.isAtHome(client) && !unpaid ? List.of() : List.of(Supply.stacking(ItemID.COINS, "Coins for your " + servant.getLabel().toLowerCase(Locale.ENGLISH), pay)));
+			// For the whole way if that's no trouble, so another route doesn't leave the player short.
+			long whole = now.coins >= now.cost ? now.pay : 0;
+			int pay = (int) Math.min(Math.min(owned.getOrDefault(ItemID.COINS, 0), BAG_FITS), Math.max(whole, servant.getPay() * (1 + trips / Servant.TRIPS_PER_PAY)));
+			along.addAll(pay < servant.getPay() || isFilled() || Scenery.isAtHome(client) && !unpaid ? List.of() : List.of(Supply.stacking(ItemID.COINS, "Coins for your " + servant.getLabel().toLowerCase(Locale.ENGLISH), pay)));
 		}
 		boolean stranded = along.stream().anyMatch(t -> bag.getOrDefault(t.getItemId(), 0) < (t.getItemId() == ItemID.COINS ? servant.getPay() : 1) && !t.getName().endsWith(TO_WEAR)) && !asked.startsWith(MakeView.Step.GO + recipe.getName()) && Banks.from(client).stream().anyMatch(b -> isNear(b.getX(), b.getY()));
 		if (room != null)
@@ -1023,7 +1056,9 @@ class MakeGuide
 		// With a full inventory they can't hand over the rest of what they brought.
 		boolean full = ordered > 0 && empty < Math.min(ordered, recipe.getInputs().get(0).getQuantity()) && ready > 0;
 		now.fetching = served && !isServantOut() && !full;
-		now.waiting = served && !now.fetching && ready == 0;
+		now.filling = servant != null && hasPurse() && !isFilled() && !owing && !recipe.isForHouse() && room == null && Scenery.isAtHome(client) && bag.getOrDefault(ItemID.COINS, 0) >= servant.getPay();
+		now.fetching &= !now.filling;
+		now.waiting = served && !now.fetching && !now.filling && ready == 0;
 		if (crystal || hasCrystalSaw() && !stock.total(NaspConstructionPlugin.BAG, NaspConstructionPlugin.BANK).containsKey(ItemID.POH_SAW))
 		{
 			load.replaceAll(s -> s.getItemId() == ItemID.POH_SAW ? new Supply(ItemID.EYEGLO_CRYSTAL_SAW, "Crystal saw", 1) : s);
@@ -1039,6 +1074,12 @@ class MakeGuide
 			now.have.forEach((s, n) -> now.items.put(s.getName(), s.getQuantity() - n));
 			now.items.values().removeIf(n -> n <= 0);
 			to = now.ironman ? List.of() : List.of(Banks.EXCHANGE);
+		}
+		else if (now.filling)
+		{
+			now.step = MakeView.Step.MAKE;
+			now.todo = "Click the moneybag in your bedroom and put your coins in. Then your servant is paid from there.";
+			to = List.of();
 		}
 		else if (now.waiting || now.fetching && (ready == 0 || Servant.find(client) != null))
 		{
@@ -1329,7 +1370,8 @@ class MakeGuide
 		if (!owing && Scenery.isAtHome(client) && Servant.isAskingForPay(textOf(client.getWidget(InterfaceID.ChatLeft.TEXT)), optionsOf(client.getWidget(InterfaceID.Chatmenu.OPTIONS))))
 		{
 			owing = true;
-			ticks = 0;
+			// If there was a bag, it's empty.
+			setFilled(false);
 		}
 		wayFinder.onTick();
 		int before = hopsDone;
@@ -1346,7 +1388,7 @@ class MakeGuide
 		Recipe recipe = isMaking() && looked >= SETTLING ? view.now().recipe : null;
 		// Without any planks there's only the servant to go to.
 		brewing = null;
-		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
+		station = recipe == null || view.fetching && view.first == null ? null : view.filling ? Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, ObjectID.POH_SERVANT_MONEYBAG) : findStation(recipe);
 		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : recipe.isHiring() ? servant() != null ? Servant.findChief(client) : Servant.paid(recipe.getInputs().get(0).getQuantity()).inGuild(client) : view.fetching ? Servant.find(client) : null;
 		if (recipe != null && view.fetching && person != null)
 		{

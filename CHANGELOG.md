@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- **Enough coins for your servant.** You're told to bring his pay for the whole way to your goal if you can afford it. It used to be only for what you were building, so picking another route could leave you short.
+- **Servant's moneybag,** a switch under *What's next* in Construction. It hangs in a bedroom from level 58 and pays him for you, so he doesn't stop to ask. You're shown where to build it and when to put your coins in.
+
 ## 0.1.6
 
 - **No more tea leaves by accident.** In building mode, a left click on your larder or shelves no longer searches them, unless you're making tea. It comes with *Left-click the next step*. Right-click or hold shift to search.
