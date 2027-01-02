@@ -93,8 +93,16 @@ enum Teleport
 	 */
 	static boolean isFor(String item, Collection<String> travel)
 	{
-		String name = item == null ? "" : item.replaceFirst(" ?\\([^)]*\\)$", "").replace(" eternal ", " ").toLowerCase(Locale.ENGLISH);
-		return name.length() > 2 && travel.stream().map(t -> t.split(": ")[0].toLowerCase(Locale.ENGLISH)).anyMatch(t -> name.equals(t) || name.startsWith(t + " "));
+		String name = item == null ? "" : plain(item).replace(" eternal ", " ").replace("ardougne max cape", "ardougne cloak").replace(" max cape", " cape");
+		// A spell has the same name as its tab, but with a capital: "Varrock Teleport". The tab is "Varrock tablet".
+		return name.length() > 2 && travel.stream().map(t -> t.split(": ")[0]).filter(t -> !t.endsWith(" Teleport") && !t.matches("Teleport to House( \\(\\w+\\))?"))
+			.map(t -> plain(t).replace(" tablet", " teleport")).anyMatch(t -> name.equals(t) || name.startsWith(t + " ") || name.endsWith(" " + t));
+	}
+
+	/** Without charges or the like behind it. */
+	private static String plain(String name)
+	{
+		return name.replaceFirst(" ?\\([^)]*\\)$", "").toLowerCase(Locale.ENGLISH);
 	}
 
 	static Set<Integer> allItems()

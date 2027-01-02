@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.5
+
+- **Every teleport has its word now.** The ectophial, quetzal whistles, capes, rare tabs and what you're wearing could be outlined without one. It also says *Wield* on your fairy ring staff.
+- **No outlines from two plugins at once.** Shortest Path also outlined teleports in your inventory, sometimes before it was time to use them. While you're being shown the way, only this plugin does.
+
 ## 1.2.4
 
 - **Outline, word or both:** pick how items in your inventory are pointed out, with *How to point them out* in the settings.
