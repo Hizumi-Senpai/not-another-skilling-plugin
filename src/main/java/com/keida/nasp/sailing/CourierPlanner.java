@@ -3,9 +3,11 @@ package com.keida.nasp.sailing;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -18,10 +20,14 @@ public final class CourierPlanner
 	private static final double STOP_SECONDS = 25;
 	private static final double CRATE_SECONDS = 6;
 	private static final double BOARD_SECONDS = 15;
+	/** Slowing down for something to chart, clicking it and getting going again. */
+	private static final double CHART_SECONDS = 8;
 	/** Only this many of the best offers are tried together. Beyond that it's slow and changes nothing. */
 	private static final int WORTH_COMBINING = 12;
-	/** A board only offers some of its tasks at a time, so what it could offer has to be taken with a pinch of salt. */
-	private static final double LUCK = 0.7;
+	/** A board shows eight of its tasks at a time, and about one in four is a bounty. */
+	private static final int ON_BOARD = 6;
+	/** How many times to draw that many, to see what a board gives on average. */
+	private static final int DRAWS = 12;
 	/** How long the player is expected to keep going, in seconds. Spreads out the trip to a board that's further off. */
 	private static final double SESSION = 20 * 60;
 
@@ -101,13 +107,20 @@ public final class CourierPlanner
 	public double rate(Collection<Delivery> deliveries, Port start)
 	{
 		List<Delivery> left = new ArrayList<>(deliveries);
-		double xp = left.stream().mapToInt(d -> d.getTask().getXp()).sum();
+		double xp = 0;
+		for (Delivery delivery : left)
+		{
+			xp += delivery.getTask().getXp();
+		}
 		double seconds = BOARD_SECONDS;
 		Port at = start;
 		while (!left.isEmpty())
 		{
-			Port from = at;
-			Port next = left.stream().map(Delivery::getNextPort).min(Comparator.comparingInt(from::distanceTo)).get();
+			Port next = null;
+			for (Delivery delivery : left)
+			{
+				next = next == null || at.distanceTo(delivery.getNextPort()) < at.distanceTo(next) ? delivery.getNextPort() : next;
+			}
 			seconds += at.distanceTo(next) / tilesPerSecond + STOP_SECONDS;
 			List<Delivery> after = new ArrayList<>();
 			for (Delivery delivery : left)
@@ -130,20 +143,35 @@ public final class CourierPlanner
 		return xp * 3600 / (seconds + toBoard(at) / tilesPerSecond);
 	}
 
-	private static int toBoard(Port port)
+	/** Whether charting something in passing beats sailing straight on. @param detour how many more tiles it takes */
+	public boolean isWorthIt(double detour, double xpPerHour)
 	{
-		return Arrays.stream(Port.values()).filter(Port::hasBoard).mapToInt(port::distanceTo).min().orElse(0);
+		return (detour / tilesPerSecond + CHART_SECONDS) * xpPerHour / 3600 < Voyage.CHART_XP;
 	}
 
-	/** What a board is likely to be worth in XP an hour. */
+	private static int toBoard(Port port)
+	{
+		return port.hasBoard() ? 0 : Arrays.stream(Port.values()).filter(Port::hasBoard).mapToInt(port::distanceTo).min().orElse(0);
+	}
+
+	/** What a board gives in XP an hour on average, with the best of what it shows. */
 	private double rate(Port board, int level)
 	{
 		List<Courier> offered = tasks.stream().filter(t -> t.getBoard() == board && canDo(t, level)).collect(Collectors.toList());
-		int free = Math.min(3, slots(level));
+		int free = slots(level);
 		return worth.computeIfAbsent(board + " " + offered.size() + " " + free, k ->
 		{
-			List<Courier> best = pick(offered, List.of(), free, board);
-			return best.isEmpty() ? 0 : LUCK * rate(best.stream().map(c -> new Delivery(c, 0, 0)).collect(Collectors.toList()), board);
+			// One great task doesn't make a great board, since it's hardly ever up. The same draws every time, so the plan doesn't change by itself.
+			Random random = new Random(board.ordinal());
+			double total = 0;
+			for (int i = 0; i < DRAWS; i++)
+			{
+				Collections.shuffle(offered, random);
+				Search search = new Search(offered.subList(0, Math.min(ON_BOARD, offered.size())), List.of(), free, board);
+				search.from(0, new ArrayList<>());
+				total += search.bestRate;
+			}
+			return total / DRAWS;
 		});
 	}
 

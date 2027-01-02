@@ -115,7 +115,7 @@ All in `src/main/java/com/keida/nasp`.
 | `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
 | `CourierReader` | Reads the courier tasks from the game's tables |
 | `RaceLine` | The line to sail in the Barracuda Trials |
-| `DeckClicks` | Keeps things on a crowded boat out of each other's way in the menu |
+| `DeckClicks` | Keeps things on a crowded boat out of each other's way in the menu, and what *Left-click the next step* does at sea |
 
 **Skills that use things up**
 
@@ -168,6 +168,7 @@ Early versions of Herblore, Cooking, Construction and the like.
 | File | What it does |
 |---|---|
 | `Method`, `Voyage`, `RateMeter` | Ways to train, the road to a goal, and the XP an hour you really get |
+| `SeaQuest` | Quests that give Sailing XP |
 | `Chart`, `Reach` | Things to chart, and how close the boat has to be |
 | `Port`, `Dock` | Where to go, and where boats are |
 | `Courier`, `Delivery`, `CourierPlanner` | Courier tasks, and which pay best together |

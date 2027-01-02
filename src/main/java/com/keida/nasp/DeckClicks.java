@@ -1,5 +1,7 @@
 package com.keida.nasp;
 
+import com.keida.nasp.Deck.Step;
+import com.keida.nasp.SailingView.Stop;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -12,11 +14,13 @@ import net.runelite.api.KeyCode;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.util.Text;
 
 /**
- * Keeps things on a crowded boat out of each other's way by changing the order of the menu. The idea is from the Sailing plugin.
+ * Changes the order of the menu on a boat, so that things on a crowded deck stay out of each other's way, which is an idea from
+ * the Sailing plugin, and a left click does what's up next.
  * The player still has to click, and nothing is taken out of the menu.
  */
 class DeckClicks
@@ -64,6 +68,52 @@ class DeckClicks
 		{
 			menu.setMenuEntries(sorted);
 		}
+	}
+
+	/** Makes a left click do what's up next: aboard, at the dock, with the crates, and with whoever starts a trial. */
+	void next(TeleportClick click)
+	{
+		SailingView view = guide.getView();
+		Stop stop = view == null ? null : view.stop;
+		Step step = deck.getStep();
+		if (deck.isTrimming() || step == Step.SAILS)
+		{
+			click.object("sails", (deck.isTrimming() ? "Trim" : "Set")::equals);
+		}
+		else if (step == Step.HELM)
+		{
+			click.object("helm", "Navigate"::equals);
+		}
+		else if (step == Step.HOLD)
+		{
+			click.object("cargo hold", o -> o.equals("Open") || o.equals("Deposit-held"));
+		}
+		else if (step == Step.DOCK)
+		{
+			click.object("gangplank", "Disembark"::equals);
+			click.object("mooring point", "Disembark"::equals);
+		}
+		else if (stop != null && stop.boarding && stop.action != null)
+		{
+			click.object("gangplank", stop.action::equals);
+			click.object("mooring point", stop.action::equals);
+		}
+		else if (stop != null && stop.shipwright)
+		{
+			click.swap(Scenery::isShipwright, stop.action);
+		}
+		if (!guide.isCarrying())
+		{
+			// Every crate that's waiting here is for a task in hand.
+			click.object("ledger table", "Take-any-cargo"::equals);
+		}
+		if (view != null && view.method != null && view.method.isTrial())
+		{
+			click.swap(n -> SailingGuide.master(view.method).equals(n.getName()), "Start-trial");
+		}
+		// Crates for somewhere else would only have to go back in.
+		Set<Integer> here = guide.getUnload();
+		click.nothing(InterfaceID.SailingBoatCargohold.ITEMS, i -> !here.isEmpty() && guide.getCargo().containsKey(i) && !here.contains(i));
 	}
 
 	/** The left click is the last one in the list. */

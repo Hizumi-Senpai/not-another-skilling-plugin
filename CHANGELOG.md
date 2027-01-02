@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.50.47
+
+All Sailing, from a clanmate's feedback and the OSRS Wiki's training guide.
+
+- **The line stays on the water.** It could take you to another port and tell you to walk the rest, like from Rimmington to Port Sarim. Now it sails to the dock you need.
+- **Better courier tasks.** You're sent to the notice board that pays best on average, and not to one with a single great task that's hardly ever up. That's now the same route as the wiki's: The Summer Shore at 45, Rellekka at 62 and Prifddinas at 70. From level 56 it plans with four tasks at once, and with five from 84.
+- **Only ports you can use.** Ports that take a quest you haven't done are left out, for tasks and for charting.
+- **Charting on the way.** When there's something to chart near your course and it beats sailing straight on, you're taken past it.
+- **The right crate is outlined** in the cargo hold when you're at its port, and a left click does nothing on the others.
+- **More left clicks** with *Left-click the next step* on: take the helm, set and trim the sails, open the cargo hold, get on and off, pick up crates, ask a shipwright for your boat and start a trial. The Sailing page has a button to turn them on.
+- **Worth unlocking:** Sailing has this section now too, with the quests that give Sailing XP.
+- You're told that what's left in the cargo hold is lost when a shipwright moves your boat.
+
 ## 0.50.46
 
 - **Falador in the right order:** the herb patch south of Falador, then the tree in the park, then Taverley. You could be sent past the park tree to Taverley first, and then back to Falador twice.

@@ -414,7 +414,12 @@ final class Scenery
 	/** The shipwright at a dock, or null if they aren't in sight. The one at the Pandemonium is still learning. */
 	static NPC findShipwright(Client client, WorldPoint dock)
 	{
-		return findNamed(client, dock, n -> n.startsWith("Shipwright ") || n.equals("Junior Jim"));
+		return closest(client, dock, PORT_TILES, Scenery::isShipwright);
+	}
+
+	static boolean isShipwright(NPC person)
+	{
+		return person.getName() != null && (person.getName().startsWith("Shipwright ") || person.getName().equals("Junior Jim"));
 	}
 
 	/** The closest person to a tile whose name fits, or null if they aren't in sight. */

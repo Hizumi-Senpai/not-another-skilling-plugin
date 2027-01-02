@@ -45,7 +45,7 @@ public final class Voyage
 	}
 
 	/** What a charting spot gives on average, with finishing seas counted in. An estimate. */
-	private static final int CHART_XP = 70;
+	static final int CHART_XP = 70;
 
 	private final List<Leg> legs = new ArrayList<>();
 	private double hours;

@@ -918,6 +918,10 @@ public class NaspPlugin extends Plugin
 			teleportClick.take("Withdraw", missing, missing == 0 ? 0 : mostOf(spot, missing));
 		}
 		// What comes later ends up on top.
+		if (sailing.isGuiding())
+		{
+			deckClicks.next(teleportClick);
+		}
 		Hop next = getNextHop();
 		teleportClick.swap(next);
 		if (making.isBuilding())

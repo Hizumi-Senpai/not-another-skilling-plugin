@@ -11,25 +11,28 @@ import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.WidgetItem;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
 import net.runelite.client.ui.overlay.tooltip.Tooltip;
 import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 
-/** Says on each courier crate which port it goes to, in the inventory, in hand and in the cargo hold. The idea is from the Sailing plugin. */
+/** Says on each courier crate which port it goes to, in the inventory, in hand and in the cargo hold, and outlines the ones to take out here. The labels are from the Sailing plugin. */
 class CrateLabels extends WidgetItemOverlay
 {
 	private final Client client;
 	private final SailingGuide guide;
 	private final NaspConfig config;
+	private final ItemManager itemManager;
 	private final TooltipManager tooltips;
 
 	@Inject
-	CrateLabels(Client client, SailingGuide guide, NaspConfig config, TooltipManager tooltips)
+	CrateLabels(Client client, SailingGuide guide, NaspConfig config, ItemManager itemManager, TooltipManager tooltips)
 	{
 		this.client = client;
 		this.guide = guide;
 		this.config = config;
+		this.itemManager = itemManager;
 		this.tooltips = tooltips;
 		showOnInventory();
 		showOnEquipment();
@@ -45,6 +48,10 @@ class CrateLabels extends WidgetItemOverlay
 			return;
 		}
 		Rectangle spot = item.getCanvasBounds();
+		if (item.getWidget().getId() == InterfaceID.SailingBoatCargohold.ITEMS && guide.getUnload().contains(itemId))
+		{
+			graphics.drawImage(itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN), spot.x, spot.y, null);
+		}
 		String text = label(ports);
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		graphics.setColor(Color.BLACK);
