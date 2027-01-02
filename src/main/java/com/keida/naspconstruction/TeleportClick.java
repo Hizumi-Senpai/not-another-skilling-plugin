@@ -155,6 +155,12 @@ class TeleportClick
 		raise(e -> USING.contains(e.getType()) && "Build".equals(e.getOption()) && shown(e.getTarget()).matches("(?!Rug ).* space"));
 	}
 
+	/** Makes a left click do nothing where it would search furniture, which fills the inventory with tea leaves and cups. */
+	void noSearching()
+	{
+		nothing(e -> USING.contains(e.getType()) && "Search".equals(e.getOption()));
+	}
+
 	/** Makes a left click build on one white door. The halves are next to each other, and any other door can have a room behind it. */
 	void door(LocalPoint spot)
 	{

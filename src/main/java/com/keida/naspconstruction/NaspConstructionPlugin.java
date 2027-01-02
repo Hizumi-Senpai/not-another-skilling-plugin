@@ -544,6 +544,10 @@ public class NaspConstructionPlugin extends Plugin
 		{
 			sortMaking(making.getView().now().recipe, making.getStation());
 		}
+		if (making.isBuilding() && !making.isBrewing())
+		{
+			teleportClick.noSearching();
+		}
 		String teller = bankTab.isBankOpen() ? null : getTeller();
 		if (teller != null)
 		{
