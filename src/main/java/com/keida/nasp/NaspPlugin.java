@@ -303,7 +303,7 @@ public class NaspPlugin extends Plugin
 	private int trips;
 	/** What to take out of the bank: for the run in progress, or the one that would start now. */
 	private Packing packingList;
-	/** What {@link #followPacking} worked out, and when, so the bank tab doesn't have to do it again in the same tick. */
+	/** What to take out for the run in progress, and when that was worked out. */
 	private Packing packed;
 	private int packedAt;
 	/** What the player has on them to plant here, and when that was last so. */
@@ -327,7 +327,7 @@ public class NaspPlugin extends Plugin
 	private int notableCrops;
 	/** Whether the line goes to the mushtree in the meadow first, and not through the swamp. */
 	private boolean detour;
-	/** Empty pots, buckets, vials and weeds in the inventory. */
+	/** Empty pots, buckets, vials, pie dishes and weeds in the inventory. */
 	private Map<Integer, Integer> junk = Map.of();
 	/** Where the player was last seen picking. */
 	private Slot pickingAt;
@@ -963,6 +963,11 @@ public class NaspPlugin extends Plugin
 	private void refreshBankTab()
 	{
 		View now = view;
+		// One more look right after the bank closes, for what went in just before that.
+		if (now != null && guide.isActive() && (packing || bankTab.isBankOpen() || packingList != null))
+		{
+			checkPacked(now);
+		}
 		if (now == null || !guide.isActive() || !(packing || bankTab.isBankOpen()))
 		{
 			clearPacking();
@@ -971,13 +976,33 @@ public class NaspPlugin extends Plugin
 			return;
 		}
 		List<Slot> patches = guide.getLeft();
-		packingList = packing && packedAt == ticks && packed != null ? packed : packingFor(now, patches, !packing || bankChecked, true);
+		packingList = packed;
 		wear = bankTab.isBankOpen() ? toWear(packingList) : Set.of();
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
 		bankTab.refresh(patches.isEmpty() ? null : packingList, this::isWrongWay,
 			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
+	}
+
+	/** Works out what to take out, unless that's been done this tick. If something for this trip has gone back in the bank, it's back to packing. */
+	private void checkPacked(View now)
+	{
+		if (packed != null && packedAt == ticks)
+		{
+			return;
+		}
+		Packing before = packedAt == ticks - 1 ? packed : null;
+		packed = packingFor(now, guide.getLeft(), !packing || bankChecked, true);
+		packedAt = ticks;
+		if (!packing && before != null && packed.isPutBack(before))
+		{
+			guide.holdOff();
+			packing = true;
+			packingStep = null;
+			bankChecked = true;
+			followPacking();
+		}
 	}
 
 	/** Forgets what to take out, what to put on and what goes in the rune pouch. */

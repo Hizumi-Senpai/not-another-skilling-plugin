@@ -111,6 +111,13 @@ final class RunGuide
 		return step == Step.PAY || step == Step.COMPOST ? current : null;
 	}
 
+	/** Forgets which stop is next, for a visit to the bank first. */
+	void holdOff()
+	{
+		halfDone = getHalfDone();
+		current = null;
+	}
+
 	boolean isActive()
 	{
 		return !left.isEmpty();

@@ -849,11 +849,25 @@ public class RunGuideTest
 	}
 
 	@Test
+	public void goingBackToTheBankKeepsTheCount()
+	{
+		RunGuide guide = new RunGuide();
+		guide.start(List.of(varrock, lumbridge));
+		guide.goTo(varrock);
+		guide.holdOff();
+		assertNull(guide.getCurrent());
+		assertEquals(List.of(varrock, lumbridge), guide.getLeft());
+		assertEquals(1, guide.getStopNumber());
+		assertEquals(2, guide.getTotal());
+	}
+
+	@Test
 	public void anEmptyVialIsJunkToo()
 	{
 		assertTrue(Errand.JUNK.contains(ItemID.VIAL_EMPTY));
 		assertEquals("empty vials", Errand.junk(Set.of(ItemID.VIAL_EMPTY)));
-		assertEquals("empty pots, buckets, vials and weeds", Errand.junk(Set.copyOf(Errand.JUNK)));
+		assertEquals("what a garden pie leaves", "pie dishes and weeds", Errand.junk(Set.of(ItemID.PIEDISH, ItemID.WEEDS)));
+		assertEquals("empty pots, buckets, vials, pie dishes and weeds", Errand.junk(Set.copyOf(Errand.JUNK)));
 	}
 
 	@Test
