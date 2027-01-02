@@ -26,7 +26,8 @@ import net.runelite.client.plugins.banktags.tabs.Layout;
  */
 class BankTab
 {
-	private static final String TAG = "construction";
+	/** With our name in it, since players have tabs of their own called after the skill, and the same name would mix the two. */
+	private static final String TAG = "nasp construction";
 	private static final int SIZE = 25;
 	private static final int INSET = 3;
 	/** Just left of where Quest Helper puts its own button. */
