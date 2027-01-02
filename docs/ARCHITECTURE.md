@@ -52,7 +52,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | File | What it does |
 |---|---|
 | `NaspSailingPlugin` | Start, stop and game events |
-| `SailingConfig` | The settings |
+| `SailingConfig`, `ItemStyle` | The settings |
 | `SailingGuide`, `SailingView` | Picks what to do, leads the way, and hands over what to show |
 | `Errands` | Getting an upgrade, its hidden plans or a crewmate, step by step |
 | `Helpers` | Whether Shortest Path is there |

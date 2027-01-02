@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4
+
+- **Outline, word or both:** pick how items in your inventory are pointed out, with *How to point them out* in the settings.
+
 ## 1.2.3
 
 - **A word on what's outlined in your inventory**, like *Wear* at the bank: *Break* or *Rub* on a teleport, and the same for charting tools and repair kits.

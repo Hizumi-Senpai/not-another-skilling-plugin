@@ -83,6 +83,21 @@ class ItemOverlay extends WidgetItemOverlay
 		return other != null && Teleport.isFor(itemManager.getItemComposition(item).getName(), other.getWays());
 	}
 
+	/** @param word what to do with it, nothing for what the item does by itself, or null for only an outline */
+	private void mark(Graphics2D graphics, int itemId, WidgetItem item, String word)
+	{
+		Rectangle spot = item.getCanvasBounds();
+		if (word == null || config.itemStyle() != ItemStyle.WORD)
+		{
+			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
+			graphics.drawImage(outline, spot.x, spot.y, null);
+		}
+		if (word != null && config.itemStyle() != ItemStyle.OUTLINE)
+		{
+			BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
+		}
+	}
+
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
@@ -98,13 +113,7 @@ class ItemOverlay extends WidgetItemOverlay
 		boolean take = line != null && line.getTakeNow() > 0 && inBank;
 		if (config.highlightItems() && (take || itemId == id && (items.containsKey(id) || isOther(id))))
 		{
-			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
-			graphics.drawImage(outline, spot.x, spot.y, null);
-			String word = items.getOrDefault(id, isOther(id) ? "" : null);
-			if (word != null && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.INVENTORY)
-			{
-				BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
-			}
+			mark(graphics, itemId, item, WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.INVENTORY ? items.getOrDefault(id, isOther(id) ? "" : null) : null);
 		}
 		if (line == null || !inBank)
 		{
