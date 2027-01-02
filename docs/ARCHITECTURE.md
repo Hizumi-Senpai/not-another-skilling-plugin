@@ -77,7 +77,7 @@ All in `src/main/java/com/keida/nasp`.
 | File | What it does |
 |---|---|
 | `NaspPlugin` | Start, stop and game events. Plans, and follows the run. |
-| `NaspConfig` | The settings |
+| `NaspConfig`, `ItemStyle` | The settings |
 | `Errands` | Getting an upgrade for the boat, its hidden plans or a crewmate, step by step |
 | `Helpers` | Whether Shortest Path and Time Tracking are there |
 

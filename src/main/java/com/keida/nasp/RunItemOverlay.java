@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
@@ -145,12 +144,27 @@ class RunItemOverlay extends WidgetItemOverlay
 		return other != null && Teleport.isFor(itemManager.getItemComposition(item).getName(), other.getWays());
 	}
 
+	/** @param word what to do with it, nothing for what the item does by itself, or null for only an outline */
+	private void mark(Graphics2D graphics, int itemId, WidgetItem item, String word)
+	{
+		Rectangle spot = item.getCanvasBounds();
+		if (word == null || config.itemStyle() != ItemStyle.WORD)
+		{
+			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
+			graphics.drawImage(outline, spot.x, spot.y, null);
+		}
+		if (word != null && config.itemStyle() != ItemStyle.OUTLINE)
+		{
+			BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
+		}
+	}
+
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
 		if (config.highlightItems() && plugin.getWear().contains(itemId) && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.BANKSIDE)
 		{
-			BankLabels.word(graphics, item.getCanvasBounds(), "Wear");
+			mark(graphics, itemId, item, "Wear");
 		}
 		if ((items.isEmpty() && lines.isEmpty() && other == null && !noting) || plugin.getView() == null)
 		{
@@ -164,13 +178,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		boolean take = taking.contains(id) && plugin.isBankOpen() && swap != (item.getWidget().getId() == InterfaceID.Bankmain.ITEMS);
 		if (config.highlightItems() && (take || items.containsKey(id) || isOther(id) || (noting && plugin.isNotable(itemId))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
-			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
-			graphics.drawImage(outline, spot.x, spot.y, null);
-			String word = noting && plugin.isNotable(itemId) ? "Use" : items.getOrDefault(id, isOther(id) ? "" : null);
-			if (word != null && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.INVENTORY)
-			{
-				BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
-			}
+			mark(graphics, itemId, item, WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.INVENTORY ? noting && plugin.isNotable(itemId) ? "Use" : items.getOrDefault(id, isOther(id) ? "" : null) : null);
 		}
 
 		if (line == null || item.getWidget().getId() != InterfaceID.Bankmain.ITEMS)

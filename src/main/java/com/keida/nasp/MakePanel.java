@@ -37,7 +37,6 @@ import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import net.runelite.api.gameval.ItemID;
 
 /** The page of a skill that comes down to buying things and using them up. They all share this one. */
 class MakePanel extends Page

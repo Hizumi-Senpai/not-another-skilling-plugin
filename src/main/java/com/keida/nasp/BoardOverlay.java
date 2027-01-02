@@ -1,6 +1,5 @@
 package com.keida.nasp;
 
-import com.keida.nasp.sailing.Courier;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;

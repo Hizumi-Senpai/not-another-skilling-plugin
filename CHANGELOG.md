@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.52.11
+
+- **Outline, word or both:** pick how items in your inventory are pointed out, with *How to point them out* in the settings.
+- **Upgrading your pool, nexus or jewellery box** in your house: when the game asks, *Upgrade* is outlined. It would have been *Remove*.
+
 ## 0.52.10
 
 - **A word on what's outlined in your inventory**, like *Wear* at the bank: *Drop* on empty pots, buckets and weeds, *Use* on the sapling or the herbs for the tool leprechaun, *Break* or *Rub* on a teleport, *Drink* on your tea.

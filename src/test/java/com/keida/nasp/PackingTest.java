@@ -580,4 +580,14 @@ public class PackingTest
 		assertEquals("Repair", BankLabels.action(new String[]{"Repair", null, null, null, "Drop"}));
 		assertEquals("Use", BankLabels.action(new String[5]));
 	}
+
+	@Test
+	public void upgradingIsNotRemoving()
+	{
+		List<String> question = List.of("Select an option", "Upgrade", "Remove", "Cancel");
+		assertEquals("a pool goes on top of the last one", "Upgrade", MakeGuide.buildingAnswer(question, true));
+		assertEquals("what's for training goes", "Remove", MakeGuide.buildingAnswer(question, false));
+		assertEquals("Build", MakeGuide.buildingAnswer(List.of("Select an option", "Rotate clockwise", "Rotate anticlockwise", "Build", "Cancel"), true));
+		assertEquals("nothing to do with building", "", MakeGuide.buildingAnswer(List.of("Really remove it?", "Yes", "No"), true));
+	}
 }

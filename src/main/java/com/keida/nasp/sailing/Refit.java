@@ -5,16 +5,12 @@ import com.keida.nasp.core.Supply;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import net.runelite.api.gameval.ItemID;
 
 /** Something to build on the boat that a trial asks for or that makes training faster, and what it's worth. The list is in refits.txt. */
 public final class Refit
