@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.52.16
+
+- **Wearing the teleport you need next?** The Worn Equipment tab is outlined until you open it, and the teleport is outlined in there. The same goes for the inventory when that's closed.
+- The word on something you're wearing isn't cut off any more.
+
 ## 0.52.15
 
 - **Trip 2 says what to wear too.** Jewellery you still have on from the trip before, such as an amulet of glory, makes way for what this trip needs. *Wear* goes on the new one, then *Deposit* on the old one, and that saves a slot.

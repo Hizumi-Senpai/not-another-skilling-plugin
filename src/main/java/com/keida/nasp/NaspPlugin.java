@@ -1186,6 +1186,16 @@ public class NaspPlugin extends Plugin
 		return bankTab.isActive();
 	}
 
+	RunItemOverlay getItemOverlay()
+	{
+		return itemOverlay;
+	}
+
+	private void pointOutItems()
+	{
+		itemOverlay.refresh(stock.total(BAG).keySet(), stock.total(WORN).keySet());
+	}
+
 	/** Shows what to take in the bank, but only while the player is being guided. */
 	private void refreshBankTab()
 	{
@@ -1193,7 +1203,7 @@ public class NaspPlugin extends Plugin
 		{
 			clearPacking();
 			packingList = bankTab.isBankOpen() && !making.isBuying() ? making.getPacking() : null;
-			itemOverlay.refresh();
+			pointOutItems();
 			bankTab.refresh(packingList, this::isWrongWay, packingList != null && making.isFetching() && config.openBankTab());
 			return;
 		}
@@ -1202,7 +1212,7 @@ public class NaspPlugin extends Plugin
 			clearPacking();
 			boolean open = bankTab.isBankOpen();
 			packingList = open ? sailing.getPacking() : null;
-			itemOverlay.refresh();
+			pointOutItems();
 			bankTab.refresh(packingList, this::isWrongWay,
 				open && sailing.isFetching() && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
 			return;
@@ -1216,7 +1226,7 @@ public class NaspPlugin extends Plugin
 		if (now == null || !guide.isActive() || !(packing || bankTab.isBankOpen()))
 		{
 			clearPacking();
-			itemOverlay.refresh();
+			pointOutItems();
 			bankTab.refresh(null, this::isWrongWay, false);
 			return;
 		}
@@ -1225,7 +1235,7 @@ public class NaspPlugin extends Plugin
 		wear = bankTab.isBankOpen() ? toWear(packingList) : Set.of();
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
-		itemOverlay.refresh();
+		pointOutItems();
 		bankTab.refresh(patches.isEmpty() ? null : packingList, this::isWrongWay,
 			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
 	}
@@ -2624,7 +2634,7 @@ public class NaspPlugin extends Plugin
 			{
 				packingShown = shown;
 				run = new RunView(way.slot, todo, clear, trips > 1 ? "Trip " + trip + " of " + trips : null, near, travel, way.found);
-				itemOverlay.refresh();
+				pointOutItems();
 				showPanel();
 			}
 		}
@@ -2705,7 +2715,7 @@ public class NaspPlugin extends Plugin
 	{
 		packing = false;
 		run = null;
-		itemOverlay.refresh();
+		pointOutItems();
 		guideOverlay.refresh();
 		// Leave out anything skipped or dealt with since the run started.
 		View now = view;
@@ -2852,7 +2862,7 @@ public class NaspPlugin extends Plugin
 			drawWay(next.slot);
 		}
 		followRun();
-		itemOverlay.refresh();
+		pointOutItems();
 	}
 
 	private void startRun()
@@ -3381,7 +3391,7 @@ public class NaspPlugin extends Plugin
 		onDeck = false;
 		clearPacking();
 		run = null;
-		itemOverlay.refresh();
+		pointOutItems();
 		wayFinder.clear();
 		guideOverlay.refresh();
 		showPanel();
@@ -3534,7 +3544,7 @@ public class NaspPlugin extends Plugin
 				{
 					view = next;
 					tellWhenReady(next);
-					itemOverlay.refresh();
+					pointOutItems();
 					showPanel();
 				}
 			});

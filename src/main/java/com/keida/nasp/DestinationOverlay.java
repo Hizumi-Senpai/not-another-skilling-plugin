@@ -44,10 +44,13 @@ class DestinationOverlay extends Overlay
 	/** The button that calls a servant, and how to get to it from the settings tab. */
 	private static final int[] CALLING = {InterfaceID.PohOptions.CALL_SERVANT, InterfaceID.SettingsSide.HOUSEOPTIONS, InterfaceID.ToplevelOsrsStretch.STONE11,
 		InterfaceID.ToplevelPreEoc.STONE11, InterfaceID.Toplevel.STONE11};
-	/** How the player says yes to a gardener. */
 	/** When there can be a question to say yes to: about another contract, or whether to dig the patch up. */
 	private static final Set<RunGuide.Step> ASKING = EnumSet.of(RunGuide.Step.TALK, RunGuide.Step.CLEAR, RunGuide.Step.BURY);
+	/** How the player says yes to a gardener. */
 	private static final List<String> AGREE = List.of("yes", "okay, it's a deal", "here's 200 coins", "would you chop", "would you look after");
+	/** The tabs to open the inventory and worn equipment with, in each layout of the game. */
+	private static final int[] BAG_TABS = {InterfaceID.ToplevelOsrsStretch.STONE3, InterfaceID.ToplevelPreEoc.STONE3, InterfaceID.Toplevel.STONE3};
+	private static final int[] WORN_TABS = {InterfaceID.ToplevelOsrsStretch.STONE4, InterfaceID.ToplevelPreEoc.STONE4, InterfaceID.Toplevel.STONE4};
 	/** The gnome glider's map: what to click for each place, and the picture under it. */
 	private static final Map<String, int[]> GLIDERS = Map.of(
 		"Ta Quir Priw", new int[]{InterfaceID.Glidermap.GRANDTREE_BUTTON, InterfaceID.Glidermap.GRANDTREE_MODEL},
@@ -77,9 +80,21 @@ class DestinationOverlay extends Overlay
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
 
+	/** The tab to open first when the next teleport is in one that's closed. */
+	private void outlineTab(Graphics2D graphics)
+	{
+		RunItemOverlay items = plugin.getItemOverlay();
+		boolean worn = items.isInWorn();
+		if (config.highlightItems() && (worn || items.isInBag()) && bounds(worn ? InterfaceID.Wornitems.UNIVERSE : InterfaceID.Inventory.ITEMS) == null)
+		{
+			IntStream.of(worn ? WORN_TABS : BAG_TABS).filter(id -> bounds(id) != null).limit(1).forEach(id -> outline(graphics, id));
+		}
+	}
+
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		outlineTab(graphics);
 		if (!plugin.getMaking().isMaking())
 		{
 			buildKey.want(0);
