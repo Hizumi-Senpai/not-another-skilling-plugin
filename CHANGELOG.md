@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.51.2
+
+- **No more waiting for planks.** Your servant is outlined while you still have enough for what you can build until he's back. For oak larders and a demon butler, that's with two to go. It goes by how fast you build.
+- **While he's out** it says so, and you can build on or take out the last one. It used to tell you to call him.
+
 ## 0.51.1
 
 - **Your servant's last order:** if that was for fewer planks than he can bring now, or for other planks, *Something else* is outlined, so you can type the right number. Once it's right, repeating it is outlined again.

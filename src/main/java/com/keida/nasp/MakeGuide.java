@@ -68,6 +68,11 @@ class MakeGuide
 	private static final int REPLAN_TICKS = 10;
 	/** Ticks a new room can take to show up. The coins for it are gone before that. */
 	private static final int SETTLING = 5;
+	/** What's usual for building something for training and taking it out, in ticks, and what's too long to be that. */
+	private static final double USUAL_PACE = 6;
+	private static final int SLOWEST = 20;
+	/** How much longer than usual a servant can take to get here. */
+	private static final int LATE = 10;
 	/** Where a bed can go, and every kind of bed, by their numbers. */
 	private static final String BED_SPACE = "15260";
 	private static final Set<String> BEDS = IntStream.rangeClosed(13148, 13154).mapToObj(Integer::toString).collect(Collectors.toUnmodifiableSet());
@@ -125,6 +130,14 @@ class MakeGuide
 	private int gone;
 	/** Whether the servant has asked for their pay and hasn't had it yet. */
 	private boolean owing;
+	/** Counts ticks, with when the servant was last there to be asked, and when something was last built with enough left for another. 0 for never. */
+	private int clock;
+	private int servantAt;
+	/** How many planks the servant was sent for and hasn't handed over yet. */
+	private int ordered;
+	private int builtAt;
+	/** How many ticks the player takes to build something and take it out again. */
+	private double pace = USUAL_PACE;
 	/** What in the kitchen to go to for the tea, or null. */
 	private String brewing;
 	/** What can be built for the house now and paid for, for one trip, and then only what fits. */
@@ -277,12 +290,44 @@ class MakeGuide
 		}
 		// Someone who wasn't paid doesn't bring anything either.
 		owing &= !Scenery.isAtHome(client) || Servant.paid(paid) == null && carried.keySet().stream().noneMatch(i -> Servant.isFetching(i) && carried.get(i) > this.carried.getOrDefault(i, 0));
+		keepPace(carried);
 		this.carried = carried;
 		this.empty = empty;
 		if (paid > 0 && isNear(Craft.SERVANTS_GUILD.x, Craft.SERVANTS_GUILD.y))
 		{
 			remember(Servant.paid(paid));
 		}
+	}
+
+	/** Times how long it takes from one thing that's built for training to the next. */
+	private void keepPace(Map<Integer, Integer> now)
+	{
+		Recipe recipe = on == Craft.CONSTRUCTION && view != null && view.now() != null ? view.now().recipe : null;
+		if (recipe == null || recipe.getRoom() == null || recipe.isForHouse() || !Scenery.isAtHome(client))
+		{
+			builtAt = 0;
+			ordered = 0;
+			return;
+		}
+		Supply planks = recipe.getInputs().get(0);
+		int left = now.getOrDefault(planks.getItemId(), 0);
+		int used = carried.getOrDefault(planks.getItemId(), 0) - left;
+		ordered = Math.max(0, ordered + Math.min(used, 0));
+		if (used != planks.getQuantity())
+		{
+			return;
+		}
+		if (builtAt > 0 && clock - builtAt <= SLOWEST)
+		{
+			pace = (pace * 2 + clock - builtAt) / 3;
+		}
+		builtAt = left >= planks.getQuantity() ? clock : 0;
+	}
+
+	/** Whether the player's servant was sent off a moment ago. */
+	private boolean isServantOut()
+	{
+		return servantAt > 0 && servant() != null && Scenery.isAtHome(client) && Servant.find(client) == null && clock - servantAt <= servant().getTrip() + LATE;
 	}
 
 	/** Whether the player is home to put teleports in their nexus. */
@@ -1016,7 +1061,11 @@ class MakeGuide
 			.anyMatch(u -> u.isSawn() && u.getRecipe().getLevel() > now.level);
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId())) && (!crystal || bag.containsKey(ItemID.EYEGLO_CRYSTAL_SAW)) && (room == null || bag.getOrDefault(ItemID.COINS, 0) >= room.getCost());
 		boolean stocked = recipe.isContract() && tools && contracts.isStocked(recipe, bag);
-		now.fetching = isServed(recipe, bag, owned, ready) && room == null && tools && !unpaid;
+		boolean served = isServed(recipe, bag, owned, ready) && leg.count > ready && room == null && tools && !unpaid;
+		// With a full inventory they can't hand over the rest of what they brought.
+		boolean full = ordered > 0 && empty < Math.min(ordered, recipe.getInputs().get(0).getQuantity()) && ready > 0;
+		now.fetching = served && !isServantOut() && !full;
+		now.waiting = served && !now.fetching && ready == 0;
 		if (crystal || hasCrystalSaw() && !stock.total(NaspPlugin.BAG, NaspPlugin.BANK).containsKey(ItemID.POH_SAW))
 		{
 			load.replaceAll(s -> s.getItemId() == ItemID.POH_SAW ? new Supply(ItemID.EYEGLO_CRYSTAL_SAW, "Crystal saw", 1) : s);
@@ -1033,10 +1082,11 @@ class MakeGuide
 			now.items.values().removeIf(n -> n <= 0);
 			to = now.ironman ? List.of() : List.of(Banks.EXCHANGE);
 		}
-		else if (now.fetching && ready == 0)
+		else if (now.waiting || now.fetching && (ready == 0 || Servant.find(client) != null))
 		{
+			// Asking comes before building the last of it, so there's no waiting for the next load.
 			now.step = MakeView.Step.MAKE;
-			now.todo = askServant(recipe);
+			now.todo = now.waiting ? "Your servant is getting your planks. You can take out what you built last until he's back." : askServant(recipe);
 			to = List.of();
 		}
 		else if (!stocked && (ready == 0 || recipe.isContract()) || !tools || stranded || (bankTab.isBankOpen() && !packing.getToTake().isEmpty()))
@@ -1160,18 +1210,20 @@ class MakeGuide
 		return list;
 	}
 
-	/** Whether the player is at home with someone to fetch more planks, and is about to run out of nothing but those. */
+	/** Whether the player is at home with someone to fetch more planks, and will run out of nothing but those before long. */
 	private boolean isServed(Recipe recipe, Map<Integer, Integer> bag, Map<Integer, Integer> owned, long ready)
 	{
-		return recipe.getRoom() != null && !recipe.isForHouse() && ready <= 1 && Scenery.isAtHome(client) && servant() != null
+		return recipe.getRoom() != null && !recipe.isForHouse() && Scenery.isAtHome(client) && servant() != null && ready <= servant().getSpare(pace)
 			&& (Servant.find(client) != null || Upgrade.left(Upgrade.BELL, built()).isEmpty())
 			&& recipe.getInputs().stream().allMatch(i -> Servant.isFetching(i.getItemId()) ? owned.getOrDefault(i.getItemId(), 0) - bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity() : bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity());
 	}
 
-	/** What's left of the last load is built with before they're back. They hold on to what doesn't fit. */
+	/** Goes by all the room there is, since what's left of the last load is built with before they're back, and only for whole ones. They hold on to what doesn't fit. */
 	private int toAskFor(Supply planks)
 	{
-		return Math.min(servant() == null ? 0 : servant().getCarries(), empty + carried.getOrDefault(planks.getItemId(), 0) / planks.getQuantity() * planks.getQuantity());
+		int have = carried.getOrDefault(planks.getItemId(), 0);
+		int over = have % planks.getQuantity();
+		return Math.min(servant() == null ? 0 : servant().getCarries(), (empty + have) / planks.getQuantity() * planks.getQuantity() - over);
 	}
 
 	private String askServant(Recipe recipe)
@@ -1287,6 +1339,7 @@ class MakeGuide
 
 	void onTick()
 	{
+		clock++;
 		looked = isPlacing() ? -1 : looked + 1;
 		if (on == Craft.CONSTRUCTION || looked % REPLAN_TICKS == 0)
 		{
@@ -1328,12 +1381,27 @@ class MakeGuide
 		{
 			refresh(on);
 		}
+		if (servantAt > 0 && servantAt == clock - 1 && ordered == 0 && isServantOut())
+		{
+			ordered = toAskFor(view.now().recipe.getInputs().get(0));
+		}
 		// Every tick, since furniture is there one moment and gone the next.
 		Recipe recipe = isMaking() && looked >= SETTLING ? view.now().recipe : null;
 		// Without any planks there's only the servant to go to.
 		brewing = null;
 		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
 		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : recipe.isHiring() ? servant() != null ? Servant.findChief(client) : Servant.paid(recipe.getInputs().get(0).getQuantity()).inGuild(client) : view.fetching ? Servant.find(client) : null;
+		if (recipe != null && view.fetching && person != null)
+		{
+			servantAt = clock;
+			// Talking to him isn't building.
+			builtAt = 0;
+		}
+		else if (recipe != null && view.waiting && station != null && getSign().startsWith("Build: "))
+		{
+			// An empty spot, and nothing to put there yet.
+			station = null;
+		}
 	}
 
 	private static String textOf(Widget widget)
@@ -1351,7 +1419,7 @@ class MakeGuide
 	private boolean changed()
 	{
 		MakePlan.Leg leg = view == null ? null : view.now();
-		int now = stock.getVersion() * 16 + client.getVarbitValue(VarbitID.POH_BUILDING_MODE) * 8 + (Scenery.isAtHome(client) ? 4 : 0) + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && isAt(leg.recipe) ? 1 : 0) + (view != null && view.fetching && Servant.find(client) != null ? 127 : 0) + (leg != null && leg.recipe.isContract() ? contracts.getProgress() * 31 : 0);
+		int now = stock.getVersion() * 16 + client.getVarbitValue(VarbitID.POH_BUILDING_MODE) * 8 + (Scenery.isAtHome(client) ? 4 : 0) + (bankTab.isBankOpen() ? 2 : 0) + (leg != null && isAt(leg.recipe) ? 1 : 0) + (on == Craft.CONSTRUCTION && Scenery.isAtHome(client) && Servant.find(client) != null ? 127 : 0) + (leg != null && leg.recipe.isContract() ? contracts.getProgress() * 31 : 0);
 		boolean changed = now != seen;
 		seen = now;
 		return changed;
