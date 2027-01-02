@@ -989,8 +989,7 @@ public class NaspPlugin extends Plugin
 		}
 		if (!wear.isEmpty())
 		{
-			teleportClick.item(InterfaceID.BANKSIDE, "Wear", wear::contains);
-			teleportClick.item(InterfaceID.BANKSIDE, "Wield", wear::contains);
+			teleportClick.wear(wear::contains);
 		}
 		RunView now = run;
 		if (now != null)

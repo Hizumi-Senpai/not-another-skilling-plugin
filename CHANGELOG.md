@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.6
+
+- **A left click puts on your magic secateurs** at the bank as well, like it does for jewellery.
+
 ## 0.52.5
 
 - **No room by your portal?** You're told to move one over before you make any tea. It used to come up after, with the boost already wearing off.
