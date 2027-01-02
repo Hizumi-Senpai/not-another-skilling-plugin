@@ -155,11 +155,14 @@ public class HouseTest
 	public void servantsAreAskedForTheRightPlanks()
 	{
 		int oak = ItemID.PLANK_OAK;
-		assertEquals(Set.of(1), Servant.answer(List.of("Select an option", "Go to the bank...", "Go to the sawmill...", "You're fired!"), oak));
-		assertEquals(Set.of(2), Servant.answer(List.of("Select an option", "Wooden planks", "Oak planks", "Teak planks"), oak));
-		assertEquals("their pay", Set.of(1), Servant.answer(List.of("Select an option", "Okay, here's 10,000 coins.", "I'll pay you later.", "You're fired!"), oak));
-		assertEquals(Set.of(), Servant.answer(List.of("Select an option", "Serve drinks please."), oak));
-		assertEquals("the same again", Set.of(1), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 20 x Oak plank", "Something else..."), oak));
+		assertEquals(Set.of(1), Servant.answer(List.of("Select an option", "Go to the bank...", "Go to the sawmill...", "You're fired!"), oak, 20));
+		assertEquals(Set.of(2), Servant.answer(List.of("Select an option", "Wooden planks", "Oak planks", "Teak planks"), oak, 20));
+		assertEquals("their pay", Set.of(1), Servant.answer(List.of("Select an option", "Okay, here's 10,000 coins.", "I'll pay you later.", "You're fired!"), oak, 20));
+		assertEquals(Set.of(), Servant.answer(List.of("Select an option", "Serve drinks please."), oak, 20));
+		assertEquals("the same again", Set.of(1), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 20 x Oak plank", "Something else..."), oak, 20));
+		assertEquals("a better servant brings more", Set.of(2), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 20 x Oak plank", "Something else..."), oak, 24));
+		assertEquals("too many is fine", Set.of(1), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 24 x Oak plank", "Something else..."), oak, 23));
+		assertEquals("the wrong planks", Set.of(2), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 24 x Teak plank", "Something else..."), oak, 24));
 	}
 
 	@Test

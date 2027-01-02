@@ -6,6 +6,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -25,6 +27,8 @@ enum Servant
 	private static final int ROOM = 24;
 	/** What's kept in place of a name once the player has let theirs go. */
 	static final String NOBODY = "NOBODY";
+	/** How many of something the last task was for. */
+	private static final Pattern TASK = Pattern.compile("(\\d{1,3}) x ");
 	/** Who to see about that. */
 	private static final String CHIEF = "Chief servant";
 
@@ -130,11 +134,22 @@ enum Servant
 		return PLANKS.get(item);
 	}
 
-	/** Which option to pick to have something brought from the bank, or to pay them for it. */
-	static Set<Integer> answer(List<String> options, int item)
+	/**
+	 * Which option to pick to have something brought from the bank, or to pay them for it.
+	 *
+	 * @param amount how many to ask for. Doing the last task again is no good if that was for fewer, or for something else.
+	 */
+	static Set<Integer> answer(List<String> options, int item, int amount)
 	{
 		List<String> texts = options.stream().map(o -> Text.removeTags(o).toLowerCase(Locale.ENGLISH)).collect(Collectors.toList());
-		return Stream.of(nameOf(item) == null ? null : nameOf(item).replaceFirst("s$", ""), "bring something from the bank", "go to the bank", "okay, here's").filter(Objects::nonNull)
-			.map(w -> IntStream.range(0, texts.size()).filter(i -> texts.get(i).contains(w)).boxed().findFirst().orElse(-1)).filter(i -> i >= 0).limit(1).collect(Collectors.toSet());
+		return Stream.of(nameOf(item) == null ? null : nameOf(item).replaceFirst("s$", ""), "bring something from the bank", "go to the bank", "okay, here's", "something else").filter(Objects::nonNull)
+			.map(w -> IntStream.range(0, texts.size()).filter(i -> texts.get(i).contains(w) && !isTooFew(texts.get(i), amount)).boxed().findFirst().orElse(-1)).filter(i -> i >= 0).limit(1).collect(Collectors.toSet());
+	}
+
+	/** @param task such as "fetch from bank: 20 x oak plank" */
+	private static boolean isTooFew(String task, int amount)
+	{
+		Matcher before = TASK.matcher(task);
+		return before.find() && Integer.parseInt(before.group(1)) < amount;
 	}
 }

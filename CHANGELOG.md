@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- **Your servant's last order:** if that was for fewer planks than he can bring now, or for other planks, *Something else* is outlined, so you can type the right number. Once it's right, repeating it is outlined again.
+
 ## 0.1.3
 
 - **A demon butler:** a new switch under What's next, for who already has a servant. He brings more planks, and faster, and costs more. It shows how much more that is up to your goal. From level 50 it takes you to the Servants' Guild, to let your butler go and hire him.
