@@ -1,62 +1,62 @@
 # NASP-Farming
 
-Not Another Skilling Plugin, for Farming. Pick a goal level, and it tells you what to do next, takes you there, and makes sure you have what you need when you arrive: tree runs from start to finish, with herbs, bird houses and farming contracts if you want them.
+**N**ot **A**nother **S**killing **P**lugin. Yes, another one. This one is for Farming.
 
-Set your goal in the side panel, press the button, and follow the line.
+Pick a goal level, press **Start run**, and follow the line. It tells you what to buy, what to take out of the bank, where to go and what to plant.
 
-**Looking for Sailing?** That was part of this plugin up to 0.34 and is moving to one of its own, NASP-Sailing. Your Farming settings stay as they were.
+## What it does
 
-## What it needs
+- **Plans your runs:** trees first, with herbs, bird houses, farming contracts and Hespori if you want them.
+- **Packs for you:** a bank tab shows just what the run needs and how many to take. Too much for one inventory? It splits the run into trips.
+- **Shows the way:** the quickest patch first, with the teleport, door or boat to click outlined.
+- **Helps at each patch:** what to plant, what it costs, who to pay, and what to do with a diseased crop.
+- **Tells you when it's time:** a message pops up when your patches are ready. Pick **Go now**, **Snooze** or **Turn off**.
+- **Works towards your goal:** how long it will take, what it will cost, and which quests and levels save you the most time.
 
-- **[Shortest Path](https://runelite.net/plugin-hub/show/shortest-path)** from the Plugin Hub. It draws the way and picks the quickest stop. Without it you still get the steps, arrows and outlines.
-- **Time Tracking**, which comes with RuneLite and is on unless you turned it off. It remembers your farming patches.
+## Getting started
 
-The side panel tells you if either one is missing or turned off.
+1. Get **[Shortest Path](https://runelite.net/plugin-hub/show/shortest-path)** from the Plugin Hub. It draws the line to follow.
+2. Leave RuneLite's own **Time Tracking** plugin on. It remembers your patches.
+3. Open your bank once, so it knows what you have.
+4. Open NASP-Farming in the side panel, set your goal level and press **Start run**.
 
-## Showing the way
+You only press that button once. After that, it asks you whenever a run is ready.
 
-- **Gear first.** If you need something from the bank, you go there first. The bank switches to a tab with just those items, each marked with how many to take. What to take as notes is kept apart at the bottom.
-- **What to click.** Caves, ladders, closed doors, boat captains, teleport menus and the quetzal map are pointed out as you get to them, with a sign saying what to do.
-- **Remembers where you were.** It carries on after a restart. With another NASP plugin, only one leads the way at a time, and the other one waits.
+## On a run
 
-## The Farming page
+1. **Bank:** buy what's missing, then take out everything in the tab. What you need as notes is kept apart at the bottom.
+2. **Patches:** follow the line to each one. A sign shows what to do, and the item to use is outlined in your inventory.
+3. **Gardener:** pay them, then on to the next patch.
 
-The page answers three questions:
+Patches close to each other, like Falador and Taverley, are done together to save teleports. If you log out halfway, it goes on where you were.
+
+## The side panel
 
 | | |
 |---|---|
-| **What now?** | Do a run, buy supplies, or which quest to do while everything grows |
-| **What to buy?** | Saplings and gardener payments for the next few days, minus what you own, with Grand Exchange prices. Ironmen get a gather list. |
-| **What's worth unlocking?** | Quests and levels, ranked by how many days they take off the road to your goal |
+| **What now?** | Start a run, buy supplies, or do a quest while everything grows |
+| **What to buy?** | Saplings and payments for the next few days, minus what you own. Ironmen get a list of what to gather |
+| **Worth unlocking** | Quests and levels, sorted by how many days they save |
+| **Your patches** | Green is ready, and a bar means it's growing. Click one to go there next, or right-click to skip it |
+| **What to plant** | Too expensive? Press **-** for a cheaper tree and **+** to go back up |
+| **On your runs** | Switches for trees, herbs, bird houses and contracts. Only want herb runs? Turn the trees off |
 
-Below that are your patches with the time each will be ready, and the road to your goal: when you'll get there, what it costs, and when to switch trees. Click a patch to go there next, or right-click it to skip it.
+Click a heading to open or close it.
 
-Every patch is a tile: green when it's ready, with a bar while it grows. Point at one to see what's in it. Click a heading to open or close what's under it.
+## Options worth knowing
 
-**On a run**, press **Start run** and it goes:
-
-1. Check your bank, buy what's missing, take it all out. If it won't fit in one inventory, the run is split into trips, and each trip only lists what it needs.
-2. Go to the quickest patch first. Stops close to each other, such as Falador and Taverley, are done together to save teleports. The patch is outlined with a sign showing what to plant, and only that item is outlined in your inventory.
-3. Pay the gardener, then on to the next one.
-
-A herb sack you own is packed for the herbs, with a reminder to open it. Without one, the tool leprechaun is pointed out when your herbs need noting, and ultracompost goes along as notes to leave with him.
-
-Teleports that land near your patches and stamina potions are on the packing list too, and both can be turned off. With a pool that restores run energy in your house, you can have that instead of potions. Have portals, a jewellery box or a spirit tree in your house? Tick them in Shortest Path's settings under **Player-Owned House**, and it packs house teleports in place of the tabs they replace. On the standard spellbook with the runes in your rune pouch, you're told to cast teleports and the tabs stay home. Shortest Path is told to use the teleports you carry for as long as the run lasts. Your saved settings for it aren't changed.
-
-**Left-click the next step**, off by default, puts the next stop first on the teleport that goes there, *Travel* on whoever has the boat, *Pay* on the gardener, *Reset* on a full bird house, *Configure* on a fairy ring and the right amount on what to take out of the bank, so one left click does it. Hold shift for the usual click. It's in the settings under **Showing the way**.
-
-You only press the button once. From then on, a message tells you when a run is ready, also when you log in. Press **Go now** and it takes you to the nearest bank first, to see what you have, unless you already carry everything. **Snooze** puts it off, and **Turn off** keeps it quiet until you press the button again.
-
-**What to plant** shows the tree for each kind of patch. The fastest one too expensive? Press **-** to drop to the next one down, and **+** to go back up. The buy list, the bank tab and the time to your goal follow along.
-
-**On your runs** has switches for trees, herb patches, bird houses and farming contracts, and for whether the last three can start a run on their own. Done with trees? Turn them off and it does just herb runs. **Pick the fruit** has you empty fruit trees before they're cleared. **Garden pie**, at the levels where it helps, gets you into the next part of the Farming Guild three levels early. **Hespori** times the farming boss and takes you there on a trip of its own, since it needs combat gear. What your account can't do yet is greyed out with the reason. None of this counts towards the road to your goal, which goes by trees alone.
+- **Left-click the next step** makes a left click do what's up next: use the right teleport, take out the right amount, pay the gardener. It's off until you turn it on. Hold shift for the usual click.
+- **Your house:** it can use your portals, jewellery box and spirit tree if you tick them in Shortest Path's settings under **Player-Owned House**. Your pool can take the place of stamina potions.
+- **Spells:** with the runes in your rune pouch, you cast teleports on the standard spellbook and the tabs stay in the bank.
+- **Garden pie** gets you into the next part of the Farming Guild three levels early.
+- **Hespori** gets a trip of its own, since it takes combat gear.
 
 ## Good to know
 
-- Open your bank once so it knows what you have, and the Farming Guild seed vault if you use it.
-- A patch shows "not seen yet" until you've been near it.
-- Farming plans assume you pay the gardeners, so trees don't die.
+- A patch says "not seen yet" until you've been near it.
+- Plans assume you pay the gardeners, so your trees don't die.
 - Quests are only checked for their Farming level. Use Quest Helper for the rest.
+- **Looking for Sailing?** It was part of this plugin and is getting one of its own, **NASP-Sailing**. Your Farming settings stay as they were. With both on, only one leads the way at a time.
 - It never clicks or types for you, and makes no network requests of its own.
 
 ## How the code works

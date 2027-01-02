@@ -113,7 +113,7 @@ import net.runelite.client.util.Text;
 @PluginDependency(BankTagsPlugin.class)
 @PluginDescriptor(
 	name = "NASP-Farming",
-	description = "Farming runs from start to finish: what to buy, what to take, where to go and how long it takes to your goal. Not Another Skilling Plugin, for Farming",
+	description = "Not Another Skilling Plugin, for Farming. Runs from start to finish: what to buy, what to take, where to go and how long it takes to your goal",
 	tags = {"farming", "tree", "run", "99", "planner", "goal", "shopping", "quest", "guide", "skilling", "herb", "birdhouse", "contract", "nasp", "not another"}
 )
 public class NaspPlugin extends Plugin
