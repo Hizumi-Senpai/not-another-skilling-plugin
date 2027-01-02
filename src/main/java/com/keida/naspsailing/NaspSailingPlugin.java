@@ -348,7 +348,15 @@ public class NaspSailingPlugin extends Plugin
 		guide.onMessage(message);
 		if (turns.isTakenOver(message))
 		{
-			guide.pause();
+			// A farm run is a break. Anything else takes this one's place.
+			if (Skill.FARMING.getName().equals(turns.getOther()))
+			{
+				guide.pause();
+			}
+			else
+			{
+				guide.stop();
+			}
 			turns.lead(false);
 		}
 		else if (turns.isFreed(message) && guide.isOn() && !comeBack)
