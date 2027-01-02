@@ -1,7 +1,7 @@
 package com.keida.naspsailing;
 
 /** How to point out an item in the inventory. */
-enum ItemStyle
+public enum ItemStyle
 {
 	BOTH("Outline and word"),
 	OUTLINE("Outline"),
