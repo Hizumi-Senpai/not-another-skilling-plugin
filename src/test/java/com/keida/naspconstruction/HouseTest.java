@@ -131,6 +131,16 @@ public class HouseTest
 	}
 
 	@Test
+	public void servantsAskForTheirPay()
+	{
+		assertTrue(Servant.isAskingForPay("If you do not pay me I will have to give<br>you my notice, sir. My fee is 5,000 coins.", List.of()));
+		assertTrue(Servant.isAskingForPay("Thou must render unto me the 10,000 coins<br>that are due me!", List.of()));
+		assertTrue(Servant.isAskingForPay(null, List.of("Select an option", "I'll pay you later.", "You're fired!")));
+		assertFalse(Servant.isAskingForPay("Your goods, sir.", List.of("Select an option", "Go to the bank...")));
+		assertFalse(Servant.isAskingForPay(null, List.of()));
+	}
+
+	@Test
 	public void servantsAreAskedForTheRightPlanks()
 	{
 		int oak = ItemID.PLANK_OAK;

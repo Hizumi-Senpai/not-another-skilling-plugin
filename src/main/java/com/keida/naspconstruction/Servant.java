@@ -92,6 +92,13 @@ enum Servant
 		return Scenery.findNamed(client, client.getLocalPlayer().getWorldLocation(), n -> names.contains(n) || n.equalsIgnoreCase(DEMON.label));
 	}
 
+	/** Whether they won't do anything more until they're paid. @param said what they're saying, or null @param options what there is to answer */
+	static boolean isAskingForPay(String said, List<String> options)
+	{
+		String text = said == null ? "" : Text.removeTags(said.replace("<br>", " ")).toLowerCase(Locale.ENGLISH);
+		return Stream.of("do not pay me", "my fee is", "that are due me").anyMatch(text::contains) || options.stream().anyMatch(o -> o.contains("pay you later"));
+	}
+
 	static boolean isFetching(int item)
 	{
 		return PLANKS.containsKey(item);

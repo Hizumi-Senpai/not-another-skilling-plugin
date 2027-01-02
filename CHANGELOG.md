@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- **Your servant's pay:** his coins are on your list now when you go home to build something for your house, and not only when you go to train. If he asks for his pay and you don't have it, you're sent to get it. If you do, it tells you to pay him.
+
 ## 0.1.1
 
 - **Fixed:** if you already had a bank tab called "construction", it got mixed up with the one that shows what to take. Ours has its own name now.

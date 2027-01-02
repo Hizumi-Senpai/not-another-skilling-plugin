@@ -116,6 +116,8 @@ class MakeGuide
 	private int looked = SETTLING;
 	/** How many ticks in a row something in the house hasn't been there. */
 	private int gone;
+	/** Whether the servant has asked for their pay and hasn't had it yet. */
+	private boolean owing;
 	/** What in the kitchen to go to for the tea, or null. */
 	private String brewing;
 	/** What can be built for the house now and paid for, for one trip, and then only what fits. */
@@ -237,7 +239,7 @@ class MakeGuide
 		}
 		if (station == null)
 		{
-			return recipe.isHiring() ? "Hire him" : "Ask for planks";
+			return recipe.isHiring() ? "Hire him" : owing ? "Pay him" : "Ask for planks";
 		}
 		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
@@ -265,6 +267,8 @@ class MakeGuide
 			// Some take all that another does and more, so what fits exactly comes first.
 			addToNexus(view.wanted.stream().filter(u -> u.isTeleport() && view.canDo(u)).sorted(Comparator.comparing(u -> !isAllOf(u, spent))).filter(u -> take(u, spent)).collect(Collectors.toList()));
 		}
+		// Someone who wasn't paid doesn't bring anything either.
+		owing &= !Scenery.isAtHome(client) || Servant.paid(paid) == null && carried.keySet().stream().noneMatch(i -> Servant.isFetching(i) && carried.get(i) > this.carried.getOrDefault(i, 0));
 		this.carried = carried;
 		this.empty = empty;
 		if (paid > 0 && isNear(Craft.SERVANTS_GUILD.x, Craft.SERVANTS_GUILD.y))
@@ -400,6 +404,7 @@ class MakeGuide
 	void reset()
 	{
 		pause();
+		owing = false;
 		meters.clear();
 	}
 
@@ -571,9 +576,7 @@ class MakeGuide
 	/** Whether the player is looking at where a new room goes. It looks like it's there already. */
 	private boolean isPlacing()
 	{
-		Widget menu = client.getWidget(InterfaceID.Chatmenu.OPTIONS);
-		Widget[] options = menu == null || menu.isHidden() ? null : menu.getDynamicChildren();
-		return options != null && Arrays.stream(options).anyMatch(o -> o != null && o.getText() != null && o.getText().contains(TURNING));
+		return optionsOf(client.getWidget(InterfaceID.Chatmenu.OPTIONS)).stream().anyMatch(o -> o.contains(TURNING));
 	}
 
 	/** The room that has to be added for this first, or null. Until the house has been seen in building mode that's any but the parlour it came with, so the coins come along to be sure. */
@@ -900,19 +903,24 @@ class MakeGuide
 		// Notes can't be used, and they come out of the bank as the real thing.
 		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspConstructionPlugin.BAG));
 		notes.replaceAll((id, n) -> n - carried.getOrDefault(id, 0));
-		Servant servant = recipe.getRoom() == null || recipe.isForHouse() ? null : servant();
-		List<Supply> along = teleports(recipe, bag, owned, servant == null ? leg.count : 1);
+		// Also when it's for the house, since there's training to do with them after that.
+		Servant servant = recipe.getRoom() == null ? null : servant();
+		boolean unpaid = owing && servant != null && !recipe.isForHouse() && Scenery.isAtHome(client) && bag.getOrDefault(ItemID.COINS, 0) < servant.getPay();
+		List<Supply> along = teleports(recipe, bag, owned, servant == null || recipe.isForHouse() ? leg.count : 1);
 		if (servant != null)
 		{
 			// Only takes coins out of the inventory, and not before he has worked for them.
-			long trips = leg.count * recipe.getInputs().get(0).getQuantity() / servant.getCarries();
+			long trips = recipe.isForHouse() ? 0 : leg.count * recipe.getInputs().get(0).getQuantity() / servant.getCarries();
 			int pay = (int) Math.min(owned.getOrDefault(ItemID.COINS, 0), servant.getPay() * (1 + trips / Servant.TRIPS_PER_PAY));
-			along.addAll(pay < servant.getPay() || Scenery.isAtHome(client) ? List.of() : List.of(Supply.stacking(ItemID.COINS, "Coins for your " + servant.getLabel().toLowerCase(Locale.ENGLISH), pay)));
+			along.addAll(pay < servant.getPay() || Scenery.isAtHome(client) && !unpaid ? List.of() : List.of(Supply.stacking(ItemID.COINS, "Coins for your " + servant.getLabel().toLowerCase(Locale.ENGLISH), pay)));
 		}
-		boolean stranded = along.stream().anyMatch(t -> !bag.containsKey(t.getItemId()) && !t.getName().endsWith(TO_WEAR)) && !asked.startsWith(MakeView.Step.GO + recipe.getName()) && Banks.from(client).stream().anyMatch(b -> isNear(b.getX(), b.getY()));
+		boolean stranded = along.stream().anyMatch(t -> bag.getOrDefault(t.getItemId(), 0) < (t.getItemId() == ItemID.COINS ? servant.getPay() : 1) && !t.getName().endsWith(TO_WEAR)) && !asked.startsWith(MakeView.Step.GO + recipe.getName()) && Banks.from(client).stream().anyMatch(b -> isNear(b.getX(), b.getY()));
 		if (room != null)
 		{
-			along.add(Supply.stacking(ItemID.COINS, "Coins for " + room.getWithArticle(), room.getCost()));
+			// On one line with the servant's pay, if that comes along too.
+			int pay = along.stream().filter(s -> s.getItemId() == ItemID.COINS).mapToInt(Supply::getQuantity).sum();
+			along.removeIf(s -> s.getItemId() == ItemID.COINS);
+			along.add(Supply.stacking(ItemID.COINS, "Coins for " + room.getWithArticle() + (pay > 0 ? " and your " + servant.getLabel().toLowerCase(Locale.ENGLISH) : ""), room.getCost() + pay));
 		}
 		// What's worn doesn't take up a slot.
 		along.removeIf(t -> bag.containsKey(t.getItemId()) && !carried.containsKey(t.getItemId()));
@@ -930,7 +938,7 @@ class MakeGuide
 			.anyMatch(u -> u.isSawn() && u.getRecipe().getLevel() > now.level);
 		boolean tools = recipe.getTools().stream().allMatch(t -> bag.containsKey(t.getItemId())) && (!crystal || bag.containsKey(ItemID.EYEGLO_CRYSTAL_SAW)) && (room == null || bag.getOrDefault(ItemID.COINS, 0) >= room.getCost());
 		boolean stocked = recipe.isContract() && tools && contracts.isStocked(recipe, bag);
-		now.fetching = isServed(recipe, bag, owned, ready) && room == null && tools;
+		now.fetching = isServed(recipe, bag, owned, ready) && room == null && tools && !unpaid;
 		if (crystal || hasCrystalSaw() && !stock.total(NaspConstructionPlugin.BAG, NaspConstructionPlugin.BANK).containsKey(ItemID.POH_SAW))
 		{
 			load.replaceAll(s -> s.getItemId() == ItemID.POH_SAW ? new Supply(ItemID.EYEGLO_CRYSTAL_SAW, "Crystal saw", 1) : s);
@@ -957,7 +965,7 @@ class MakeGuide
 		{
 			now.step = MakeView.Step.TAKE;
 			int others = packing.getSlotsToClear(empty);
-			now.first = recipe.getInputs().stream().anyMatch(i -> notes.getOrDefault(i.getItemId(), 0) > 0) ? "Put your notes in the bank first" : others > 0 ? "First put " + Format.count(others, "thing") + " in the bank" : null;
+			now.first = unpaid ? "Your " + servant.getLabel().toLowerCase(Locale.ENGLISH) + " wants " + Format.number(servant.getPay()) + " coins first" : recipe.getInputs().stream().anyMatch(i -> notes.getOrDefault(i.getItemId(), 0) > 0) ? "Put your notes in the bank first" : others > 0 ? "First put " + Format.count(others, "thing") + " in the bank" : null;
 			packing.getToTake().forEach(l -> now.items.put(l.need.getName(), l.getTakeNow()));
 			now.todo = (now.first == null ? "" : now.first + ". ") + "Take " + now.items.entrySet().stream().map(i -> Format.number(i.getValue()) + " x " + i.getKey().toLowerCase(Locale.ENGLISH)).collect(Collectors.joining(", "));
 			to = Banks.from(client);
@@ -1084,6 +1092,7 @@ class MakeGuide
 	private String askServant(Recipe recipe)
 	{
 		return Servant.find(client) == null ? "Call your servant: open House Options in your settings tab, and click Call Servant."
+			: owing ? "Pay your servant " + Format.number(servant().getPay()) + " coins. Talk to him and pick \"Okay, here's " + Format.number(servant().getPay()) + " coins.\""
 			: "Ask your servant for " + Servant.nameOf(recipe.getInputs().get(0).getItemId()) + ". When he asks how many, type " + servant().getCarries() + ".";
 	}
 
@@ -1214,6 +1223,11 @@ class MakeGuide
 		{
 			readNexus();
 		}
+		if (!owing && Scenery.isAtHome(client) && Servant.isAskingForPay(textOf(client.getWidget(InterfaceID.ChatLeft.TEXT)), optionsOf(client.getWidget(InterfaceID.Chatmenu.OPTIONS))))
+		{
+			owing = true;
+			ticks = 0;
+		}
 		wayFinder.onTick();
 		int before = hopsDone;
 		hopsDone = way == null ? 0 : Scenery.countDone(client, way.travel, before);
@@ -1227,6 +1241,17 @@ class MakeGuide
 		brewing = null;
 		station = recipe == null || view.fetching && view.first == null ? null : findStation(recipe);
 		person = recipe == null ? null : recipe.isContract() ? contracts.getPerson() : recipe.isHiring() ? Servant.BUTLER.inGuild(client) : view.fetching ? Servant.find(client) : null;
+	}
+
+	private static String textOf(Widget widget)
+	{
+		return widget == null || widget.isHidden() ? null : widget.getText();
+	}
+
+	private static List<String> optionsOf(Widget menu)
+	{
+		Widget[] options = menu == null || menu.isHidden() ? null : menu.getDynamicChildren();
+		return options == null ? List.of() : Arrays.stream(options).filter(o -> o != null && o.getText() != null).map(Widget::getText).collect(Collectors.toList());
 	}
 
 	/** Whether the player has something else on them, or has arrived, since the page was worked out. */
