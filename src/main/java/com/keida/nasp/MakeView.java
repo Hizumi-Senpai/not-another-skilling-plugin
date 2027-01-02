@@ -113,6 +113,11 @@ final class MakeView
 	/** Whether a demon butler is worth it over the one they have, whether the player wants that, and what he costs more until the goal. */
 	boolean better;
 	boolean promoting;
+	/** What a bag that pays the servant costs, or 0 if there's nobody to pay or it's there already, and whether the player wants it. */
+	long purse;
+	boolean saving;
+	/** Whether it's time to put coins in it. */
+	boolean filling;
 	long morePay;
 	/** What a cheaper route saves, or null if there's none, and whether it's on. */
 	String cheaper;
@@ -122,7 +127,7 @@ final class MakeView
 
 	String getHead()
 	{
-		return step == Step.BUY && ironman ? "Get what's missing" : step == Step.MAKE && now().recipe.isHiring() ? "Hire him" : step == Step.MAKE && now().recipe.isTeleport() ? "Fill your nexus" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
+		return step == Step.BUY && ironman ? "Get what's missing" : filling ? "Fill your moneybag" : step == Step.MAKE && now().recipe.isHiring() ? "Hire him" : step == Step.MAKE && now().recipe.isTeleport() ? "Fill your nexus" : step == Step.MAKE && now().recipe.isForHouse() ? "Build it" : step.label;
 	}
 
 	/** From when something for the house is worth building. A kitchen for tea can wait until there's something to build early with it. */

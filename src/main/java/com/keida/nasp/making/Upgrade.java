@@ -22,6 +22,8 @@ public final class Upgrade
 	/** What a servant needs to work here, and what calls them over. Those aren't something to pick either. */
 	public static final String BED = "BED";
 	public static final String BELL = "BELL";
+	/** Pays the servant by itself. */
+	public static final String PURSE = "PURSE";
 	private static final String NEXUS = "NEXUS";
 	/** Something to put in the nexus, which has its own list to pick from. Any number of these go in, in any order. */
 	private static final String TELEPORT = "TELE_";
@@ -74,7 +76,7 @@ public final class Upgrade
 
 	public static boolean isForServant(String part)
 	{
-		return part.equals(BED) || part.equals(BELL);
+		return part.equals(BED) || part.equals(BELL) || part.equals(PURSE);
 	}
 
 	/** What's left to build for making tea. @param best the level of the best thing to build with it: the last shelves are only worth it for something higher than those */

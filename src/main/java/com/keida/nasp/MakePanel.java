@@ -176,6 +176,11 @@ class MakePanel extends Page
 			card.add(new SwitchRow(words("A demon butler", "Brings " + Servant.DEMON.getCarries() + " planks in about 7 seconds. A butler brings " + Servant.BUTLER.getCarries() + " in 12. From level " + Servant.DEMON.getLevel() + ", "
 				+ Format.number(Servant.DEMON.getPay()) + " coins to hire and after every " + Servant.TRIPS_PER_PAY + " trips. That's about " + Format.gp(view.morePay) + " more by level " + view.goal, view.promoting ? GREEN : DIM), view.promoting, () -> wish.accept(DEMON, !view.promoting)));
 		}
+		if (view.purse > 0)
+		{
+			card.add(new SwitchRow(words("Servant's moneybag", "Pays your servant for you, so he doesn't stop to ask. From level 58" + (view.ironman ? "" : ", about " + Format.gp(view.purse)) + ". Once it's built you put your coins in",
+				view.saving ? GREEN : DIM), view.saving, () -> wish.accept(Upgrade.PURSE, !view.saving)));
+		}
 		if (view.cheaper != null)
 		{
 			card.add(new SwitchRow(words("Cheaper route", view.cheaper, view.cheap ? GREEN : DIM), view.cheap, () -> wish.accept(CHEAP, !view.cheap)));
