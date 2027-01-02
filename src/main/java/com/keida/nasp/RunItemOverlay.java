@@ -95,7 +95,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		MakeView make = plugin.getMaking() == null ? null : plugin.getMaking().getView();
 		if (make != null && make.now() != null)
 		{
-			items = make.step == MakeView.Step.MAKE ? make.now().recipe.getInputs().stream().map(Supply::getItemId).collect(Collectors.toSet()) : teleports;
+			items = make.step == MakeView.Step.MAKE ? plugin.getMaking().getUse() : teleports;
 			return;
 		}
 		SailingView sailing = plugin.getSailing();

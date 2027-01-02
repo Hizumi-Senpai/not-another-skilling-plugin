@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.2
+
+- **Fewer outlines while you build.** Planks and other materials aren't outlined in your inventory any more, since you never click those. When you're making tea, only what goes with the step you're on is.
+
 ## 0.52.1
 
 - **Enough coins for your servant.** You're told to bring his pay for the whole way to your goal if you can afford it. It used to be only for what you were building, so picking another route could leave you short.

@@ -394,6 +394,7 @@ public class PlannerTest
 		assertTrue(Tea.next(Map.of()).startsWith("Take a kettle"));
 		assertEquals("Take tea leaves from your larder", Tea.next(Map.of(kettle, 1, cup, 1, pot, 1)));
 		assertEquals("Use the kettle on the sink", Tea.next(Map.of(kettle, 1, cup, 1, leaves, 1)));
+		assertEquals("only the kettle, and nothing of what's built after", Set.of(kettle), Tea.use("Use the kettle on the sink."));
 		assertEquals("the kettle is on the stove", "Take the kettle off the stove once it boils", Tea.next(Map.of(cup, 1, leaves, 1)));
 		assertTrue(Tea.next(Map.of(net.runelite.api.gameval.ItemID.POH_CHINACUP_TEA, 1)).startsWith("Drink"));
 	}

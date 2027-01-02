@@ -254,6 +254,18 @@ class MakeGuide
 		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId(), toAskFor(recipe.getInputs().get(0))) : Set.of();
 	}
 
+	/** What to click in the inventory now. Building goes by the spot and a menu, so for that it's only what goes before it: a cup of tea, or water for the can. */
+	Set<Integer> getUse()
+	{
+		Recipe recipe = view.now().recipe;
+		if (recipe.getCraft() != Craft.CONSTRUCTION)
+		{
+			return recipe.getInputs().stream().map(Supply::getItemId).collect(Collectors.toSet());
+		}
+		String early = Scenery.isAtHome(client) ? early(recipe) : "";
+		return early.startsWith("Use a bucket") ? Set.of(ItemID.BUCKET_WATER, ItemID.WATERING_CAN_0) : Tea.use(early);
+	}
+
 	/** What to do with it, in a few words. */
 	String getSign()
 	{
