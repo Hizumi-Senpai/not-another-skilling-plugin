@@ -28,7 +28,7 @@ import net.runelite.client.util.ImageUtil;
 class Pages extends PluginPanel
 {
 	/** Always on screen, so a screenshot or recording shows which version it's about. */
-	private static final String VERSION = "0.52.2";
+	private static final String VERSION = "0.52.3";
 	private static final int SOON_COLUMNS = 7;
 
 	private static final class Skill

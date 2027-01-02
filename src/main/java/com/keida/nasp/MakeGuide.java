@@ -1300,9 +1300,11 @@ class MakeGuide
 		String early = Scenery.isAtHome(client) ? early(recipe) : "";
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
 			: recipe.isTeleport() ? "Right-click your nexus and pick Configuration. Then drag " + carriedTeleports(now) + " into the open slots. That takes the runes."
-			: !early.isEmpty() ? early
+			: !early.isEmpty() && !Tea.isReady(early) ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
 			: room != null && room.isByPortal() && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free and keeps what's in it. Don't delete it."
+			: !early.isEmpty() ? early + " Then, before it wears off, " + (room != null ? "click the outlined white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
+				: "build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " at the outlined spot.")
 			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel().replace("second ", "") + ". It costs " + Format.number(room.getCost()) + " coins."
 			: !recipe.isForHouse() ? recipe.getCraft().describe(recipe) + "."
 			: "Build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " in your " + recipe.getRoom() + ".";
@@ -1358,7 +1360,7 @@ class MakeGuide
 		}
 		if (recipe.getRoom() != null)
 		{
-			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 || !early(recipe).isEmpty() ? null
+			return client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 || !early(recipe).isEmpty() && !Tea.isReady(early(recipe)) ? null
 				: missingRoom(recipe) == null ? Stream.of(recipe.getSpots(), recipe.getOthers()).map(s -> Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, s)).filter(Objects::nonNull).findFirst().orElse(null)
 				: isPlacing() ? null : findDoor(missingRoom(recipe));
 		}
