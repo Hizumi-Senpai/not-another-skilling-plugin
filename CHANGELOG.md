@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.51.3
+
+- **No more tea leaves by accident.** In building mode, a left click on your larder or shelves no longer searches them, unless you're making tea. It comes with *Left-click the next step*. Right-click or hold shift to search.
+
 ## 0.51.2
 
 - **No more waiting for planks.** Your servant is outlined while you still have enough for what you can build until he's back. For oak larders and a demon butler, that's with two to go. It goes by how fast you build.

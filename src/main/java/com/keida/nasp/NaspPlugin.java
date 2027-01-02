@@ -956,6 +956,10 @@ public class NaspPlugin extends Plugin
 		{
 			sortMaking(making.getView(), making.getStation());
 		}
+		if (making.isBuilding() && !making.isBrewing())
+		{
+			teleportClick.noSearching();
+		}
 		if (pouch.getStep() == PouchGuide.Step.OPEN)
 		{
 			teleportClick.item(InterfaceID.BANKSIDE, "Configure", Revival.POUCHES::contains);
