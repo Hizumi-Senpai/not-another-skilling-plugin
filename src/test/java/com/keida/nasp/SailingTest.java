@@ -287,6 +287,26 @@ public class SailingTest
 		return next == null ? null : next.getName();
 	}
 
+	private static List<String> ready(int[] boat, int level, int construction, Method... on)
+	{
+		int[][] boats = new int[3][];
+		boats[boat[0]] = boat;
+		return Refit.ready(boats, boat[0], level, construction, 99, Set.of(on)).stream().map(Refit::getName).collect(Collectors.toList());
+	}
+
+	@Test
+	public void everythingInOneTrip()
+	{
+		assertEquals(List.of("Oak hull", "Iron keel", "Oak mast and linen sails", "Iron helm"), ready(boat(1, 0, 0, 0, 0), 24, 30, Method.COURIERS));
+		assertEquals("only what's better", List.of("Iron keel"), ready(boat(1, 1, 1, 1, 0), 24, 30, Method.COURIERS));
+		assertEquals("the best of each", List.of("Teak hull"), ready(boat(1, 0, 1, 1, 1), 35, 30, Method.COURIERS));
+		assertEquals("a raft has no keel", List.of("Oak base", "Iron helm"), ready(boat(0, 0, 1, 0, 0), 22, 30, Method.COURIERS));
+		int[] bare = boat(1, 1, 1, 1, 1);
+		bare[Refit.Part.HOOK.ordinal()] = 1;
+		assertEquals("for who salvages", List.of("Iron salvaging hook"), ready(bare, 24, 30, Method.SALVAGING));
+		assertEquals(List.of(), ready(bare, 24, 30, Method.COURIERS));
+	}
+
 	@Test
 	public void aRaftWillDoUntilTheTrials()
 	{

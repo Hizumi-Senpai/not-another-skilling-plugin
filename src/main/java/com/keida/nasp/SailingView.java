@@ -55,6 +55,10 @@ final class SailingView
 
 	/** The next thing for the boat, or null. */
 	Refit refit;
+	/** Everything that can be built on one boat right now, what each of them costs, and that boat. */
+	List<Refit> ready = List.of();
+	List<Long> prices = List.of();
+	Boat readyBoat;
 	/** The boat's health while it's low, or null. */
 	String health;
 	/** Whether both kinds of left clicks are on. */

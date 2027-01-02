@@ -1,0 +1,68 @@
+# The parts every boat is made of: 0 for a raft, 1 for a skiff and 2 for a sloop, and then the same as in refits.txt.
+# They're for who wants to build all they can in one go. Levels, versions and materials are from the Boat Upgrades plugin (BSD 2-Clause).
+0 | HULL | 1 | 20 | 8 | ANY | - | - | Oak base | Your boat can take more damage | 1521 10 Oak logs, 954 6 Rope, 1939 10 Swamp tar
+0 | HULL | 2 | 31 | 23 | ANY | - | - | Teak base | Your boat is faster and can take more damage | 6333 10 Teak logs, 954 6 Rope, 1939 10 Swamp tar, 32889 5 Lead bar
+0 | HULL | 3 | 48 | 41 | ANY | - | - | Mahogany base | Your boat can take more damage | 6332 10 Mahogany logs, 954 6 Rope, 1939 10 Swamp tar, 32889 5 Lead bar
+0 | HULL | 4 | 67 | 59 | ANY | - | - | Camphor base | Your boat is faster and can take more damage | 32904 10 Camphor logs, 954 6 Rope, 1939 10 Swamp tar, 32889 5 Lead bar
+0 | HULL | 5 | 81 | 75 | ANY | - | - | Ironwood base | Your boat can take more damage | 32907 10 Ironwood logs, 954 6 Rope, 1939 10 Swamp tar, 32892 5 Cupronickel bar
+0 | HULL | 6 | 93 | 84 | ANY | - | the Shimmering Atoll 19550 | Rosewood base | Your boat is faster and can take more damage | 32910 10 Rosewood logs, 954 6 Rope, 1939 10 Swamp tar, 32892 5 Cupronickel bar
+0 | SAILS | 1 | 24 | 11 | ANY | - | - | Oak mast and linen sails | Speed boosts last longer | 1521 5 Oak logs, 4820 20 Iron nails, 31472 5 Bolt of linen
+0 | SAILS | 2 | 36 | 26 | ANY | - | - | Teak mast and canvas sails | Speed boosts last longer | 6333 5 Teak logs, 1539 20 Steel nails, 31475 5 Bolt of canvas
+0 | SAILS | 3 | 52 | 45 | ANY | - | - | Mahogany mast and canvas sails | Speed boosts last longer | 6332 5 Mahogany logs, 4822 20 Mithril nails, 31475 5 Bolt of canvas
+0 | SAILS | 4 | 68 | 60 | ANY | - | - | Camphor mast and canvas sails | Speed boosts last longer | 32904 5 Camphor logs, 4823 20 Adamantite nails, 31475 5 Bolt of canvas
+0 | SAILS | 5 | 83 | 77 | ANY | - | - | Ironwood mast and cotton sails | Speed boosts last longer | 32907 5 Ironwood logs, 4824 20 Rune nails, 31478 5 Bolt of cotton
+0 | SAILS | 6 | 94 | 85 | ANY | - | Brittle Isle 19551 | Rosewood mast and cotton sails | Speed boosts last longer | 32910 5 Rosewood logs, 31406 20 Dragon nails, 31478 5 Bolt of cotton
+0 | HELM | 1 | 17 | 14 | ANY | - | - | Iron helm | Stands up better to rapids | 8778 2 Oak plank, 2351 4 Iron bar
+0 | HELM | 2 | 38 | 30 | ANY | - | - | Steel helm | Stands up better to rapids | 8780 2 Teak plank, 2353 4 Steel bar
+0 | HELM | 3 | 55 | 47 | ANY | - | - | Mithril helm | Stands up better to rapids | 8782 2 Mahogany plank, 2359 4 Mithril bar
+0 | HELM | 4 | 72 | 59 | ANY | - | - | Adamant helm | Stands up better to rapids | 31432 2 Camphor plank, 2361 4 Adamantite bar
+0 | HELM | 5 | 87 | 81 | ANY | - | - | Rune helm | Stands up better to rapids | 31435 2 Ironwood plank, 2363 4 Runite bar
+0 | HELM | 6 | 96 | 86 | ANY | - | - | Dragon helm | Stands up better to rapids | 31438 2 Rosewood plank, 31996 4 Dragon metal sheet
+1 | HULL | 1 | 20 | 8 | ANY | - | - | Oak hull | Your boat can take more damage | 32044 10 Oak hull parts, 4820 300 Iron nails, 1939 20 Swamp tar
+1 | HULL | 2 | 31 | 23 | ANY | - | - | Teak hull | Your boat is faster and can take more damage | 32047 10 Teak hull parts, 1539 300 Steel nails, 1939 20 Swamp tar, 32889 5 Lead bar
+1 | HULL | 3 | 48 | 41 | ANY | - | - | Mahogany hull | Your boat can take more damage | 32050 10 Mahogany hull parts, 4822 300 Mithril nails, 1939 20 Swamp tar, 32889 5 Lead bar
+1 | HULL | 4 | 67 | 59 | ANY | - | - | Camphor hull | Your boat is faster and can take more damage | 32053 10 Camphor hull parts, 4823 300 Adamantite nails, 1939 20 Swamp tar, 32889 5 Lead bar
+1 | HULL | 5 | 81 | 75 | ANY | - | - | Ironwood hull | Your boat can take more damage | 32056 10 Ironwood hull parts, 4824 300 Rune nails, 1939 20 Swamp tar, 32892 5 Cupronickel bar
+1 | HULL | 6 | 93 | 84 | ANY | - | the Shimmering Atoll 19550 | Rosewood hull | Your boat is faster and can take more damage | 32059 10 Rosewood hull parts, 31406 300 Dragon nails, 1939 20 Swamp tar, 32892 5 Cupronickel bar
+1 | SAILS | 1 | 24 | 11 | ANY | - | - | Oak mast and linen sails | Speed boosts last longer | 1521 10 Oak logs, 4820 40 Iron nails, 31472 5 Bolt of linen
+1 | SAILS | 2 | 36 | 26 | ANY | - | - | Teak mast and canvas sails | Speed boosts last longer | 6333 10 Teak logs, 1539 40 Steel nails, 31475 5 Bolt of canvas
+1 | SAILS | 3 | 52 | 45 | ANY | - | - | Mahogany mast and canvas sails | Speed boosts last longer | 6332 10 Mahogany logs, 4822 40 Mithril nails, 31475 5 Bolt of canvas
+1 | SAILS | 4 | 68 | 60 | ANY | - | - | Camphor mast and canvas sails | Speed boosts last longer | 32904 10 Camphor logs, 4823 40 Adamantite nails, 31475 5 Bolt of canvas
+1 | SAILS | 5 | 83 | 77 | ANY | - | - | Ironwood mast and cotton sails | Speed boosts last longer | 32907 10 Ironwood logs, 4824 40 Rune nails, 31478 5 Bolt of cotton
+1 | SAILS | 6 | 94 | 85 | ANY | - | Brittle Isle 19551 | Rosewood mast and cotton sails | Speed boosts last longer | 32910 10 Rosewood logs, 31406 40 Dragon nails, 31478 5 Bolt of cotton
+1 | HELM | 1 | 17 | 14 | ANY | - | - | Iron helm | Stands up better to rapids | 8778 3 Oak plank, 2351 6 Iron bar
+1 | HELM | 2 | 38 | 30 | ANY | - | - | Steel helm | Stands up better to rapids | 8780 3 Teak plank, 2353 6 Steel bar
+1 | HELM | 3 | 55 | 47 | ANY | - | - | Mithril helm | Stands up better to rapids | 8782 3 Mahogany plank, 2359 6 Mithril bar
+1 | HELM | 4 | 72 | 59 | ANY | - | - | Adamant helm | Stands up better to rapids | 31432 3 Camphor plank, 2361 6 Adamantite bar
+1 | HELM | 5 | 87 | 81 | ANY | - | - | Rune helm | Stands up better to rapids | 31435 3 Ironwood plank, 2363 6 Runite bar
+1 | HELM | 6 | 96 | 86 | ANY | - | - | Dragon helm | Stands up better to rapids | 31438 3 Rosewood plank, 31996 6 Dragon metal sheet
+1 | KEEL | 1 | 22 | 17 | ANY | - | - | Iron keel | Your boat can take more damage | 32002 10 Iron keel parts
+1 | KEEL | 2 | 39 | 32 | ANY | - | - | Steel keel | Your boat can take more damage | 32005 10 Steel keel parts, 32889 5 Lead bar
+1 | KEEL | 3 | 54 | 50 | ANY | - | - | Mithril keel | Your boat can take more damage | 32008 10 Mithril keel parts, 32889 5 Lead bar
+1 | KEEL | 4 | 66 | 62 | ANY | - | - | Adamant keel | Your boat can take more damage | 32011 10 Adamant keel parts, 32889 5 Lead bar
+1 | KEEL | 5 | 85 | 78 | ANY | - | - | Rune keel | Your boat can take more damage | 32014 10 Rune keel parts, 32892 5 Cupronickel bar
+1 | KEEL | 6 | 97 | 87 | ANY | - | - | Dragon keel | Your boat can take more damage | 32017 10 Dragon keel parts, 32892 5 Cupronickel bar
+2 | HULL | 1 | 20 | 8 | ANY | - | - | Oak hull | Your boat can take more damage | 32065 16 Large oak hull parts, 4820 600 Iron nails, 1939 25 Swamp tar
+2 | HULL | 2 | 31 | 23 | ANY | - | - | Teak hull | Your boat is faster and can take more damage | 32068 16 Large teak hull parts, 1539 600 Steel nails, 1939 25 Swamp tar, 32889 5 Lead bar
+2 | HULL | 3 | 48 | 41 | ANY | - | - | Mahogany hull | Your boat can take more damage | 32071 16 Large mahogany hull parts, 4822 600 Mithril nails, 1939 25 Swamp tar, 32889 5 Lead bar
+2 | HULL | 4 | 67 | 59 | ANY | - | - | Camphor hull | Your boat is faster and can take more damage | 32074 16 Large camphor hull parts, 4823 600 Adamantite nails, 1939 25 Swamp tar, 32889 5 Lead bar
+2 | HULL | 5 | 81 | 75 | ANY | - | - | Ironwood hull | Your boat can take more damage | 32077 16 Large ironwood hull parts, 4824 600 Rune nails, 1939 25 Swamp tar, 32892 5 Cupronickel bar
+2 | HULL | 6 | 93 | 84 | ANY | - | the Shimmering Atoll 19550 | Rosewood hull | Your boat is faster and can take more damage | 32080 16 Large rosewood hull parts, 31406 600 Dragon nails, 1939 25 Swamp tar, 32892 5 Cupronickel bar
+2 | SAILS | 1 | 24 | 11 | ANY | - | - | Oak mast and linen sails | Speed boosts last longer | 1521 15 Oak logs, 4820 60 Iron nails, 31472 10 Bolt of linen
+2 | SAILS | 2 | 36 | 26 | ANY | - | - | Teak mast and canvas sails | Speed boosts last longer | 6333 15 Teak logs, 1539 60 Steel nails, 31475 10 Bolt of canvas
+2 | SAILS | 3 | 52 | 45 | ANY | - | - | Mahogany mast and canvas sails | Speed boosts last longer | 6332 15 Mahogany logs, 4822 60 Mithril nails, 31475 10 Bolt of canvas
+2 | SAILS | 4 | 68 | 60 | ANY | - | - | Camphor mast and canvas sails | Speed boosts last longer | 32904 15 Camphor logs, 4823 60 Adamantite nails, 31475 10 Bolt of canvas
+2 | SAILS | 5 | 83 | 77 | ANY | - | - | Ironwood mast and cotton sails | Speed boosts last longer | 32907 15 Ironwood logs, 4824 60 Rune nails, 31478 10 Bolt of cotton
+2 | SAILS | 6 | 94 | 85 | ANY | - | Brittle Isle 19551 | Rosewood mast and cotton sails | Speed boosts last longer | 32910 15 Rosewood logs, 31406 60 Dragon nails, 31478 10 Bolt of cotton
+2 | HELM | 1 | 17 | 14 | ANY | - | - | Iron helm | Stands up better to rapids | 8778 4 Oak plank, 2351 8 Iron bar
+2 | HELM | 2 | 38 | 30 | ANY | - | - | Steel helm | Stands up better to rapids | 8780 4 Teak plank, 2353 8 Steel bar
+2 | HELM | 3 | 55 | 47 | ANY | - | - | Mithril helm | Stands up better to rapids | 8782 4 Mahogany plank, 2359 8 Mithril bar
+2 | HELM | 4 | 72 | 59 | ANY | - | - | Adamant helm | Stands up better to rapids | 31432 4 Camphor plank, 2361 8 Adamantite bar
+2 | HELM | 5 | 87 | 81 | ANY | - | - | Rune helm | Stands up better to rapids | 31435 4 Ironwood plank, 2363 8 Runite bar
+2 | HELM | 6 | 96 | 86 | ANY | - | - | Dragon helm | Stands up better to rapids | 31438 4 Rosewood plank, 31996 8 Dragon metal sheet
+2 | KEEL | 1 | 22 | 17 | ANY | - | - | Iron keel | Your boat can take more damage | 32023 16 Large iron keel parts
+2 | KEEL | 2 | 39 | 32 | ANY | - | - | Steel keel | Your boat can take more damage | 32026 16 Large steel keel parts, 32889 5 Lead bar
+2 | KEEL | 3 | 54 | 50 | ANY | - | - | Mithril keel | Your boat can take more damage | 32029 16 Large mithril keel parts, 32889 5 Lead bar
+2 | KEEL | 4 | 66 | 62 | ANY | - | - | Adamant keel | Your boat can take more damage | 32032 16 Large adamant keel parts, 32889 5 Lead bar
+2 | KEEL | 5 | 85 | 78 | ANY | - | - | Rune keel | Your boat can take more damage | 32035 16 Large rune keel parts, 32892 5 Cupronickel bar
+2 | KEEL | 6 | 97 | 87 | ANY | - | - | Dragon keel | Your boat can take more damage | 32038 16 Large dragon keel parts, 32892 5 Cupronickel bar

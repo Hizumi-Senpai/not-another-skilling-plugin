@@ -10,16 +10,22 @@ import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Plans;
 import com.keida.nasp.sailing.Refit;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.TileObject;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
@@ -28,6 +34,11 @@ import net.runelite.client.game.ItemManager;
 /** Takes the player through getting something for the boat, step by step: the plans, what it's made of, and who builds it. And to new crew. */
 class Errands
 {
+	/** The errand for everything that can be built at once. The others go by the name of a part or a crewmate. */
+	static final String ALL = "All upgrades";
+	/** How much of the inventory parts can take up, with room left for a hammer and a saw. */
+	private static final int ROOM = 25;
+	private static final int BAG_SLOTS = 28;
 	private static final Supply SPADE = new Supply(ItemID.SPADE, "spade", 1);
 	private static final int AT_DIG = 3;
 	/** How far across the Shipyard is. */
@@ -46,8 +57,12 @@ class Errands
 	/** What to click in the inventory right now, or null, and what to buy. */
 	private volatile Supply use;
 	private volatile List<Supply> shopping = List.of();
-	/** What the player had everything for on their boat at the Shipyard, or nothing. */
-	private String building = "";
+	/** What to build right now at the Shipyard, or null. */
+	private volatile Refit building;
+	/** What has been built on this errand. What's on a boat can only be seen from on board, and that may be a while. */
+	private final Set<String> built = new HashSet<>();
+	/** What to have in the inventory for it. */
+	private volatile List<Supply> load = List.of();
 
 	Errands(Client client, ItemManager itemManager, Stock stock, SailingGuide guide)
 	{
@@ -60,6 +75,25 @@ class Errands
 	Supply getUse()
 	{
 		return use;
+	}
+
+	/** What to pick at the Shipyard right now, or null. */
+	Refit getBuilding()
+	{
+		return building;
+	}
+
+	List<Supply> getLoad()
+	{
+		return load;
+	}
+
+	/** For a new errand. */
+	void reset()
+	{
+		building = null;
+		built.clear();
+		load = List.of();
 	}
 
 	/** What's missing with a word that starts with what's typed at the Exchange. */
@@ -87,8 +121,10 @@ class Errands
 	{
 		use = null;
 		shopping = List.of();
+		noticeBuilt();
+		building = null;
 		SailingView view = guide.getView();
-		List<Stop> next = view == null ? null : view.refit != null && errand.equals(view.refit.getName()) ? refit(view, here)
+		List<Stop> next = view == null ? null : !wanted(view, errand).isEmpty() ? refit(view, errand, here)
 			: view.crew != null && errand.equals(view.crew.getName()) ? List.of(crew(view.crew)) : null;
 		if (next == null || !guide.isAboard() || next.stream().anyMatch(s -> s.dock != null || s.x == here.getX()))
 		{
@@ -121,40 +157,89 @@ class Errands
 		return needs.stream().filter(s -> owned.getOrDefault(s.getItemId(), 0) < s.getQuantity()).collect(Collectors.toList());
 	}
 
+	/** What's left to build for an errand. */
+	private List<Refit> wanted(SailingView view, String errand)
+	{
+		Stream<Refit> parts = errand.equals(ALL) ? view.ready.stream() : Stream.ofNullable(view.refit).filter(r -> errand.equals(r.getName()));
+		return parts.filter(r -> !built.contains(r.getName())).collect(Collectors.toList());
+	}
+
 	/** Whether it has been built or hired since. */
 	boolean isDone(String errand)
 	{
+		noticeBuilt();
 		SailingView view = guide.getView();
-		return (view.refit == null || !errand.equals(view.refit.getName())) && (view.crew == null || !errand.equals(view.crew.getName()));
+		return wanted(view, errand).isEmpty() && (view.crew == null || !errand.equals(view.crew.getName()));
 	}
 
-	/** Whether what it's made of is gone since. What's on a boat can only be seen from on board, and that may be a while. */
-	boolean isBuilt(String errand)
+	/** At the Shipyard, what something is made of only goes when it's built. */
+	private void noticeBuilt()
 	{
-		SailingView view = guide.getView();
-		boolean built = !building.isEmpty() && building.equals(errand) && view.refit != null && errand.equals(view.refit.getName())
-			&& !missing(view.refit.getMaterials(), guide.getCarried()).isEmpty();
-		building = built ? "" : building;
-		return built;
+		if (building != null && !missing(building.getMaterials(), guide.getCarried()).isEmpty())
+		{
+			built.add(building.getName());
+			building = null;
+		}
 	}
 
-	private List<Stop> refit(SailingView view, WorldPoint here)
+	/** What all of these take together. */
+	private static List<Supply> materials(List<Refit> parts)
 	{
-		Refit refit = view.refit;
-		if (view.planless)
+		Map<Integer, Supply> needs = new LinkedHashMap<>();
+		parts.forEach(p -> p.getMaterials().forEach(m -> m.addTo(needs)));
+		return new ArrayList<>(needs.values());
+	}
+
+	/** As many of these as fit in the inventory, and always the first. */
+	private List<Refit> fitting(List<Refit> parts)
+	{
+		List<Refit> some = new ArrayList<>();
+		for (Refit part : parts)
+		{
+			some.add(part);
+			if (some.size() > 1 && slots(materials(some)) > ROOM)
+			{
+				some.remove(part);
+			}
+		}
+		return some;
+	}
+
+	private int slots(List<Supply> items)
+	{
+		return items.stream().mapToInt(i -> itemManager.getItemComposition(i.getItemId()).isStackable() ? 1 : i.getQuantity()).sum();
+	}
+
+	/** "oak hull and iron keel". */
+	private static String names(List<Refit> parts)
+	{
+		List<String> names = parts.stream().map(p -> p.getName().toLowerCase(Locale.ENGLISH)).collect(Collectors.toList());
+		int last = names.size() - 1;
+		return last == 0 ? names.get(0) : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
+	}
+
+	private List<Stop> refit(SailingView view, String errand, WorldPoint here)
+	{
+		boolean all = errand.equals(ALL);
+		List<Refit> parts = wanted(view, errand);
+		Refit refit = parts.get(0);
+		if (!all && view.planless)
 		{
 			return plans(Plans.of(refit.getFound()), refit.getPlans(), here);
 		}
-		Boat boat = refit.isBoat() ? null : view.boat;
+		Boat boat = refit.isBoat() ? null : all ? view.readyBoat : view.boat;
 		Dock at = boat == null || guide.isOn(boat) ? null : boat.getDock();
-		List<Stop> gather = gather(refit.getMaterials(), at, here, "what you need for your " + refit.getName().toLowerCase(Locale.ENGLISH));
+		List<Refit> now = fitting(parts);
+		load = materials(now);
+		List<Stop> gather = gather(materials(parts), load, at, here, "what you need for your " + names(now)
+			+ (now.size() < parts.size() ? ". The rest doesn't fit, so that's for the next trip" : ""));
 		if (gather != null)
 		{
 			return getBlocker(refit) == null ? gather : null;
 		}
 		if (at != null && at.hasShipwright())
 		{
-			return List.of(shipwright(refit, boat, at));
+			return List.of(shipwright(now, boat, at));
 		}
 		if (at != null && (guide.isAboard() || guide.isLoaded() || boat.getRecoveryCost() > Boat.WORTH_PAYING))
 		{
@@ -168,15 +253,16 @@ class Errands
 			List<Stop> coins = guide.coins(boat.getRecoveryCost(), boat.getRecoveryCost() * 2);
 			return coins != null ? coins : guide.docks().stream().filter(Dock::hasShipwright).map(d -> guide.recovery(boat, d)).collect(Collectors.toList());
 		}
-		return guide.docks().stream().filter(Dock::hasShipwright).map(d -> shipwright(refit, boat, d)).collect(Collectors.toList());
+		return guide.docks().stream().filter(Dock::hasShipwright).map(d -> shipwright(now, boat, d)).collect(Collectors.toList());
 	}
 
 	/** Shipwrights only work on a boat that's at their own dock. */
-	private Stop shipwright(Refit refit, Boat boat, Dock dock)
+	private Stop shipwright(List<Refit> parts, Boat boat, Dock dock)
 	{
+		Refit refit = parts.get(0);
 		List<String> todo = new ArrayList<>(List.of(refit.isBoat() ? "Buy a " + refit.getName().toLowerCase(Locale.ENGLISH) + "."
-			: "Pick Customise-boat" + (boat == null ? "." : " and then your " + boat.getKind() + ".") + " At the Shipyard you build it: " + refit.getName() + "."));
-		if (guide.getView().construction < refit.getConstruction())
+			: "Pick Customise-boat" + (boat == null ? "." : " and then your " + boat.getKind() + ".") + " At the Shipyard you build it: " + parts.stream().map(Refit::getName).collect(Collectors.joining(", ")) + "."));
+		if (parts.stream().anyMatch(p -> guide.getView().construction < p.getConstruction()))
 		{
 			todo.add("Bring some extra coins. You pay a fee, because your Construction level is too low to do it yourself.");
 		}
@@ -194,12 +280,14 @@ class Errands
 		use = null;
 		shopping = List.of();
 		SailingView view = guide.getView();
-		Refit refit = view == null || view.refit == null || !errand.equals(view.refit.getName()) ? null : view.refit;
+		List<Refit> parts = view == null ? List.of() : wanted(view, errand);
 		Map<Integer, Integer> bag = guide.getCarried();
-		boolean ready = refit != null && missing(refit.getMaterials(), bag).isEmpty();
-		if (refit == null || refit.isBoat() || !ready)
+		Refit refit = parts.stream().filter(p -> !p.isBoat() && missing(p.getMaterials(), bag).isEmpty()).findFirst().orElse(null);
+		building = refit;
+		if (refit == null)
 		{
-			return inside(ObjectID.SAILING_SHIPYARD_PORTAL_EXIT, "Leave through the portal", refit == null ? "You're done here." : "You don't have everything for your " + refit.getName().toLowerCase(Locale.ENGLISH) + " yet.", here);
+			return inside(ObjectID.SAILING_SHIPYARD_PORTAL_EXIT, "Leave through the portal", parts.isEmpty() ? "You're done here."
+				: "Next, get what you need for your " + parts.get(0).getName().toLowerCase(Locale.ENGLISH) + ".", here);
 		}
 		if (refit.isOnBoard())
 		{
@@ -213,7 +301,6 @@ class Errands
 		{
 			return inside(SAW_CRATE, "Take a saw", "You need it to build your " + refit.getName().toLowerCase(Locale.ENGLISH) + ". It's free.", here);
 		}
-		building = errand;
 		return inside(ObjectID.SAILING_GANGPLANK_SHIPYARD, "Board your boat", "Click a free spot on deck and build: " + refit.getName() + ". If you have an older one, click that.", here);
 	}
 
@@ -224,11 +311,11 @@ class Errands
 		return new Stop(title, List.of(todo), spot.getX(), spot.getY(), id);
 	}
 
-	/** To the Exchange for what the player doesn't have and to the bank for the rest, or null once they're carrying all of it. @param to the dock they're going to with it, or null */
-	private List<Stop> gather(List<Supply> needs, Dock to, WorldPoint here, String what)
+	/** To the Exchange for what the player doesn't have and to the bank for the rest, or null once they're carrying all of it. @param now what to bring this time @param to the dock they're going to with it, or null */
+	private List<Stop> gather(List<Supply> needs, List<Supply> now, Dock to, WorldPoint here, String what)
 	{
 		List<Supply> buy = missing(needs, stock.total());
-		List<Supply> fetch = missing(needs, guide.getCarried());
+		List<Supply> fetch = missing(now, guide.getCarried());
 		Supply ride = to == null || fetch.isEmpty() ? null : guide.ride(to, here, !buy.isEmpty() && client.getVarbitValue(VarbitID.IRONMAN) == 0);
 		if (ride != null)
 		{
@@ -246,7 +333,14 @@ class Errands
 			return List.of(stop);
 		}
 		boolean noted = fetch.stream().anyMatch(s -> guide.getNotes().getOrDefault(s.getItemId(), 0) > 0);
-		return fetch.isEmpty() ? null : guide.fetch(fetch, (noted ? "Put your notes in the bank first. Then take" : "Take") + " out " + what + ".");
+		String first = noted ? "Put your notes in the bank first. Then take" : slots(fetch) > emptySlots() ? "Make room in your bag first. Then take" : "Take";
+		return fetch.isEmpty() ? null : guide.fetch(fetch, first + " out " + what + ".");
+	}
+
+	private int emptySlots()
+	{
+		ItemContainer bag = client.getItemContainer(InventoryID.INV);
+		return BAG_SLOTS - (bag == null ? 0 : (int) Arrays.stream(bag.getItems()).filter(i -> i.getId() > 0).count());
 	}
 
 	private List<Stop> plans(Plans plans, String island, WorldPoint here)
@@ -271,7 +365,7 @@ class Errands
 		{
 			return List.of(land(new Stop("Plans on " + island, List.of("Open the lockbox with your small key."), plans.getBoxX(), plans.getBoxY(), plans.getBox()), here));
 		}
-		List<Stop> spade = guide.isAboard() && !bag.containsKey(SPADE.getItemId()) ? List.of(new Stop("Bank", List.of(), 0, 0, -1)) : gather(List.of(SPADE), null, here, "your spade");
+		List<Stop> spade = guide.isAboard() && !bag.containsKey(SPADE.getItemId()) ? List.of(new Stop("Bank", List.of(), 0, 0, -1)) : gather(List.of(SPADE), List.of(SPADE), null, here, "your spade");
 		if (spade != null)
 		{
 			return spade;

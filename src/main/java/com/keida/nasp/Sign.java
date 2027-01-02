@@ -37,6 +37,14 @@ final class Sign
 		graphics.drawRoundRect(x, y, width - 1, height - 1, 8, 8);
 	}
 
+	/** A one-line sign to the left of a spot, for when what's above that shouldn't be covered. */
+	static void drawBefore(Graphics2D graphics, String text, Rectangle spot)
+	{
+		FontMetrics bold = graphics.getFontMetrics(FontManager.getRunescapeBoldFont());
+		int width = bold.stringWidth(text) + PADDING * 2;
+		drawAt(graphics, text, Math.max(width / 2, spot.x - GAP - width / 2), (int) spot.getCenterY() - bold.getHeight() / 2 - PADDING);
+	}
+
 	/** A one-line sign whose top edge sits at this spot. */
 	static void drawAt(Graphics2D graphics, String text, int x, int top)
 	{

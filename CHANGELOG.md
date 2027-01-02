@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.0
+
+- **All you can build now.** A new card for your boat lists every part your levels allow that beats the one you have, with prices. *Get all* buys it in one go. What doesn't fit in your bag waits in your bank for the next trip, so it's one visit to the Exchange.
+- **The Shipyard window** points at the *Build* button now. Before, it put a box around the name that ran out of the window. It tells you to scroll when the part is further down, and the sign doesn't cover the tab above any more.
+- After you build something, it no longer says for a moment that you don't have everything for it.
+
 ## 0.52.18
 
 - **Boat upgrades bring a teleport.** When you get the parts out of the bank, it also takes something that goes near your boat, such as a Camelot teleport for Catherby. Without one, it adds a cheap tab to what you buy. You can turn this off with *Use tabs and jewellery*.

@@ -5,12 +5,15 @@ import com.keida.nasp.core.Supply;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Something to build on the boat that a trial asks for or that makes training faster, and what it's worth. The list is in refits.txt. */
 public final class Refit
@@ -46,10 +49,10 @@ public final class Refit
 		BOAT, HULL, SAILS, HELM, KEEL, FOCUS, HOOK, STATION, CATCHER, INOCULATION, EXTRACTOR, BRAZIER, HOLD, KEG, CANNON, NET
 	}
 
-	/** What it's good for. The last two are for before the first trial. */
+	/** What it's good for. Raft and skiff are for before the first trial, and the last one is for the parts any boat has. */
 	private enum Use
 	{
-		SAIL, TRIALS, SEA, COURIERS, SALVAGE, TRAWL, BOUNTY, RAFT, SKIFF;
+		SAIL, TRIALS, SEA, COURIERS, SALVAGE, TRAWL, BOUNTY, RAFT, SKIFF, ANY;
 
 		private boolean isFor(Method method)
 		{
@@ -61,6 +64,9 @@ public final class Refit
 	private static final Set<Part> ON_BOARD = EnumSet.of(Part.HULL, Part.SAILS, Part.HELM, Part.KEEL, Part.BRAZIER);
 	private static final Set<Part> ON_RAFTS = EnumSet.of(Part.HOOK, Part.HOLD, Part.CANNON);
 	private static final List<Refit> ALL = Lines.of("refits.txt").stream().map(Refit::new).collect(Collectors.toList());
+	/** What each kind of boat is made of, by how the game numbers those. */
+	private static final Map<Integer, List<Refit>> PARTS = Lines.of("parts.txt").stream().map(l -> l.split(" \\| ", 2))
+		.collect(Collectors.groupingBy(l -> Integer.parseInt(l[0]), Collectors.mapping(l -> new Refit(l[1]), Collectors.toList())));
 
 	private final Part part;
 	/** Which version of the part it is, as the game counts them. */
@@ -141,6 +147,24 @@ public final class Refit
 			}
 		}
 		return best;
+	}
+
+	/**
+	 * Everything that can go on one boat right now and is better than what's there, with the best version of each. The parts it's made of
+	 * count whatever the player does, and the rest only if it's for something they do.
+	 *
+	 * @param type what kind of boat, as the game numbers them
+	 */
+	public static List<Refit> ready(int[][] boats, int type, int level, int construction, int goal, Collection<Method> on)
+	{
+		List<Refit> ready = new ArrayList<>();
+		for (Part part : List.of(Part.HULL, Part.KEEL, Part.SAILS, Part.HELM))
+		{
+			PARTS.get(type).stream().filter(r -> r.part == part && r.tier > boats[type][part.ordinal()] && r.isReady(level, construction)).max(Comparator.comparingInt(r -> r.tier)).ifPresent(ready::add);
+		}
+		ALL.stream().filter(r -> r.part != Part.BOAT && ready.stream().noneMatch(o -> o.part == r.part) && r.part.ordinal() > Part.KEEL.ordinal() && r.kind(boats, on) == type
+			&& r.isMissing(boats, on, goal) && r.isReady(level, construction) && !r.isBeaten(boats, level, construction, on, goal)).forEach(ready::add);
+		return ready;
 	}
 
 	/** What the player could do but for this, or null. A better version will do. */
@@ -275,7 +299,7 @@ public final class Refit
 
 	public static Set<Integer> items()
 	{
-		return ALL.stream().flatMap(r -> r.materials.stream()).map(Supply::getItemId).collect(Collectors.toSet());
+		return Stream.concat(ALL.stream(), PARTS.values().stream().flatMap(List::stream)).flatMap(r -> r.materials.stream()).map(Supply::getItemId).collect(Collectors.toSet());
 	}
 
 	public String getName()
