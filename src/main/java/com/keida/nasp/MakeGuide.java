@@ -234,7 +234,7 @@ class MakeGuide
 		{
 			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(servant() == null ? "hired" : "dismiss my servant")).limit(1).boxed().collect(Collectors.toSet());
 		}
-		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId()) : Set.of();
+		return build > 0 ? Set.of(build) : !options.isEmpty() && options.get(0).contains("Really remove it") ? DestinationOverlay.agree(options) : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId(), toAskFor(recipe.getInputs().get(0))) : Set.of();
 	}
 
 	/** What to do with it, in a few words. */
@@ -1168,14 +1168,18 @@ class MakeGuide
 			&& recipe.getInputs().stream().allMatch(i -> Servant.isFetching(i.getItemId()) ? owned.getOrDefault(i.getItemId(), 0) - bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity() : bag.getOrDefault(i.getItemId(), 0) >= i.getQuantity());
 	}
 
+	/** What's left of the last load is built with before they're back. They hold on to what doesn't fit. */
+	private int toAskFor(Supply planks)
+	{
+		return Math.min(servant() == null ? 0 : servant().getCarries(), empty + carried.getOrDefault(planks.getItemId(), 0) / planks.getQuantity() * planks.getQuantity());
+	}
+
 	private String askServant(Recipe recipe)
 	{
 		Supply planks = recipe.getInputs().get(0);
-		// What's left of the last load is built with before they're back. They hold on to what doesn't fit.
-		int room = empty + carried.getOrDefault(planks.getItemId(), 0) / planks.getQuantity() * planks.getQuantity();
 		return Servant.find(client) == null ? "Call your servant: open House Options in your settings tab, and click Call Servant."
 			: owing ? "Pay your servant " + Format.number(servant().getPay()) + " coins. Talk to him and pick \"Okay, here's " + Format.number(servant().getPay()) + " coins.\""
-			: "Ask your servant for " + Servant.nameOf(planks.getItemId()) + ". When he asks how many, type " + Math.min(servant().getCarries(), room) + ".";
+			: "Ask your servant for " + Servant.nameOf(planks.getItemId()) + ". When he asks how many, type " + toAskFor(planks) + ".";
 	}
 
 	/** Whether the servant has to be called over, with the button for that. */

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.51.1
+
+- **Your servant's last order:** if that was for fewer planks than he can bring now, or for other planks, *Something else* is outlined, so you can type the right number. Once it's right, repeating it is outlined again.
+
 ## 0.51.0
 
 All Sailing. It takes in what the other sailing plugins did that this one didn't.
