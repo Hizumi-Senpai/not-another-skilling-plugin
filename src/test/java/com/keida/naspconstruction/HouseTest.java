@@ -163,6 +163,9 @@ public class HouseTest
 		assertEquals("a better servant brings more", Set.of(2), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 20 x Oak plank", "Something else..."), oak, 24));
 		assertEquals("too many is fine", Set.of(1), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 24 x Oak plank", "Something else..."), oak, 23));
 		assertEquals("the wrong planks", Set.of(2), Servant.answer(List.of("Repeat last task?", "Fetch from bank: 24 x Teak plank", "Something else..."), oak, 24));
+		assertEquals("two larders while he's out", 2, Servant.DEMON.getSpare(6));
+		assertEquals("one for someone who takes their time", 1, Servant.DEMON.getSpare(10));
+		assertEquals("the butler is slower", 3, Servant.BUTLER.getSpare(6));
 	}
 
 	@Test

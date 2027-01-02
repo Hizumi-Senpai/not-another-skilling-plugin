@@ -73,6 +73,8 @@ final class MakeView
 	boolean here;
 	/** Whether a servant has to be asked for more. */
 	boolean fetching;
+	/** Whether they're out getting it, and there's nothing left to build with until they're back. */
+	boolean waiting;
 	String todo;
 	/** What to put in the bank before taking anything out, or null. */
 	String first;

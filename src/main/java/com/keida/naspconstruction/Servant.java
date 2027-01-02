@@ -20,11 +20,13 @@ import net.runelite.client.util.Text;
 /** Whoever works in the player's house. What they cost and what they say is from the OSRS Wiki. */
 enum Servant
 {
-	RICK("Rick", 20, 500, 6), MAID("Maid", 25, 1_000, 10), COOK("Cook", 30, 3_000, 16), BUTLER("Butler", 40, 5_000, 20), DEMON("Demon butler", 50, 10_000, 26);
+	RICK("Rick", 20, 500, 6, 100), MAID("Maid", 25, 1_000, 10, 50), COOK("Cook", 30, 3_000, 16, 28), BUTLER("Butler", 40, 5_000, 20, 20), DEMON("Demon butler", 50, 10_000, 26, 12);
 
 	static final int TRIPS_PER_PAY = 8;
 	/** What fits next to a saw, a hammer, a teleport and the coins. */
 	private static final int ROOM = 24;
+	/** Ticks it takes to talk to them. Someone who's back too soon holds on to what doesn't fit and has to be asked for it. */
+	private static final int TALK = 5;
 	/** What's kept in place of a name once the player has let theirs go. */
 	static final String NOBODY = "NOBODY";
 	/** How many of something the last task was for. */
@@ -40,9 +42,12 @@ enum Servant
 	/** To hire them, and again after every eight trips. */
 	private final int pay;
 	private final int carries;
+	/** Ticks until they're back. */
+	private final int trip;
 
-	Servant(String label, int level, int pay, int carries)
+	Servant(String label, int level, int pay, int carries, int trip)
 	{
+		this.trip = trip;
 		this.carries = carries;
 		this.label = label;
 		this.level = level;
@@ -68,6 +73,22 @@ enum Servant
 	int getCarries()
 	{
 		return Math.min(carries, ROOM);
+	}
+
+	int getTrip()
+	{
+		return trip;
+	}
+
+	/**
+	 * How many to still have the planks for when sending them off, so that there's hardly any waiting. Having to talk again is fine if the wait
+	 * would take longer than that.
+	 *
+	 * @param pace how many ticks the player takes to build one and take it out
+	 */
+	int getSpare(double pace)
+	{
+		return Math.max(1, (int) Math.ceil((trip - TALK) / pace));
 	}
 
 	/** Who works for the player now, or null. The game doesn't always say so right after hiring, or which one it is. @param saved who was last seen working for them, or null */
