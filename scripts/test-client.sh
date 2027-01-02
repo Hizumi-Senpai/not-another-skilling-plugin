@@ -152,16 +152,12 @@ fi
 
 find_test_home
 
-# Gets the newest version: from the branch the folder is on, and from main if that has gone further since. A branch with work of
-# its own stays as it is, and git never touches changed files.
+# Gets the newest version from the branch the folder is on. Git never touches changed files.
 update() {
-	local newer
 	git -C "$1" fetch --quiet origin || echo "  (couldn't look for updates to $(basename "$1"))"
-	for newer in '@{upstream}' origin/main; do
-		if git -C "$1" merge-base --is-ancestor HEAD "$newer" 2>/dev/null; then
-			git -C "$1" merge --ff-only --quiet "$newer" || echo "  (couldn't update $(basename "$1"), using what's there. The reason is above)"
-		fi
-	done
+	if git -C "$1" merge-base --is-ancestor HEAD '@{upstream}' 2>/dev/null; then
+		git -C "$1" merge --ff-only --quiet '@{upstream}' || echo "  (couldn't update $(basename "$1"), using what's there. The reason is above)"
+	fi
 }
 
 version_of() { sed -n 's/^version=//p'; }
@@ -193,10 +189,10 @@ echo "Plugins:"
 update "$here"
 describe "$here"
 version="$(version_of <"$here/runelite-plugin.properties")"
-newest="$(git -C "$here" show origin/main:runelite-plugin.properties 2>/dev/null | version_of || true)"
+newest="$(git -C "$here" show '@{upstream}:runelite-plugin.properties' 2>/dev/null | version_of || true)"
 if [[ -n "$newest" && "$newest" != "$version" && "$(printf '%s\n' "$version" "$newest" | sort -V | tail -n 1)" == "$newest" ]]; then
 	echo "NOT THE NEWEST: this is $version, and $newest is out."
-	command -v notify-send >/dev/null && notify-send -u critical "Plugin test client" "This is version $version of the skilling plugin, and $newest is out. It couldn't be updated. Details are in $log" || true
+	command -v notify-send >/dev/null && notify-send -u critical "Plugin test client" "This is version $version of NASP-Farming, and $newest is out. It couldn't be updated. Details are in $log" || true
 fi
 alongside=""
 for plugin in "${!folder_for[@]}"; do
@@ -215,7 +211,7 @@ if [[ -L "$settings" ]]; then
 	echo "Settings:     shared with $(readlink "$settings")"
 fi
 echo "Starting. The first time takes a few minutes."
-command -v notify-send >/dev/null && notify-send "Plugin test client" "Starting with $((${#folder_for[@]} + 1)) plugins, skilling plugin $version" || true
+command -v notify-send >/dev/null && notify-send "Plugin test client" "Starting with $((${#folder_for[@]} + 1)) plugins, NASP-Farming $version" || true
 
 export JAVA_HOME="$java_home"
 cd "$here"
