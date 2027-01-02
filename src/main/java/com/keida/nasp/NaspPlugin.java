@@ -159,6 +159,8 @@ public class NaspPlugin extends Plugin
 	private static final int LANDING_TILES = 8;
 	/** How long a look in the bank stays good for: five minutes. */
 	private static final int BANK_TICKS = 500;
+	/** How long to wait at a patch the player has nothing for: about five seconds. */
+	private static final int OUT_TICKS = 8;
 	/** After this long logged out, a run in progress is started afresh. */
 	private static final int AWAY_SECONDS = 30 * 60;
 	/** How long it can take before something that was just planted shows. */
@@ -310,6 +312,8 @@ public class NaspPlugin extends Plugin
 	/** How many steps this visit had at the most. */
 	private int visitTotal;
 	private int emptySlots = Packing.INVENTORY;
+	/** How many ticks in a row there was nothing to plant here. */
+	private int outFor;
 	/** Slots that come free by having every herb in the inventory noted, and all the fruit. */
 	private int notable;
 	private int notableFruit;
@@ -1625,17 +1629,34 @@ public class NaspPlugin extends Plugin
 		boolean buying = sold && isNear(WayFinder.tile(CropPack.JANE), GUILD_TILES);
 		String seller = buying ? "Amelia" : cureSeller(stop, tool);
 		followShop(stop, buying);
-		if (lacking && !fetching && !sold && errand == null && stock.hasSeen(BANK))
+		boolean vaulted = lacking && !fetching && !sold && errand == null && guild && has(plant, VAULT);
+		boolean out = lacking && !fetching && !sold && errand == null && !vaulted && stock.hasSeen(BANK);
+		if (vaulted)
+		{
+			errand = Errand.inVault(RunView.amount(plant.getPlant()).toLowerCase(Locale.ENGLISH));
+		}
+		if (out)
 		{
 			errand = Errand.outOf(plant.getPlant().getName().toLowerCase(Locale.ENGLISH));
+		}
+		// Long enough to read it, and to be sure that the patch is empty and not just planted.
+		outFor = out && guide.hasArrived() && !bankTab.isBankOpen() ? outFor + 1 : 0;
+		if (outFor > OUT_TICKS)
+		{
+			outFor = 0;
+			say("You have no " + plant.getPlant().getName().toLowerCase(Locale.ENGLISH) + " left, so this patch stays empty for now.");
+			guide.next();
+			findNextStop();
+			return;
 		}
 		if (unpaid > 0 && !funded && errand == null)
 		{
 			errand = Errand.unpaid(unpaid);
 		}
-		if (fetching != (run != null && run.fetching) && config.drawPath())
+		boolean away = fetching || vaulted;
+		if (away != (run != null && run.isAway()) && config.drawPath())
 		{
-			wayFinder.draw(!fetching ? List.of(stop) : guild ? List.of(Banks.GUILD) : Banks.open(client));
+			wayFinder.draw(!away ? List.of(stop) : guild ? List.of(Banks.GUILD) : Banks.open(client));
 		}
 		RunView next = new RunView(guide, plant, funded ? new Supply(ItemID.COINS, "Coins", unpaid) : guide.getStep() == RunGuide.Step.CLEAR ? cuttingFee(stop) : curing ? cure : composting ? compost : care,
 			way.travel.subList(hopsDone, way.travel.size()), way.found, tool, first, fruit, errand, seller, fetching);
@@ -1653,7 +1674,12 @@ public class NaspPlugin extends Plugin
 	{
 		View now = view;
 		Option planned = now == null ? null : now.planting.get(stop.getKey());
-		if (planned == null || stop.equals(now.contract))
+		if (planned == null)
+		{
+			return null;
+		}
+		// The guildmaster can ask for something the player doesn't have. What they brought for this patch is better than leaving it empty.
+		if (stop.equals(now.contract) && (isForContract(stop) || canGet(planned)))
 		{
 			return planned;
 		}
@@ -1664,6 +1690,12 @@ public class NaspPlugin extends Plugin
 		}
 		Option held = carried(planned, crops, stock.total(BAG), now.level);
 		return has(held, BAG) ? held : carried(held, crops, stock.total(BANK), now.level);
+	}
+
+	/** Whether the player has this on them or can get it without leaving the Farming Guild. */
+	private boolean canGet(Option crop)
+	{
+		return has(crop, BAG, BANK) || has(crop, VAULT) || CropPack.isSoldInGuild(crop) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY;
 	}
 
 	/** Takes the line away on the deck of a ship. Shortest Path doesn't know every deck, and suggests teleporting off the ones it doesn't. */
@@ -1932,13 +1964,15 @@ public class NaspPlugin extends Plugin
 		Option crop = patch == null ? null : view.planting.get(patch.getKey());
 		if (crop != null && view.patches.get(patch).isDue())
 		{
-			if (has(crop, BAG, BANK) || (CropPack.isSoldInGuild(crop) && stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= CropPack.SEED_MONEY))
+			Option instead = plantFor(patch);
+			if (canGet(crop))
 			{
 				guide.add(patch);
 			}
 			else
 			{
-				say("Your new contract needs " + crop.getPlant().getQuantity() + " x " + crop.getPlant().getName() + ". You don't have that yet, so it's on your next run.");
+				say("Your new contract needs " + crop.getPlant().getQuantity() + " x " + crop.getPlant().getName() + ". You don't have that yet, so it's on your next run."
+					+ (instead != crop && guide.getLeft().contains(patch) ? " Plant your " + instead.getPlant().getName().toLowerCase(Locale.ENGLISH) + " there for now." : ""));
 			}
 		}
 		return false;

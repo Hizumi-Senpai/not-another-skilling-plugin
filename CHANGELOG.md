@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.1
+
+From a recording of a full run at 87 Farming.
+
+- **A contract for something you don't have:** the patch no longer stays empty. You plant what you brought for it, and the contract goes in next time. If you were asked for a maple with magic saplings in your bag, you plant a magic sapling.
+- **Nothing to plant at all?** It says so and goes on by itself. You had to press *Next stop*.
+- **The seed vault counts.** At the Farming Guild, seeds and saplings in there are pointed out. It used to say you had none left.
+
 ## 0.35.0
 
 **The new name is NASP-Farming.** Each skill gets a plugin of its own from now on, so they can each be updated on their own. Sailing is moving to NASP-Sailing. Your Farming settings stay as they were.

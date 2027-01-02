@@ -23,6 +23,7 @@ import net.runelite.api.TileObject;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.NpcID;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -140,6 +141,14 @@ class GuideOverlay extends Overlay
 		{
 			clearArrow();
 			return;
+		}
+		if (run.isInVault())
+		{
+			patch = null;
+			gardener = null;
+			guide = null;
+			door = Scenery.findAny(client, WayFinder.tile(Banks.GUILD), BANK_TILES, ObjectID.KEBOS_FARMING_GUILD_SEED_VAULT);
+			saying = run.errand.sign;
 		}
 		first = between.isFirst(next);
 		if (first)

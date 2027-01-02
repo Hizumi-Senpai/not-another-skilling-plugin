@@ -926,7 +926,7 @@ public class RunGuideTest
 		RunView fetching = new RunView(guide, yew, null, List.of(), true, null, null, null, null, null, true);
 		assertEquals("Get a yew sapling from the bank first, or press Next stop", fetching.todo);
 		RunView gone = new RunView(guide, yew, null, List.of(), true, null, null, null, Errand.outOf("yew sapling"), null, false);
-		assertEquals("You have no yew sapling left. Press Next stop to go on", gone.todo);
+		assertEquals("You have no yew sapling left, so you'll go on to the next stop", gone.todo);
 		assertFalse("there's none to use", gone.isNaming());
 		assertFalse(gone.isAtLeprechaun());
 	}

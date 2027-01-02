@@ -80,6 +80,8 @@ final class Errand
 	/** Whether it's a bottomless bucket to take, and whether he keeps some of what there is. */
 	boolean bottomless;
 	boolean some;
+	/** Whether it's at the seed vault and not at the patch. */
+	boolean vault;
 	int amount;
 	/** What to click for it, or null. */
 	final Supply use;
@@ -245,10 +247,18 @@ final class Errand
 		return new Errand(Kind.NOTE, why + click + picked + ", then the tool leprechaun, to note them", "Use " + picked + " on him", picked, null);
 	}
 
+	/** Not one for him: what goes in here is in the seed vault of the Farming Guild, where the player is. @param what how many of it, in words */
+	static Errand inVault(String what)
+	{
+		Errand vault = new Errand(Kind.DROP, "Get " + what + " from your seed vault. It's next to the bank chest", "Get " + what + " here", "", null);
+		vault.vault = true;
+		return vault;
+	}
+
 	/** Not one for him either: there's nothing to plant, on the player or in the bank. */
 	static Errand outOf(String name)
 	{
-		return new Errand(Kind.DROP, "You have no " + name + " left. Press Next stop to go on", "No " + name + " left", "", null);
+		return new Errand(Kind.DROP, "You have no " + name + " left, so you'll go on to the next stop", "No " + name + " left", "", null);
 	}
 
 	/** Clearing the old tree costs more than the player has on them or in the bank. */
