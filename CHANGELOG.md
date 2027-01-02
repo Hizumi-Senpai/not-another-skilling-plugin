@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.17
+
+- **Bought parts for your boat as notes?** It tells you to put the notes in the bank first and take the real ones out. Before, it sent you to the shipwright with them.
+
 ## 0.52.16
 
 - **Wearing the teleport you need next?** The Worn Equipment tab is outlined until you open it, and the teleport is outlined in there. The same goes for the inventory when that's closed.

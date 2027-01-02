@@ -203,6 +203,8 @@ class SailingGuide
 	private boolean on;
 	/** Tools to take out of the bank before going on. */
 	private List<Supply> tools = List.of();
+	/** What's in the inventory, without notes, which can't be built with. */
+	private Map<Integer, Integer> bag = Map.of();
 	/** Tools that have to come out of the boat's cargo hold. */
 	private volatile List<Supply> holdTools = List.of();
 	private boolean guiding;
@@ -365,6 +367,28 @@ class SailingGuide
 		asked = "";
 	}
 
+	/** @param bag what's in the inventory, without notes */
+	void setBag(Map<Integer, Integer> bag)
+	{
+		this.bag = bag;
+	}
+
+	/** What the player has on them and can use, so without notes. */
+	Map<Integer, Integer> getCarried()
+	{
+		Map<Integer, Integer> carried = new HashMap<>(bag);
+		stock.total(NaspPlugin.WORN).forEach((id, n) -> carried.merge(id, n, Integer::sum));
+		return carried;
+	}
+
+	/** What they have as notes. */
+	Map<Integer, Integer> getNotes()
+	{
+		Map<Integer, Integer> notes = new HashMap<>(stock.total(NaspPlugin.BAG, NaspPlugin.NOTES));
+		notes.replaceAll((id, n) -> n - bag.getOrDefault(id, 0));
+		return notes;
+	}
+
 	/** What to have in the bank tab: the tools to fetch, and materials for the next thing on the boat if it can go on now. */
 	Packing getPacking()
 	{
@@ -375,7 +399,7 @@ class SailingGuide
 			// What's still missing of it is among the tools already.
 			now.refit.getMaterials().stream().filter(m -> tools.stream().noneMatch(t -> t.getItemId() == m.getItemId())).forEach(gear::add);
 		}
-		return Packing.gear(gear, stock.total(NaspPlugin.BAG, NaspPlugin.WORN), stock.total(NaspPlugin.BAG, NaspPlugin.WORN, NaspPlugin.BANK), bankRead);
+		return Packing.gear(gear, getCarried(), stock.total(NaspPlugin.BAG, NaspPlugin.WORN, NaspPlugin.NOTES, NaspPlugin.BANK), bankRead).withNotes(getNotes());
 	}
 
 	/** "spyglass", or whatever else has to come out of the cargo hold first, or null if nothing does. */

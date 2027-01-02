@@ -730,8 +730,10 @@ public class NaspPlugin extends Plugin
 			notable = notable(all, this::isGrimy);
 			notableFruit = notable(all, FRUIT::contains);
 			notableCrops = notable(all, CropPack::isPickedCrop);
-			making.setCarried(Arrays.stream(all).filter(i -> i.getId() > 0 && itemManager.canonicalize(i.getId()) == i.getId())
-				.collect(Collectors.toMap(Item::getId, Item::getQuantity, Integer::sum)), emptySlots);
+			Map<Integer, Integer> plain = Arrays.stream(all).filter(i -> i.getId() > 0 && itemManager.canonicalize(i.getId()) == i.getId())
+				.collect(Collectors.toMap(Item::getId, Item::getQuantity, Integer::sum));
+			making.setCarried(plain, emptySlots);
+			sailing.setBag(plain);
 			// Notes of them have another number.
 			junk = Arrays.stream(all).map(Item::getId).filter(Errand.JUNK::contains).collect(Collectors.toMap(i -> i, i -> 1, Integer::sum));
 		}
