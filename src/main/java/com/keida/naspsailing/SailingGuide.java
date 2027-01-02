@@ -305,6 +305,7 @@ class SailingGuide
 	void setErrand(String name)
 	{
 		errand = name;
+		errands.reset();
 		configManager.setRSProfileConfiguration(SailingConfig.GROUP, ERRAND, name);
 		if (!guiding && !name.isEmpty())
 		{
@@ -385,7 +386,11 @@ class SailingGuide
 	{
 		List<Supply> gear = new ArrayList<>(tools);
 		SailingView now = view;
-		if (now != null && now.refit != null && now.refit.getSailing() <= now.level && !now.planless && (errand.isEmpty() || errand.equals(now.refit.getName())) && !now.refit.isTooHard(now.construction))
+		if (errand.equals(Errands.ALL))
+		{
+			errands.getLoad().stream().filter(m -> tools.stream().noneMatch(t -> t.getItemId() == m.getItemId())).forEach(gear::add);
+		}
+		else if (now != null && now.refit != null && now.refit.getSailing() <= now.level && !now.planless && (errand.isEmpty() || errand.equals(now.refit.getName())) && !now.refit.isTooHard(now.construction))
 		{
 			// What's still missing of it is among the tools already.
 			now.refit.getMaterials().stream().filter(m -> tools.stream().noneMatch(t -> t.getItemId() == m.getItemId())).forEach(gear::add);
@@ -760,7 +765,7 @@ class SailingGuide
 	/** The Shipyard isn't on the map, so there's no way to ask for. */
 	private void inside(WorldPoint here)
 	{
-		if (!errand.isEmpty() && view != null && (errands.isDone(errand) || errands.isBuilt(errand)))
+		if (!errand.isEmpty() && view != null && errands.isDone(errand))
 		{
 			setErrand("");
 		}
@@ -1801,6 +1806,12 @@ class SailingGuide
 	/** How much of what the next part takes the player has, and what the rest costs. */
 	private void price(SailingView next)
 	{
+		next.construction = client.getRealSkillLevel(Skill.CONSTRUCTION);
+		if (next.refit != null && !next.refit.isBoat())
+		{
+			next.boat = best(next.refit.getBoat(parts(), next.on));
+		}
+		readyUp(next);
 		if (next.refit == null)
 		{
 			return;
@@ -1814,9 +1825,33 @@ class SailingGuide
 			next.cost += client.getVarbitValue(VarbitID.IRONMAN) != 0 ? 0 : (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
 		}
 		next.planless = next.refit.getFound() > 0 && client.getVarbitValue(next.refit.getFound()) == 0;
-		next.construction = client.getRealSkillLevel(Skill.CONSTRUCTION);
-		next.boat = next.refit.isBoat() ? null : best(next.refit.getBoat(parts(), next.on));
 		next.blocker = errands.getBlocker(next.refit);
+	}
+
+	/** What else could be built on the same boat in one go, and what that costs on top of what the player has. */
+	private void readyUp(SailingView next)
+	{
+		int[][] boats = parts();
+		next.readyBoat = next.boat != null ? next.boat : boats().stream().max(Comparator.comparingInt(Boat::getType)).map(b -> best(b.getType())).orElse(null);
+		if (next.readyBoat == null)
+		{
+			return;
+		}
+		next.ready = Refit.ready(boats, next.readyBoat.getType(), next.level, next.construction, next.goal, next.on).stream()
+			.filter(r -> (r.getFound() == 0 || client.getVarbitValue(r.getFound()) != 0) && errands.getBlocker(r) == null).collect(Collectors.toList());
+		Map<Integer, Integer> spare = new HashMap<>(stock.total());
+		next.prices = new ArrayList<>();
+		for (Refit refit : next.ready)
+		{
+			long price = 0;
+			for (Supply material : refit.getMaterials())
+			{
+				int have = Math.min(material.getQuantity(), spare.getOrDefault(material.getItemId(), 0));
+				spare.merge(material.getItemId(), -have, Integer::sum);
+				price += (long) (material.getQuantity() - have) * itemManager.getItemPrice(material.getItemId());
+			}
+			next.prices.add(price);
+		}
 	}
 
 	private static void describe(SailingView view, ToDoubleBiFunction<Method, Integer> expected, List<Chart> charts)

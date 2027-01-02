@@ -4,6 +4,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import net.runelite.client.ui.FontManager;
 
@@ -30,6 +31,14 @@ final class Sign
 		graphics.setColor(GOLD);
 		graphics.setStroke(new BasicStroke(1));
 		graphics.drawRoundRect(x, y, width - 1, height - 1, 8, 8);
+	}
+
+	/** A one-line sign to the left of a spot, for when what's above that shouldn't be covered. */
+	static void drawBefore(Graphics2D graphics, String text, Rectangle spot)
+	{
+		FontMetrics bold = graphics.getFontMetrics(FontManager.getRunescapeBoldFont());
+		int width = bold.stringWidth(text) + PADDING * 2;
+		drawAt(graphics, text, Math.max(width / 2, spot.x - GAP - width / 2), (int) spot.getCenterY() - bold.getHeight() / 2 - PADDING);
 	}
 
 	/** A one-line sign whose top edge sits at this spot. */

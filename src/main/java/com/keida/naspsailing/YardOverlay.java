@@ -54,18 +54,40 @@ class YardOverlay extends Overlay
 			String name = guide.getName(stop.boat).toLowerCase(Locale.ENGLISH);
 			point(graphics, name.isEmpty() ? null : find(client.getWidget(InterfaceID.SailingBoatSelection.UNIVERSE), w -> offers(w, verb) && words(w).contains(name)), "Pick your " + stop.boat.getKind());
 		}
-		Refit refit = view.refit;
-		if (refit != null && refit.isOnBoard() && refit.getName().equals(view.errand) && isClear(InterfaceID.SailingCustomisation.POPUPS))
+		Refit refit = guide.getErrands().getBuilding();
+		if (refit != null && refit.isOnBoard() && isClear(InterfaceID.SailingCustomisation.POPUPS))
 		{
-			Widget window = client.getWidget(InterfaceID.SailingCustomisation.UNIVERSE);
-			Widget part = find(window, w -> words(w).contains(refit.getName().toLowerCase(Locale.ENGLISH)));
-			point(graphics, part, "Pick this one");
-			if (part == null)
-			{
-				point(graphics, find(window, w -> w.getActions() != null && refit.getWords().stream().anyMatch(words(w)::contains)), "Look in here");
-			}
+			pick(graphics, refit);
 		}
 		return null;
+	}
+
+	/** On the schematics board: the button that builds this, or the tab it's under. */
+	private void pick(Graphics2D graphics, Refit refit)
+	{
+		Widget window = client.getWidget(InterfaceID.SailingCustomisation.UNIVERSE);
+		String name = refit.getName().toLowerCase(Locale.ENGLISH);
+		Widget button = find(window, w -> offers(w, "Build") && words(w).contains(name));
+		if (button == null)
+		{
+			Widget tab = find(window, w -> w.getActions() != null && refit.getWords().stream().anyMatch(words(w)::contains));
+			if (tab != null && find(window, w -> words(w).contains(name)) == null)
+			{
+				outline(graphics, tab.getBounds());
+				Sign.drawBefore(graphics, "Look in here", tab.getBounds());
+			}
+			return;
+		}
+		Rectangle spot = button.getBounds();
+		Rectangle list = button.getParent() == null ? spot : button.getParent().getBounds();
+		Rectangle seen = list.isEmpty() ? spot : spot.intersection(list);
+		if (seen.isEmpty() || seen.height < spot.height / 2)
+		{
+			Sign.drawAt(graphics, "Scroll " + (spot.y < list.y ? "up" : "down") + " to " + refit.getName(), (int) list.getCenterX(), spot.y < list.y ? list.y : list.y + list.height - SIGN_HEIGHT);
+			return;
+		}
+		outline(graphics, seen);
+		Sign.drawBefore(graphics, "Build this one", seen);
 	}
 
 	/** Whether nothing is open on top of a window. */
@@ -97,6 +119,13 @@ class YardOverlay extends Overlay
 			.flatMap(Arrays::stream).filter(Objects::nonNull).map(w -> find(w, fits)).filter(Objects::nonNull).findFirst().orElse(null);
 	}
 
+	private static void outline(Graphics2D graphics, Rectangle spot)
+	{
+		graphics.setColor(Ui.GREEN);
+		graphics.setStroke(new BasicStroke(2));
+		graphics.drawRect(spot.x - 1, spot.y - 1, spot.width + 1, spot.height + 1);
+	}
+
 	private static void point(Graphics2D graphics, Widget widget, String text)
 	{
 		if (widget == null)
@@ -104,9 +133,7 @@ class YardOverlay extends Overlay
 			return;
 		}
 		Rectangle spot = widget.getBounds();
-		graphics.setColor(Ui.GREEN);
-		graphics.setStroke(new BasicStroke(2));
-		graphics.drawRect(spot.x - 1, spot.y - 1, spot.width + 1, spot.height + 1);
+		outline(graphics, spot);
 		Sign.drawAt(graphics, text, (int) spot.getCenterX(), spot.y - SIGN_HEIGHT);
 	}
 }

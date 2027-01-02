@@ -54,7 +54,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `NaspSailingPlugin` | Start, stop and game events |
 | `SailingConfig`, `ItemStyle` | The settings |
 | `SailingGuide`, `SailingView` | Picks what to do, leads the way, and hands over what to show |
-| `Errands` | Getting an upgrade, its hidden plans or a crewmate, step by step |
+| `Errands` | Getting an upgrade or all of them at once, hidden plans or a crewmate, step by step |
 | `Helpers` | Whether Shortest Path is there |
 | `Turns` | Takes turns with the NASP plugins for other skills |
 
@@ -107,7 +107,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `Courier`, `Delivery`, `CourierPlanner` | Courier tasks, and which pay best together |
 | `RaceProgress`, `RaceSearch`, `RaceSpot` | A Barracuda Trial: what's next, and a line around what's in the way |
 | `Boat`, `RepairKit` | The player's boats, and what mends them |
-| `Refit` | Which upgrade is worth it now, and what a boat does for XP an hour |
+| `Refit` | Which upgrade is worth it now, all that can go on at once, and what a boat does for XP an hour |
 | `Plans`, `Crewmate` | Where hidden plans are, and who can be hired |
 | `Waters`, `Place` | Water that takes the right part, and where wrecks and animals are |
 | `Shoal`, `Bounty` | What to trawl for, and what to hunt |

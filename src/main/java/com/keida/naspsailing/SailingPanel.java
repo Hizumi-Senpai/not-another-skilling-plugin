@@ -94,6 +94,7 @@ class SailingPanel extends Page
 		}
 		quests();
 		boat();
+		ready();
 		crew();
 		boats();
 		road();
@@ -275,6 +276,29 @@ class SailingPanel extends Page
 	{
 		boolean now = view.errand.equals(name);
 		card.add(now ? Ui.button("Leave it for now", () -> errand.accept("")) : Ui.mainButton(start, () -> errand.accept(name)));
+	}
+
+	/** Everything that can go on the boat now, for who'd rather make one trip of it. */
+	private void ready()
+	{
+		int count = view.ready.size();
+		if (count == 0 || (count == 1 && view.refit != null && view.ready.get(0).getName().equals(view.refit.getName())))
+		{
+			return;
+		}
+		long cost = view.prices.stream().mapToLong(Long::longValue).sum();
+		JPanel card = section("All you can build now", cost > 0 ? Format.gp(cost) : "", true);
+		if (card == null)
+		{
+			return;
+		}
+		for (int i = 0; i < count; i++)
+		{
+			card.add(row(view.ready.get(i).getName(), null, view.prices.get(i) > 0 ? Format.gp(view.prices.get(i)) : "Have it", view.prices.get(i) > 0 ? TEXT : GREEN));
+			card.add(note(view.ready.get(i).getWhy() + "."));
+		}
+		card.add(note("For your " + view.readyBoat.getKind() + ". Buy it all at once, and build what fits in your bag each trip."));
+		errand(card, Errands.ALL, count == 1 ? "Get it now" : "Get all " + count);
 	}
 
 	private void crew()
