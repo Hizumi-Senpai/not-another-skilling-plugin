@@ -4,6 +4,7 @@ import com.keida.naspsailing.core.Supply;
 import com.keida.naspsailing.sailing.RepairKit;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Shape;
 import java.awt.image.BufferedImage;
 import java.util.Collection;
 import java.util.HashMap;
@@ -49,6 +50,9 @@ class ItemOverlay extends WidgetItemOverlay
 	private int left;
 	/** The jump to make next when what it takes isn't one of the teleports we know, or null. */
 	private Hop other;
+	/** Whether that, or the teleport to use, is in the inventory, or else worn. */
+	private boolean inBag;
+	private boolean inWorn;
 
 	@Inject
 	ItemOverlay(ItemManager itemManager, NaspSailingPlugin plugin, SailingConfig config, Client client, TooltipManager tooltips)
@@ -63,7 +67,25 @@ class ItemOverlay extends WidgetItemOverlay
 		showOnEquipment();
 	}
 
-	void refresh()
+	/** Whether the inventory has to be open for the next teleport. */
+	boolean isInBag()
+	{
+		return inBag;
+	}
+
+	/** Whether the tab with worn equipment has to be open for it. */
+	boolean isInWorn()
+	{
+		return inWorn;
+	}
+
+	private boolean isIn(Set<Integer> held, Set<Integer> teleports)
+	{
+		return other != null && held.stream().anyMatch(i -> teleports.contains(i) || isOther(i));
+	}
+
+	/** @param bag the items in the inventory @param worn the ones that are worn */
+	void refresh(Set<Integer> bag, Set<Integer> worn)
 	{
 		Packing packing = plugin.getPackingList();
 		lines = packing == null ? Map.of() : packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
@@ -72,6 +94,8 @@ class ItemOverlay extends WidgetItemOverlay
 		Hop next = plugin.isBankOpen() ? null : plugin.getNextHop();
 		Set<Integer> teleports = next == null ? new HashSet<>() : Teleport.itemsFor(next.getWays());
 		other = next != null && next.id <= 0 ? next : null;
+		inBag = isIn(bag, teleports);
+		inWorn = !inBag && isIn(worn, teleports);
 		Supply tool = plugin.getChartingTool();
 		RepairKit kit = plugin.getRepairKit();
 		items = packing != null ? Map.of() : say(tool != null ? Set.of(tool.getItemId()) : kit != null ? Set.of(kit.getItemId()) : teleports, "");
@@ -118,7 +142,11 @@ class ItemOverlay extends WidgetItemOverlay
 		}
 		if (word != null && config.itemStyle() != ItemStyle.OUTLINE)
 		{
+			// A slot for worn equipment is narrower than some words, and would cut them off.
+			Shape clip = graphics.getClip();
+			graphics.setClip(WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.WORNITEMS ? null : clip);
 			BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
+			graphics.setClip(clip);
 		}
 	}
 

@@ -493,7 +493,7 @@ public class NaspSailingPlugin extends Plugin
 		turns.lead(guide.isGuiding());
 		boolean open = bankTab.isBankOpen();
 		packingList = open && guide.isGuiding() ? guide.getPacking() : null;
-		itemOverlay.refresh();
+		itemOverlay.refresh(stock.total(BAG).keySet(), stock.total(WORN).keySet());
 		bankTab.refresh(packingList, this::isWrongWay, packingList != null && guide.isFetching() && config.openBankTab() && !packingList.getToTake().isEmpty());
 		sailingOverlay.refresh();
 	}
@@ -642,6 +642,11 @@ public class NaspSailingPlugin extends Plugin
 	Packing getPackingList()
 	{
 		return packingList;
+	}
+
+	ItemOverlay getItemOverlay()
+	{
+		return itemOverlay;
 	}
 
 	boolean isBankOpen()

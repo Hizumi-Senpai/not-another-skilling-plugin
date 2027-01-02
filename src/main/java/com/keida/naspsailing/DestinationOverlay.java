@@ -39,6 +39,9 @@ class DestinationOverlay extends Overlay
 	private static final List<String> MUSHTREES = List.of("house on the hill", "verdant valley", "sticky swamp", "mushroom meadow");
 	private static final int[] MUSHTREE_SPOTS = {InterfaceID.FossilMushtrees.TREE_LAYER_1, InterfaceID.FossilMushtrees.TREE_LAYER_2, InterfaceID.FossilMushtrees.TREE_LAYER_3,
 		InterfaceID.FossilMushtrees.TREE_LAYER_4};
+	/** The tabs to open the inventory and worn equipment with, in each layout of the game. */
+	private static final int[] BAG_TABS = {InterfaceID.ToplevelOsrsStretch.STONE3, InterfaceID.ToplevelPreEoc.STONE3, InterfaceID.Toplevel.STONE3};
+	private static final int[] WORN_TABS = {InterfaceID.ToplevelOsrsStretch.STONE4, InterfaceID.ToplevelPreEoc.STONE4, InterfaceID.Toplevel.STONE4};
 	/** The gnome glider's map: what to click for each place, and the picture under it. */
 	private static final Map<String, int[]> GLIDERS = Map.of(
 		"Ta Quir Priw", new int[]{InterfaceID.Glidermap.GRANDTREE_BUTTON, InterfaceID.Glidermap.GRANDTREE_MODEL},
@@ -55,19 +58,33 @@ class DestinationOverlay extends Overlay
 
 	private final Client client;
 	private final NaspSailingPlugin plugin;
+	private final SailingConfig config;
 
 	@Inject
-	DestinationOverlay(Client client, NaspSailingPlugin plugin)
+	DestinationOverlay(Client client, NaspSailingPlugin plugin, SailingConfig config)
 	{
+		this.config = config;
 		this.client = client;
 		this.plugin = plugin;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
 
+	/** The tab to open first when the next teleport is in one that's closed. */
+	private void outlineTab(Graphics2D graphics)
+	{
+		ItemOverlay items = plugin.getItemOverlay();
+		boolean worn = items.isInWorn();
+		if (config.highlightItems() && (worn || items.isInBag()) && bounds(worn ? InterfaceID.Wornitems.UNIVERSE : InterfaceID.Inventory.ITEMS) == null)
+		{
+			IntStream.of(worn ? WORN_TABS : BAG_TABS).filter(id -> bounds(id) != null).limit(1).forEach(id -> outline(graphics, id));
+		}
+	}
+
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		outlineTab(graphics);
 		Hop next = plugin.getNextHop();
 		if (next == null)
 		{
