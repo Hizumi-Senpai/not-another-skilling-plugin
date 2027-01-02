@@ -84,6 +84,20 @@ public class PackingTest
 	}
 
 	@Test
+	public void whatGoesBackInTheBankIsNoticed()
+	{
+		Map<Integer, Integer> owned = Map.of(SAPLING, 2, SPINE, 20);
+		Packing ready = packing(owned, owned, true, true);
+		Packing banked = packing(Map.of(), owned, true, true);
+		assertTrue("all of it", banked.isPutBack(ready));
+		assertTrue("one of them", packing(Map.of(SAPLING, 2), owned, true, true).isPutBack(ready));
+		assertFalse("nothing went back", ready.isPutBack(ready));
+		assertFalse("it was never taken", banked.isPutBack(banked));
+		assertFalse("taking more", packing(Map.of(SAPLING, 2), owned, true, true).isPutBack(banked));
+		assertFalse("it isn't in the bank either", packing(Map.of(), Map.of(), true, true).isPutBack(ready));
+	}
+
+	@Test
 	public void notedSaplingsAreSwappedAtABanker()
 	{
 		Map<Integer, Integer> spines = Map.of(SPINE, 20);

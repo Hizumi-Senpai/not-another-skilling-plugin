@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.52.14
+
+- **Put your things back in the bank?** When something a run needs goes back in, it returns to *Take these out*. Before, it sent you to the next patch with nothing on you.
+- **Pie dishes** from garden pies are on the list of things to drop now, with empty pots, buckets, vials and weeds.
+
 ## 0.52.13
 
 - **Fixed: the game froze as soon as an item was outlined**, such as when you opened your bank on a run. That came with the setting *How to point them out*.

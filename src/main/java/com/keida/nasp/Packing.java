@@ -4,6 +4,7 @@ import com.keida.nasp.core.Option;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.farming.CropPack;
+import com.keida.nasp.farming.Revival;
 import com.keida.nasp.farming.Stamina;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -382,6 +383,13 @@ final class Packing
 	List<Line> getInBag()
 	{
 		return lines.stream().filter(l -> !worn.contains(l.need.getItemId())).collect(Collectors.toList());
+	}
+
+	/** Whether something was on the player in an earlier look, and is in the bank now. Potions get drunk and runes go in the pouch, so those don't count. */
+	boolean isPutBack(Packing before)
+	{
+		return getToTake().stream().filter(l -> !Stamina.allItems().contains(l.need.getItemId()) && !Revival.RUNES.contains(l.need.getItemId()))
+			.anyMatch(l -> before.lines.stream().anyMatch(b -> b.need.getItemId() == l.need.getItemId() && b.isTaken() && b.need.getQuantity() >= l.need.getQuantity()));
 	}
 
 	/** Inventory slots for the whole list. */

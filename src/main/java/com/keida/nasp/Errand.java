@@ -15,7 +15,7 @@ import net.runelite.api.gameval.ItemID;
 final class Errand
 {
 	/** What a farming run leaves behind that's no use to anyone. */
-	static final List<Integer> JUNK = List.of(ItemID.PLANTPOT_EMPTY, ItemID.BUCKET_EMPTY, ItemID.VIAL_EMPTY, ItemID.WEEDS);
+	static final List<Integer> JUNK = List.of(ItemID.PLANTPOT_EMPTY, ItemID.BUCKET_EMPTY, ItemID.VIAL_EMPTY, ItemID.PIEDISH, ItemID.WEEDS);
 	/** What to use on him when it's neither herbs nor fruit. */
 	static final String CROPS = "what you picked";
 	static final String BERRIES = "the berries";
@@ -46,7 +46,7 @@ final class Errand
 		/** Buckets of compost to use, and the ones that are notes. */
 		int compost;
 		int notedCompost;
-		/** How many empty pots, buckets and vials, and weeds, by item, without the ones that are notes. */
+		/** How many empty pots, buckets, vials and pie dishes, and weeds, by item, without the ones that are notes. */
 		Map<Integer, Integer> junk = Map.of();
 		/** How many slots what's here can take. */
 		int harvest = HARVEST;
@@ -204,7 +204,7 @@ final class Errand
 			new Supply(JUNK.stream().filter(bag.junk::containsKey).findFirst().get(), what.substring(0, 1).toUpperCase(Locale.ENGLISH) + what.substring(1), 1));
 	}
 
-	/** "empty pots, buckets, vials and weeds". */
+	/** "empty pots, buckets, vials, pie dishes and weeds". */
 	static String junk(Set<Integer> items)
 	{
 		List<String> names = new ArrayList<>();
@@ -219,6 +219,10 @@ final class Errand
 		if (items.contains(ItemID.VIAL_EMPTY))
 		{
 			names.add(names.isEmpty() ? "empty vials" : "vials");
+		}
+		if (items.contains(ItemID.PIEDISH))
+		{
+			names.add("pie dishes");
 		}
 		if (items.contains(ItemID.WEEDS))
 		{
