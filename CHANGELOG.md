@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.10
+
+- **A word on what's outlined in your inventory**, like *Wear* at the bank: *Drop* on empty pots, buckets and weeds, *Use* on the sapling or the herbs for the tool leprechaun, *Break* or *Rub* on a teleport, *Drink* on your tea.
+
 ## 0.52.9
 
 Sailing, boat upgrades:
