@@ -18,7 +18,6 @@ import net.runelite.api.NPCComposition;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Tile;
 import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 
@@ -206,26 +205,6 @@ final class Scenery
 		return findAny(client, around, range, o -> ids.contains(o.getId()));
 	}
 
-	/** Every matching object in a part of the world, such as the player's boat. */
-	static List<GameObject> all(WorldView world, Predicate<GameObject> matches)
-	{
-		List<GameObject> found = new ArrayList<>();
-		for (Tile[][] plane : world.getScene().getTiles())
-		{
-			for (Tile[] row : plane)
-			{
-				for (Tile tile : row)
-				{
-					if (tile != null)
-					{
-						collect(tile, matches, found);
-					}
-				}
-			}
-		}
-		return found;
-	}
-
 	/** Whether an object is this one, or has turned into it. */
 	static boolean isObject(Client client, TileObject object, int id)
 	{
@@ -306,12 +285,6 @@ final class Scenery
 		});
 	}
 
-	/** @param near only count one around here, upstairs or on deck too, or null for anywhere in sight */
-	static NPC findNpc(Client client, int id, WorldPoint near)
-	{
-		return findNpc(client, n -> isNpc(n, id), near);
-	}
-
 	/** The closest person who fits. */
 	private static NPC closest(Client client, WorldPoint around, int range, Predicate<NPC> matches)
 	{
@@ -385,26 +358,6 @@ final class Scenery
 	static NPC findNamed(Client client, WorldPoint around, Predicate<String> fits)
 	{
 		return closest(client, around, PORT_TILES, n -> n.getName() != null && fits.test(n.getName()));
-	}
-
-	/** Every matching object around a tile. */
-	static List<GameObject> around(Client client, WorldPoint around, int range, Predicate<GameObject> matches)
-	{
-		List<GameObject> found = new ArrayList<>();
-		scan(client, around, range, (tile, distance) -> collect(tile, matches, found));
-		return found;
-	}
-
-	private static void collect(Tile tile, Predicate<GameObject> matches, List<GameObject> found)
-	{
-		for (GameObject object : tile.getGameObjects())
-		{
-			// Bigger things are on several tiles.
-			if (object != null && matches.test(object) && !found.contains(object))
-			{
-				found.add(object);
-			}
-		}
 	}
 
 	/** The closest matching object around a tile, or null if there's none in sight. */

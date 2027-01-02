@@ -101,12 +101,6 @@ class TeleportClick
 		raise(e -> e.getNpc() != null && person.test(e.getNpc()) && isAction(e.getOption(), action));
 	}
 
-	/** Makes a left click do something else with an item. @param window where the item is @param item which ones */
-	void item(int window, String option, IntPredicate item)
-	{
-		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == window && option.equals(e.getOption()) && item.test(e.getWidget().getItemId()));
-	}
-
 	/** What a left click would do now, or null. */
 	MenuEntry top()
 	{
@@ -122,19 +116,6 @@ class TeleportClick
 		{
 			raise(e -> best.equals(e.getOption()));
 		}
-	}
-
-	/** Makes a left click do something else in a window. @param component what's clicked there */
-	void window(int component, String option)
-	{
-		raise(e -> e.getWidget() != null && e.getWidget().getId() == component && option.equals(e.getOption()));
-	}
-
-	/** Makes a left click buy one of these. Goes by the words in the menu, since those are the same in every shop. */
-	void buy(int item)
-	{
-		String name = itemManager.getItemComposition(item).getName();
-		raise(e -> shown(e.getOption()).equals("Buy 1") && shown(e.getTarget()).equals(name));
 	}
 
 	private static String shown(String text)

@@ -50,7 +50,7 @@ All in `src/main/java/com/keida/naspconstruction`.
 | File | What it does |
 |---|---|
 | `NaspConstructionPlugin` | Start, stop and game events |
-| `ConstructionConfig` | The settings |
+| `ConstructionConfig`, `ItemStyle` | The settings |
 | `MakeGuide`, `MakeView` | Buy, take out, go there and build it, and what to show about that |
 | `Contracts` | Mahogany Homes: whose house to go to, what to fix there and what that takes |
 | `Servant`, `Tea` | Who can fetch planks at home and how to ask, and how to make a cup of tea |

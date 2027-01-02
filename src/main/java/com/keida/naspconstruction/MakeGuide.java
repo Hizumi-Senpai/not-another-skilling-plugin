@@ -243,15 +243,34 @@ class MakeGuide
 		Recipe recipe = view.now().recipe;
 		if (recipe.isContract())
 		{
-			String tier = Contracts.getTier(recipe).replaceFirst("\\w+ ", "");
-			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(tier + " contract")).limit(1).boxed().collect(Collectors.toSet());
+			return mentions(options, Contracts.getTier(recipe).replaceFirst("\\w+ ", "") + " contract");
 		}
-		int build = options.stream().anyMatch(o -> o.contains(TURNING)) ? options.indexOf("Build") : options.contains("Upgrade") ? options.indexOf("Remove") : -1;
 		if (recipe.isHiring())
 		{
-			return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(servant() == null ? "hired" : "dismiss my servant")).limit(1).boxed().collect(Collectors.toSet());
+			return mentions(options, servant() == null ? "hired" : "dismiss my servant");
 		}
-		return build > 0 ? Set.of(build) : isRemoving(options) ? keeping ? disagree(options) : isInTheWay(removing) ? DestinationOverlay.agree(options) : Set.of() : view.fetching ? Servant.answer(options, recipe.getInputs().get(0).getItemId(), toAskFor(recipe.getInputs().get(0))) : Set.of();
+		int build = options.indexOf(buildingAnswer(options, recipe.isForHouse()));
+		if (build > 0)
+		{
+			return Set.of(build);
+		}
+		if (isRemoving(options))
+		{
+			return keeping ? disagree(options) : isInTheWay(removing) ? DestinationOverlay.agree(options) : Set.of();
+		}
+		Supply planks = recipe.getInputs().get(0);
+		return view.fetching ? Servant.answer(options, planks.getItemId(), toAskFor(planks)) : Set.of();
+	}
+
+	private static Set<Integer> mentions(List<String> options, String words)
+	{
+		return IntStream.range(0, options.size()).filter(i -> options.get(i).toLowerCase(Locale.ENGLISH).contains(words)).limit(1).boxed().collect(Collectors.toSet());
+	}
+
+	/** What to answer while placing a room, or when the game asks whether to upgrade or remove something. What's for the house is built on top of the last one, and what's for training goes. */
+	static String buildingAnswer(List<String> options, boolean forHouse)
+	{
+		return options.stream().anyMatch(o -> o.contains(TURNING)) ? "Build" : !options.contains("Upgrade") ? "" : forHouse ? "Upgrade" : "Remove";
 	}
 
 	private static boolean isRemoving(List<String> options)
@@ -321,9 +340,35 @@ class MakeGuide
 		{
 			return recipe.isHiring() ? servant() == null ? "Hire him" : "Let your servant go here" : owing ? "Pay him" : "Ask for planks";
 		}
-		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(station.getId()) : null;
+		int id = station.getId();
+		ObjectComposition shape = recipe.getCraft().isAtHome() ? client.getObjectDefinition(id) : null;
 		String name = shape == null || shape.getName() == null ? "" : shape.getName();
-		return recipe.isTeleport() && recipe.getSpots().contains(station.getId()) ? "Pick Configuration" : brewing != null ? "Your " + brewing : recipe.getOthers().contains(station.getId()) ? "Remove the " + name.toLowerCase(Locale.ENGLISH) + " first" : Room.DOORS.contains(station.getId()) ? "Add " + Room.of(recipe.getRoom()).getWithArticle() + " here" : name.equals(PORTAL) ? recipe.getRoom() != null ? "Enter in building mode" : "Enter your house" : recipe.getRoom() == null ? recipe.getName() : name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel()) ? "Build: " + recipe.getName() : "Remove the " + recipe.getName().toLowerCase(Locale.ENGLISH);
+		if (recipe.isTeleport() && recipe.getSpots().contains(id))
+		{
+			return "Pick Configuration";
+		}
+		if (brewing != null)
+		{
+			return "Your " + brewing;
+		}
+		if (recipe.getOthers().contains(id))
+		{
+			return "Remove the " + name.toLowerCase(Locale.ENGLISH) + " first";
+		}
+		if (Room.DOORS.contains(id))
+		{
+			return "Add " + Room.of(recipe.getRoom()).getWithArticle() + " here";
+		}
+		if (name.equals(PORTAL))
+		{
+			return recipe.getRoom() != null ? "Enter in building mode" : "Enter your house";
+		}
+		if (recipe.getRoom() == null)
+		{
+			return recipe.getName();
+		}
+		boolean open = name.endsWith(" space") || recipe.isForHouse() && !recipe.getRoom().equals(Room.KITCHEN.getLabel());
+		return open ? "Build: " + recipe.getName() : "Remove the " + recipe.getName().toLowerCase(Locale.ENGLISH);
 	}
 
 	Hop getNextHop()
@@ -533,11 +578,22 @@ class MakeGuide
 		asked = "";
 	}
 
-	/** Forgets how fast it went, for another account. */
+	/** Forgets what it knew about the player, for another account. */
 	void reset()
 	{
 		pause();
 		owing = false;
+		hasCape = false;
+		keeping = false;
+		done = null;
+		building = null;
+		trip = List.of();
+		carried = Map.of();
+		empty = Packing.INVENTORY;
+		pace = USUAL_PACE;
+		servantAt = 0;
+		ordered = 0;
+		builtAt = 0;
 		meters.clear();
 	}
 
@@ -937,7 +993,6 @@ class MakeGuide
 		}
 		return (long) (early / first.getCarries()) / Servant.TRIPS_PER_PAY * first.getPay() + (long) (late / then.getCarries()) / Servant.TRIPS_PER_PAY * then.getPay();
 	}
-
 
 	/** Whether the player has what this takes on them, and the coins for the room. */
 	private boolean isCarried(Upgrade upgrade)

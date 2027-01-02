@@ -66,12 +66,6 @@ final class Packing
 			return swap;
 		}
 
-		/** Inventory slots all of it takes up. */
-		int getSlots()
-		{
-			return need.isStacking() ? 1 : need.getQuantity();
-		}
-
 		/** Slots that are still empty. */
 		int slotsStillNeeded()
 		{

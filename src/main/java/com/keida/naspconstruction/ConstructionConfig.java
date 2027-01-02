@@ -42,23 +42,30 @@ public interface ConstructionConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "highlightItems", name = "Outline items",
-		description = "Outline what to take or use in your bank and inventory while you're being shown the way, with a word for what to do with it", position = 24, section = GUIDE)
+	@ConfigItem(keyName = "highlightItems", name = "Point out items",
+		description = "Show what to take or use in your bank and inventory while you're being shown the way", position = 24, section = GUIDE)
 	default boolean highlightItems()
 	{
 		return true;
 	}
 
+	@ConfigItem(keyName = "itemStyle", name = "How to point them out",
+		description = "An outline, a word like Use, Drop or Wear, or both", position = 25, section = GUIDE)
+	default ItemStyle itemStyle()
+	{
+		return ItemStyle.BOTH;
+	}
+
 	@ConfigItem(keyName = "openBankTab", name = "Open the item tab in the bank",
 		description = "Switch the bank to just what you need when it's time to take it out. The button in the bank's title bar always works.",
-		position = 25, section = GUIDE)
+		position = 26, section = GUIDE)
 	default boolean openBankTab()
 	{
 		return true;
 	}
 
 	@ConfigItem(keyName = "packTeleports", name = "Use tabs and jewellery",
-		description = "Pack a teleport to your house and one back to a bank, and have Shortest Path use them", position = 26, section = GUIDE)
+		description = "Pack a teleport to your house and one back to a bank, and have Shortest Path use them", position = 27, section = GUIDE)
 	default boolean packTeleports()
 	{
 		return true;
@@ -66,14 +73,14 @@ public interface ConstructionConfig extends Config
 
 	@ConfigItem(keyName = "leftClickTeleports", name = "Left-click the next step",
 		description = "While you're being shown the way, a left click opens the bank or the Exchange, takes out the right amount, uses the teleport to the next stop, builds and removes the furniture you're training with (and 1 on your keyboard picks it in the furniture menu), and talks to your servant when you need planks. Hold shift for the usual click.",
-		position = 27, section = GUIDE)
+		position = 28, section = GUIDE)
 	default boolean leftClickTeleports()
 	{
 		return false;
 	}
 
 	@ConfigItem(keyName = "minigameTeleports", name = "Allow minigame teleports",
-		description = "Let Shortest Path use minigame teleports", position = 28, section = GUIDE)
+		description = "Let Shortest Path use minigame teleports", position = 29, section = GUIDE)
 	default boolean minigameTeleports()
 	{
 		return false;
