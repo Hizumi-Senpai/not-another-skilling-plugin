@@ -34,8 +34,29 @@ public class PackingTest
 	@Test
 	public void theBankTabLeavesRoomToWrite()
 	{
-		assertEquals("[1, -1, 2, -1, 3, -1, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]",
+		assertEquals("[-1, -1, -1, -1, -1, -1, -1, -1, 1, -1, 2, -1, 3, -1, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]",
 			Arrays.toString(BankTab.spread(List.of(1, 2, 3, 4, 5))));
+	}
+
+	@Test
+	public void whatToClickIsAlwaysFirst()
+	{
+		List<Supply> tools = List.of(new Supply(1, "a", 1), new Supply(2, "b", 1), new Supply(3, "c", 1), new Supply(4, "d", 1));
+		Map<Integer, Integer> owned = Map.of(1, 1, 2, 1, 4, 1);
+		assertEquals("c isn't in the bank", List.of(1, 2, 4, 3), order(new Packing(tools, Map.of(), owned)));
+		assertEquals(List.of(2, 4, 3, 1), order(new Packing(tools, Map.of(1, 1), owned)));
+		Packing.Line a = new Packing(tools, Map.of(), owned).getLines().get(0);
+		assertTrue(BankLabels.heading(a, false, 3).startsWith("Keep clicking here"));
+		assertTrue(BankLabels.heading(a, false, 1).startsWith("Last one"));
+		assertEquals("Turn off Note, then take these", BankLabels.heading(a, true, 3));
+		assertEquals("Click here. If it asks, type 1,230", BankLabels.heading(new Packing.Line(new Supply(ItemID.COINS, "Coins", 1230), 0, 5000), false, 3));
+		assertFalse(BankClicks.isTyped(28));
+		assertEquals("All packed", BankLabels.heading(new Packing(tools, owned, owned).getLines().get(0), false, 0));
+	}
+
+	private static List<Integer> order(Packing list)
+	{
+		return list.inOrder(l -> false).stream().map(l -> l.need.getItemId()).collect(java.util.stream.Collectors.toList());
 	}
 
 	@Test

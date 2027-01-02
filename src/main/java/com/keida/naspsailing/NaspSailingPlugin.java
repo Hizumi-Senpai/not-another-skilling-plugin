@@ -492,7 +492,7 @@ public class NaspSailingPlugin extends Plugin
 		boolean open = bankTab.isBankOpen();
 		packingList = open && guide.isGuiding() ? guide.getPacking() : null;
 		itemOverlay.refresh();
-		bankTab.refresh(packingList, packingList != null && guide.isFetching() && config.openBankTab() && !packingList.getToTake().isEmpty());
+		bankTab.refresh(packingList, this::isWrongWay, packingList != null && guide.isFetching() && config.openBankTab() && !packingList.getToTake().isEmpty());
 		sailingOverlay.refresh();
 	}
 

@@ -33,6 +33,9 @@ class ItemOverlay extends WidgetItemOverlay
 	private Set<Integer> items = Set.of();
 	/** The packing list by item, while the bank is open and there's something on it. */
 	private Map<Integer, Packing.Line> lines = Map.of();
+	/** The first item in our bank tab, or null. */
+	private Packing.Line first;
+	private int left;
 	/** The jump to make next when what it takes isn't one of the teleports we know, or null. */
 	private Hop other;
 
@@ -53,6 +56,8 @@ class ItemOverlay extends WidgetItemOverlay
 	{
 		Packing packing = plugin.getPackingList();
 		lines = packing == null ? Map.of() : packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
+		first = packing == null ? null : packing.inOrder(plugin::isWrongWay).stream().findFirst().orElse(null);
+		left = packing == null ? 0 : packing.getToTake().size();
 		Hop next = plugin.isBankOpen() ? null : plugin.getNextHop();
 		Set<Integer> teleports = next == null ? new HashSet<>() : Teleport.itemsFor(next.getWays());
 		other = next != null && next.id <= 0 && teleports.isEmpty() ? next : null;
@@ -97,6 +102,11 @@ class ItemOverlay extends WidgetItemOverlay
 			return;
 		}
 		boolean wrong = plugin.isWrongWay(line);
+		String heading = line == first ? BankLabels.heading(line, wrong, left) : null;
+		if (heading != null)
+		{
+			BankLabels.heading(graphics, spot, heading, line.getTakeNow() > 0 && !wrong);
+		}
 		BankLabels.under(graphics, spot, item.getWidget().getParent().getBounds().x + TAG_BUTTONS, line, wrong);
 		Point mouse = client.getMouseCanvasPosition();
 		String hover = mouse != null && spot.contains(mouse.getX(), mouse.getY()) ? BankLabels.hover(line, wrong) : null;

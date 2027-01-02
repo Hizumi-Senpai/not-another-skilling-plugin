@@ -18,11 +18,40 @@ final class BankLabels
 	private static final int NAME_WIDTH = 90;
 	/** From the left of an item to where the next one's name can start. */
 	private static final int FIRST_WIDTH = 68;
+	/** Four items with a column between them. */
+	private static final int HEADING_WIDTH = 324;
+	private static final Color NOTED = new Color(255, 170, 60);
 	private static final Color BUY = new Color(255, 120, 100);
 	private static final Color BADGE = new Color(0, 0, 0, 190);
 
 	private BankLabels()
 	{
+	}
+
+	/** What goes above the first item, or null. @param wrong whether to flip the Note switch first @param left how many things still have to come out */
+	static String heading(Packing.Line line, boolean wrong, int left)
+	{
+		return line.getTakeNow() > 0 ? wrong ? "Turn off Note, then take these" : clicking(line.getTakeNow(), left) : line.isTaken() ? "All packed" : null;
+	}
+
+	private static String clicking(int amount, int left)
+	{
+		return BankClicks.isTyped(amount) ? "Click here. If it asks, type " + Format.number(amount) : left > 1 ? "Keep clicking here, the next one moves over" : "Last one, click here";
+	}
+
+	/** In the empty row above an item. @param clicking whether to draw a box around it as well, because that's the spot to click */
+	static void heading(Graphics2D graphics, Rectangle first, String text, boolean clicking)
+	{
+		Color color = clicking || text.equals("All packed") ? Ui.GREEN : NOTED;
+		graphics.setColor(color);
+		graphics.fillRect(first.x, first.y - 23, HEADING_WIDTH, 1);
+		if (clicking)
+		{
+			graphics.drawRect(first.x - 2, first.y - 2, first.width + 3, first.height);
+			graphics.drawRect(first.x - 3, first.y - 3, first.width + 5, first.height + 2);
+		}
+		graphics.setFont(FontManager.getRunescapeBoldFont());
+		shadowed(graphics, text, color, first.x, first.y - 8);
 	}
 
 	/**

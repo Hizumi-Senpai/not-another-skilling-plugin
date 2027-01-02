@@ -3,9 +3,11 @@ package com.keida.naspsailing;
 import com.keida.naspsailing.core.Supply;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.runelite.api.gameval.ItemID;
 
@@ -65,6 +67,17 @@ final class Packing
 	List<Integer> getItems()
 	{
 		return lines.stream().map(l -> l.need.getItemId()).collect(Collectors.toList());
+	}
+
+	/** With what a click takes out now in front, so one spot in the bank can be clicked until it's all out. What you have to type an amount for comes after the rest. @param wrong whether the Note switch has to be flipped first */
+	List<Line> inOrder(Predicate<Line> wrong)
+	{
+		return lines.stream().sorted(Comparator.comparingInt(l -> rank(l, wrong.test(l)))).collect(Collectors.toList());
+	}
+
+	private static int rank(Line line, boolean wrong)
+	{
+		return line.getTakeNow() > 0 ? wrong ? 2 : BankClicks.isTyped(line.getTakeNow()) ? 1 : 0 : line.isTaken() ? 5 : 4;
 	}
 
 	/** What can come out of the bank right now. */

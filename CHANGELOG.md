@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- **Take everything from one spot in the bank.** What you still need always moves to the first place in our bank tab, so you can keep clicking there until it's all out. A green box and a line above it show where. Too many clicks can't take too much.
+
 ## 1.2.0
 
 - **Get upgrades step by step.** Under *Next for your boat*, press **Get this now**. You're taken to the Grand Exchange for what's missing, to the bank, and to a shipwright. In the Exchange, type the start of a name and only what you need comes up.
