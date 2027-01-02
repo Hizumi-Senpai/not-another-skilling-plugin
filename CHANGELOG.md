@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.48
+
+- **Your servant's pay:** his coins are on your list now when you go home to build something for your house, and not only when you go to train. If he asks for his pay and you don't have it, you're sent to get it. If you do, it tells you to pay him.
+
 ## 0.50.47
 
 All Sailing, from a clanmate's feedback and the OSRS Wiki's training guide.
