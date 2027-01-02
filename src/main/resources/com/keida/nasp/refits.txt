@@ -1,6 +1,6 @@
 # What to build on the boat: part | version, as the game counts them | Sailing | Construction | what it's for | what can't be done without it |
 # where its plans are, with the variable that says whether they've been found | name | why | materials: number, how many and name.
-# SAIL is anything but salvaging, SEA is trials and salvaging, and RAFT and SKIFF are for before the first trial.
+# SAIL is anything but salvaging, SEA is trials and salvaging, TRAWL is trawling, BOUNTY is bounties, and RAFT and SKIFF are for before the first trial.
 # The wind catcher takes 53 Sailing, but the mote for it is from a trial that takes 55. Levels and what it does are from the OSRS Wiki, versions and materials from the Boat Upgrades plugin (BSD 2-Clause).
 BOAT | 1 | 15 | 1 | SAIL | - | - | Skiff | The only boat the trials allow. Any shipwright sells it | 995 15000 Coins
 HELM | 1 | 17 | 14 | TRIALS | TEMPOR | - | Iron helm | Needed for the Tempor Tantrum | 8778 3 Oak plank, 2351 6 Iron bar
@@ -29,6 +29,26 @@ HOOK | 6 | 74 | 66 | SALVAGE | - | - | Rune salvaging hook | Gets salvage more o
 HOOK | 7 | 86 | 78 | SALVAGE | - | Lledrith Island 19547 | Dragon salvaging hook | Gets salvage more often, for you and your crew | 31438 4 Rosewood plank, 31406 16 Dragon nails, 31996 6 Dragon metal sheet, 32892 4 Cupronickel bar, 954 1 Rope, 31961 1 Broken dragon hook
 STATION | 1 | 42 | 34 | SALVAGE | - | Chinchompa Island 19544 | Salvaging station | Sort your salvage on board, so you can stay at the wreck | 8780 4 Teak plank, 1539 16 Steel nails
 BOAT | 2 | 50 | 1 | SALVAGE | - | - | Sloop | Has room for a second salvaging hook for your crew. Any shipwright sells it | 995 200000 Coins
+HELM | 4 | 72 | 59 | SALVAGE | - | - | Adamant helm | Gets you through tangled kelp, where the mercenary wrecks are | 31432 4 Camphor plank, 2361 8 Adamantite bar
+BRAZIER | 1 | 78 | 72 | SALVAGE | - | Buccaneers' Haven 19546 | Eternal brazier | Gets you through icy water, where the Fremennik wrecks are | 31435 4 Ironwood plank, 4824 16 Rune nails, 2363 6 Runite bar, 32892 6 Cupronickel bar, 22593 250 Te salt, 22595 250 Efh salt, 22597 250 Urt salt
+HOLD | 2 | 18 | 11 | SALVAGE | - | - | Oak cargo hold | More room in the hold, so you sort your salvage less often | 8778 8 Oak plank, 4820 32 Iron nails
+HOLD | 3 | 29 | 21 | SALVAGE | - | - | Teak cargo hold | More room in the hold, so you sort your salvage less often | 8780 8 Teak plank, 1539 32 Steel nails, 32889 3 Lead bar
+HOLD | 4 | 46 | 41 | SALVAGE | - | - | Mahogany cargo hold | More room in the hold, so you sort your salvage less often | 8782 8 Mahogany plank, 4822 32 Mithril nails, 32889 3 Lead bar
+HOLD | 5 | 60 | 53 | SALVAGE | - | - | Camphor cargo hold | More room in the hold, so you sort your salvage less often | 31432 8 Camphor plank, 4823 32 Adamantite nails, 32889 3 Lead bar
+HOLD | 6 | 80 | 77 | SALVAGE | - | - | Ironwood cargo hold | More room in the hold, so you sort your salvage less often | 31435 8 Ironwood plank, 4824 32 Rune nails, 32892 3 Cupronickel bar
+HOLD | 7 | 89 | 84 | SALVAGE | - | the Crown Jewel 19548 | Rosewood cargo hold | More room in the hold, so you sort your salvage less often | 31438 8 Rosewood plank, 31406 32 Dragon nails, 32892 3 Cupronickel bar
+KEG | 1 | 78 | 25 | SAIL | - | - | Keg | Fill it with Horizon's lure for 2.5% more Sailing XP. You can have that ale now you've charted every sea | 8778 5 Oak plank, 4820 20 Iron nails, 31733 1 Barrel stand
+CANNON | 1 | 28 | 21 | BOUNTY | BOUNTIES | - | Bronze cannon | Needed for bounties | 960 4 Plank, 4819 16 Bronze nails, 2349 8 Bronze bar
+CANNON | 2 | 35 | 28 | BOUNTY | - | - | Iron cannon | Hits harder and takes stronger cannonballs | 8778 4 Oak plank, 4820 16 Iron nails, 2351 8 Iron bar
+CANNON | 3 | 47 | 39 | BOUNTY | - | - | Steel cannon | Hits harder and takes stronger cannonballs | 8780 4 Teak plank, 1539 16 Steel nails, 2353 8 Steel bar
+CANNON | 4 | 57 | 50 | BOUNTY | - | - | Mithril cannon | Hits harder and takes stronger cannonballs | 8782 4 Mahogany plank, 4822 16 Mithril nails, 2359 8 Mithril bar
+CANNON | 5 | 69 | 61 | BOUNTY | - | - | Adamant cannon | Hits harder and takes stronger cannonballs | 31432 4 Camphor plank, 4823 16 Adamantite nails, 2361 8 Adamantite bar
+CANNON | 6 | 80 | 76 | BOUNTY | - | - | Rune cannon | Hits harder and takes stronger cannonballs | 31435 4 Ironwood plank, 4824 16 Rune nails, 2363 8 Runite bar
+CANNON | 7 | 92 | 84 | BOUNTY | - | Deepfin Point 19549 | Dragon cannon | Hits harder and takes stronger cannonballs | 31438 4 Rosewood plank, 31406 16 Dragon nails, 31996 8 Dragon metal sheet, 32115 1 Dragon cannon barrel
+NET | 1 | 56 | 45 | TRAWL | TRAWLING | - | Rope trawling net | Needed for trawling. It only reaches shallow water | 954 7 Rope, 8780 4 Teak plank, 2353 4 Steel bar, 32889 2 Lead bar
+NET | 2 | 65 | 61 | TRAWL | - | - | Linen trawling net | Reaches moderate water, for yellowfin and halibut | 31463 6 Linen yarn, 8782 4 Mahogany plank, 954 1 Rope, 2359 4 Mithril bar, 32889 2 Lead bar
+NET | 3 | 76 | 65 | TRAWL | - | - | Hemp trawling net | Reaches deep water, for bluefin and marlin | 31466 6 Hemp yarn, 31432 4 Camphor plank, 954 1 Rope, 2361 4 Adamantite bar, 32892 2 Cupronickel bar, 31959 4 Ray barbs
+NET | 4 | 84 | 73 | TRAWL | - | - | Cotton trawling net | Catches more at a time | 31469 6 Cotton yarn, 31435 4 Ironwood plank, 954 1 Rope, 2363 4 Runite bar, 32892 2 Cupronickel bar, 31959 8 Ray barbs
 HELM | 1 | 17 | 14 | RAFT | - | - | Iron helm | Gentle rapids damage your boat without it | 8778 2 Oak plank, 2351 4 Iron bar
 HULL | 1 | 20 | 8 | RAFT | - | - | Oak base | Your boat can take more damage, and fitting it repairs the boat | 1521 10 Oak logs, 954 6 Rope, 1939 10 Swamp tar
 HELM | 1 | 17 | 14 | SKIFF | - | - | Iron helm | Gentle rapids damage your boat without it | 8778 3 Oak plank, 2351 6 Iron bar

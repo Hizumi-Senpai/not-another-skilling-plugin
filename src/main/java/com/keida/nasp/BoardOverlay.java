@@ -17,7 +17,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** On a port's notice board: what every courier task gives, with the best ones to take outlined. In the cargo hold: the tools. */
+/** On a port's notice board: what every task gives, with the best ones to take outlined. In the cargo hold: the tools. */
 class BoardOverlay extends Overlay
 {
 	private static final Color SHADE = new Color(0, 0, 0, 170);
@@ -45,7 +45,7 @@ class BoardOverlay extends Overlay
 			graphics.setStroke(new BasicStroke(3));
 			graphics.drawRect(spot.x, spot.y, spot.width - 1, spot.height - 1);
 		}
-		Map<Integer, Courier> offers = guide.getOffers();
+		Map<Integer, Integer> offers = guide.getOffers();
 		Widget board = offers.isEmpty() ? null : client.getWidget(InterfaceID.PortTaskBoard.CONTAINER);
 		Widget details = client.getWidget(InterfaceID.PortTaskInfo.WINDOW);
 		Widget[] notes = board == null || board.isHidden() || (details != null && !details.isHidden()) ? null : board.getDynamicChildren();
@@ -56,18 +56,19 @@ class BoardOverlay extends Overlay
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		for (Widget note : notes)
 		{
-			Courier task = offers.get(SailingGuide.rowOf(note));
-			if (task != null && !note.isHidden())
+			int row = SailingGuide.rowOf(note);
+			Integer xp = offers.get(row);
+			if (xp != null && !note.isHidden())
 			{
-				draw(graphics, note.getBounds(), task, guide.getPicks().contains(task.getRow()));
+				draw(graphics, note.getBounds(), xp, guide.getPicks().contains(row));
 			}
 		}
 		return null;
 	}
 
-	static void draw(Graphics2D graphics, Rectangle spot, Courier task, boolean pick)
+	static void draw(Graphics2D graphics, Rectangle spot, int gives, boolean pick)
 	{
-		String xp = Format.number(task.getXp()) + " xp";
+		String xp = Format.number(gives) + " xp";
 		FontMetrics metrics = graphics.getFontMetrics();
 		int width = metrics.stringWidth(xp) + 6;
 		int x = spot.x + (spot.width - width) / 2;

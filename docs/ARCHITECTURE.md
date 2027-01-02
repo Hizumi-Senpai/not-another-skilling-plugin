@@ -78,6 +78,7 @@ All in `src/main/java/com/keida/nasp`.
 |---|---|
 | `NaspPlugin` | Start, stop and game events. Plans, and follows the run. |
 | `NaspConfig` | The settings |
+| `Errands` | Getting an upgrade for the boat, its hidden plans or a crewmate, step by step |
 | `Helpers` | Whether Shortest Path and Time Tracking are there |
 
 **A farming run**
@@ -113,7 +114,9 @@ All in `src/main/java/com/keida/nasp`.
 | `SailingGuide`, `SailingView` | Picks what to do, leads the way, and hands over what to show |
 | `Deck`, `Zone` | What to do on the boat right now, and the area to be in |
 | `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
-| `CourierReader` | Reads the courier tasks from the game's tables |
+| `Cargo` | How full the cargo hold is |
+| `ShoalOverlay`, `CourseOverlay` | What to do with a trawling net, and where the boat is heading |
+| `CourierReader` | Reads the courier tasks and bounties from the game's tables |
 | `RaceLine` | The line to sail in the Barracuda Trials |
 | `Fittings`, `MapMarks` | What's built on each boat, and boats and things to chart on the world map |
 | `DeckClicks` | Keeps things on a crowded boat out of each other's way in the menu, and what *Left-click the next step* does at sea |
@@ -176,6 +179,9 @@ Early versions of Herblore, Cooking, Construction and the like.
 | `RaceProgress`, `RaceSearch`, `RaceSpot` | A Barracuda Trial: what's next, and a line around what's in the way |
 | `Boat`, `RepairKit` | The player's boats, and what mends them |
 | `Refit` | Which upgrade is worth it now, and what a boat does for XP an hour |
+| `Plans`, `Crewmate` | Where hidden plans are, and who can be hired |
+| `Waters`, `Place` | Water that takes the right part, and where wrecks and animals are |
+| `Shoal`, `Bounty` | What to trawl for, and what to hunt |
 
 **`making`**
 

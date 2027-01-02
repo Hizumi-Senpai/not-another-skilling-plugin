@@ -178,6 +178,14 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## Deep Sea Trawling
+
+Where shoals stop and for how long in `shoals.txt`, and how `ShoalOverlay.java` tells how deep they are, are from the [Deep Sea Trawling](https://github.com/Maewi/deepSeaTrawling) plugin, Copyright (c) 2025, Maewi, under the same BSD 2-Clause terms.
+
+## Bounty Sailing Map
+
+Where to hunt in `grounds.txt` is from the [Bounty Sailing Map](https://github.com/jitterbot/bounty-sailing-map) plugin, Copyright (c) 2016-2026, Jitterbug, under the same BSD 2-Clause terms.
+
 ## Barracuda Trial Helm Lock
 
 Which things on deck stay clickable during a trial in `DeckClicks.java` is from the [Barracuda Trial Helm Lock](https://github.com/JoryAnderson/BarracudaTrialHelmLock) plugin, BSD 2-Clause License, Copyright (c) 2025, LlemonDuck.

@@ -163,43 +163,73 @@ public interface NaspConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "sailAlert", name = "Charting alert", description = "Light up the screen and show a sign when you reach something to chart", position = 106, section = SAILING)
+	@ConfigItem(keyName = "sailTrawling", name = "Deep sea trawling", description = "Suggest deep sea trawling, take you to the shoals, and say what to do with your net. Needs a trawling net and 69 Fishing.", position = 106, section = SAILING)
+	default boolean sailTrawling()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "sailBounties", name = "Bounty tasks", description = "Take you hunting for bounties you have taken from a notice board, outline the best one on the board, and mark the animals. Needs a cannon.", position = 107, section = SAILING)
+	default boolean sailBounties()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "sailAlert", name = "Charting alert", description = "Light up the screen and show a sign when you reach something to chart", position = 108, section = SAILING)
 	default boolean sailAlert()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailBoost", name = "Speed boost timer", description = "Count down the burst of speed after you trim the sails", position = 107, section = SAILING)
+	@ConfigItem(keyName = "sailBoost", name = "Speed boost timer", description = "Count down the burst of speed after you trim the sails", position = 109, section = SAILING)
 	default boolean sailBoost()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailRapids", name = "Mark rapids and lightning", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them. Storm clouds turn red when they're about to strike.", position = 108, section = SAILING)
+	@ConfigItem(keyName = "sailRapids", name = "Mark rapids and lightning", description = "Show where rapids are: red if they would damage your boat, green if your helm can take them. Storm clouds turn red when they're about to strike.", position = 110, section = SAILING)
 	default boolean sailRapids()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailHealth", name = "Boat health warning", description = "Warn you when your boat is down to half its health, and point out your repair kits", position = 109, section = SAILING)
+	@ConfigItem(keyName = "sailHealth", name = "Boat health warning", description = "Warn you when your boat is down to half its health, and point out your repair kits", position = 111, section = SAILING)
 	default boolean sailHealth()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailTrialMarks", name = "Trial line and crates", description = "In the Barracuda Trials, draw the line to sail and mark the crates, the rum, and the rocks that need a toad", position = 110, section = SAILING)
+	@ConfigItem(keyName = "sailTrialMarks", name = "Trial line and crates", description = "In the Barracuda Trials, draw the line to sail and mark the crates, the rum, and the rocks that need a toad", position = 112, section = SAILING)
 	default boolean sailTrialMarks()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailFinds", name = "Finds at sea", description = "Say when there's a castaway, giant clam, lost crate, clue or something else to grab near your boat, when your crystal extractor has a mote, and when the cargo hold is full", position = 111, section = SAILING)
+	@ConfigItem(keyName = "sailFast", name = "Cut corners in trials", description = "Draw the shortest line, right along the rocks. Off gives you a wider line that's easier to sail.", position = 113, section = SAILING)
+	default boolean sailFast()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "sailRocks", name = "Outline rocks in trials", description = "Outline the rocks and other things to stay clear of in the Barracuda Trials", position = 114, section = SAILING)
+	default boolean sailRocks()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "sailCargo", name = "Cargo count", description = "Show how full your cargo hold is. Open it once for the count to start.", position = 115, section = SAILING)
+	default boolean sailCargo()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "sailFinds", name = "Finds at sea", description = "Say when there's a castaway, giant clam, lost crate, clue or something else to grab near your boat, when your crystal extractor has a mote, and when the cargo hold is full", position = 116, section = SAILING)
 	default boolean sailFinds()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailMap", name = "Boats and charting on the map", description = "Show your boats on the world map, and what's left to chart while you're being shown the way", position = 112, section = SAILING)
+	@ConfigItem(keyName = "sailMap", name = "Boats and charting on the map", description = "Show your boats on the world map, and what's left to chart while you're being shown the way", position = 117, section = SAILING)
 	default boolean sailMap()
 	{
 		return true;
@@ -207,14 +237,20 @@ public interface NaspConfig extends Config
 
 	@ConfigItem(keyName = "sailClicks", name = "Easier clicks aboard",
 		description = "Puts the cargo hold on top when you're not steering, keeps the sails out of the way until you are, and in a trial keeps everything on deck you don't need out of the way, so you can't let go of the helm by accident. Hold shift for the usual click.",
-		position = 113, section = SAILING)
+		position = 118, section = SAILING)
 	default boolean sailClicks()
 	{
-		return true;
+		return false;
 	}
 
-	@ConfigItem(keyName = "sailQuiet", name = "Quiet crews", description = "Hides what crewmates say above their heads, on your boat and others", position = 114, section = SAILING)
+	@ConfigItem(keyName = "sailQuiet", name = "Quiet crews", description = "Hides what crewmates say above their heads, on your boat and others", position = 119, section = SAILING)
 	default boolean sailQuiet()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "sailCourse", name = "Show where you're heading", description = "Mark the tile your boat is really on, and draw a line to where it will be in five ticks", position = 120, section = SAILING)
+	default boolean sailCourse()
 	{
 		return false;
 	}

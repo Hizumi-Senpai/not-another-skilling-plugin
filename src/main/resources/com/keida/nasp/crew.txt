@@ -1,0 +1,12 @@
+# Crewmates: Sailing level, the variable that says they've been hired, about where they are, a quest to have done, and name | place.
+# From the OSRS Wiki.
+40 19483 3050 3193 - Jobless Jim | Port Sarim
+50 19491 3291 3032 THE_TOURIST_TRAP Ex-Captain Siad | the Desert Mining Camp
+55 19484 3069 2987 - Adventurer Ada | the Pandemonium
+60 19492 2850 3239 DRAGON_SLAYER_I Cabin Boy Jenkins | Crandor. Wear your ghostspeak amulet
+65 19488 3497 3205 IN_AID_OF_THE_MYREQUE Oarswoman Olga | Burgh de Rott
+70 19485 2685 3162 - Jittery Jim | Port Khazard
+80 19489 2613 3841 ROYAL_TROUBLE Bosun Zarah | Etceteria. You need the hard Fremennik Diary
+85 19486 2760 3230 - Jolly Jim | Brimhaven
+90 19490 3145 2825 - Spotter Virginia | the Ruins of Unkah. You need 100 wins against Tempoross
+95 19487 2796 3413 - Sailor Jakob | Catherby

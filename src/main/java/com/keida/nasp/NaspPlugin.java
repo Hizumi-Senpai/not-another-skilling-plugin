@@ -146,7 +146,6 @@ public class NaspPlugin extends Plugin
 	private static final String RUN = "run";
 	private static final String FARMING_PAGE = "Farming";
 	/** What a crewmate says when there's no room for more salvage. */
-	private static final String FULL = "The cargo hold is full.";
 	private static final String SAILING_PAGE = "Sailing";
 
 	/** Ticks between plans at most, and between rereads of the quest log and patch timers. */
@@ -259,6 +258,12 @@ public class NaspPlugin extends Plugin
 	private Fittings fittings;
 	@Inject
 	private SailingOverlay sailingOverlay;
+	@Inject
+	private Cargo cargo;
+	@Inject
+	private ShoalOverlay shoal;
+	@Inject
+	private CourseOverlay course;
 	@Inject
 	private BoardOverlay boardOverlay;
 	@Inject
@@ -446,7 +451,7 @@ public class NaspPlugin extends Plugin
 		pouch = new PouchGuide(client);
 		sailingPanel = new SailingPanel((label, id) -> itemManager.getImage(id).addTo(label),
 			(setting, on) -> changeSailing(setting, on), this::startSailing, () -> clientThread.invokeLater(sailing::stop),
-			level -> changeSailing("sailingGoal", level));
+			name -> clientThread.invokeLater(() -> errand(name)), level -> changeSailing("sailingGoal", level));
 		pages = new Pages(name ->
 		{
 			configManager.setConfiguration(NaspConfig.GROUP, "page", name);
@@ -515,7 +520,7 @@ public class NaspPlugin extends Plugin
 	private List<Overlay> overlays()
 	{
 		return Arrays.asList(itemOverlay, nextStepBox, dropSign, guideOverlay, destinationOverlay, runPrompt, sailingOverlay, boardOverlay,
-			spotAlert, sea, crateLabels, raceLine, healthBox);
+			spotAlert, sea, crateLabels, raceLine, shoal, course, healthBox);
 	}
 
 	View getView()
@@ -631,6 +636,7 @@ public class NaspPlugin extends Plugin
 		if (event.getSkill() == Skill.SAILING)
 		{
 			sailing.onXp(client.getSkillExperience(Skill.SAILING));
+			cargo.onXp();
 		}
 		if (event.getSkill() == pack.skill() || event.getSkill() == Skill.SAILING || event.getSkill() == Skill.HUNTER)
 		{
@@ -675,6 +681,7 @@ public class NaspPlugin extends Plugin
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
 		read(event.getContainerId(), event.getItemContainer().getItems());
+		cargo.read(event.getContainerId(), event.getItemContainer().getItems(), sailing.getCargo());
 	}
 
 	private void read(int id, Item[] all)
@@ -826,11 +833,13 @@ public class NaspPlugin extends Plugin
 			{
 				sailing.refresh();
 			}
+			cargo.onTick();
 			sailing.onTick(SAILING_PAGE.equals(config.page()));
 			deck.refresh();
 			speedBoost.onTick();
 			sea.refresh();
 			raceLine.refresh();
+			shoal.refresh();
 			map.refresh();
 		}
 		refreshBankTab();
@@ -873,7 +882,7 @@ public class NaspPlugin extends Plugin
 		{
 			return;
 		}
-		if (config.sailFinds() && event.getOverheadText().startsWith(FULL) && sailing.isAboard() && event.getActor().getWorldView() == client.getLocalPlayer().getWorldView())
+		if (sailing.isAboard() && event.getActor().getWorldView() == client.getLocalPlayer().getWorldView() && cargo.hear(event.getOverheadText()) && config.sailFinds())
 		{
 			spotAlert.say("Your cargo hold is full", "Your crew can't store any more salvage");
 		}
@@ -888,6 +897,10 @@ public class NaspPlugin extends Plugin
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		deck.onClick(event);
+		if (event.getMenuOption() != null && event.getMenuOption().startsWith("Deposit") && Deck.isHold(event.getId()))
+		{
+			cargo.onPut();
+		}
 		NPC person = event.getMenuEntry().getNpc();
 		handing = event.getMenuAction() == MenuAction.WIDGET_TARGET_ON_NPC && person != null && GuideOverlay.LEPRECHAUN.equalsIgnoreCase(person.getName());
 		Widget spot = event.getWidget();
@@ -2581,7 +2594,7 @@ public class NaspPlugin extends Plugin
 		RunView now = run;
 		boolean packing = now != null && now.packing != null && now.packing.getStep() == Packing.Step.BUY;
 		String typed = client.getVarcStrValue(VarClientID.MESLAYERINPUT);
-		List<Integer> found = packing ? now.packing.search(typed) : making.search(typed);
+		List<Integer> found = packing ? now.packing.search(typed) : sailing.isGuiding() ? sailing.getErrands().search(typed) : making.search(typed);
 		if (event.isConsumed() || found.isEmpty())
 		{
 			return;
@@ -2799,6 +2812,17 @@ public class NaspPlugin extends Plugin
 			setAuto(true);
 			farm();
 		});
+	}
+
+	/** Something for the boat or someone to hire. @param name nothing to go on with training */
+	private void errand(String name)
+	{
+		if (!name.isEmpty())
+		{
+			pauseRun();
+			making.stop();
+		}
+		sailing.setErrand(name);
 	}
 
 	private void startSailing()
@@ -3035,10 +3059,10 @@ public class NaspPlugin extends Plugin
 		return sailing.isGuiding() ? sailing.getView() : null;
 	}
 
-	/** What to click in the inventory at a charting spot, or null. */
+	/** What to click in the inventory at a charting spot or for an errand, or null. */
 	Supply getChartingTool()
 	{
-		return deck.getTool();
+		return deck.getTool() != null || !sailing.isGuiding() ? deck.getTool() : sailing.getErrands().getUse();
 	}
 
 	/** What to mend the boat with right now, or null. */
@@ -3363,6 +3387,7 @@ public class NaspPlugin extends Plugin
 		making.reset();
 		deck.reset();
 		fittings.reset();
+		cargo.reset();
 		savedRun = "";
 		lastRun = "";
 		comeBack = true;
@@ -3714,6 +3739,7 @@ public class NaspPlugin extends Plugin
 		ids.addAll(BirdHouses.items());
 		ids.addAll(Refit.items());
 		ids.addAll(RepairKit.items());
+		ids.addAll(Errands.items());
 		ids.addAll(Chart.toolItems());
 		ids.addAll(Teleport.allItems());
 		ids.addAll(Stamina.allItems());

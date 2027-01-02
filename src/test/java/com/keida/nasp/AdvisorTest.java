@@ -164,6 +164,8 @@ public class AdvisorTest
 		{
 		}, () ->
 		{
+		}, name ->
+		{
 		}, goal ->
 		{
 		});

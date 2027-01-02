@@ -62,7 +62,8 @@ It leads you to training, not quests, but lists the quests that give Sailing XP.
 - **Sea charting** works through one sea at a time, starting with the one that gives the most for the least sailing. It knows where ducks stop, where to use a weather station, and the answers to the mermaids' riddles.
 - **Courier tasks** sends you to the notice board that pays best on average, outlines the tasks to take together, then goes through each crate: fetch it, load it, take it out again and hand it in. Tasks you've already taken are finished first, even if something else is faster. If there's something to chart on the way and it beats sailing straight on, you chart that too.
 - **Barracuda Trials** takes over from level 30. A green line shows where to sail, around rocks and clouds and from crate to crate. Crates, the rum and the rocks that need a toad are marked.
-- **Shipwreck salvaging** is slower but easy going, so it starts switched off.
+- **Shipwreck salvaging** takes you to the biggest wrecks you can do. It's slower but easy going, so it starts switched off.
+- **Deep sea trawling** and **bounty tasks** take you to the shoals and the animals. They start switched off too.
 
 **Your boat** comes first when you need it: you're led to the dock it's at, or to a shipwright if it's lost. At sea the line always goes by water, and only to ports you can dock at. Charting tools you don't have are fetched from your bank or the boat's cargo hold.
 

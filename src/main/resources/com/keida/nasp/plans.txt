@@ -1,0 +1,13 @@
+# Hidden plans for the boat: the variable that says they've been read, the one that says the lockbox has been opened, the plans, the key, the
+# lockbox with where it is, where its key is buried, the island for that and where on it. From the OSRS Wiki and the game's map.
+# The tiles to dig at haven't all been tried in the game yet, so the plugin says it's about there.
+19544 19554 32401 32411 59989 1883 3440 3050 2995 the Pandemonium | at the far east end of it, but on dry land
+19545 19555 32402 32412 59991 2477 2714 2979 2255 the Onyx Crest | near the gold rocks, right next to the gem rocks
+19546 19556 32403 32413 59993 2093 3668 2318 2779 the Tear of the Soul | halfway between the two green plants that are furthest apart in a straight line
+19547 19557 32404 32414 59995 2106 3164 2223 3467 Ynysdail | right where you get off your boat
+19548 19558 32405 32415 59997 1764 2652 1961 3102 Minotaurs' Rest | from the beastmaster's door, one tile south for every capybara and one tile west for every crab
+19549 19559 32406 32416 59999 1945 2796 2054 10092 Buccaneers' Haven | in the empty prison cell, at the head of the bed
+19550 19560 32407 32417 60001 1541 2791 2530 2529 the Isle of Bones | on the beach, away from the rocks and the bones
+19551 19561 32408 32418 60003 1938 4067 2646 2419 Charred Island | from the north end of the seaweed, six tiles west and six tiles north
+19552 19562 32409 32419 60005 2214 2332 1161 2779 Laguna Aurorae | out of the front door to the east, then one more tile for every neighbour
+19553 19563 32410 32420 60007 2923 4086 2151 3557 Drumstick Isle | on the tile that finishes the square

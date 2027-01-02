@@ -4,17 +4,21 @@ import com.keida.nasp.SailingView.Stop;
 import com.keida.nasp.core.Slot;
 import com.keida.nasp.core.Supply;
 import com.keida.nasp.sailing.Boat;
+import com.keida.nasp.sailing.Bounty;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Courier;
 import com.keida.nasp.sailing.CourierPlanner;
+import com.keida.nasp.sailing.Crewmate;
 import com.keida.nasp.sailing.Delivery;
 import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
+import com.keida.nasp.sailing.Place;
 import com.keida.nasp.sailing.Port;
 import com.keida.nasp.sailing.RateMeter;
 import com.keida.nasp.sailing.Refit;
 import com.keida.nasp.sailing.RepairKit;
 import com.keida.nasp.sailing.SeaQuest;
+import com.keida.nasp.sailing.Shoal;
 import com.keida.nasp.sailing.Voyage;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -53,6 +57,7 @@ import net.runelite.api.events.ChatMessage;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
@@ -73,6 +78,7 @@ class SailingGuide
 	private static final String SEA = "sailingSea";
 	/** Which weather troll the station came from, since it has to go back to the same one. */
 	private static final String TROLL = "sailingTroll";
+	private static final String ERRAND = "sailingErrand";
 	private static final String DUCK_OFF = "You release your current duck";
 	private static final String DUCK_STOPS = "Your current duck comes to a stop";
 	/** How far from a spot a duck or a troll can be when it starts. */
@@ -98,6 +104,11 @@ class SailingGuide
 	private static final int AT_CRATE = 20;
 	/** How far off something to chart in passing can be. Close enough that there's seldom land in between. */
 	private static final int IN_PASSING = 80;
+	/** Close enough to a wreck, a shoal or something to hunt to go by what's in sight. */
+	private static final int AT_SITE = 40;
+	/** How many of the closest ones to choose from. */
+	private static final int SITES = 3;
+	private static final int TASKS_TO_NEW = 8;
 	private static final int SUMMON_LEVEL = 56;
 	private static final int SKIFF_PRICE = 15_000;
 	/** Where the game keeps these among what's worn. */
@@ -125,6 +136,9 @@ class SailingGuide
 		{VarbitID.PORT_TASK_SLOT_4_ID, VarbitID.PORT_TASK_SLOT_4_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_4_CARGO_DELIVERED}
 	};
 
+	private static final int[] HUNTED = {VarbitID.BOUNTY_TASK_ITEM_COUNTER_1, VarbitID.BOUNTY_TASK_ITEM_COUNTER_2, VarbitID.BOUNTY_TASK_ITEM_COUNTER_3,
+		VarbitID.BOUNTY_TASK_ITEM_COUNTER_4, VarbitID.BOUNTY_TASK_ITEM_COUNTER_5};
+
 	private final Client client;
 	private final ClientThread clientThread;
 	private final ConfigManager configManager;
@@ -132,6 +146,8 @@ class SailingGuide
 	private final ScheduledExecutorService executor;
 	private final NaspConfig config;
 	private final Fittings fittings;
+	private final Cargo hold;
+	private Errands errands;
 	private final WayFinder finder;
 	private final Map<Method, RateMeter> meters = new EnumMap<>(Method.class);
 
@@ -140,6 +156,16 @@ class SailingGuide
 	private Stock stock;
 
 	private List<Courier> couriers = List.of();
+	private List<Bounty> bounties = List.of();
+	/** The bounties in hand with how many of each are still to get. */
+	private volatile Map<Bounty, Integer> hunts = Map.of();
+	/** What the player is getting for the boat, or who they're hiring, or nothing. */
+	private String errand = "";
+	/** What to do when there's nowhere to go, and the part of the boat to do it at, or null. */
+	private List<String> todo = List.of();
+	private volatile Refit.Part at;
+	/** Whether there's salvage to sort ashore. */
+	private boolean sorting;
 	/** The same by number, since the tasks in hand are looked up many times a tick. */
 	private Map<Integer, Courier> byId = Map.of();
 	private CourierPlanner planner = new CourierPlanner(FIRST_BOAT_SPEED, List.of());
@@ -193,13 +219,14 @@ class SailingGuide
 	private volatile SailingView view;
 	private final BoatHealth health = new BoatHealth();
 	/** What to take from the notice board that's open, by table row, and what everything on it gives. */
-	private volatile Map<Integer, Courier> offers = Map.of();
+	private volatile Map<Integer, Integer> offers = Map.of();
 	private volatile Set<Integer> picks = Set.of();
 
 	@Inject
 	SailingGuide(Client client, ClientThread clientThread, ConfigManager configManager, ItemManager itemManager, EventBus eventBus,
-		ScheduledExecutorService executor, NaspConfig config, Fittings fittings)
+		ScheduledExecutorService executor, NaspConfig config, Fittings fittings, Cargo hold)
 	{
+		this.hold = hold;
 		this.fittings = fittings;
 		this.client = client;
 		this.clientThread = clientThread;
@@ -213,6 +240,7 @@ class SailingGuide
 	void begin(Stock stock, Runnable changed)
 	{
 		this.stock = stock;
+		errands = new Errands(client, itemManager, stock, this);
 		this.changed = changed;
 	}
 
@@ -237,7 +265,8 @@ class SailingGuide
 		return guiding;
 	}
 
-	Map<Integer, Courier> getOffers()
+	/** XP by the row of each task on the board. */
+	Map<Integer, Integer> getOffers()
 	{
 		return offers;
 	}
@@ -245,6 +274,35 @@ class SailingGuide
 	Set<Integer> getPicks()
 	{
 		return picks;
+	}
+
+	Errands getErrands()
+	{
+		return errands;
+	}
+
+	/** The bounties in hand with how many are still to get, while the player does those. */
+	Map<Bounty, Integer> getHunts()
+	{
+		return config.sailBounties() ? hunts : Map.of();
+	}
+
+	/** Where on the boat to do what comes next, or null. */
+	Refit.Part getAt()
+	{
+		return guiding && isAboard() ? at : null;
+	}
+
+	/** Leads the player to something for the boat or to someone to hire, before going on. @param name what or who, or nothing to go on with training */
+	void setErrand(String name)
+	{
+		errand = name;
+		configManager.setRSProfileConfiguration(NaspConfig.GROUP, ERRAND, name);
+		if (!guiding && !name.isEmpty())
+		{
+			start();
+		}
+		refresh();
 	}
 
 	void onMessage(PluginMessage message)
@@ -259,6 +317,9 @@ class SailingGuide
 		on = Boolean.TRUE.equals(configManager.getRSProfileConfiguration(NaspConfig.GROUP, ON, Boolean.class));
 		sea = configManager.getRSProfileConfiguration(NaspConfig.GROUP, SEA);
 		sea = sea == null ? "" : sea;
+		errand = configManager.getRSProfileConfiguration(NaspConfig.GROUP, ERRAND);
+		errand = errand == null ? "" : errand;
+		sorting = false;
 		request++;
 		lastXp = -1;
 		road = null;
@@ -304,7 +365,7 @@ class SailingGuide
 	{
 		List<Supply> gear = new ArrayList<>(tools);
 		SailingView now = view;
-		if (now != null && now.refit != null && now.refit.getSailing() <= now.level && !now.planless && !now.refit.isTooHard(now.construction))
+		if (now != null && now.refit != null && now.refit.getSailing() <= now.level && !now.planless && (errand.isEmpty() || errand.equals(now.refit.getName())) && !now.refit.isTooHard(now.construction))
 		{
 			gear.addAll(now.refit.getMaterials());
 		}
@@ -328,6 +389,10 @@ class SailingGuide
 		if (getHoldTools() != null)
 		{
 			return "Open the cargo hold and take a " + getHoldTools();
+		}
+		if (docked && sorting && !hold.isBagFull() && hold.getCount() > 0)
+		{
+			return "Take salvage out of the cargo hold";
 		}
 		if (carrying)
 		{
@@ -446,9 +511,11 @@ class SailingGuide
 			loaded = true;
 			couriers = CourierReader.read(client);
 			byId = couriers.stream().filter(c -> c.getId() != 0).collect(Collectors.toMap(Courier::getId, c -> c, (first, second) -> first));
+			bounties = CourierReader.readBounties(client);
 			replan();
 		}
 		finder.onTick();
+		hunts = readHunts();
 		readBoard();
 		readHealth();
 		readJobs();
@@ -558,7 +625,7 @@ class SailingGuide
 	/** What the player should be doing, or null. */
 	private Method doing()
 	{
-		return isFinishing() ? Method.COURIERS : planned();
+		return isFinishing() ? Method.COURIERS : isHunting() ? Method.BOUNTIES : planned();
 	}
 
 	/** What's fastest at this level, or null. */
@@ -571,6 +638,24 @@ class SailingGuide
 	private boolean isFinishing()
 	{
 		return config.sailCouriers() && planned() != Method.COURIERS && !held().isEmpty();
+	}
+
+	/** Crates come first, since those are quicker to hand in. */
+	private boolean isHunting()
+	{
+		return !getHunts().isEmpty() && held().isEmpty();
+	}
+
+	private Map<Bounty, Integer> readHunts()
+	{
+		Map<Bounty, Integer> now = new LinkedHashMap<>();
+		for (int i = 0; i < SLOTS.length; i++)
+		{
+			int id = client.getVarbitValue(SLOTS[i][0]);
+			int got = client.getVarbitValue(HUNTED[i]);
+			bounties.stream().filter(b -> id != 0 && b.getId() == id).findFirst().ifPresent(b -> now.put(b, Math.max(0, b.getAmount() - got)));
+		}
+		return now;
 	}
 
 	private void follow()
@@ -591,12 +676,20 @@ class SailingGuide
 		}
 		tools = List.of();
 		holdTools = List.of();
+		todo = List.of();
+		at = null;
 		Chart job = job();
-		Method method = job != null ? Method.CHARTING : doing();
-		List<Stop> stops = method == null || isRacing() || isBoatless() ? List.of() : job != null ? List.of(spot(job, here)) : stops(method, here);
+		List<Stop> chore = errand.isEmpty() || isRacing() || carrying || job != null || isBoatless() ? null : errands.stops(errand, here);
+		if (chore == null && view != null && !errand.isEmpty() && errands.isDone(errand))
+		{
+			setErrand("");
+		}
+		// Any boat will do for an errand.
+		Method method = job != null ? Method.CHARTING : chore != null ? Method.COURIERS : doing();
+		List<Stop> stops = method == null || isRacing() || isBoatless() ? List.of() : job != null ? List.of(spot(job, here)) : chore != null ? chore : stops(method, here);
 		int level = level();
-		stops.stream().filter(s -> method == Method.COURIERS && s.dock == null).forEach(s -> s.dock = Dock.closest(s.x, s.y, -1, level));
-		Stop passing = method == Method.COURIERS && isAboard() && !carrying ? passing(stops, here) : null;
+		stops.stream().filter(s -> method == Method.COURIERS && chore == null && s.dock == null).forEach(s -> s.dock = Dock.closest(s.x, s.y, -1, level));
+		Stop passing = method == Method.COURIERS && chore == null && isAboard() && !carrying ? passing(stops, here) : null;
 		stops = passing == null ? stops : List.of(passing);
 		if (!isAboard() && !stops.isEmpty())
 		{
@@ -705,7 +798,9 @@ class SailingGuide
 			case COURIERS:
 				return deliveries(here);
 			case SALVAGING:
-				return List.of();
+			case TRAWLING:
+			case BOUNTIES:
+				return atSea(method, here);
 			default:
 				if (isAboard() && distance(here, method.getX(), method.getY()) <= NEAR_TRIAL)
 				{
@@ -715,6 +810,123 @@ class SailingGuide
 				start.sail = true;
 				return List.of(start);
 		}
+	}
+
+	private static Refit.Part toolFor(Method method)
+	{
+		return method == Method.SALVAGING ? Refit.Part.HOOK : method == Method.TRAWLING ? Refit.Part.NET : Refit.Part.CANNON;
+	}
+
+	/** The boats the player can use now: the one they're on, or any of them ashore. */
+	private List<Boat> atHand()
+	{
+		int last = client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
+		List<Boat> all = boats();
+		List<Boat> here = isAboard() ? all.stream().filter(b -> b.getSlot() == last).collect(Collectors.toList()) : all;
+		return here.isEmpty() ? all : here;
+	}
+
+	/** The biggest boat with something on it, or just the biggest. */
+	private Boat bestFor(Method method)
+	{
+		int tool = toolFor(method).ordinal();
+		return atHand().stream().max(Comparator.comparingInt((Boat b) -> parts(b)[tool] > 0 ? 1 : 0).thenComparingInt(Boat::getType)).orElse(null);
+	}
+
+	/** To the wrecks, the shoals or what there is to hunt. Once there, what to do is up to what's in sight. */
+	private List<Stop> atSea(Method method, WorldPoint here)
+	{
+		Boat boat = bestFor(method);
+		int[] parts = boat == null ? null : parts(boat);
+		if (parts == null || parts[toolFor(method).ordinal()] == 0)
+		{
+			todo = List.of("Your boat needs a " + (method == Method.SALVAGING ? "salvaging hook" : method == Method.TRAWLING ? "trawling net" : "cannon") + " for this.");
+			return List.of();
+		}
+		List<Stop> stops = new ArrayList<>();
+		if (method == Method.SALVAGING)
+		{
+			if (sort(parts))
+			{
+				return Place.stations().stream().map(p -> stationAt(p, here)).collect(Collectors.toList());
+			}
+			int kind = Place.bestWreck(level(), parts);
+			String name = Method.wreckName(kind);
+			Place.wrecks(kind, parts).forEach(p -> stops.add(site(Character.toUpperCase(name.charAt(0)) + name.substring(1) + " shipwrecks", "Sail to the wrecks. They're the biggest you can do.", p)));
+		}
+		else if (method == Method.TRAWLING)
+		{
+			Shoal.best(client.getRealSkillLevel(Skill.FISHING), parts).forEach(s -> stops.add(site(s.getFish() + " shoal",
+				"Sail to where the shoal stops and wait for it there.", s.closest(here.getX(), here.getY()))));
+		}
+		else
+		{
+			hunts.forEach((bounty, left) ->
+			{
+				if (left > 0)
+				{
+					Place.grounds(bounty.getAlive(), parts).forEach(p -> stops.add(site(bounty.getName(), "Sail to where you can find them. Bring cannonballs and food.", p)));
+					return;
+				}
+				Port port = bounty.getPort();
+				Stop stop = new Stop(port.getLabel(), List.of("Hand in your bounty: " + bounty.getName()), port.getX(), port.getY(), port.getLedger());
+				stop.dock = Dock.closest(stop.x, stop.y, -1, level());
+				stop.sail = port != portHere(here);
+				stops.add(stop);
+			});
+		}
+		ToDoubleFunction<Stop> far = s -> distance(here, s.x, s.y);
+		if (isAboard() && stops.stream().anyMatch(s -> s.dock == null && far.applyAsDouble(s) <= AT_SITE))
+		{
+			todo = atSite(method, parts);
+			return List.of();
+		}
+		todo = stops.isEmpty() ? List.of("Your boat can't get to any yet. The water there takes better parts.") : List.of();
+		return stops.stream().sorted(Comparator.comparingDouble(far)).limit(SITES).collect(Collectors.toList());
+	}
+
+	private static Stop site(String title, String todo, Place place)
+	{
+		Stop stop = new Stop(title, List.of(todo), place.getX(), place.getY(), -1);
+		stop.sail = true;
+		return stop;
+	}
+
+	/** What to do among the wrecks, by a shoal, or with something to hunt around. */
+	private List<String> atSite(Method method, int[] parts)
+	{
+		if (method == Method.TRAWLING)
+		{
+			return List.of("Keep your boat next to the shoal. The sign on it says what to do with your net.");
+		}
+		if (method == Method.BOUNTIES)
+		{
+			return hunts.entrySet().stream().filter(h -> h.getValue() > 0).map(h -> h.getKey().getName() + ": " + h.getValue() + " to go").collect(Collectors.toList());
+		}
+		boolean station = parts[Refit.Part.STATION.ordinal()] > 0;
+		if (station ? hold.isBagFull() || hold.isFull() : hold.isBagFull())
+		{
+			at = station ? Refit.Part.STATION : Refit.Part.HOLD;
+			return List.of(!station ? "Put your salvage in the cargo hold." : hold.isBagFull() ? "Sort your salvage at the salvaging station." : "Your cargo hold is full. Take salvage out and sort it at the salvaging station.");
+		}
+		return List.of("Stop next to an outlined wreck and use your hook. Once it sinks, go on to the next one.");
+	}
+
+	/** Without a salvaging station on board, a boat that's full has to go back to port until all of it is sorted. */
+	private boolean sort(int[] parts)
+	{
+		sorting = parts[Refit.Part.STATION.ordinal()] <= 0 && (sorting ? hold.countSalvage() > 0 || hold.getCount() > 0 : hold.isFull() && hold.isBagFull());
+		return sorting;
+	}
+
+	private Stop stationAt(Place place, WorldPoint here)
+	{
+		Dock dock = Dock.closest(place.getX(), place.getY(), -1, level());
+		Stop stop = new Stop("Salvaging station, " + dock.getName(), List.of("Sort your salvage here, then get more out of your cargo hold until it's empty."), place.getX(), place.getY(), ObjectID.SAILING_PORT_SALVAGING_STATION);
+		stop.dock = dock;
+		// Back aboard for more once what's in hand is sorted.
+		stop.sail = hold.countSalvage() == 0 || distance(here, place.getX(), place.getY()) > IN_PORT;
+		return stop;
 	}
 
 	/** Whether the player has never had a boat, so there's nothing to do here until they've done the quest for it. */
@@ -752,6 +964,15 @@ class SailingGuide
 		int last = client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
 		// Crates stay on the boat they were put on, and the trials only take a skiff.
 		List<Boat> right = boats.stream().filter(b -> method.isTrial() ? b.getType() == Boat.SKIFF : !loaded || b.getSlot() == last).collect(Collectors.toList());
+		if (method == Method.SALVAGING || method == Method.TRAWLING || method == Method.BOUNTIES)
+		{
+			Boat best = bestFor(method);
+			right = best == null ? right : List.of(best);
+		}
+		if (method == Method.CHARTING)
+		{
+			right = boats.stream().filter(b -> chartsLeft.stream().anyMatch(c -> c.getSea().equals(sea) && c.isFor(parts(b)))).collect(Collectors.toList());
+		}
 		if (right.isEmpty() && !method.isTrial())
 		{
 			right = boats;
@@ -801,6 +1022,7 @@ class SailingGuide
 				continue;
 			}
 			todo.add(getHoldTools() != null ? "Board it and take a " + getHoldTools() + " from the cargo hold."
+				: sorting ? "Board it and take more salvage out of the cargo hold."
 				: isStowing() ? "Board it and put the crate in the cargo hold."
 				: !carrying && isUnloading(portHere(here)) ? hands() + "Board it and take a crate out of the cargo hold." : "Board it and take the helm.");
 			if (health.isHurt() && boat.getSlot() == last)
@@ -918,12 +1140,19 @@ class SailingGuide
 	}
 
 	/** The stretch of land the player is on, going by the closest dock. */
-	private static int landHere(WorldPoint here)
+	static int landHere(WorldPoint here)
 	{
 		return Dock.closest(here.getX(), Chart.surface(here.getY()), -1, Experience.MAX_REAL_LEVEL).getLand();
 	}
 
 	/** Any bank will do, so Shortest Path picks the quickest. */
+	/** To the bank for something. */
+	List<Stop> fetch(List<Supply> items, String todo)
+	{
+		tools = items;
+		return banks(todo);
+	}
+
 	private List<Stop> banks(String todo)
 	{
 		return Banks.forSailors(client).stream().map(b -> new Stop(b.getPlace(), List.of(todo), b.getX(), b.getY(), -1)).peek(s -> s.bank = true).collect(Collectors.toList());
@@ -962,7 +1191,7 @@ class SailingGuide
 	}
 
 	/** Where the player can dock now. */
-	private List<Dock> docks()
+	List<Dock> docks()
 	{
 		int level = level();
 		return Dock.all().stream().filter(d -> d.getLevel() <= level && !shut.contains(d)).collect(Collectors.toList());
@@ -975,8 +1204,10 @@ class SailingGuide
 			.filter(q -> q.getState(client) == QuestState.FINISHED || (q == Quest.RECIPE_FOR_DISASTER__PIRATE_PETE && q.getState(client) == QuestState.IN_PROGRESS))
 			.collect(Collectors.toSet());
 		Set<Integer> reached = Dock.all().stream().filter(d -> !shut.contains(d)).map(Dock::getLand).collect(Collectors.toSet());
+		List<int[]> boats = atHand().stream().map(this::parts).collect(Collectors.toList());
 		chartsLeft = Chart.all().stream().filter(c -> client.getVarbitValue(c.getVarbit()) == 0)
-			.map(c -> (c.getQuest() == null || done.contains(c.getQuest())) && (c.getLand() < 0 || c.isAshore() || reached.contains(c.getLand())) ? c : c.closed())
+			.map(c -> c.open((c.getQuest() == null || done.contains(c.getQuest())) && (c.getLand() < 0 || c.isAshore() || reached.contains(c.getLand()))
+				&& (boats.isEmpty() ? c.isFor(null) : boats.stream().anyMatch(c::isFor))))
 			.collect(Collectors.toList());
 	}
 
@@ -1217,13 +1448,15 @@ class SailingGuide
 			return;
 		}
 		Map<Integer, Courier> found = new HashMap<>();
+		Map<Integer, Bounty> prey = new HashMap<>();
 		for (Widget note : notes)
 		{
 			int row = rowOf(note);
+			bounties.stream().filter(b -> b.getRow() == row).findFirst().ifPresent(b -> prey.put(row, b));
 			couriers.stream().filter(c -> c.getRow() == row).findFirst().ifPresent(c -> found.put(row, c));
 		}
 		WorldPoint here = where();
-		if (found.isEmpty() || here == null)
+		if ((found.isEmpty() && prey.isEmpty()) || here == null)
 		{
 			return;
 		}
@@ -1240,7 +1473,17 @@ class SailingGuide
 		Set<Integer> heldRows = held.stream().map(d -> d.getTask().getRow()).collect(Collectors.toSet());
 		List<Courier> open = found.values().stream().filter(c -> c.getLevel() <= level && isOpen(c) && !heldRows.contains(c.getRow())).collect(Collectors.toList());
 		picks = planner.pick(open, held, CourierPlanner.slots(level) - usedSlots(), port).stream().map(Courier::getRow).collect(Collectors.toSet());
-		offers = found;
+		if (config.sailBounties() && usedSlots() < CourierPlanner.slots(level))
+		{
+			Boat boat = bestFor(Method.BOUNTIES);
+			int[] parts = boat == null ? null : parts(boat);
+			prey.values().stream().filter(b -> parts != null && parts[Refit.Part.CANNON.ordinal()] != 0 && b.getLevel() <= level && !hunts.containsKey(b) && !Place.grounds(b.getAlive(), parts).isEmpty())
+				.max(Comparator.comparingInt(Bounty::getXp)).ifPresent(b -> picks = Stream.concat(picks.stream(), Stream.of(b.getRow())).collect(Collectors.toSet()));
+		}
+		Map<Integer, Integer> xp = new HashMap<>();
+		found.forEach((row, task) -> xp.put(row, task.getXp()));
+		prey.forEach((row, bounty) -> xp.put(row, bounty.getXp()));
+		offers = xp;
 	}
 
 	/** The table row a note on the board is for, or -1. */
@@ -1269,6 +1512,14 @@ class SailingGuide
 		{
 			on.add(Method.SALVAGING);
 		}
+		if (config.sailTrawling())
+		{
+			on.add(Method.TRAWLING);
+		}
+		if (config.sailBounties())
+		{
+			on.add(Method.BOUNTIES);
+		}
 		return on;
 	}
 
@@ -1290,20 +1541,39 @@ class SailingGuide
 		int[][] best = new int[Boat.SLOOP + 1][];
 		for (Boat boat : boats())
 		{
-			int offset = (boat.getSlot() - 1) * NEXT_BOAT;
-			int[] parts = fittings.read(boat.getSlot());
-			parts[Refit.Part.BOAT.ordinal()] = boat.getType();
-			parts[Refit.Part.HULL.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL + offset);
-			parts[Refit.Part.SAILS.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_SAIL + offset);
-			parts[Refit.Part.HELM.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING + offset);
-			parts[Refit.Part.KEEL.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL + offset);
-			parts[Refit.Part.FOCUS.ordinal()] = boat.isSummonable() ? 1 : 0;
+			int[] parts = parts(boat);
+			if (!chartsLeft.isEmpty())
+			{
+				// The ale it's for takes having charted everything, so until then there's nothing missing.
+				parts[Refit.Part.KEG.ordinal()] = 1;
+			}
 			if (boat.getType() < best.length && (best[boat.getType()] == null || Arrays.stream(parts).sum() > Arrays.stream(best[boat.getType()]).sum()))
 			{
 				best[boat.getType()] = parts;
 			}
 		}
 		return best;
+	}
+
+	/** What one boat has, in the order of {@link Refit.Part}. */
+	private int[] parts(Boat boat)
+	{
+		int offset = (boat.getSlot() - 1) * NEXT_BOAT;
+		int[] parts = fittings.read(boat.getSlot());
+		parts[Refit.Part.BOAT.ordinal()] = boat.getType();
+		parts[Refit.Part.HULL.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL + offset);
+		parts[Refit.Part.SAILS.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_SAIL + offset);
+		parts[Refit.Part.HELM.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING + offset);
+		parts[Refit.Part.KEEL.ordinal()] = client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL + offset);
+		parts[Refit.Part.FOCUS.ordinal()] = boat.isSummonable() ? 1 : 0;
+		return parts;
+	}
+
+	/** The next crewmate the player can hire, or null. */
+	private Crewmate nextCrew(int level)
+	{
+		return Crewmate.all().stream().filter(c -> c.getLevel() <= level && client.getVarbitValue(c.getHired()) == 0
+			&& (c.getQuest() == null || c.getQuest().getState(client) == QuestState.FINISHED)).findFirst().orElse(null);
 	}
 
 	/** Reads everything on the client thread, then works out the road off it. */
@@ -1340,6 +1610,10 @@ class SailingGuide
 				closed.add(method);
 			}
 		}
+		if (client.getRealSkillLevel(Skill.FISHING) < Shoal.FISHING)
+		{
+			closed.add(Method.TRAWLING);
+		}
 
 		SailingView next = new SailingView();
 		next.level = level;
@@ -1349,10 +1623,17 @@ class SailingGuide
 		next.on.addAll(on);
 		next.guiding = guiding;
 		next.racing = isRacing();
+		next.todo = todo;
+		next.errand = errand;
+		next.crew = nextCrew(level);
+		next.untilNew = TASKS_TO_NEW - client.getVarbitValue(VarbitID.PORT_TASKS_COMPLETED_TODAY) % TASKS_TO_NEW;
+		next.boats = new LinkedHashMap<>();
+		boats().forEach(b -> next.boats.put(b.getSlot() + ". " + b.getKind(), b.isCapsized() ? "capsized" : b.getDock() == null ? "at sea" : b.getDock().getName()));
 		next.boatless = isBoatless();
 		next.clicks = config.leftClickTeleports() && config.sailClicks();
 		next.quests = Arrays.stream(SeaQuest.values()).filter(q -> q.getLevel() <= level && q.getQuest().getState(client) != QuestState.FINISHED).collect(Collectors.toList());
 		boolean holding = on.contains(Method.COURIERS) && !held().isEmpty();
+		boolean hunting = isHunting();
 		next.stop = stop;
 		WorldPoint here = where();
 		next.arrived = stop != null && distance(here, stop.x, stop.y) <= AT_STOP;
@@ -1390,7 +1671,7 @@ class SailingGuide
 			next.saves = next.refit == null ? 0 : saves.applyAsDouble(next.refit);
 			Method fastest = next.road.getLegs().isEmpty() ? null : next.road.getLegs().get(0).getMethod();
 			next.finishing = holding && fastest != Method.COURIERS;
-			next.method = next.finishing ? Method.COURIERS : fastest;
+			next.method = next.finishing ? Method.COURIERS : hunting ? Method.BOUNTIES : fastest;
 			next.suggested = next.method == null ? 0 : expected.applyAsDouble(next.method, level);
 			next.actual = next.method == null ? 0 : actual.get(next.method);
 			describe(next, expected, charts);
@@ -1424,6 +1705,7 @@ class SailingGuide
 		}
 		next.planless = next.refit.getFound() > 0 && client.getVarbitValue(next.refit.getFound()) == 0;
 		next.construction = client.getRealSkillLevel(Skill.CONSTRUCTION);
+		next.blocker = errands.getBlocker(next.refit);
 	}
 
 	private static void describe(SailingView view, ToDoubleBiFunction<Method, Integer> expected, List<Chart> charts)
@@ -1441,6 +1723,14 @@ class SailingGuide
 			{
 				long open = charts.stream().filter(c -> c.isOpen(view.level)).count();
 				rate = open == 0 ? "All done for your level" : rate + ", " + open + " left";
+			}
+			if (method == Method.BOUNTIES)
+			{
+				rate = "Takes you hunting for bounties you've taken";
+			}
+			if (method == Method.TRAWLING && expected.applyAsDouble(method, view.level) == 0)
+			{
+				rate = "Takes " + Shoal.FISHING + " Fishing";
 			}
 			view.notes.put(method, rate);
 		}

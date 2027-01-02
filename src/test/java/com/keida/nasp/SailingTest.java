@@ -9,9 +9,12 @@ import com.keida.nasp.sailing.Boat;
 import com.keida.nasp.sailing.Chart;
 import com.keida.nasp.sailing.Courier;
 import com.keida.nasp.sailing.CourierPlanner;
+import com.keida.nasp.sailing.Crewmate;
 import com.keida.nasp.sailing.Delivery;
 import com.keida.nasp.sailing.Dock;
 import com.keida.nasp.sailing.Method;
+import com.keida.nasp.sailing.Place;
+import com.keida.nasp.sailing.Plans;
 import com.keida.nasp.sailing.Port;
 import com.keida.nasp.sailing.RaceProgress;
 import com.keida.nasp.sailing.RaceSearch;
@@ -20,7 +23,9 @@ import com.keida.nasp.sailing.RateMeter;
 import com.keida.nasp.sailing.Reach;
 import com.keida.nasp.sailing.Refit;
 import com.keida.nasp.sailing.RepairKit;
+import com.keida.nasp.sailing.Shoal;
 import com.keida.nasp.sailing.Voyage;
+import com.keida.nasp.sailing.Waters;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,6 +44,7 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
+import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
 
 
@@ -229,7 +235,7 @@ public class SailingTest
 		assertEquals(24_519, Method.TEMPOR.rate(30, 3), 0);
 		assertEquals(10_000, Method.CHARTING.rate(22, 0), 0);
 		assertTrue(Method.CHARTING.rate(1, 0) < Method.CHARTING.rate(12, 0));
-		assertEquals("barracuda", Method.wreckName(40));
+		assertEquals("barracuda", Method.wreckName(2));
 	}
 
 	@Test
@@ -256,7 +262,10 @@ public class SailingTest
 	/** A boat with these parts, and nothing known about what else is on it. */
 	private static int[] boat(int kind, int hull, int sails, int helm, int keel)
 	{
-		return new int[]{kind, hull, sails, helm, keel, 0, -1, -1, -1, -1, -1};
+		int[] boat = new int[Refit.Part.values().length];
+		Arrays.fill(boat, -1);
+		System.arraycopy(new int[]{kind, hull, sails, helm, keel, 0}, 0, boat, 0, 6);
+		return boat;
 	}
 
 	private static Refit refit(int[] raft, int[] skiff, int[] sloop, int level, int construction, int goal, Set<Method> on)
@@ -345,7 +354,7 @@ public class SailingTest
 		sloop[Refit.Part.HOOK.ordinal()] = 5;
 		assertEquals("Salvaging station", refit(null, skiff, sloop, 60, 60, 80, on).getName());
 		sloop[Refit.Part.STATION.ordinal()] = 1;
-		assertEquals("something to get ready for", "Rune salvaging hook", refit(null, skiff, sloop, 60, 60, 80, on).getName());
+		assertEquals("something to get ready for", "Adamant helm", refit(null, skiff, sloop, 60, 60, 80, on).getName());
 	}
 
 	@Test
@@ -444,8 +453,8 @@ public class SailingTest
 		Chart crate = Chart.all().stream().filter(c -> c.getKind().equals("Sealed crate") && c.isOpen(12)).findFirst().get();
 		assertEquals("crowbar", crate.getTools().get(0).getName());
 		assertTrue("a quest teaches it", crate.getQuest() != null);
-		assertFalse("not without the quest", crate.closed().isOpen(99));
-		assertEquals(crate.getVarbit(), crate.closed().getVarbit());
+		assertFalse("not without the quest", crate.open(false).isOpen(99));
+		assertEquals(crate.getVarbit(), crate.open(false).getVarbit());
 		long crates = Chart.all().stream().filter(c -> c.getBottle() != null).count();
 		assertEquals("those, two parts of diving gear, what replaces it, a weather station empty and full, and what's in the crates", 8 + crates, Chart.toolItems().size());
 		assertTrue(Chart.all().stream().allMatch(c -> c.getType().equals("CRATE") == (c.getBottle() != null)));
@@ -720,7 +729,7 @@ public class SailingTest
 		{
 			bad.set(RaceSearch.key(wall, y - 15));
 		}
-		List<int[]> around = new RaceSearch(bad, Set.of()).find(x, y, RaceSearch.heading(0), goals);
+		List<int[]> around = new RaceSearch(bad, Set.of(), false).find(x, y, RaceSearch.heading(0), goals);
 		assertTrue(around.stream().noneMatch(t -> bad.get(RaceSearch.key(t[0], t[1]))));
 		assertTrue("got there", first.distanceTo(around.get(around.size() - 1)[0], around.get(around.size() - 1)[1]) <= first.getReach());
 		for (int i = 1; i < around.size(); i++)
@@ -728,7 +737,7 @@ public class SailingTest
 			assertTrue("one tile at a time", Math.max(Math.abs(around.get(i)[0] - around.get(i - 1)[0]), Math.abs(around.get(i)[1] - around.get(i - 1)[1])) == 1);
 		}
 		int rapid = RaceSearch.key(x + 1, y - 12);
-		assertTrue(new RaceSearch(new BitSet(), Set.of(rapid)).find(x, y, -1, goals).stream().anyMatch(t -> RaceSearch.key(t[0], t[1]) == rapid));
+		assertTrue(new RaceSearch(new BitSet(), Set.of(rapid), false).find(x, y, -1, goals).stream().anyMatch(t -> RaceSearch.key(t[0], t[1]) == rapid));
 	}
 
 	@Test
@@ -824,5 +833,128 @@ public class SailingTest
 		assertFalse("couriers pay more than that by then", planner.isWorthIt(40, 30_000));
 		assertTrue("right on the way", planner.isWorthIt(0, 30_000));
 		assertFalse(planner.isWorthIt(200, 7_000));
+	}
+
+	@Test
+	public void theBoatOnlyGoesWhereItCan()
+	{
+		int[] skiff = boat(Boat.SKIFF, 2, 1, 3, 2);
+		assertTrue(Waters.isSafe('-', null));
+		assertTrue("an oak mast is enough for storms", Waters.isSafe('T', skiff));
+		assertFalse(Waters.isSafe('C', skiff));
+		assertFalse("nobody has looked for a brazier yet", Waters.isSafe('N', skiff));
+		assertEquals("mercenary wrecks are in tangled kelp", 4, Place.bestWreck(75, skiff));
+		skiff[Refit.Part.HELM.ordinal()] = 4;
+		assertEquals(5, Place.bestWreck(75, skiff));
+		for (int kind = 0; kind < 8; kind++)
+		{
+			assertFalse(Method.wreckName(kind), Place.wrecks(kind, all()).isEmpty());
+		}
+		assertFalse(Place.grounds(NpcID.SAILING_BULL_SHARK, skiff).isEmpty());
+		assertTrue(Place.grounds(NpcID.SAILING_ORCA, skiff).size() < Place.grounds(NpcID.SAILING_ORCA, all()).size());
+		assertTrue(Place.stations().size() > 20);
+	}
+
+	private static int[] all()
+	{
+		int[] boat = boat(Boat.SLOOP, 6, 6, 6, 6);
+		Arrays.fill(boat, Refit.Part.FOCUS.ordinal(), boat.length, 4);
+		return boat;
+	}
+
+	@Test
+	public void tightSpotsTakeASmallerBoat()
+	{
+		List<Chart> tight = Chart.all().stream().filter(c -> c.getLand() < 0 && !c.isFor(all())).collect(Collectors.toList());
+		assertEquals(12, tight.size());
+		int[] skiff = all();
+		skiff[0] = Boat.SKIFF;
+		assertEquals(5, tight.stream().filter(c -> !c.isFor(skiff)).count());
+		assertTrue("crystal waters open with the right keel", Chart.all().stream().anyMatch(c -> !c.isOpen(99) && c.isFor(all()) && c.open(true).isOpen(99)));
+	}
+
+	@Test
+	public void shoalsGoByTheNetAndFishing()
+	{
+		int[] sloop = all();
+		sloop[Refit.Part.NET.ordinal()] = 1;
+		assertEquals("Haddock", Shoal.best(99, sloop).get(0).getFish());
+		assertEquals("Giant krill", Shoal.best(70, sloop).get(0).getFish());
+		assertEquals(4, Shoal.best(70, sloop).size());
+		sloop[Refit.Part.NET.ordinal()] = 4;
+		assertEquals("Marlin", Shoal.best(99, sloop).get(0).getFish());
+		sloop[Refit.Part.BRAZIER.ordinal()] = 0;
+		assertEquals("no icy water without a brazier", "Bluefin", Shoal.best(99, sloop).get(0).getFish());
+		assertEquals(50, Shoal.ticks("Marlin"));
+		assertTrue(Shoal.best(50, sloop).isEmpty());
+		assertEquals(43_000, Method.TRAWLING.rate(90, 0), 0);
+	}
+
+	@Test
+	public void hiddenPlansAndCrewAreAllThere()
+	{
+		Set<Integer> hidden = new HashSet<>();
+		for (Method method : Method.values())
+		{
+			for (int level = 1; level < 99; level++)
+			{
+				Refit refit = Refit.next(new int[][]{null, boat(1, 0, 0, 0, 0), all()}, level, 99, 99, Set.of(method), 100, r -> 5);
+				if (refit != null && refit.getFound() > 0)
+				{
+					hidden.add(refit.getFound());
+				}
+			}
+		}
+		hidden.forEach(found -> assertTrue(Plans.of(found) != null));
+		for (int found = VarbitID.LOST_SCHEMATIC_SALVAGING_STATION; found <= VarbitID.LOST_SCHEMATIC_DRAGON_KEEL; found++)
+		{
+			Plans plans = Plans.of(found);
+			assertEquals(found + 10, plans.getOpened());
+			assertEquals(plans.getItem() + 10, plans.getKey());
+		}
+		assertEquals(10, Crewmate.all().size());
+		assertEquals("Jobless Jim", Crewmate.all().get(0).getName());
+	}
+
+	@Test
+	public void netsAndCannonsAreForWhoWantsThem()
+	{
+		int[][] boats = {null, all(), all()};
+		boats[1][0] = 1;
+		boats[2][Refit.Part.NET.ordinal()] = 0;
+		boats[2][Refit.Part.CANNON.ordinal()] = 0;
+		assertNull(Refit.next(boats, 60, 60, 70, Set.of(Method.COURIERS), 50, r -> 0));
+		assertEquals("Rope trawling net", Refit.next(boats, 60, 60, 70, Set.of(Method.TRAWLING), 50, r -> 0).getName());
+		assertEquals("Mithril cannon", Refit.next(boats, 60, 60, 68, Set.of(Method.BOUNTIES), 50, r -> 0).getName());
+	}
+
+	@Test
+	public void holdsAreToldApart()
+	{
+		assertEquals(1, Cargo.tier(ObjectID.SAILING_BOAT_CARGO_HOLD_REGULAR_RAFT));
+		assertEquals(7, Cargo.tier(ObjectID.SAILING_BOAT_CARGO_HOLD_ROSEWOOD_LARGE));
+		assertEquals(3, Cargo.tier(ObjectID.SAILING_BOAT_CARGO_HOLD_TEAK_2X5_CARGO));
+		assertEquals(20, Cargo.kind(ObjectID.SAILING_BOAT_CARGO_HOLD_ROSEWOOD_LARGE_CARGO));
+		assertEquals(0, Cargo.tier(ObjectID.SAILING_KEG_EMPTY));
+		assertEquals(3, Fittings.tier(Refit.Part.NET, ObjectID.SAILING_HEMP_TRAWLING_NET_3X8_PORT));
+		assertEquals(7, Fittings.tier(Refit.Part.CANNON, ObjectID.SAILING_DRAGON_CANNON));
+		assertTrue(ShoalOverlay.isShoal(ObjectID.SAILING_SHOAL_CLICKBOX_MARLIN));
+	}
+
+	@Test
+	public void theTrialLineKeepsTheSidesOfTheBoatClear()
+	{
+		List<RaceProgress.Goal> goals = new RaceProgress(List.of(RaceSpot.route(Method.TEMPOR, 1).get(0))).ahead();
+		RaceSpot end = goals.get(0).getSpot();
+		int x = end.getX() - 30;
+		int y = end.getY();
+		BitSet wall = new BitSet();
+		for (int i = 0; i < 3; i++)
+		{
+			wall.set(RaceSearch.key(x + 12 + i, y - 12), RaceSearch.key(x + 12 + i, y + 3));
+		}
+		int wide = new RaceSearch(wall, Set.of(), false).find(x, y, -1, goals).stream().filter(t -> t[0] >= x + 12 && t[0] < x + 15).mapToInt(t -> t[1]).min().orElse(0);
+		int fast = new RaceSearch(wall, Set.of(), true).find(x, y, -1, goals).stream().filter(t -> t[0] >= x + 12 && t[0] < x + 15).mapToInt(t -> t[1]).min().orElse(0);
+		assertTrue(fast + " " + wide, fast >= y + 3 && wide > fast);
 	}
 }

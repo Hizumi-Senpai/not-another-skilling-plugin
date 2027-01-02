@@ -122,6 +122,14 @@ class DeckClicks
 			click.object("gangplank", stop.action::equals);
 			click.object("mooring point", stop.action::equals);
 		}
+		else if (stop != null && stop.exchange)
+		{
+			click.swap(n -> true, "Exchange");
+		}
+		else if (stop != null && stop.person != null)
+		{
+			click.swap(n -> stop.person.equalsIgnoreCase(n.getName()), "Talk-to");
+		}
 		else if (stop != null && stop.shipwright)
 		{
 			click.swap(Scenery::isShipwright, stop.action);

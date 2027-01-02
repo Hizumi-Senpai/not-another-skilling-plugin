@@ -1,6 +1,7 @@
 package com.keida.nasp;
 
 import com.keida.nasp.SailingView.Stop;
+import com.keida.nasp.sailing.Refit;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -31,6 +32,7 @@ class SailingOverlay extends Overlay
 	private final Deck deck;
 	private final NaspConfig config;
 	private final Fittings fittings;
+	private final Cargo cargo;
 	private TileObject object;
 	/** Who to click at the stop, or null. */
 	private NPC person;
@@ -39,8 +41,9 @@ class SailingOverlay extends Overlay
 	private WorldPoint arrow;
 
 	@Inject
-	SailingOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config, Fittings fittings)
+	SailingOverlay(Client client, SailingGuide guide, Deck deck, NaspConfig config, Fittings fittings, Cargo cargo)
 	{
+		this.cargo = cargo;
 		this.client = client;
 		this.guide = guide;
 		this.deck = deck;
@@ -68,7 +71,7 @@ class SailingOverlay extends Overlay
 		else if (stop != null)
 		{
 			WorldPoint place = new WorldPoint(stop.x, stop.y, 0);
-			person = stop.shipwright ? Scenery.findShipwright(client, place) : stop.bank ? Scenery.findTeller(client, place, GuideOverlay.BANK_TILES, "Bank") : deck.getPerson();
+			person = stop.person != null ? Scenery.findNpc(client, n -> stop.person.equalsIgnoreCase(n.getName()), null) : stop.exchange ? Scenery.findTeller(client, place, GuideOverlay.BANK_TILES, "Exchange") : stop.shipwright ? Scenery.findShipwright(client, place) : stop.bank ? Scenery.findTeller(client, place, GuideOverlay.BANK_TILES, "Bank") : deck.getPerson();
 			object = !stop.bank ? deck.getTarget() : person == null ? Scenery.findBank(client, place, GuideOverlay.BANK_TILES) : null;
 			// On the way to something on land, the dock is what to look out for.
 			target = person != null ? person.getWorldLocation() : object != null ? object.getWorldLocation() : guide.isAboard() && stop.dock != null
@@ -97,6 +100,10 @@ class SailingOverlay extends Overlay
 		{
 			point(graphics, fittings.getMote(), "Harvest the mote", Ui.GREEN);
 		}
+		if (config.sailCargo() && guide.isAboard() && cargo.getRoom() > 0 && cargo.getCount() > 0 && (view == null || !view.racing))
+		{
+			count(graphics, fittings.getHold());
+		}
 		if (guide.isGuiding() && config.highlightPatch())
 		{
 			boat(graphics);
@@ -118,7 +125,7 @@ class SailingOverlay extends Overlay
 			{
 				OverlayUtil.renderPolygon(graphics, hull, deck.isClose() ? Ui.GREEN : Sign.GOLD);
 				Rectangle bounds = hull.getBounds();
-				Sign.drawAt(graphics, view.stop.shipwright ? "Talk to " + someone.getName() : describe(view.stop), (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
+				Sign.drawAt(graphics, view.stop.shipwright || view.stop.person != null ? "Talk to " + someone.getName() : describe(view.stop), (int) bounds.getCenterX(), bounds.y - SIGN_HEIGHT);
 			}
 			return null;
 		}
@@ -142,12 +149,26 @@ class SailingOverlay extends Overlay
 
 	private String describe(Stop stop)
 	{
-		return deck.isClose() ? deck.getClose() : stop.bank && (person != null || object != null) ? "Open your bank" : stop.title;
+		return deck.isClose() ? deck.getClose() : stop.exchange && person != null ? "Open the Exchange" : stop.bank && (person != null || object != null) ? "Open your bank" : stop.title;
+	}
+
+	private void count(Graphics2D graphics, GameObject hold)
+	{
+		String text = cargo.getCount() + " / " + cargo.getRoom();
+		Point spot = hold == null ? null : hold.getCanvasTextLocation(graphics, text, 0);
+		if (spot != null)
+		{
+			OverlayUtil.renderTextLocation(graphics, spot, text, cargo.isFull() ? Sign.GOLD : Color.WHITE);
+		}
 	}
 
 	/** The area to get the boat into, and the part of the boat to click. */
 	private void boat(Graphics2D graphics)
 	{
+		if (guide.getAt() != null)
+		{
+			point(graphics, guide.getAt() == Refit.Part.STATION ? fittings.getStation() : fittings.getHold(), guide.getAt() == Refit.Part.STATION ? "Sort your salvage" : "Put your salvage in here", Sign.GOLD);
+		}
 		Zone zone = deck.getZone();
 		if (zone != null)
 		{

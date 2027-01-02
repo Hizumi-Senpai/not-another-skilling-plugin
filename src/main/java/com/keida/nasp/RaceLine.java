@@ -299,7 +299,7 @@ class RaceLine extends Overlay
 		return id >= ObjectID.SAILING_RAPIDS && id <= ObjectID.SAILING_RAPIDS_DEADLY;
 	}
 
-	private static boolean isRock(int id)
+	static boolean isRock(int id)
 	{
 		return (id >= ObjectID.OCEAN_OUTCROP_ROCK01 && id <= ObjectID.OCEAN_OUTCROP_ROCK09)
 			|| (id >= ObjectID.SAILING_FETID_POOL && id <= ObjectID.SAILING_FETID_POOL_3X3C)
@@ -392,9 +392,10 @@ class RaceLine extends Overlay
 		int number = ++request;
 		int heading = heading();
 		Set<Integer> rapids = new HashSet<>(boosts);
+		boolean cutting = config.sailFast();
 		executor.submit(() ->
 		{
-			List<int[]> found = new RaceSearch(bad, rapids).find(here.getX(), here.getY(), heading, next);
+			List<int[]> found = new RaceSearch(bad, rapids, cutting).find(here.getX(), here.getY(), heading, next);
 			clientThread.invokeLater(() ->
 			{
 				if (number == request)

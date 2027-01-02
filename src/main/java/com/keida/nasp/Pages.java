@@ -4,7 +4,6 @@ import static com.keida.nasp.Ui.card;
 import static com.keida.nasp.Ui.label;
 import static com.keida.nasp.Ui.line;
 import static com.keida.nasp.Ui.stack;
-
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -24,11 +23,12 @@ import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.util.ImageUtil;
 
+
 /** The side panel: a menu of skills, and behind each one its own page. */
 class Pages extends PluginPanel
 {
 	/** Always on screen, so a screenshot or recording shows which version it's about. */
-	private static final String VERSION = "0.51.3";
+	private static final String VERSION = "0.52.0";
 	private static final int SOON_COLUMNS = 7;
 
 	private static final class Skill
