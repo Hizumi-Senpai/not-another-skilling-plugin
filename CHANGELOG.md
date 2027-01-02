@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- **Fixed:** if you already had a bank tab called "sailing", it got mixed up with the one that shows what to take, and its layout could change. Ours has its own name now. If your tab looks out of order, right-click it and pick *Disable layout*.
+- Starting another NASP skill stops Sailing. A farming run still only pauses it.
+- A new icon.
+
 ## 1.0.0
 
 Sailing has a plugin of its own now. It was part of Not Another Skilling Plugin up to 0.34. Your Sailing settings, your bank and how far you got are taken over the first time.
