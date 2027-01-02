@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAIN = ROOT / "src/main/java/com/keida/nasp"
+MAIN = ROOT / "src/main/java/com/keida/naspsailing"
 GUIDE = (ROOT / "docs/ARCHITECTURE.md").read_text(encoding="utf-8")
 
 
@@ -26,10 +26,10 @@ LIMITS = {
     "other programs": (r"ProcessBuilder|Runtime\.getRuntime|System\.getenv|Thread\.sleep", set()),
     "browser": (r"LinkBrowser|Desktop\.", set()),
     "game input": (r"java\.awt\.Robot|menuAction|dispatchEvent|new KeyEvent|setVarp\w*\(|runScript|hopToWorld|sendMessage", set()),
-    "keys, only changing one the player presses": (r"KeyEvent", {"BuildKey"}),
+    "keys, only changing one the player presses": (r"KeyEvent", set()),
     "variables, only for what is shown": (r"setVarbit\w*\(", {"BankTab"}),
     "menus": (r"createMenuEntry|setMenuEntries|removeMenuEntry", {"TeleportClick", "DeckClicks"}),
-    "chat": (r"addChatMessage", {"NaspPlugin"}),
+    "chat": (r"addChatMessage", set()),
     "other players": (r"getPlayers\(|\.players\(\)|PlayerSpawned", set()),
 }
 
@@ -42,16 +42,17 @@ class CodeGuideTest(unittest.TestCase):
     def test_only_saves_its_own_settings(self):
         for path, text in SOURCES.items():
             for group in re.findall(r"\b(?:un)?set(?:RSProfile)?Configuration\(\s*([^,]+),", text):
-                self.assertEqual("NaspConfig.GROUP", group, path.stem)
-        self.assertIn('String GROUP = "%s"' % re.search(r"group `(\w+)`", GUIDE)[1], SOURCES[MAIN / "NaspConfig.java"])
+                self.assertEqual("SailingConfig.GROUP", group, path.stem)
+        self.assertIn('String GROUP = "%s"' % re.search(r"group `(\w+)`", GUIDE)[1], SOURCES[MAIN / "SailingConfig.java"])
 
     def test_the_panel_shows_the_right_version(self):
         shown = re.search(r'VERSION = "([\d.]+)"', SOURCES[MAIN / "Pages.java"])[1]
         self.assertIn(f"version = '{shown}'", (ROOT / "build.gradle").read_text(encoding="utf-8"))
         self.assertIn(f"version={shown}", (ROOT / "runelite-plugin.properties").read_text(encoding="utf-8"))
 
-    def test_the_left_click_is_off_by_default(self):
-        self.assertRegex(SOURCES[MAIN / "NaspConfig.java"], r"boolean leftClickTeleports\(\)\s*\{\s*return false;")
+    def test_what_changes_a_left_click_is_off_by_default(self):
+        for option in ("leftClickTeleports", "sailClicks"):
+            self.assertRegex(SOURCES[MAIN / "SailingConfig.java"], r"boolean %s\(\)\s*\{\s*return false;" % option)
 
     def test_every_file_is_in_the_guide_once(self):
         table = GUIDE[GUIDE.index("## Every file"):GUIDE.index("## How it's checked")]
@@ -60,7 +61,7 @@ class CodeGuideTest(unittest.TestCase):
 
     def test_names_and_links_exist(self):
         for test in re.findall(r"`(\w+Test)`", GUIDE):
-            self.assertTrue((ROOT / f"src/test/java/com/keida/nasp/{test}.java").exists(), test)
+            self.assertTrue((ROOT / f"src/test/java/com/keida/naspsailing/{test}.java").exists(), test)
         for name, method in re.findall(r"`([A-Z]\w+)\.([a-z]\w+)`", GUIDE):
             self.assertRegex(SOURCES[MAIN / f"{name}.java"], r"[\w>] %s\(" % method, f"{name}.{method}")
         for link in re.findall(r"\]\((?!http)([^)#]+)", GUIDE):

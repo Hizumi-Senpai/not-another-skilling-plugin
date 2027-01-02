@@ -1,0 +1,268 @@
+package com.keida.naspsailing;
+
+import java.awt.BasicStroke;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import javax.inject.Inject;
+import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.client.ui.overlay.Overlay;
+import net.runelite.client.ui.overlay.OverlayLayer;
+import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.util.Text;
+
+/** Points out which destination to pick in a window: on the quetzal or glider map, a fairy ring, or in jewellery and spirit tree menus. */
+class DestinationOverlay extends Overlay
+{
+	/** The bird's map and the whistle's map: the icons, then the window they're in. */
+	private static final int[][] MAPS = {
+		{InterfaceID.QuetzalMenu.ICONS, InterfaceID.QuetzalMenu.CONTENTS},
+		{InterfaceID.QuetzalwhistleMenu.ICONS, InterfaceID.QuetzalwhistleMenu.CONTENTS}
+	};
+	/** Where the game lists destinations to choose from: the chatbox, the bigger menu for longer lists, and what's in a house. */
+	private static final int[] MENUS = {InterfaceID.Chatmenu.OPTIONS, InterfaceID.Menu.LJ_LAYER1, InterfaceID.TelenexusTeleport.TEXT1, InterfaceID.TelenexusTeleport.EXTRAS,
+		InterfaceID.PohJewelleryBox.SKILLS, InterfaceID.PohJewelleryBox.WEALTH};
+	/** The mushtrees of Fossil Island, in the order they're numbered in their window. */
+	private static final List<String> MUSHTREES = List.of("house on the hill", "verdant valley", "sticky swamp", "mushroom meadow");
+	private static final int[] MUSHTREE_SPOTS = {InterfaceID.FossilMushtrees.TREE_LAYER_1, InterfaceID.FossilMushtrees.TREE_LAYER_2, InterfaceID.FossilMushtrees.TREE_LAYER_3,
+		InterfaceID.FossilMushtrees.TREE_LAYER_4};
+	/** The gnome glider's map: what to click for each place, and the picture under it. */
+	private static final Map<String, int[]> GLIDERS = Map.of(
+		"Ta Quir Priw", new int[]{InterfaceID.Glidermap.GRANDTREE_BUTTON, InterfaceID.Glidermap.GRANDTREE_MODEL},
+		"Sindarpos", new int[]{InterfaceID.Glidermap.WHITEWOLFMOUNTAIN_BUTTON, InterfaceID.Glidermap.WHITEWOLFMOUNTAIN_MODEL},
+		"Lemanto Andra", new int[]{InterfaceID.Glidermap.VARROCK_BUTTON, InterfaceID.Glidermap.VARROCK_MODEL},
+		"Kar-Hewo", new int[]{InterfaceID.Glidermap.ALKHARID_BUTTON, InterfaceID.Glidermap.ALKHARID_MODEL},
+		"Gandius", new int[]{InterfaceID.Glidermap.KARAMJA_BUTTON, InterfaceID.Glidermap.KARAMJA_MODEL},
+		"Lemantolly Undri", new int[]{InterfaceID.Glidermap.OGREAREA_BUTTON, InterfaceID.Glidermap.OGREAREA_MODEL},
+		"Ookookolly Undri", new int[]{InterfaceID.Glidermap.APEATOLL_BUTTON, InterfaceID.Glidermap.APEATOLL_MODEL});
+	/** The fairy rings the player has been to, and their favourites. */
+	private static final int[] RINGS = {InterfaceID.FairyringsLog.CONTENTS, InterfaceID.FairyringsLog.FAVES};
+	private static final int MARGIN = 4;
+	private static final int SIGN_HEIGHT = 34;
+
+	private final Client client;
+	private final NaspSailingPlugin plugin;
+
+	@Inject
+	DestinationOverlay(Client client, NaspSailingPlugin plugin)
+	{
+		this.client = client;
+		this.plugin = plugin;
+		setPosition(OverlayPosition.DYNAMIC);
+		setLayer(OverlayLayer.ABOVE_WIDGETS);
+	}
+
+	@Override
+	public Dimension render(Graphics2D graphics)
+	{
+		Hop next = plugin.getNextHop();
+		if (next == null)
+		{
+			return null;
+		}
+		outlineChoice(graphics, next.getChoices());
+		IntStream.range(0, MUSHTREES.size()).filter(i -> next.getChoices().contains(MUSHTREES.get(i))).forEach(i -> outline(graphics, MUSHTREE_SPOTS[i]));
+		glider(graphics, next.place);
+		if (next.getFairyCode() != null)
+		{
+			fairyRing(graphics, next.getFairyCode());
+		}
+		String stop = next.getQuetzalStop();
+		if (stop == null)
+		{
+			return null;
+		}
+		for (int[] map : MAPS)
+		{
+			Widget icons = client.getWidget(map[0]);
+			Widget window = client.getWidget(map[1]);
+			if (icons != null && window != null && !icons.isHidden())
+			{
+				draw(graphics, icons, window.getBounds(), stop);
+			}
+		}
+		return null;
+	}
+
+	/** @return where it is, or null if it isn't on screen */
+	private Rectangle outline(Graphics2D graphics, int id)
+	{
+		Rectangle spot = bounds(id);
+		if (spot != null)
+		{
+			outline(graphics, spot);
+		}
+		return spot;
+	}
+
+	private Rectangle bounds(int id)
+	{
+		Widget spot = client.getWidget(id);
+		return spot == null || spot.isHidden() ? null : spot.getBounds();
+	}
+
+	private void glider(Graphics2D graphics, String place)
+	{
+		for (int id : place == null ? new int[0] : GLIDERS.getOrDefault(place, new int[0]))
+		{
+			Rectangle spot = bounds(id);
+			if (spot != null && !spot.isEmpty())
+			{
+				outline(graphics, spot);
+				Sign.drawAt(graphics, "Fly to " + place, (int) spot.getCenterX(), Math.max(0, spot.y - SIGN_HEIGHT));
+				return;
+			}
+		}
+	}
+
+	/** Points out the code in the list, and the button once it's dialled. */
+	private void fairyRing(Graphics2D graphics, String code)
+	{
+		Widget button = client.getWidget(InterfaceID.Fairyrings.CONFIRM);
+		if (button == null || button.isHidden())
+		{
+			return;
+		}
+		if (code.equals(dialled(client.getVarbitValue(VarbitID.FAIRYRING_1), client.getVarbitValue(VarbitID.FAIRYRING_2), client.getVarbitValue(VarbitID.FAIRYRING_3))))
+		{
+			outline(graphics, button.getBounds());
+			return;
+		}
+		for (int id : RINGS)
+		{
+			Widget list = client.getWidget(id);
+			for (Widget row : list == null || list.isHidden() ? List.<Widget>of() : children(list))
+			{
+				if (!row.isHidden() && row.getText() != null && isRow(row.getText(), code))
+				{
+					Rectangle spot = row.getBounds().intersection(list.getBounds());
+					if (!spot.isEmpty())
+					{
+						outline(graphics, spot);
+					}
+				}
+			}
+		}
+		Rectangle spot = button.getBounds();
+		Sign.drawAt(graphics, "Dial " + code, (int) spot.getCenterX(), spot.y - SIGN_HEIGHT);
+	}
+
+	/** Whether a line of the list is this code. Shortest Path puts its own name in front of the one it wants. */
+	static boolean isRow(String text, String code)
+	{
+		String shown = Text.removeTags(text).replace(" ", "");
+		return shown.equals(code) || shown.startsWith("(ShortestPath)") && shown.endsWith(")" + code) || shown.endsWith("Dial:" + code);
+	}
+
+	/** What the three dials are at. The game counts them against the clock. */
+	static String dialled(int left, int middle, int right)
+	{
+		return "" + "ADCB".charAt(left & 3) + "ILKJ".charAt(middle & 3) + "PSRQ".charAt(right & 3);
+	}
+
+	static List<Widget> children(Widget parent)
+	{
+		List<Widget> all = new ArrayList<>();
+		for (Widget[] children : new Widget[][]{parent.getStaticChildren(), parent.getDynamicChildren(), parent.getNestedChildren()})
+		{
+			for (Widget child : children == null ? new Widget[0] : children)
+			{
+				if (child != null)
+				{
+					all.add(child);
+				}
+			}
+		}
+		return all;
+	}
+
+	private static void outline(Graphics2D graphics, Rectangle spot)
+	{
+		graphics.setColor(Sign.GOLD);
+		graphics.setStroke(new BasicStroke(2));
+		graphics.drawRect(spot.x, spot.y, spot.width - 1, spot.height - 1);
+	}
+
+	private void outlineChoice(Graphics2D graphics, Set<String> choices)
+	{
+		if (choices.isEmpty())
+		{
+			return;
+		}
+		for (int id : MENUS)
+		{
+			outlineOption(graphics, client.getWidget(id), texts -> matches(texts, choices));
+		}
+	}
+
+	/** @param which picks from what the options say */
+	private static Set<Integer> outlineOption(Graphics2D graphics, Widget menu, Function<List<String>, Set<Integer>> which)
+	{
+		Widget[] options = menu == null || menu.isHidden() || menu.getDynamicChildren() == null ? new Widget[0] : menu.getDynamicChildren();
+		List<String> texts = Arrays.stream(options).map(o -> o == null || o.isHidden() || o.getText() == null ? "" : o.getText()).collect(Collectors.toList());
+		Set<Integer> picked = which.apply(texts);
+		for (int i : picked)
+		{
+			// Leaves nothing to draw when it's scrolled out of sight.
+			Rectangle spot = options[i].getBounds().intersection(menu.getBounds());
+			if (!spot.isEmpty())
+			{
+				outline(graphics, spot);
+			}
+		}
+		return picked;
+	}
+
+	/** Which options go to one of these places: the ones called exactly that, or else the ones that mention it. "Molch" isn't "Molch Island". */
+	static Set<Integer> matches(List<String> options, Set<String> choices)
+	{
+		// Some are numbered or have a key, such as "6. Nemus Retreat" and "J: Falador".
+		List<String> texts = options.stream().map(o -> Text.removeTags(o).toLowerCase(Locale.ENGLISH).trim()).collect(Collectors.toList());
+		Set<Integer> found = new TreeSet<>();
+		for (String choice : choices)
+		{
+			List<Integer> exact = IntStream.range(0, texts.size()).filter(i -> texts.get(i).replaceFirst("^\\w{1,2}[.:] *", "").equals(choice)).boxed().collect(Collectors.toList());
+			found.addAll(!exact.isEmpty() ? exact : IntStream.range(0, texts.size()).filter(i -> texts.get(i).contains(choice)).boxed().collect(Collectors.toList()));
+		}
+		return found;
+	}
+
+	private static void draw(Graphics2D graphics, Widget parent, Rectangle window, String stop)
+	{
+		List<Rectangle> spots = new ArrayList<>();
+		List<QuetzalMap.Icon> icons = new ArrayList<>();
+		for (Widget child : children(parent))
+		{
+			if (!child.isHidden())
+			{
+				Rectangle spot = child.getBounds();
+				spots.add(spot);
+				icons.add(new QuetzalMap.Icon(child.getModelId(), child.getName(), (int) spot.getCenterX(), (int) spot.getCenterY()));
+			}
+		}
+
+		int found = QuetzalMap.find(icons, stop);
+		if (found >= 0 && window.contains(icons.get(found).x, icons.get(found).y))
+		{
+			Rectangle spot = spots.get(found);
+			graphics.setColor(Sign.GOLD);
+			graphics.setStroke(new BasicStroke(3));
+			graphics.drawOval(spot.x - MARGIN, spot.y - MARGIN, spot.width + 2 * MARGIN, spot.height + 2 * MARGIN);
+		}
+		// The name is always there, even when the icon can't be told for sure or is scrolled out of sight.
+		Sign.drawAt(graphics, "Fly to " + stop, (int) window.getCenterX(), window.y);
+	}
+}

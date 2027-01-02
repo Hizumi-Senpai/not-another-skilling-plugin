@@ -1,0 +1,133 @@
+package com.keida.naspsailing;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
+import net.runelite.client.ui.FontManager;
+
+/** Writes what to do with an item in the bank, so it can be read at a glance. */
+final class BankLabels
+{
+	private static final Color TAKE = Color.WHITE;
+	private static final Color NAME = new Color(255, 200, 120);
+	/** Every other column is empty, so a name can be this wide. */
+	private static final int NAME_WIDTH = 90;
+	/** From the left of an item to where the next one's name can start. */
+	private static final int FIRST_WIDTH = 68;
+	private static final Color BUY = new Color(255, 120, 100);
+	private static final Color BADGE = new Color(0, 0, 0, 190);
+
+	private BankLabels()
+	{
+	}
+
+	/**
+	 * In our own tab, where there's an empty row under each item to write in.
+	 *
+	 * @param left where the tag buttons next to the first column end
+	 * @param wrong whether to flip the Note switch first
+	 */
+	static void under(Graphics2D graphics, Rectangle item, int left, Packing.Line line, boolean wrong)
+	{
+		int y = item.y + item.height;
+		graphics.setFont(FontManager.getRunescapeSmallFont());
+		// There's less room under the first column, where names have to start further to the right.
+		int width = Math.min(NAME_WIDTH, item.x - left + FIRST_WIDTH);
+		for (String part : wrap(graphics.getFontMetrics(), width, line.need.getName(), wrong ? 1 : 2))
+		{
+			y = centered(graphics, FontManager.getRunescapeSmallFont(), part, NAME, item, left, y);
+		}
+		if (line.getTakeNow() > 0)
+		{
+			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Take " + Format.number(line.getTakeNow()), TAKE, item, left, y);
+			if (wrong)
+			{
+				centered(graphics, FontManager.getRunescapeFont(), "Turn off Note", BUY, item, left, y);
+			}
+		}
+		else if (line.toBuy > 0)
+		{
+			centered(graphics, FontManager.getRunescapeBoldFont(), "Get " + Format.number(line.toBuy), BUY, item, left, y);
+		}
+		else
+		{
+			centered(graphics, FontManager.getRunescapeBoldFont(), "Packed", Ui.GREEN, item, left, y);
+		}
+	}
+
+	/** Breaks a name between words to fit under an item. What doesn't fit is cut off. */
+	static List<String> wrap(FontMetrics metrics, int width, String name, int most)
+	{
+		List<String> lines = new ArrayList<>();
+		String line = "";
+		for (String word : name.split(" "))
+		{
+			String longer = line.isEmpty() ? word : line + " " + word;
+			if (!line.isEmpty() && metrics.stringWidth(longer) > width)
+			{
+				if (lines.size() == most - 1)
+				{
+					line += "..";
+					break;
+				}
+				lines.add(line);
+				longer = word;
+			}
+			line = longer;
+		}
+		lines.add(line);
+		return lines;
+	}
+
+	/** What to say about something that isn't in the bank to point at, or null if it is. The game has nothing to say about those. */
+	static String hover(Packing.Line line, boolean wrong)
+	{
+		if (line.getTakeNow() > 0)
+		{
+			return wrong ? line.need.getName() + "</br>Turn off Note at the bottom first</br>Hold shift to take it anyway" : null;
+		}
+		return line.need.getName() + "</br>" + (line.isTaken() ? "Already packed" : "You still need " + Format.number(line.toBuy));
+	}
+
+	/** In the normal bank, where items are packed tight: a dark strip along the bottom of the icon. */
+	static void badge(Graphics2D graphics, Rectangle item, Packing.Line line)
+	{
+		if (line.getTakeNow() <= 0)
+		{
+			return;
+		}
+		String text = Format.number(line.getTakeNow());
+		graphics.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics metrics = graphics.getFontMetrics();
+		int width = Math.max(item.width, metrics.stringWidth(text) + 4);
+		int height = metrics.getAscent();
+		int x = item.x + (item.width - width) / 2;
+		int y = item.y + item.height - height;
+		graphics.setColor(BADGE);
+		graphics.fillRect(x, y, width, height + 2);
+		graphics.setColor(TAKE);
+		graphics.drawString(text, x + (width - metrics.stringWidth(text)) / 2, y + height);
+	}
+
+	/** @return where the next line down starts */
+	private static int centered(Graphics2D graphics, Font font, String text, Color color, Rectangle item, int left, int top)
+	{
+		graphics.setFont(font);
+		FontMetrics metrics = graphics.getFontMetrics();
+		int x = Math.max(left, item.x + (item.width - metrics.stringWidth(text)) / 2);
+		shadowed(graphics, text, color, x, top + metrics.getAscent());
+		return top + metrics.getAscent() + 1;
+	}
+
+	private static void shadowed(Graphics2D graphics, String text, Color color, int x, int y)
+	{
+		graphics.setColor(Color.BLACK);
+		graphics.drawString(text, x + 1, y + 1);
+		graphics.setColor(color);
+		graphics.drawString(text, x, y);
+	}
+}
