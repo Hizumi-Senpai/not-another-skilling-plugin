@@ -8,7 +8,7 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.client.ui.FontManager;
 
@@ -25,7 +25,11 @@ final class BankLabels
 	private static final int HEADING_WIDTH = 324;
 	private static final Color NOTED = new Color(255, 170, 60);
 	private static final Color BUY = new Color(255, 120, 100);
-	private static final List<String> ACTIONS = List.of("Break", "Rub", "Drink", "Wield", "Open", "Empty", "Teleport");
+	private static final List<String> ACTIONS = List.of("Break", "Rub", "Drink", "Open", "Empty", "Teleport");
+	/** What something also lets the player do, but is never the next step. */
+	private static final Set<String> IDLE = Set.of("Wear", "Wield", "Equip", "Check", "Inspect", "Use", "Drop", "Destroy");
+	/** Longer than this is the name of a place to go to. */
+	private static final int LONGEST = 10;
 	private static final Color BADGE = new Color(0, 0, 0, 190);
 
 	private BankLabels()
@@ -155,8 +159,9 @@ final class BankLabels
 	/** The word for what to do with something that isn't used on anything: "Break", "Rub", "Drink". @param offers what the game lets the player do with it */
 	static String action(String[] offers)
 	{
-		List<String> all = Arrays.stream(offers).filter(Objects::nonNull).collect(Collectors.toList());
-		return ACTIONS.stream().filter(a -> all.stream().anyMatch(o -> o.contains(a))).findFirst().orElse(all.isEmpty() ? "Use" : all.get(0));
+		List<String> all = Arrays.stream(offers).filter(o -> o != null && !IDLE.contains(o)).collect(Collectors.toList());
+		return ACTIONS.stream().filter(a -> all.stream().anyMatch(o -> o.contains(a))).findFirst()
+			.orElse(all.isEmpty() ? "Use" : all.get(0).length() > LONGEST ? "Teleport" : all.get(0));
 	}
 
 	/** On something in the inventory, what to do with it. */

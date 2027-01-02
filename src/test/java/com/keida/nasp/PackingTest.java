@@ -580,4 +580,25 @@ public class PackingTest
 		assertEquals("Repair", BankLabels.action(new String[]{"Repair", null, null, null, "Drop"}));
 		assertEquals("Use", BankLabels.action(new String[5]));
 	}
+
+	@Test
+	public void everyTeleportIsFoundByName()
+	{
+		assertTrue(Teleport.isFor("Basic quetzal whistle", List.of("Quetzal whistle: Kastori")));
+		assertTrue(Teleport.isFor("Perfected quetzal whistle(i)", List.of("Perfected quetzal whistle(i): Kastori")));
+		assertTrue("a tab", Teleport.isFor("Watchtower teleport", List.of("Watchtower tablet")));
+		assertFalse("the spell, and not the tab", Teleport.isFor("Varrock teleport", List.of("Varrock Teleport")));
+		assertFalse(Teleport.isFor("Teleport to house", List.of("Teleport to House (Outside)")));
+		assertTrue(Teleport.isFor("Ardougne max cape", List.of("Ardougne cloak: Ardougne Farm")));
+		assertTrue(Teleport.isFor("Enchanted lyre(i)", List.of("Enchanted lyre (i): Waterbirth Island")));
+	}
+
+	@Test
+	public void theWordIsWhatItDoes()
+	{
+		assertEquals("Empty", BankLabels.action(new String[]{"Empty", null, null, null, "Destroy"}));
+		assertEquals("not the name of a place", "Teleport", BankLabels.action(new String[]{null, "Wear", "Kandarin Monastery", "Ardougne Farm", "Destroy"}));
+		assertEquals("Commune", BankLabels.action(new String[]{"Commune", null, null, null, "Destroy"}));
+		assertEquals("Use", BankLabels.action(new String[]{null, "Wield", null, null, "Drop"}));
+	}
 }

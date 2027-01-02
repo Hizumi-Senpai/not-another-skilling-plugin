@@ -240,6 +240,12 @@ final class RunView
 		return isUsing() && !isPaying() && (first != null || errand != null || step != RunGuide.Step.RESET && step != RunGuide.Step.BUILD);
 	}
 
+	/** What to do with that item, in a word. */
+	String getWord()
+	{
+		return first == null ? "Use" : isPie() ? "Eat" : "Open";
+	}
+
 	/** Whether this step takes an item. What goes in here after it would look like the name of what's growing here now. */
 	boolean isNaming()
 	{
