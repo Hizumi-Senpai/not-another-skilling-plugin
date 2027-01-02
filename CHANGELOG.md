@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11
+
+- **No room by your portal?** You're told to move one over before you make any tea. It used to come up after, with the boost already wearing off.
+
 ## 0.1.10
 
 - **Keep what you built for your house.** If you click Remove on something you want to keep, like a pool, *No* is outlined and a line says to keep it. *Yes* used to be outlined for anything.

@@ -294,7 +294,7 @@ class MakeGuide
 		{
 			return recipe.getInputs().stream().map(Supply::getItemId).collect(Collectors.toSet());
 		}
-		String early = Scenery.isAtHome(client) ? early(recipe) : "";
+		String early = Scenery.isAtHome(client) && !isTooSoon(missingRoom(recipe)) ? early(recipe) : "";
 		return early.startsWith("Use a bucket") ? Set.of(ItemID.BUCKET_WATER, ItemID.WATERING_CAN_0) : Tea.use(early);
 	}
 
@@ -1304,9 +1304,10 @@ class MakeGuide
 		String early = Scenery.isAtHome(client) ? early(recipe) : "";
 		return !Scenery.isAtHome(client) ? "Right-click your portal and pick Build mode."
 			: recipe.isTeleport() ? "Right-click your nexus and pick Configuration. Then drag " + carriedTeleports(now) + " into the open slots. That takes the runes."
+			: room != null && room.isByPortal() && client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
+			: isCrowded(room) ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Pick Viewer in your house options and move your kitchen, or another one that's next to the portal, one spot over. That's free and keeps what's in it. Don't delete it."
 			: !early.isEmpty() && !Tea.isReady(early) ? early
 			: client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0 ? "Turn on building mode, in the house options of your settings."
-			: room != null && room.isByPortal() && !isPlacing() && findDoor(room) == null ? "The " + room.getLabel() + " goes next to your portal, but there's a room on every side. Move your kitchen or another one you trained in first, with the viewer in your house options. That's free and keeps what's in it. Don't delete it."
 			: !early.isEmpty() ? early + " Then, before it wears off, " + (room != null ? "click the outlined white door, pick Build and then the " + room.getLabel() + ". It costs " + Format.number(room.getCost()) + " coins."
 				: "build the " + recipe.getName().toLowerCase(Locale.ENGLISH) + " at the outlined spot.")
 			: room != null ? "Your house has no " + room.getLabel() + " yet. Click the outlined white door, pick Build and then the " + room.getLabel().replace("second ", "") + ". It costs " + Format.number(room.getCost()) + " coins."
@@ -1334,6 +1335,18 @@ class MakeGuide
 			: boosts().contains(Boost.TEA) ? Tea.next(carried) + "." : "First " + (boosts().contains(Boost.STEW) ? "eat spicy stews" : "wait") + " until your Construction is " + needed + ".";
 	}
 
+	/** Whether a room that goes by the portal has nowhere to go. Only building mode shows that, and it comes before any tea. */
+	private boolean isCrowded(Room room)
+	{
+		return room != null && room.isByPortal() && client.getVarbitValue(VarbitID.POH_BUILDING_MODE) != 0 && !isPlacing() && findDoor(room) == null;
+	}
+
+	/** Whether tea has to wait until it's clear that the room has somewhere to go. */
+	private boolean isTooSoon(Room room)
+	{
+		return isCrowded(room) || room != null && room.isByPortal() && client.getVarbitValue(VarbitID.POH_BUILDING_MODE) == 0;
+	}
+
 	private TileObject findDoor(Room room)
 	{
 		return Scenery.findDoor(client, Room.DOORS, HOUSE_TILES, room.isByPortal());
@@ -1341,7 +1354,7 @@ class MakeGuide
 
 	private TileObject findStation(Recipe recipe)
 	{
-		brewing = recipe.isForHouse() && Scenery.isAtHome(client) ? Tea.placeOf(early(recipe)) : null;
+		brewing = recipe.isForHouse() && Scenery.isAtHome(client) && !isTooSoon(missingRoom(recipe)) ? Tea.placeOf(early(recipe)) : null;
 		if (brewing != null)
 		{
 			return Scenery.findAny(client, client.getLocalPlayer().getWorldLocation(), HOUSE_TILES, Upgrade.forTea(brewing));
