@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.52.18
+
+- **Boat upgrades bring a teleport.** When you get the parts out of the bank, it also takes something that goes near your boat, such as a Camelot teleport for Catherby. Without one, it adds a cheap tab to what you buy. You can turn this off with *Use tabs and jewellery*.
+- **Two noted items next to each other** in the bank tab no longer have their words run together. They say *Deposit* now.
+
 ## 0.52.17
 
 - **Bought parts for your boat as notes?** It tells you to put the notes in the bank first and take the real ones out. Before, it sent you to the shipwright with them.

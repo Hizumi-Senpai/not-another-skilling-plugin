@@ -145,13 +145,13 @@ class Errands
 		{
 			return plans(Plans.of(refit.getFound()), refit.getPlans(), here);
 		}
-		List<Stop> gather = gather(refit.getMaterials(), "what you need for your " + refit.getName().toLowerCase(Locale.ENGLISH));
+		Boat boat = refit.isBoat() ? null : view.boat;
+		Dock at = boat == null || guide.isOn(boat) ? null : boat.getDock();
+		List<Stop> gather = gather(refit.getMaterials(), at, here, "what you need for your " + refit.getName().toLowerCase(Locale.ENGLISH));
 		if (gather != null)
 		{
 			return getBlocker(refit) == null ? gather : null;
 		}
-		Boat boat = refit.isBoat() ? null : view.boat;
-		Dock at = boat == null || guide.isOn(boat) ? null : boat.getDock();
 		if (at != null && at.hasShipwright())
 		{
 			return List.of(shipwright(refit, boat, at));
@@ -224,10 +224,17 @@ class Errands
 		return new Stop(title, List.of(todo), spot.getX(), spot.getY(), id);
 	}
 
-	/** To the Exchange for what the player doesn't have and to the bank for the rest, or null once they're carrying all of it. */
-	private List<Stop> gather(List<Supply> needs, String what)
+	/** To the Exchange for what the player doesn't have and to the bank for the rest, or null once they're carrying all of it. @param to the dock they're going to with it, or null */
+	private List<Stop> gather(List<Supply> needs, Dock to, WorldPoint here, String what)
 	{
 		List<Supply> buy = missing(needs, stock.total());
+		List<Supply> fetch = missing(needs, guide.getCarried());
+		Supply ride = to == null || fetch.isEmpty() ? null : guide.ride(to, here, !buy.isEmpty() && client.getVarbitValue(VarbitID.IRONMAN) == 0);
+		if (ride != null)
+		{
+			fetch.add(ride);
+			buy.addAll(missing(List.of(ride), stock.total()));
+		}
 		if (!buy.isEmpty())
 		{
 			Map<Integer, Integer> owned = stock.total();
@@ -238,7 +245,6 @@ class Errands
 			stop.exchange = true;
 			return List.of(stop);
 		}
-		List<Supply> fetch = missing(needs, guide.getCarried());
 		boolean noted = fetch.stream().anyMatch(s -> guide.getNotes().getOrDefault(s.getItemId(), 0) > 0);
 		return fetch.isEmpty() ? null : guide.fetch(fetch, (noted ? "Put your notes in the bank first. Then take" : "Take") + " out " + what + ".");
 	}
@@ -265,7 +271,7 @@ class Errands
 		{
 			return List.of(land(new Stop("Plans on " + island, List.of("Open the lockbox with your small key."), plans.getBoxX(), plans.getBoxY(), plans.getBox()), here));
 		}
-		List<Stop> spade = guide.isAboard() && !bag.containsKey(SPADE.getItemId()) ? List.of(new Stop("Bank", List.of(), 0, 0, -1)) : gather(List.of(SPADE), "your spade");
+		List<Stop> spade = guide.isAboard() && !bag.containsKey(SPADE.getItemId()) ? List.of(new Stop("Bank", List.of(), 0, 0, -1)) : gather(List.of(SPADE), null, here, "your spade");
 		if (spade != null)
 		{
 			return spade;
