@@ -3,17 +3,16 @@
 def folders = project.property('testClient').toString().split(File.pathSeparator).findAll { it }.collect { file(it) }
 
 // A plugin for another skill that came out after this folder was made is downloaded next to it, once. From then on the script finds it.
-def projects = System.getenv('NASP_PROJECTS') ?: (System.getenv('HOME') ? "${System.getenv('HOME')}/Projects" : null)
-if (project.hasProperty('devHome') && projects && projectDir.parentFile == new File(projects).absoluteFile) {
+// Goes by the folder's own name: a home folder can be a link, such as /home to /var/home, so comparing whole paths goes wrong.
+if (project.hasProperty('devHome') && projectDir.name == 'nasp-farming') {
+	def say = { text -> ['bash', '-c', 'echo "$1"; notify-send "Plugin test client" "$1" || true', 'say', text.toString()].execute().waitForProcessOutput(System.out, new StringBuffer()) }
 	// Once: the desktop icon for this gets the picture the player likes.
-	if (!new File(System.getenv('HOME') ?: projects, '.local/share/plugin-test-client/split-picture').exists()) {
-		['bash', "$projectDir/scripts/test-client.sh".toString(), '--picture'].execute().waitForProcessOutput(System.out, System.err)
-	}
-	['nasp-construction'].collect { new File(projects, it) }.findAll { !it.exists() }.each { folder ->
+	['bash', "$projectDir/scripts/test-client.sh".toString(), '--picture'].execute().waitForProcessOutput(System.out, System.err)
+	['nasp-construction'].collect { new File(projectDir.parentFile, it) }.findAll { !it.exists() }.each { folder ->
 		def origin = ['git', 'remote', 'get-url', 'origin'].execute(null, projectDir).text.trim()
 		def clone = ['git', 'clone', '--quiet', '--branch', "dev/${folder.name}".toString(), origin, folder.path].execute(null, projectDir)
 		clone.waitForProcessOutput(System.out, System.err)
-		println clone.exitValue() == 0 ? "New here: $folder.name" : "(couldn't download $folder.name, going on without it)"
+		say(clone.exitValue() == 0 ? "New here: $folder.name" : "Couldn't download $folder.name, so it starts without it")
 		if (clone.exitValue() == 0) {
 			folders << folder
 		}

@@ -135,13 +135,14 @@ if [[ "${1:-}" == "--undo-icon" ]]; then
 fi
 
 if [[ "${1:-}" == "--picture" ]]; then
-	touch "$state/split-picture"
-	picture="$(find_icons | while IFS= read -r f; do grep -m1 '^Icon=' "$f" || true; done | head -n 1)"
+	[[ ! -e "$state/split-picture" ]] || exit 0
+	picture="$(find_icons | while IFS= read -r f; do grep -m1 '^Icon=' "$f" || true; done | head -n 1 || true)"
 	icon="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")/NASP Split Test.desktop"
-	[[ -n "$picture" && -f "$icon" ]] || stop "I couldn't find both icons, so the picture stays as it was."
+	[[ -n "$picture" && -f "$icon" ]] || exit 0
 	# Rewriting in place keeps the file's permissions and its "allowed to launch" mark.
 	new="$(awk -v picture="$picture" '/^Icon=/ { print picture; next } { print }' "$icon")"
 	printf '%s\n' "$new" >"$icon"
+	touch "$state/split-picture"
 	echo "NASP Split Test has the picture of Crab Training Lab now."
 	exit 0
 fi
