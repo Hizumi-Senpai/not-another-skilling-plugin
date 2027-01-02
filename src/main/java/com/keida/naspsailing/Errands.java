@@ -36,6 +36,8 @@ class Errands
 {
 	/** The errand for everything that can be built at once. The others go by the name of a part or a crewmate. */
 	static final String ALL = "All upgrades";
+	/** The same, and it buys what the next ones take as well. */
+	static final String AHEAD = "All upgrades to the goal";
 	/** How much of the inventory parts can take up, with room left for a hammer and a saw. */
 	private static final int ROOM = 25;
 	private static final int BAG_SLOTS = 28;
@@ -75,6 +77,11 @@ class Errands
 	Supply getUse()
 	{
 		return use;
+	}
+
+	static boolean isAll(String errand)
+	{
+		return errand.equals(ALL) || errand.equals(AHEAD);
 	}
 
 	/** What to pick at the Shipyard right now, or null. */
@@ -124,7 +131,7 @@ class Errands
 		noticeBuilt();
 		building = null;
 		SailingView view = guide.getView();
-		List<Stop> next = view == null ? null : !wanted(view, errand).isEmpty() ? refit(view, errand, here)
+		List<Stop> next = view == null ? null : !wanted(view, errand).isEmpty() ? refit(view, errand, here) : !isStocked(view, errand) ? stockUp(view, here)
 			: view.crew != null && errand.equals(view.crew.getName()) ? List.of(crew(view.crew)) : null;
 		if (next == null || !guide.isAboard() || next.stream().anyMatch(s -> s.dock != null || s.x == here.getX()))
 		{
@@ -160,7 +167,7 @@ class Errands
 	/** What's left to build for an errand. */
 	private List<Refit> wanted(SailingView view, String errand)
 	{
-		Stream<Refit> parts = errand.equals(ALL) ? view.ready.stream() : Stream.ofNullable(view.refit).filter(r -> errand.equals(r.getName()));
+		Stream<Refit> parts = isAll(errand) ? view.ready.stream() : Stream.ofNullable(view.refit).filter(r -> errand.equals(r.getName()));
 		return parts.filter(r -> !built.contains(r.getName())).collect(Collectors.toList());
 	}
 
@@ -169,7 +176,21 @@ class Errands
 	{
 		noticeBuilt();
 		SailingView view = guide.getView();
-		return wanted(view, errand).isEmpty() && (view.crew == null || !errand.equals(view.crew.getName()));
+		return wanted(view, errand).isEmpty() && isStocked(view, errand) && (view.crew == null || !errand.equals(view.crew.getName()));
+	}
+
+	/** Whether what was bought ahead is in the bank. */
+	private boolean isStocked(SailingView view, String errand)
+	{
+		return !errand.equals(AHEAD) || missing(materials(view.later), stock.total(NaspSailingPlugin.BANK)).isEmpty();
+	}
+
+	/** Gets what the next upgrades take, and puts it in the bank for when the level is there. */
+	private List<Stop> stockUp(SailingView view, WorldPoint here)
+	{
+		load = List.of();
+		List<Stop> buy = gather(materials(view.later), load, null, here, "");
+		return buy != null ? buy : guide.fetch(List.of(), "Put the parts you bought in the bank. They're for later: " + names(view.later) + ".");
 	}
 
 	/** At the Shipyard, what something is made of only goes when it's built. */
@@ -220,7 +241,7 @@ class Errands
 
 	private List<Stop> refit(SailingView view, String errand, WorldPoint here)
 	{
-		boolean all = errand.equals(ALL);
+		boolean all = isAll(errand);
 		List<Refit> parts = wanted(view, errand);
 		Refit refit = parts.get(0);
 		if (!all && view.planless)
@@ -231,7 +252,7 @@ class Errands
 		Dock at = boat == null || guide.isOn(boat) ? null : boat.getDock();
 		List<Refit> now = fitting(parts);
 		load = materials(now);
-		List<Stop> gather = gather(materials(parts), load, at, here, "what you need for your " + names(now)
+		List<Stop> gather = gather(materials(errand.equals(AHEAD) ? Stream.concat(parts.stream(), view.later.stream()).collect(Collectors.toList()) : parts), load, at, here, "what you need for your " + names(now)
 			+ (now.size() < parts.size() ? ". The rest doesn't fit, so that's for the next trip" : ""));
 		if (gather != null)
 		{
@@ -327,8 +348,8 @@ class Errands
 			Map<Integer, Integer> owned = stock.total();
 			shopping = buy;
 			Slot exchange = Banks.EXCHANGE;
-			Stop stop = new Stop("Grand Exchange", List.of("Buy " + buy.stream().map(s -> Format.number(s.getQuantity() - owned.getOrDefault(s.getItemId(), 0)) + " " + s.getName())
-				.collect(Collectors.joining(", ")) + ".", "Type the start of a name and only what you need comes up."), exchange.getX(), exchange.getY(), -1);
+			Stop stop = new Stop("Grand Exchange", List.of("Type the start of a name and only these come up."), exchange.getX(), exchange.getY(), -1);
+			buy.forEach(b -> stop.shopping.put(b.getName(), b.getQuantity() - owned.getOrDefault(b.getItemId(), 0)));
 			stop.exchange = true;
 			return List.of(stop);
 		}

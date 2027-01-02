@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -165,6 +166,21 @@ public final class Refit
 		ALL.stream().filter(r -> r.part != Part.BOAT && ready.stream().noneMatch(o -> o.part == r.part) && r.part.ordinal() > Part.KEEL.ordinal() && r.kind(boats, on) == type
 			&& r.isMissing(boats, on, goal) && r.isReady(level, construction) && !r.isBeaten(boats, level, construction, on, goal)).forEach(ready::add);
 		return ready;
+	}
+
+	/**
+	 * The next version of each part that opens by the goal, so the materials can be bought ahead. The ones that open first come first.
+	 *
+	 * @param ready what goes on before that
+	 */
+	public static List<Refit> later(int[][] boats, int type, int level, int construction, int goal, Collection<Method> on, List<Refit> ready)
+	{
+		Map<Part, Refit> next = new EnumMap<>(Part.class);
+		Stream<Refit> more = ALL.stream().filter(r -> r.part.ordinal() > Part.KEEL.ordinal() && r.kind(boats, on) == type && r.isMissing(boats, on, goal));
+		Stream.concat(PARTS.get(type).stream(), more)
+			.filter(r -> r.sailing > level && r.sailing <= goal && !r.isTooHard(construction) && r.tier > boats[type][r.part.ordinal()] && ready.stream().noneMatch(o -> o.part == r.part && o.tier >= r.tier))
+			.forEach(r -> next.merge(r.part, r, (a, b) -> a.sailing <= b.sailing ? a : b));
+		return next.values().stream().sorted(Comparator.comparingInt(r -> r.sailing)).collect(Collectors.toList());
 	}
 
 	/** What the player could do but for this, or null. A better version will do. */

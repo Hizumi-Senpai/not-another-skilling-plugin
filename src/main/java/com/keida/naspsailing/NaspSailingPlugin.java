@@ -488,6 +488,11 @@ public class NaspSailingPlugin extends Plugin
 				guide.refresh();
 			}
 			cargo.onTick();
+			String part = guide.takeNews();
+			if (part != null)
+			{
+				spotAlert.say("You can build your " + part + " now", "You have everything for it. It's in the side panel");
+			}
 			guide.onTick(pages.isOpen());
 			deck.refresh();
 			speedBoost.onTick();

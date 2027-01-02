@@ -1,6 +1,5 @@
 package com.keida.naspsailing;
 
-import java.util.function.Consumer;
 import static com.keida.naspsailing.Ui.BACK;
 import static com.keida.naspsailing.Ui.DIM;
 import static com.keida.naspsailing.Ui.GOLD;
@@ -26,8 +25,10 @@ import com.keida.naspsailing.sailing.Voyage;
 import java.awt.Color;
 import java.awt.GridLayout;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -94,7 +95,7 @@ class SailingPanel extends Page
 		}
 		quests();
 		boat();
-		ready();
+		parts();
 		crew();
 		boats();
 		road();
@@ -146,6 +147,7 @@ class SailingPanel extends Page
 			{
 				view.travel.forEach(t -> card.add(note("> " + t)));
 			}
+			view.stop.shopping.forEach((name, n) -> card.add(row(name, null, Format.number(n), TEXT)));
 			view.stop.todo.forEach(t -> card.add(text(t)));
 			if (!view.pathFound)
 			{
@@ -278,27 +280,64 @@ class SailingPanel extends Page
 		card.add(now ? Ui.button("Leave it for now", () -> errand.accept("")) : Ui.mainButton(start, () -> errand.accept(name)));
 	}
 
-	/** Everything that can go on the boat now, for who'd rather make one trip of it. */
-	private void ready()
+	/** Everything that can go on the boat now and what opens next, for who'd rather do their shopping once. */
+	private void parts()
 	{
-		int count = view.ready.size();
-		if (count == 0 || (count == 1 && view.refit != null && view.ready.get(0).getName().equals(view.refit.getName())))
+		int now = view.ready.size();
+		int later = view.later.size();
+		if (now + later == 0 || (now + later == 1 && view.refit != null && (now == 1 ? view.ready : view.later).get(0).getName().equals(view.refit.getName())))
 		{
 			return;
 		}
-		long cost = view.prices.stream().mapToLong(Long::longValue).sum();
-		JPanel card = section("All you can build now", cost > 0 ? Format.gp(cost) : "", true);
+		long cost = sum(view.prices);
+		long more = sum(view.laterPrices);
+		JPanel card = section("Boat parts", cost + more > 0 ? Format.gp(cost + more) : "", true);
 		if (card == null)
 		{
 			return;
 		}
-		for (int i = 0; i < count; i++)
+		if (now > 0)
 		{
-			card.add(row(view.ready.get(i).getName(), null, view.prices.get(i) > 0 ? Format.gp(view.prices.get(i)) : "Have it", view.prices.get(i) > 0 ? TEXT : GREEN));
-			card.add(note(view.ready.get(i).getWhy() + "."));
+			card.add(label("You can build these now", GOLD));
+			prices(card, view.ready, view.prices, false);
 		}
-		card.add(note("For your " + view.readyBoat.getKind() + ". Buy it all at once, and build what fits in your bag each trip."));
-		errand(card, Errands.ALL, count == 1 ? "Get it now" : "Get all " + count);
+		if (later > 0)
+		{
+			card.add(label("Next, up to level " + view.goal, GOLD));
+			prices(card, view.later, view.laterPrices, true);
+		}
+		card.add(note("For your " + view.readyBoat.getKind() + "." + (later > 0 ? " Parts for later wait in your bank, and I'll tell you when you can build them." : "")));
+		// Once it's all bought there's still the building to do.
+		boolean ahead = more > 0 || view.errand.equals(Errands.AHEAD);
+		if (ahead)
+		{
+			errand(card, Errands.AHEAD, now == 0 ? "Buy them all ahead" : "Get all " + (now + later));
+		}
+		if (now > 0)
+		{
+			if (ahead && !view.errand.equals(Errands.ALL))
+			{
+				card.add(Ui.button("Only " + (now == 1 ? "the one" : "the " + now) + " for now", () -> errand.accept(Errands.ALL)));
+			}
+			else
+			{
+				errand(card, Errands.ALL, now == 1 ? "Get it now" : "Get all " + now);
+			}
+		}
+	}
+
+	private static long sum(List<Long> prices)
+	{
+		return prices.stream().mapToLong(Long::longValue).sum();
+	}
+
+	private static void prices(JPanel card, List<Refit> parts, List<Long> prices, boolean levels)
+	{
+		for (int i = 0; i < parts.size(); i++)
+		{
+			Refit part = parts.get(i);
+			card.add(row(part.getName(), levels ? "At level " + part.getSailing() : part.getWhy(), prices.get(i) > 0 ? Format.gp(prices.get(i)) : "Have it", prices.get(i) > 0 ? TEXT : GREEN));
+		}
 	}
 
 	private void crew()

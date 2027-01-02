@@ -42,7 +42,7 @@ The line always goes by water, and only to ports you can dock at.
 - **XP an hour:** what to expect, next to what you're really getting. Yours shows up after about five minutes.
 - **Worth unlocking:** quests that give Sailing XP and that you have the level for.
 - **Next for your boat:** which upgrade helps most right now, how much time it saves, and what's missing for it. **Get this now** takes you through it, hidden plans included.
-- **All you can build now:** every part your levels allow that beats the one on your boat, with prices. One button buys it all in one go and takes you to the shipwright, in as few trips as your bag allows.
+- **Boat parts:** every part your levels allow that beats the one on your boat, and the next ones on the way to your goal, with prices. One button buys it all in one go and takes you to the shipwright, in as few trips as your bag allows. What's for later waits in your bank.
 - **Crew you can hire:** who's next, and the way there.
 - **Your boats:** where each one is.
 - **Road to your goal:** what to do from which level, and how long it takes.

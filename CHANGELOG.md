@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- **Boat parts for the whole way to your goal.** The card for your boat also lists the next version of each part that opens by your goal level, with the level and the price. *Get all* buys those too. You build what you can now and put the rest in the bank, and you get a sign when you reach the level. To buy less, pick the button under it.
+- **A real shopping list at the Exchange.** Every item has its own row with the number at the end, in the box and in the side panel, and a row goes away when you have it. It used to be one long sentence, and it was easy to read a number with the wrong item.
+- **The box on screen gets wider for long names**, so the numbers stay on the same row.
+
 ## 1.3.0
 
 - **All you can build now.** A new card for your boat lists every part your levels allow that beats the one you have, with prices. *Get all* buys it in one go. What doesn't fit in your bag waits in your bank for the next trip, so it's one visit to the Exchange.

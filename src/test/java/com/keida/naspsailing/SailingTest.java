@@ -308,6 +308,23 @@ public class SailingTest
 	}
 
 	@Test
+	public void buyingAheadStopsAtTheGoal()
+	{
+		int[] skiff = boat(1, 1, 1, 1, 0);
+		assertEquals("the next of each, the first to open first", List.of("Teak hull", "Teak mast and canvas sails", "Steel helm", "Steel keel"), later(skiff, 24, 40));
+		assertEquals(List.of("Teak hull", "Teak mast and canvas sails"), later(skiff, 24, 36));
+		assertEquals("not what can be built now", List.of("Steel helm", "Steel keel"), later(skiff, 36, 40));
+		assertEquals("the one after that waits", List.of("Mahogany hull", "Mahogany mast and canvas sails"), later(boat(1, 2, 2, 2, 2), 40, 53));
+	}
+
+	private static List<String> later(int[] skiff, int level, int goal)
+	{
+		int[][] boats = {null, skiff, null};
+		Set<Method> on = EnumSet.of(Method.COURIERS);
+		return Refit.later(boats, 1, level, 99, goal, on, Refit.ready(boats, 1, level, 99, goal, on)).stream().map(Refit::getName).collect(Collectors.toList());
+	}
+
+	@Test
 	public void aRaftWillDoUntilTheTrials()
 	{
 		assertNull(refit(null, null, null, 5, 1, 12, TRIALS));
