@@ -81,7 +81,7 @@ public interface SailingConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "sailMap", name = "Boats and charting on the map", description = "Show where your boats are and what's left to chart on the world map", position = 12, section = SAILING)
+	@ConfigItem(keyName = "sailMap", name = "Boats and charting on the map", description = "Show your boats on the world map, and what's left to chart while you're being shown the way", position = 12, section = SAILING)
 	default boolean sailMap()
 	{
 		return true;

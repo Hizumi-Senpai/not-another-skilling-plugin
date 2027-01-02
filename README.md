@@ -45,7 +45,7 @@ The line always goes by water, and only to ports you can dock at.
 ## Options worth knowing
 
 - **Easier clicks:** a left click can do what's up next, like taking the helm, setting the sails or opening the cargo hold. They're off until you press **Turn on** in the side panel. Hold shift for the usual click.
-- **Boats and charting on the map** marks your boats and what's left to chart on the world map. It starts on.
+- **Boats and charting on the map** marks your boats on the world map, and what's left to chart while you're being shown the way. It starts on.
 - **Quiet crews** hides what crewmates say above their heads.
 
 ## Good to know

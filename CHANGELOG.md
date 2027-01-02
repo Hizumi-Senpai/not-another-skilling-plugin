@@ -8,7 +8,7 @@
 - **Crystal extractor:** it's outlined when there's a mote to harvest.
 - **Barracuda Trials:** a sign shows where to release a wind mote, and the box on screen keeps the time of each part.
 - **Easier clicks aboard** keeps everything on deck you don't need in a trial out of the way, not only the helm.
-- **World map:** your boats, and what's left to chart.
+- **World map:** your boats, and what's left to chart while you're being shown the way.
 - A sign when the cargo hold is full of salvage.
 
 ## 1.0.1

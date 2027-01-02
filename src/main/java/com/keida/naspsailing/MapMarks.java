@@ -45,7 +45,8 @@ class MapMarks
 		if (config.sailMap())
 		{
 			guide.boats().stream().filter(b -> b.getDock() != null).forEach(b -> add(now, b.getDock().getX(), b.getDock().getY(), boat, "Your " + b.getKind()));
-			if (config.sailCharting())
+			// Hundreds of dots would be in the way for anyone who isn't out to chart them.
+			if (config.sailCharting() && guide.isGuiding())
 			{
 				guide.getOpenCharts().forEach(c -> add(now, c.getX(), c.getY(), dot, c.getKind()));
 			}
