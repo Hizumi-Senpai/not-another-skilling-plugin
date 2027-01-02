@@ -20,6 +20,7 @@ import static com.keida.naspsailing.Ui.wrap;
 import com.keida.naspsailing.core.Supply;
 import com.keida.naspsailing.sailing.Method;
 import com.keida.naspsailing.sailing.Refit;
+import com.keida.naspsailing.sailing.SeaQuest;
 import com.keida.naspsailing.sailing.Voyage;
 import java.awt.Color;
 import java.awt.GridLayout;
@@ -34,6 +35,8 @@ import javax.swing.JPanel;
 class SailingPanel extends Page
 {
 	private static final Color SKILL = new Color(90, 170, 215);
+	/** When the first crewmate who carries two crates can be hired. */
+	private static final int CREW_LEVEL = 40;
 	private static final Color ON_BACK = new Color(28, 58, 76);
 
 	private final BiConsumer<String, Boolean> flip;
@@ -83,6 +86,11 @@ class SailingPanel extends Page
 				mend.add(text("Use repair kits while you're aboard. Shipwright Seb at the Shipyard can also fix it, for 50 coins a point."));
 			}
 		}
+		if (view.guiding && !view.clicks)
+		{
+			clicks();
+		}
+		quests();
 		boat();
 		road();
 	}
@@ -109,6 +117,10 @@ class SailingPanel extends Page
 		if (view.finishing)
 		{
 			card.add(note("Finishing the tasks you've taken first."));
+		}
+		if (view.method == Method.COURIERS && view.level >= CREW_LEVEL)
+		{
+			card.add(note("Crewmates help with the crates. Jobless Jim (40) and Ex-Captain Siad (50) carry two at a time."));
 		}
 		if (!view.guiding)
 		{
@@ -149,6 +161,33 @@ class SailingPanel extends Page
 			card.add(note("Finding the quickest way..."));
 		}
 		card.add(Ui.button("Stop", stop));
+	}
+
+	/** They're off until the player wants them, and hard to find among the settings. */
+	private void clicks()
+	{
+		JPanel card = section("Easier clicks", "off", true);
+		if (card == null)
+		{
+			return;
+		}
+		card.add(text("A left click can do what's up next: take the helm, set the sails, open the cargo hold, get on and off, and use your teleports. Hold shift for the usual click."));
+		card.add(Ui.button("Turn on", () ->
+		{
+			flip.accept("leftClickTeleports", true);
+			flip.accept("sailClicks", true);
+		}));
+	}
+
+	private void quests()
+	{
+		JPanel card = view.quests.isEmpty() ? null : section("Worth unlocking", Format.xp(view.quests.stream().mapToInt(SeaQuest::getXp).sum()) + " xp", true);
+		if (card == null)
+		{
+			return;
+		}
+		view.quests.forEach(q -> card.add(row(q.getQuest().getName(), null, Format.number(q.getXp()) + " xp", TEXT)));
+		card.add(note("Quests you have the Sailing level for. They're quicker than training, but look up what else they take."));
 	}
 
 	private void switches()

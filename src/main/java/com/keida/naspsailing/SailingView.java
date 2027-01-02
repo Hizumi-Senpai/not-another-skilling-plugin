@@ -5,6 +5,7 @@ import com.keida.naspsailing.sailing.Chart;
 import com.keida.naspsailing.sailing.Dock;
 import com.keida.naspsailing.sailing.Method;
 import com.keida.naspsailing.sailing.Refit;
+import com.keida.naspsailing.sailing.SeaQuest;
 import com.keida.naspsailing.sailing.Voyage;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -52,6 +53,10 @@ final class SailingView
 	Refit refit;
 	/** The boat's health while it's low, or null. */
 	String health;
+	/** Whether both kinds of left clicks are on. */
+	boolean clicks;
+	/** Quests to do for their XP. */
+	List<SeaQuest> quests = List.of();
 	/** Its materials with how many the player has, and what the rest costs. */
 	Map<Supply, Integer> have = Map.of();
 	long cost;
@@ -76,6 +81,8 @@ final class SailingView
 		Dock dock;
 		/** Whether this is about getting on the boat. */
 		boolean boarding;
+		/** What to do with the boat or the person here, in the menu's own words, or null for the usual click. */
+		String action;
 		/** Whether to talk to the shipwright here. */
 		boolean shipwright;
 		boolean bank;

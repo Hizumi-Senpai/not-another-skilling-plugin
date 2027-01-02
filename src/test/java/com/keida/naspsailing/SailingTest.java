@@ -23,6 +23,7 @@ import com.keida.naspsailing.sailing.Refit;
 import com.keida.naspsailing.sailing.RepairKit;
 import com.keida.naspsailing.sailing.Voyage;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.EnumSet;
@@ -33,6 +34,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.Experience;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.Quest;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
@@ -40,6 +42,8 @@ import org.junit.Test;
 
 public class SailingTest
 {
+	/** What's open at level 5. */
+	private static final List<Dock> DOCKS = Dock.all().stream().filter(d -> d.getLevel() <= 5).collect(Collectors.toList());
 	private static final Port SARIM = Port.PORT_SARIM;
 	private static final Port PANDEMONIUM = Port.PANDEMONIUM;
 	private static final Port MUSA = Port.MUSA_POINT;
@@ -291,7 +295,7 @@ public class SailingTest
 		assertNull("lost at sea", Dock.of(253));
 		Boat raft = new Boat(1, 0, sarim, false, false);
 		// From the Grand Exchange.
-		List<Boat.Way> ways = Boat.ways(List.of(raft), 5, false, 3165, 3487);
+		List<Boat.Way> ways = Boat.ways(List.of(raft), DOCKS, false, 3165, 3487);
 		assertEquals(1, ways.size());
 		assertEquals(sarim, ways.get(0).getDock());
 		assertFalse(ways.get(0).isRecovery());
@@ -301,17 +305,17 @@ public class SailingTest
 	@Test
 	public void aLostOrFarawayRaftCanBeBroughtOver()
 	{
-		List<Boat.Way> lost = Boat.ways(List.of(new Boat(1, 0, null, false, false)), 5, false, 3165, 3487);
+		List<Boat.Way> lost = Boat.ways(List.of(new Boat(1, 0, null, false, false)), DOCKS, false, 3165, 3487);
 		assertFalse(lost.isEmpty());
 		assertTrue(lost.stream().allMatch(w -> w.isRecovery() && w.getDock().hasShipwright() && w.getDock().getLevel() <= 5));
 
 		Dock lands = Dock.of(2);
-		List<Boat.Way> far = Boat.ways(List.of(new Boat(1, 0, lands, false, false)), 5, false, 3165, 3487);
+		List<Boat.Way> far = Boat.ways(List.of(new Boat(1, 0, lands, false, false)), DOCKS, false, 3165, 3487);
 		assertTrue("go there", far.stream().anyMatch(w -> !w.isRecovery() && w.getDock() == lands));
 		assertTrue("or pay a little", far.stream().anyMatch(w -> w.isRecovery() && w.getDock().getName().equals("Port Sarim")));
-		assertEquals("crates would be lost", 1, Boat.ways(List.of(new Boat(1, 0, lands, false, false)), 5, true, 3165, 3487).size());
-		assertEquals("a sloop costs too much to move", 1, Boat.ways(List.of(new Boat(1, 2, lands, false, false)), 5, false, 3165, 3487).size());
-		assertTrue(Boat.ways(List.of(), 5, false, 0, 0).isEmpty());
+		assertEquals("crates would be lost", 1, Boat.ways(List.of(new Boat(1, 0, lands, false, false)), DOCKS, true, 3165, 3487).size());
+		assertEquals("a sloop costs too much to move", 1, Boat.ways(List.of(new Boat(1, 2, lands, false, false)), DOCKS, false, 3165, 3487).size());
+		assertTrue(Boat.ways(List.of(), DOCKS, false, 0, 0).isEmpty());
 	}
 
 	@Test
@@ -649,5 +653,48 @@ public class SailingTest
 		assertTrue(health.isHurt());
 		health.update(0, 0, null);
 		assertFalse("not known", health.isHurt());
+	}
+
+	@Test
+	public void boatsSailToTheWaterByADock()
+	{
+		for (Dock dock : Dock.all())
+		{
+			int[] area = dock.getArea();
+			assertTrue(dock.getName(), Math.abs(dock.getWaterX() - dock.getX()) <= 12 && Math.abs(dock.getWaterY() - dock.getY()) <= 12);
+			assertTrue(dock.getName(), dock.getWaterX() >= area[0] - 4 && dock.getWaterY() >= area[1] - 4 && dock.getWaterX() <= area[2] + 4 && dock.getWaterY() <= area[3] + 4);
+			assertTrue("the tile on land would do for walking from another dock", dock.getWaterX() != dock.getX() || dock.getWaterY() != dock.getY());
+		}
+		for (Port port : Port.values())
+		{
+			assertTrue(port.getLabel(), Dock.at(port.getX(), port.getY()) != null);
+		}
+		assertEquals(Quest.SONG_OF_THE_ELVES, Dock.at(Port.PRIFDDINAS.getX(), Port.PRIFDDINAS.getY()).getQuest());
+		assertTrue("takes starting a quest", Dock.at(Port.SUMMER_SHORE.getX(), Port.SUMMER_SHORE.getY()).getVisited() > 0);
+	}
+
+	@Test
+	public void oneGreatTaskDoesntMakeAGreatBoard()
+	{
+		List<Courier> tasks = new ArrayList<>();
+		for (int i = 0; i < 18; i++)
+		{
+			tasks.add(new Courier(i, i, "Dull", 1, SARIM, SARIM, PANDEMONIUM, 1, 50, -1));
+			tasks.add(new Courier(100 + i, 100 + i, "Good", 1, PANDEMONIUM, PANDEMONIUM, SARIM, 1, 300, -1));
+		}
+		tasks.add(new Courier(99, 99, "Great", 1, SARIM, SARIM, PANDEMONIUM, 1, 1000, -1));
+		CourierPlanner planner = new CourierPlanner(1.5, tasks);
+		assertEquals(PANDEMONIUM, planner.bestBoard(5, SARIM.getX(), SARIM.getY()));
+		assertEquals("the same every time", planner.bestRate(5), new CourierPlanner(1.5, tasks).bestRate(5), 0);
+	}
+
+	@Test
+	public void chartsInPassingOnlyIfItPays()
+	{
+		CourierPlanner planner = new CourierPlanner(1.5, List.of());
+		assertTrue(planner.isWorthIt(40, 7_000));
+		assertFalse("couriers pay more than that by then", planner.isWorthIt(40, 30_000));
+		assertTrue("right on the way", planner.isWorthIt(0, 30_000));
+		assertFalse(planner.isWorthIt(200, 7_000));
 	}
 }

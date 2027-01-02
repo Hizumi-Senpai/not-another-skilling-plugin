@@ -246,6 +246,12 @@ public final class Chart
 		return kind.equals("CRATE") ? Quest.PRYING_TIMES : isDuck() ? Quest.CURRENT_AFFAIRS : isDive() ? Quest.RECIPE_FOR_DISASTER__PIRATE_PETE : null;
 	}
 
+	/** Whether it can be done in passing with crates aboard: out at sea, and over in a click. Some of the bottles move whoever drinks them, and that can cost a cargo. */
+	public boolean isQuick()
+	{
+		return land < 0 && (kind.equals("GENERIC") || kind.equals("SPYGLASS"));
+	}
+
 	/** Whether it's done under water, with the gear worn. */
 	public boolean isDive()
 	{

@@ -136,7 +136,7 @@ public interface SailingConfig extends Config
 	}
 
 	@ConfigItem(keyName = "leftClickTeleports", name = "Left-click the next step",
-		description = "While you're being shown the way, a left click opens the bank, takes out the right amount, uses the teleport to the next stop, travels with whoever has the boat and dials fairy rings. Hold shift for the usual click.",
+		description = "While you're being shown the way, a left click opens the bank, takes out the right amount, uses the teleport to the next stop, travels with whoever has the boat and dials fairy rings. At sea it takes the helm, sets and trims the sails, opens the cargo hold, gets on and off, picks up crates, asks the shipwright for your boat and starts a trial. Hold shift for the usual click.",
 		position = 27, section = GUIDE)
 	default boolean leftClickTeleports()
 	{

@@ -6,6 +6,13 @@ Sailing has a plugin of its own now. It was part of Not Another Skilling Plugin 
 
 New since then:
 
+- **The line stays on the water.** It could take you to another port and tell you to walk the rest. Now it sails to the dock you need.
+- **Better courier tasks.** You're sent to the notice board that pays best on average, and not to one with a single great task that's hardly ever up. From level 56 it plans with four tasks at once, and with five from 84.
+- **Only ports you can use.** Ports that take a quest you haven't done are left out, for tasks and for charting.
+- **Charting on the way.** When there's something to chart near your course and it beats sailing straight on, you're taken past it.
+- **The right crate is outlined** in the cargo hold when you're at its port.
+- **More left clicks** with *Left-click the next step* on: take the helm, set and trim the sails, open the cargo hold, get on and off, pick up crates, ask a shipwright for your boat and start a trial. The side panel has a button to turn them on.
+- **Worth unlocking** lists the quests that give Sailing XP and that you have the level for.
 - **The racing line.** In all three Barracuda Trials, at every rank, a green line shows where to sail: from crate to crate in a good order, around rocks and storm clouds, and over rapids your helm can take. Miss a crate and the line takes you back for it. Before a trial, you're told what your skiff needs for it.
 - **In the trials,** the crates, where to take the rum, and the rocks that need a toad are marked.
 - **Ducks and weather trolls** are followed from start to finish, and the answers to the mermaids' riddles are there.

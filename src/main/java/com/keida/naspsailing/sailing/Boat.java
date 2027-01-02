@@ -71,10 +71,11 @@ public final class Boat
 	/**
 	 * Where the player can get aboard. The docks where the boats are, or shipwrights if none of them is anywhere near.
 	 *
+	 * @param open the docks the player can use
 	 * @param loaded whether there are crates aboard, which would be lost if a shipwright moved the boat
 	 * @param x and y where the player is
 	 */
-	public static List<Way> ways(Collection<Boat> boats, int sailing, boolean loaded, int x, int y)
+	public static List<Way> ways(Collection<Boat> boats, Collection<Dock> open, boolean loaded, int x, int y)
 	{
 		List<Way> ways = boats.stream().filter(b -> b.dock != null).map(b -> new Way(b, b.dock)).collect(Collectors.toList());
 		boolean near = ways.stream().anyMatch(w -> Math.hypot(w.dock.getX() - x, w.dock.getY() - y) <= FAR);
@@ -86,9 +87,9 @@ public final class Boat
 		if (cheapest != null && (ways.isEmpty() || cheapest.getRecoveryCost() <= WORTH_PAYING))
 		{
 			ways = new ArrayList<>(ways);
-			for (Dock dock : Dock.all())
+			for (Dock dock : open)
 			{
-				if (dock.hasShipwright() && dock.getLevel() <= sailing && dock != cheapest.dock)
+				if (dock.hasShipwright() && dock != cheapest.dock)
 				{
 					ways.add(new Way(cheapest, dock));
 				}

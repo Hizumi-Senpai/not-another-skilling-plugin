@@ -512,6 +512,7 @@ public class NaspSailingPlugin extends Plugin
 			}
 			return;
 		}
+		deckClicks.next(teleportClick);
 		Hop next = getNextHop();
 		teleportClick.swap(next);
 		if (next != null && next.getFairyCode() != null)

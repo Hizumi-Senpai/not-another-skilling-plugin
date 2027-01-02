@@ -65,7 +65,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `BoatHealth`, `SpeedBoost` | How the boat is holding up, and how long a boost lasts |
 | `CourierReader` | Reads the courier tasks from the game's tables |
 | `RaceLine` | The line to sail in the Barracuda Trials |
-| `DeckClicks` | *Easier clicks aboard* |
+| `DeckClicks` | *Easier clicks aboard*, and what *Left-click the next step* does at sea and by the dock |
 
 **The way there and the bank**
 
@@ -86,7 +86,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | `Pages`, `Page`, `SailingPanel` | The side panel, how a page is drawn, and what's on it |
 | `GoalPicker`, `ItemTile`, `Ui`, `Pictures`, `Format` | The parts it's made of |
 | `SailingOverlay`, `SeaOverlay` | Outlines on what to click, and what's in the water |
-| `BoardOverlay`, `CrateLabels` | The notice board, and which port a crate goes to |
+| `BoardOverlay`, `CrateLabels` | The notice board, which port a crate goes to, and the ones to take out here |
 | `ItemOverlay`, `DestinationOverlay` | Outlines on items, and in windows with destinations |
 | `NextStepBox`, `BoatHealthBox`, `SignBox`, `SpotAlert`, `Sign` | The box with the next step, warnings and signs |
 
@@ -95,6 +95,7 @@ All in `src/main/java/com/keida/naspsailing`.
 | File | What it does |
 |---|---|
 | `Method`, `Voyage`, `RateMeter` | Ways to train, the road to a goal, and the XP an hour you really get |
+| `SeaQuest` | Quests that give Sailing XP |
 | `Chart`, `Reach` | Things to chart, and how close the boat has to be |
 | `Port`, `Dock` | Where to go, and where boats are |
 | `Courier`, `Delivery`, `CourierPlanner` | Courier tasks, and which pay best together |

@@ -46,18 +46,26 @@ public enum Port
 	private static final double DETOUR = 1.45;
 	private static final int SHORT = 5;
 	private static final Map<Integer, Port> BY_ROW = new HashMap<>();
-	private static final Map<String, Integer> DISTANCES = new HashMap<>();
+	/** Tiles by sea from each port to each other one. */
+	private static final int[][] DISTANCES = new int[values().length][values().length];
 
 	static
 	{
 		for (Port port : values())
 		{
 			BY_ROW.put(port.row, port);
+			for (Port other : values())
+			{
+				DISTANCES[port.ordinal()][other.ordinal()] = (int) (Math.hypot(port.x - other.x, port.y - other.y) * DETOUR);
+			}
 		}
 		for (String line : Lines.of("port-distances.txt"))
 		{
 			String[] parts = line.split(" ");
-			DISTANCES.put(parts[0] + " " + parts[1], Integer.parseInt(parts[2]));
+			int from = valueOf(parts[0]).ordinal();
+			int to = valueOf(parts[1]).ordinal();
+			DISTANCES[from][to] = Integer.parseInt(parts[2]);
+			DISTANCES[to][from] = DISTANCES[from][to];
 		}
 	}
 
@@ -94,12 +102,7 @@ public enum Port
 	/** Tiles by sea to another port. */
 	public int distanceTo(Port other)
 	{
-		if (this == other)
-		{
-			return 0;
-		}
-		Integer measured = DISTANCES.getOrDefault(name() + " " + other.name(), DISTANCES.get(other.name() + " " + name()));
-		return measured != null ? measured : (int) (Math.hypot(x - other.x, y - other.y) * DETOUR);
+		return DISTANCES[ordinal()][other.ordinal()];
 	}
 
 	/** A few letters that fit on an item, such as "Sarim" for Port Sarim. */
