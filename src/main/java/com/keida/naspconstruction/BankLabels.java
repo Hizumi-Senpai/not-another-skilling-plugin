@@ -80,7 +80,7 @@ final class BankLabels
 		}
 		if (line.isSwap())
 		{
-			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Deposit note", NOTED, item, left, y);
+			y = centered(graphics, FontManager.getRunescapeBoldFont(), "Deposit", NOTED, item, left, y);
 			centered(graphics, FontManager.getRunescapeFont(), "then take " + Format.number(line.getTakeNow()), TAKE, item, left, y);
 		}
 		else if (line.getTakeNow() > 0)
