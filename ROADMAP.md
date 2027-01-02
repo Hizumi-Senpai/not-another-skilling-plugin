@@ -3,6 +3,6 @@
 What's been done is in the [changelog](CHANGELOG.md).
 
 ## Next
+- The rest of a finished house: a chapel, a study, a costume room and an occult altar
 - What players ask for: open an issue
-- More of the boat's upgrades, and getting what they take
 - Screenshots in the README

@@ -1,0 +1,105 @@
+package com.keida.naspconstruction;
+
+import com.keida.naspconstruction.core.Supply;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.inject.Inject;
+import net.runelite.api.Client;
+import net.runelite.api.Point;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.WidgetItem;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.ui.overlay.WidgetItemOverlay;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+
+/** Outlines what to take out of the bank, and what to use from the inventory: a teleport, or what to build with. */
+class ItemOverlay extends WidgetItemOverlay
+{
+	/** How far into the bank Bank Tags' own buttons go. */
+	private static final int TAG_BUTTONS = 41;
+
+	private final ItemManager itemManager;
+	private final NaspConstructionPlugin plugin;
+	private final ConstructionConfig config;
+	private final Client client;
+	private final TooltipManager tooltips;
+	private Set<Integer> items = Set.of();
+	/** The packing list by item, while the bank is open and there's something on it. */
+	private Map<Integer, Packing.Line> lines = Map.of();
+	/** The jump to make next when what it takes isn't one of the teleports we know, or null. */
+	private Hop other;
+
+	@Inject
+	ItemOverlay(ItemManager itemManager, NaspConstructionPlugin plugin, ConstructionConfig config, Client client, TooltipManager tooltips)
+	{
+		this.itemManager = itemManager;
+		this.plugin = plugin;
+		this.config = config;
+		this.client = client;
+		this.tooltips = tooltips;
+		showOnBank();
+		showOnInventory();
+		showOnEquipment();
+	}
+
+	void refresh()
+	{
+		Packing packing = plugin.getPackingList();
+		lines = packing == null ? Map.of() : packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
+		MakeView view = plugin.getMaking().getView();
+		Hop next = plugin.isBankOpen() ? null : plugin.getMaking().getNextHop();
+		Set<Integer> teleports = next == null ? Set.of() : Teleport.itemsFor(next.getWays());
+		other = next != null && next.id <= 0 && teleports.isEmpty() ? next : null;
+		items = packing != null ? Set.of() : plugin.getMaking().isMaking() ? view.now().recipe.getInputs().stream().map(Supply::getItemId).collect(Collectors.toSet()) : teleports;
+	}
+
+	private boolean isOther(int item)
+	{
+		return other != null && Teleport.isFor(itemManager.getItemComposition(item).getName(), other.getWays());
+	}
+
+	@Override
+	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
+	{
+		if (items.isEmpty() && lines.isEmpty() && other == null)
+		{
+			return;
+		}
+		int id = itemManager.canonicalize(itemId);
+		Rectangle spot = item.getCanvasBounds();
+		Packing.Line line = lines.get(id);
+		boolean inBank = item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
+		// Clicking what's in the inventory would put it back in the bank. That's only right for notes, which can't be built with.
+		boolean take = line != null && line.getTakeNow() > 0 && line.isSwap() != inBank;
+		if (config.highlightItems() && (take || itemId == id && (items.contains(id) || isOther(id))))
+		{
+			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
+			graphics.drawImage(outline, spot.x, spot.y, null);
+		}
+		if (line == null || !inBank)
+		{
+			return;
+		}
+		if (!plugin.isBankTabShowing())
+		{
+			if (config.highlightItems())
+			{
+				BankLabels.badge(graphics, spot, line);
+			}
+			return;
+		}
+		boolean wrong = plugin.isWrongWay(line);
+		BankLabels.under(graphics, spot, item.getWidget().getParent().getBounds().x + TAG_BUTTONS, line, wrong);
+		Point mouse = client.getMouseCanvasPosition();
+		String hover = mouse != null && spot.contains(mouse.getX(), mouse.getY()) ? BankLabels.hover(line, wrong) : null;
+		if (hover != null)
+		{
+			tooltips.add(new Tooltip(hover));
+		}
+	}
+}
