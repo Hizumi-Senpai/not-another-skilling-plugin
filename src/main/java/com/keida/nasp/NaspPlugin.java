@@ -241,6 +241,8 @@ public class NaspPlugin extends Plugin
 	@Inject
 	private BankTab bankTab;
 	private Set<Integer> wear = Set.of();
+	/** Jewellery from an earlier trip that made way for that. */
+	private final Set<Integer> takenOff = new HashSet<>();
 	/** The plan from before the guildmaster asked for something new, while that's being worked out. */
 	private View viewBefore;
 	@Inject
@@ -1010,6 +1012,7 @@ public class NaspPlugin extends Plugin
 	{
 		packingList = null;
 		wear = Set.of();
+		takenOff.clear();
 		pouch.stop();
 	}
 
@@ -1898,26 +1901,40 @@ public class NaspPlugin extends Plugin
 		return wear;
 	}
 
+	/** Whether this was worn for an earlier trip, and is only in the way now. */
+	boolean isTakenOff(int item)
+	{
+		Packing list = packingList;
+		return takenOff.contains(item) && list != null && !list.getItems().contains(item);
+	}
+
 	private Set<Integer> toWear(Packing list)
 	{
 		Map<Integer, Integer> bag = stock.total(BAG);
+		Set<Integer> teleports = Teleport.allItems();
 		Set<Integer> taken = new HashSet<>();
 		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
 		Item[] items = worn == null ? new Item[0] : worn.getItems();
 		for (int i = 0; i < items.length; i++)
 		{
 			int id = items[i].getId();
-			// A weapon the run has no use for makes way for the secateurs.
-			if (id > 0 && (i != EquipmentInventorySlot.WEAPON.getSlotIdx() || list.getItems().contains(id) || STAVES.contains(id) || Revival.EARTH_STAVES.contains(id)))
+			// A weapon this trip has no use for makes way for the secateurs, and so does jewellery from the trip before.
+			boolean stays = i == EquipmentInventorySlot.WEAPON.getSlotIdx() ? STAVES.contains(id) || Revival.EARTH_STAVES.contains(id) : !teleports.contains(id);
+			if (id > 0 && (stays || list.getItems().contains(id)))
 			{
 				taken.add(i);
 			}
 		}
-		return Wardrobe.toWear(list.getItems().stream().filter(bag::containsKey).collect(Collectors.toList()), id ->
-		{
-			ItemStats stats = itemManager.getItemStats(id);
-			return stats == null || !stats.isEquipable() || stats.getEquipment() == null ? -1 : stats.getEquipment().getSlot();
-		}, taken, trips > 1 || list.getSlotsToClear(emptySlots) > 0);
+		Set<Integer> found = Wardrobe.toWear(list.getItems().stream().filter(bag::containsKey).collect(Collectors.toList()), this::slotOf, taken, trips > 1 || list.getSlotsToClear(emptySlots) > 0);
+		found.stream().map(this::slotOf).filter(i -> i < items.length && teleports.contains(items[i].getId())).forEach(i -> takenOff.add(items[i].getId()));
+		return found;
+	}
+
+	/** Where an item is worn, or -1 if it can't be. */
+	private int slotOf(int item)
+	{
+		ItemStats stats = itemManager.getItemStats(item);
+		return stats == null || !stats.isEquipable() || stats.getEquipment() == null ? -1 : stats.getEquipment().getSlot();
 	}
 
 	/** A staff in the inventory that has to be wielded for the fairy ring that's next, or null. */
