@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.1
+
+- **Fixed: the game froze as soon as an item was outlined**, such as when you opened your bank on a run. That came with the setting *How to point them out*.
+
 ## 0.36.0
 
 Three things the clan has been using.
