@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.5
+
+- **A word on what's outlined in your inventory**, like *Wear* at the bank: *Drop* on empty pots, buckets and weeds, *Use* on the sapling or the herbs for the tool leprechaun, *Break* or *Rub* on a teleport.
+
 ## 0.35.4
 
 - **Take everything from one spot in the bank.** What you still need always moves to the first place in our bank tab, so you can keep clicking there until it's all out. A green box and a line above it show where. Too many clicks can't take too much. Notes get their turn by themselves, with a line that says when to flip the Note switch.

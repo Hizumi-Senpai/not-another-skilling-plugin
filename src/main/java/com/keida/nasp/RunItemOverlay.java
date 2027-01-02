@@ -6,6 +6,8 @@ import com.keida.nasp.farming.Teleport;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +36,8 @@ class RunItemOverlay extends WidgetItemOverlay
 	private final NaspConfig config;
 	private final Client client;
 	private final TooltipManager tooltips;
-	private Set<Integer> items = Set.of();
+	/** What to click in the inventory and the word to put on it. Nothing stands for what the item does by itself, and null for no word. */
+	private Map<Integer, String> items = Map.of();
 	/** What still has to come out of the bank. */
 	private Set<Integer> taking = Set.of();
 	/** The packing list by item, while there's packing to do. */
@@ -85,7 +88,7 @@ class RunItemOverlay extends WidgetItemOverlay
 			second = order.stream().filter(l -> l.noted != first.noted).findFirst().orElse(null);
 			lines = packing.getLines().stream().collect(Collectors.toMap(l -> l.need.getItemId(), l -> l));
 			taking = packing.getToTake().stream().map(l -> l.need.getItemId()).collect(Collectors.toSet());
-			items = teleports;
+			items = say(teleports, "");
 			return;
 		}
 		lines = Map.of();
@@ -94,15 +97,27 @@ class RunItemOverlay extends WidgetItemOverlay
 		{
 			if (!run.arrived && run.first == null)
 			{
-				items = plugin.getLitter() == null ? teleports : Stream.concat(teleports.stream(), Errand.JUNK.stream()).collect(Collectors.toSet());
+				items = say(teleports, "");
+				if (plugin.getLitter() != null)
+				{
+					items.putAll(say(Errand.JUNK, "Drop"));
+				}
 				return;
 			}
 			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.
-			items = plugin.getDropping() != null ? new HashSet<>(Errand.JUNK) : run.isClickingItem() ? Set.of(run.use.getItemId()) : Set.of();
+			items = plugin.getDropping() != null ? say(Errand.JUNK, "Drop") : run.isClickingItem() ? Map.of(run.use.getItemId(), "Use") : Map.of();
 			return;
 		}
 		// Nothing's going on, so nothing to point out.
-		items = Set.of();
+		items = Map.of();
+	}
+
+	/** The same word for all of them, or null. */
+	private static Map<Integer, String> say(Collection<Integer> items, String word)
+	{
+		Map<Integer, String> words = new HashMap<>();
+		items.forEach(i -> words.put(i, word));
+		return words;
 	}
 
 	private boolean isOther(int item)
@@ -115,7 +130,7 @@ class RunItemOverlay extends WidgetItemOverlay
 	{
 		if (config.highlightItems() && plugin.getWear().contains(itemId) && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.BANKSIDE)
 		{
-			BankLabels.wear(graphics, item.getCanvasBounds());
+			BankLabels.word(graphics, item.getCanvasBounds(), "Wear");
 		}
 		if ((items.isEmpty() && lines.isEmpty() && other == null && !noting) || plugin.getView() == null)
 		{
@@ -127,10 +142,15 @@ class RunItemOverlay extends WidgetItemOverlay
 		// Clicking what's in the inventory would put it back in the bank. But saplings that are noted only leave an empty spot there, so the note is what to click.
 		boolean swap = line != null && line.isSwap();
 		boolean take = taking.contains(id) && plugin.isBankOpen() && swap != (item.getWidget().getId() == InterfaceID.Bankmain.ITEMS);
-		if (config.highlightItems() && (take || items.contains(id) || isOther(id) || (noting && plugin.isNotable(itemId))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
+		if (config.highlightItems() && (take || items.containsKey(id) || isOther(id) || (noting && plugin.isNotable(itemId))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
 			BufferedImage outline = itemManager.getItemOutline(itemId, item.getQuantity(), Ui.GREEN);
 			graphics.drawImage(outline, spot.x, spot.y, null);
+			String word = noting && plugin.isNotable(itemId) ? "Use" : items.getOrDefault(id, isOther(id) ? "" : null);
+			if (word != null && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.INVENTORY)
+			{
+				BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
+			}
 		}
 
 		if (line == null || item.getWidget().getId() != InterfaceID.Bankmain.ITEMS)

@@ -141,7 +141,7 @@ public interface NaspConfig extends Config
 	}
 
 	@ConfigItem(keyName = "highlightItems", name = "Outline items",
-		description = "Outline what to take or use in your bank and inventory while you're being shown the way", position = 204, section = GUIDE)
+		description = "Outline what to take or use in your bank and inventory while you're being shown the way, with a word for what to do with it", position = 204, section = GUIDE)
 	default boolean highlightItems()
 	{
 		return true;
