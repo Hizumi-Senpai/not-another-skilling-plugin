@@ -2,11 +2,13 @@
 
 Yes, another one. Pick a skill and a goal level, and it tells you what to do next, takes you there, and makes sure you have what you need when you arrive.
 
-**This is the clan test version, with every skill in one.** Everyone else gets a plugin per skill from the RuneLite Plugin Hub: [NASP-Farming](https://github.com/Hizumi-Senpai/not-another-skilling-plugin/tree/release/0.35.0) and [NASP-Sailing](https://github.com/Hizumi-Senpai/not-another-skilling-plugin/tree/dev/nasp-sailing). NASP is short for **N**ot **A**nother **S**killing **P**lugin.
+**This is the clan test version, with every skill in one.** Everyone else gets a plugin per skill from the RuneLite Plugin Hub: [NASP-Farming](https://runelite.net/plugin-hub/show/not-another-skilling-plugin) and [NASP-Sailing](https://runelite.net/plugin-hub/show/nasp-sailing). NASP is short for **N**ot **A**nother **S**killing **P**lugin.
 
 - **Farming**: tree runs from start to finish, with herbs, bird houses and farming contracts if you want them.
 - **Sailing**: sea charting, courier tasks and the Barracuda Trials, whichever is fastest at your level.
 - **Eight more**, in early versions: Construction, Herblore, Cooking, Crafting, Fletching, Smithing, Prayer and Firemaking.
+
+[Possible additions](docs/IDEAS.md) has what might come next.
 
 They all work the same way. Set your goal in the side panel, press the button, and follow the line.
 
