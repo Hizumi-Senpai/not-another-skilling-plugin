@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.15
+
+- **Trip 2 says what to wear too.** Jewellery you still have on from the trip before, such as an amulet of glory, makes way for what this trip needs. *Wear* goes on the new one, then *Deposit* on the old one, and that saves a slot.
+
 ## 0.52.14
 
 - **Put your things back in the bank?** When something a run needs goes back in, it returns to *Take these out*. Before, it sent you to the next patch with nothing on you.

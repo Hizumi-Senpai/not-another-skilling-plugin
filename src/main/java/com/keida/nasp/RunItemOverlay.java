@@ -176,9 +176,9 @@ class RunItemOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
-		if (config.highlightItems() && plugin.getWear().contains(itemId) && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.BANKSIDE)
+		if (config.highlightItems() && WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.BANKSIDE && (plugin.getWear().contains(itemId) || plugin.isTakenOff(itemId)))
 		{
-			mark(graphics, itemId, item, "Wear");
+			mark(graphics, itemId, item, plugin.getWear().contains(itemId) ? "Wear" : "Deposit");
 		}
 		if ((items.isEmpty() && lines.isEmpty() && other == null && !noting) || plugin.getView() == null)
 		{
