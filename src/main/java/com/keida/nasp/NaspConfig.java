@@ -57,52 +57,58 @@ public interface NaspConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "gardenPie", name = "Garden pie", description = "Three levels early at the Farming Guild: bring a pie to get into the 65 and 85 areas, to plant a celastrus, and to be given a harder contract", position = 7, section = FARMING)
+	@ConfigItem(keyName = "digRoots", name = "Dig up magic roots", description = "Chop magic trees down yourself and dig up the roots, in place of paying the gardener. You get 1 to 4 roots a tree, more at a higher Farming level. Takes an axe and 75 Woodcutting. The logs take up room.", position = 7, section = FARMING)
+	default boolean digRoots()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "gardenPie", name = "Garden pie", description = "Three levels early at the Farming Guild: bring a pie to get into the 65 and 85 areas, to plant a celastrus, and to be given a harder contract", position = 8, section = FARMING)
 	default boolean gardenPie()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "herbs", name = "Herb patches", description = "Add herb patches to your runs", position = 8, section = FARMING)
+	@ConfigItem(keyName = "herbs", name = "Herb patches", description = "Add herb patches to your runs", position = 9, section = FARMING)
 	default boolean herbs()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "birdHouses", name = "Bird houses", description = "Add the bird houses on Fossil Island to your runs", position = 9, section = FARMING)
+	@ConfigItem(keyName = "birdHouses", name = "Bird houses", description = "Add the bird houses on Fossil Island to your runs", position = 10, section = FARMING)
 	default boolean birdHouses()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "contracts", name = "Farming contracts", description = "Plant, harvest and hand in Farming Guild contracts on your runs", position = 10, section = FARMING)
+	@ConfigItem(keyName = "contracts", name = "Farming contracts", description = "Plant, harvest and hand in Farming Guild contracts on your runs", position = 11, section = FARMING)
 	default boolean contracts()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "hespori", name = "Hespori", description = "Keep an eye on the farming boss: when it's ready to fight, and what to bring. It's a trip of its own, and never part of a run.", position = 11, section = FARMING)
+	@ConfigItem(keyName = "hespori", name = "Hespori", description = "Keep an eye on the farming boss: when it's ready to fight, and what to bring. It's a trip of its own, and never part of a run.", position = 12, section = FARMING)
 	default boolean hespori()
 	{
 		return false;
 	}
 
 	@ConfigItem(keyName = "shortRuns", name = "Don't wait for trees",
-		description = "On: when only herbs, bird houses or a contract are ready, you get a run for just those. Off: they wait and join your next tree run.", position = 12, section = FARMING)
+		description = "On: when only herbs, bird houses or a contract are ready, you get a run for just those. Off: they wait and join your next tree run.", position = 13, section = FARMING)
 	default boolean shortRuns()
 	{
 		return true;
 	}
 
 	@ConfigItem(keyName = "stamina", name = "Stamina",
-		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight. Once a run has taken you past the pool in your house, that's used instead if you can get home by spell or cape: you're sent there for a drink, but only when that's quicker than walking.", position = 13, section = FARMING)
+		description = "Which stamina potion to pack. How many depends on how far the run is on foot, your Agility and your weight. Once a run has taken you past the pool in your house, that's used instead if you can get home by spell or cape: you're sent there for a drink, but only when that's quicker than walking.", position = 14, section = FARMING)
 	default Stamina stamina()
 	{
 		return Stamina.EXTENDED;
 	}
 
 	@ConfigItem(keyName = "notifyReady", name = "Tell me when trees are ready",
-		description = "Notify once when trees finish growing, not once per patch", position = 14, section = FARMING)
+		description = "Notify once when trees finish growing, not once per patch", position = 15, section = FARMING)
 	default Notification notifyReady()
 	{
 		return Notification.ON;
@@ -110,10 +116,17 @@ public interface NaspConfig extends Config
 
 	@Range(min = 5, max = 1440)
 	@ConfigItem(keyName = "snoozeMinutes", name = "Snooze (minutes)",
-		description = "How long Snooze waits before it asks about a farming run again", position = 15, section = FARMING)
+		description = "How long Snooze waits before it asks about a farming run again", position = 16, section = FARMING)
 	default int snoozeMinutes()
 	{
 		return 30;
+	}
+
+	@ConfigItem(keyName = "saveCrops", name = "Save dead crops",
+		description = "On the Arceuus spellbook at 78 Magic: pack your rune pouch, help you get the runes for Resurrect Crops into it, and tell you when to cast it. Only for crops worth more than the runes.", position = 17, section = FARMING)
+	default boolean saveCrops()
+	{
+		return true;
 	}
 
 	@ConfigSection(name = "Showing the way", description = "What you see and click on a run", position = 200)

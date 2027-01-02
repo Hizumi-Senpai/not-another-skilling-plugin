@@ -6,6 +6,8 @@ enum Extra
 	TREES("Trees", "trees", "Left out of your runs"),
 	/** Only means anything along with trees. */
 	FRUIT("Pick the fruit", "pickFruit", "Lost when the tree is cleared"),
+	/** The same, and only for who can plant those. */
+	ROOTS("Dig up magic roots", "digRoots", "Chop magic trees yourself and keep the roots"),
 	/** Only shown at the levels where it opens something. */
 	PIE("Garden pie", "gardenPie", "Guild patches and contracts 3 levels early"),
 	HERBS("Herb patches", "herbs", "Money, every 80 minutes"),
@@ -25,7 +27,7 @@ enum Extra
 	/** Whether it brings stops of its own, and isn't just a choice about the others. */
 	boolean hasStops()
 	{
-		return this != FRUIT && this != PIE && this != HESPORI && this != SHORT_RUNS;
+		return this != FRUIT && this != ROOTS && this != PIE && this != HESPORI && this != SHORT_RUNS;
 	}
 
 	Extra(String label, String key, String pitch)

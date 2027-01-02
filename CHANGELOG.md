@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0
+
+Three things the clan has been using.
+
+- **Save dead crops.** On the Arceuus spellbook with 78 Magic, the runes for Resurrect Crops are packed if there's room. It helps you get them into your rune pouch, and tells you when to cast it. It's only for crops worth more than the runes, and you can turn it off with *Save dead crops*.
+- **Magic roots.** A new switch under *On your runs*, off to start with. It packs an axe, and you chop magic trees and dig up the roots in place of paying the gardener.
+- **Your house.** The spirit tree and jewellery box in your house are used on runs without ticking them in Shortest Path. Go into building mode once, so it can see what you have.
+
 ## 0.35.7
 
 - **Every teleport has its word now.** The ectophial, quetzal whistles, capes, rare tabs and what you're wearing could be outlined without one. It also says *Wield* on your fairy ring staff, *Open* on your herb sack and *Eat* on a garden pie.

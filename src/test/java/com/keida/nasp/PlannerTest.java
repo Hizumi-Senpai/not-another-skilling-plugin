@@ -3,6 +3,7 @@ package com.keida.nasp;
 import com.keida.nasp.farming.CropPack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.keida.nasp.core.Account;
@@ -19,6 +20,7 @@ import com.keida.nasp.core.Slot;
 import com.keida.nasp.farming.FarmingPack;
 import com.keida.nasp.core.SkillPack;
 import com.keida.nasp.farming.GardenPie;
+import com.keida.nasp.farming.House;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -306,4 +308,32 @@ public class PlannerTest
 		}
 	}
 
+	@Test
+	public void farmRunsUseWhatWasBuilt()
+	{
+		assertEquals("nothing to add", Map.of(), House.settings(k -> null, Set.of("Ornate pool", "Mounted glory")));
+		Map<String, Object> fresh = House.settings(k -> null, Set.of("Fancy jewellery box", "Spirit tree"));
+		assertEquals(Map.of("usePoh", true, "useTeleportationPortalsPoh", false, "usePohMountedItems", false, "usePohSpiritTree", true, "pohJewelleryBoxTier", "Fancy"), fresh);
+		assertTrue(House.read(k -> fresh.containsKey(k) ? fresh.get(k).toString() : null).isUsed());
+		Map<String, String> ticked = Map.of("usePoh", "true", "pohNexusPortals", "[\"VARROCK\"]", "pohJewelleryBoxTier", "ORNATE");
+		assertEquals("what the player ticked stays", Map.of("usePohSpiritTree", true, "pohJewelleryBoxTier", "Ornate"), House.settings(ticked::get, Set.of("Spirit tree")));
+	}
+
+	@Test
+	public void magicRootsGoUpEveryEightLevels()
+	{
+		assertEquals(List.of(1, 1, 2, 3, 4), IntStream.of(75, 82, 83, 91, 99).mapToObj(FarmingPack::magicRoots).collect(Collectors.toList()));
+	}
+
+	@Test
+	public void whatIsNoticedAtHome()
+	{
+		assertEquals("Ornate jewellery box", House.travelBy("ornate jewellery box"));
+		assertEquals("Spirit tree", House.travelBy("spirit tree"));
+		assertEquals("Spirit tree", House.travelBy("spiritual fairy tree"));
+		for (String other : List.of("", "portal", "jewellery box space", "spirit tree space", "varrock portal"))
+		{
+			assertNull(other, House.travelBy(other));
+		}
+	}
 }

@@ -1,12 +1,16 @@
 package com.keida.nasp;
 
+import com.keida.nasp.farming.House;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
 import net.runelite.api.NPC;
@@ -72,6 +76,13 @@ final class Scenery
 	{
 		return Arrays.stream(client.getTopLevelWorldView().getScene().getTiles()).flatMap(Arrays::stream).flatMap(Arrays::stream).filter(t -> t != null)
 			.flatMap(t -> on(t).stream()).filter(o -> nameOf(client, o).matches(".*pool of (revitalisation|rejuvenation)")).findFirst().orElse(null);
+	}
+
+	/** What there is in a house to travel with besides portals, such as "Spirit tree" and "Ornate jewellery box". */
+	static Set<String> findTravel(Client client)
+	{
+		return Arrays.stream(client.getTopLevelWorldView().getScene().getTiles()).flatMap(Arrays::stream).flatMap(Arrays::stream).filter(t -> t != null)
+			.flatMap(t -> on(t).stream()).map(o -> House.travelBy(nameOf(client, o))).filter(n -> n != null).collect(Collectors.toCollection(TreeSet::new));
 	}
 
 	/** What an object has turned into, or null if it can't or if nothing is showing there. */

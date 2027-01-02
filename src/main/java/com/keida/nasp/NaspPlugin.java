@@ -19,6 +19,7 @@ import com.keida.nasp.farming.Hespori;
 import com.keida.nasp.farming.House;
 import com.keida.nasp.farming.PatchReader;
 import com.keida.nasp.farming.PatchReading;
+import com.keida.nasp.farming.Revival;
 import com.keida.nasp.farming.Spells;
 import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
@@ -170,6 +171,10 @@ public class NaspPlugin extends Plugin
 	private static final int PAID_TICKS = 3;
 	/** Whether the player's house was seen to have a pool for run energy. */
 	private static final String POOL = "housePool";
+	private static final String HOUSE_TRAVEL = "houseTravel";
+	/** How often to look around at home, and after how long something that isn't there is gone. A house comes in bit by bit. */
+	private static final int LOOK_TICKS = 5;
+	private static final int SETTLED_TICKS = 10;
 	/** Lets the game settle after logging in before a run starts by itself. */
 	private static final int SETTLE_TICKS = 8;
 	/** How long the "run ready" message stays up: a minute. */
@@ -242,6 +247,7 @@ public class NaspPlugin extends Plugin
 	private TeleportClick teleportClick;
 	@Inject
 	private PoolGuide poolGuide;
+	private PouchGuide pouch;
 	/** Whether a spell is what takes the player home for that. */
 	private boolean homeSpell;
 
@@ -339,6 +345,12 @@ public class NaspPlugin extends Plugin
 	private long startedAt;
 	/** How the last run went, to show until the next one. */
 	private String lastRun = "";
+	/** Where something died that has been brought back once already, so that's it. */
+	private Slot resurrected;
+	/** Whether the player has been sent home, whether the house they're in is theirs, and how long they've been there. */
+	private boolean sentHome;
+	private boolean myHouse;
+	private int homeTicks;
 	private final ReadyWatch readyWatch = new ReadyWatch();
 	private final ReadyWatch hesporiWatch = new ReadyWatch();
 	private final AutoRun autoRun = new AutoRun();
@@ -380,6 +392,7 @@ public class NaspPlugin extends Plugin
 		panel.setHespori(this::startHespori);
 		wayFinder = new WayFinder("farming", eventBus::post, this::go);
 		mushtrees = new Mushtrees(client, configManager);
+		pouch = new PouchGuide(client);
 		turns = new Turns(pack.skill().getName(), eventBus::post);
 		button = NavigationButton.builder()
 			.tooltip("NASP-Farming")
@@ -683,6 +696,7 @@ public class NaspPlugin extends Plugin
 		{
 			resume();
 		}
+		lookAround();
 		if (guide.isActive())
 		{
 			wayFinder.onTick();
@@ -718,6 +732,10 @@ public class NaspPlugin extends Plugin
 		if (next != null && mushtrees.onChat(event.getMessage(), next.getChoices()))
 		{
 			findOtherWay();
+		}
+		if ((event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM) && event.getMessage().contains("already resurrected these crops"))
+		{
+			resurrected = guide.getCurrent();
 		}
 	}
 
@@ -871,6 +889,11 @@ public class NaspPlugin extends Plugin
 		return packingList;
 	}
 
+	PouchGuide getPouch()
+	{
+		return pouch;
+	}
+
 	PoolGuide getPoolGuide()
 	{
 		return poolGuide;
@@ -946,16 +969,19 @@ public class NaspPlugin extends Plugin
 		List<Slot> patches = guide.getLeft();
 		packingList = packing && packedAt == ticks && packed != null ? packed : packingFor(now, patches, !packing || bankChecked, true);
 		wear = bankTab.isBankOpen() ? toWear(packingList) : Set.of();
+		Packing fill = followPouch(now, patches);
+		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
 		bankTab.refresh(patches.isEmpty() ? null : packingList, this::isWrongWay,
-			(packing || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
+			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
 	}
 
-	/** Forgets what to take out and what to put on. */
+	/** Forgets what to take out, what to put on and what goes in the rune pouch. */
 	private void clearPacking()
 	{
 		packingList = null;
 		wear = Set.of();
+		pouch.stop();
 	}
 
 	private List<List<Slot>> dueTrips(View now)
@@ -1280,6 +1306,15 @@ public class NaspPlugin extends Plugin
 			extras = there ? List.of() : stock.hasSeen(BANK) ? Packing.owned(extras, atHand) : extras;
 		}
 		Packing list = new Packing(planting, extras, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
+		List<Supply> runes = isReviving(now, patches) ? pouch.pack(stock.total(BAG), stock.total(BAG, BANK), stock.total(WORN).keySet()) : List.of();
+		if (!runes.isEmpty() && list.isFitting())
+		{
+			// Nice to have, but not worth a trip of its own.
+			List<Supply> more = new ArrayList<>(extras);
+			more.addAll(runes);
+			Packing full = new Packing(planting, more, carried, atHand, checked, !now.ironman, now.prices).withNote(note).withNotes(notedSaplings);
+			list = full.isFitting() ? full : list;
+		}
 		Supply ring = going && list.getStep() == Packing.Step.BUY && config.packTeleports() && !isNear(WayFinder.tile(Banks.EXCHANGE), EXCHANGE_TILES) ? Teleport.toExchange(carried, atHand) : null;
 		if (ring != null)
 		{
@@ -1316,20 +1351,57 @@ public class NaspPlugin extends Plugin
 	{
 		return !config.packTeleports() || runePouch() == -1 || client.getVarbitValue(VarbitID.SPELLBOOK) != Spells.SPELLBOOK
 			|| "false".equals(configManager.getConfiguration("shortestpath", "useTeleportationSpells")) ? Spells.none()
-			: new Spells(client.getRealSkillLevel(Skill.MAGIC), RunePouch.contents(client), client.getVarpValue(VarPlayerID.ELENAQUEST) >= Spells.KNOWS_ARDOUGNE);
+			: new Spells(client.getRealSkillLevel(Skill.MAGIC), pouch.contents(), client.getVarpValue(VarPlayerID.ELENAQUEST) >= Spells.KNOWS_ARDOUGNE);
 	}
 
 	/** The rune pouch the player has on them or in the bank, or -1. */
 	private int runePouch()
 	{
 		Map<Integer, Integer> owned = stock.total(BAG, BANK);
-		return RunePouch.ITEMS.stream().filter(id -> owned.getOrDefault(id, 0) > 0).findFirst().orElse(-1);
+		return Revival.POUCHES.stream().filter(id -> owned.getOrDefault(id, 0) > 0).findFirst().orElse(-1);
 	}
 
-	/** The player's house teleports, as set up in Shortest Path. */
+	/** The player's house teleports, as set up in Shortest Path, and with what's been seen there. */
 	private House house()
 	{
-		return House.read(key -> configManager.getConfiguration("shortestpath", key));
+		Map<String, Object> more = houseSettings();
+		return House.read(key -> more.containsKey(key) ? more.get(key).toString() : configManager.getConfiguration("shortestpath", key));
+	}
+
+	private Map<String, Object> houseSettings()
+	{
+		return House.settings(key -> configManager.getConfiguration("shortestpath", key), houseTravel());
+	}
+
+	/** What the player has in their house to travel with, by name. */
+	private Set<String> houseTravel()
+	{
+		String saved = configManager.getRSProfileConfiguration(NaspConfig.GROUP, HOUSE_TRAVEL);
+		return saved == null || saved.isEmpty() ? Set.of() : Set.of(saved.split(","));
+	}
+
+	/** Notices the spirit tree and the jewellery box in the player's house: in building mode or when they've been sent there, since it could be someone else's. */
+	private void lookAround()
+	{
+		if (!client.getTopLevelWorldView().isInstance() || !Scenery.isHouse(realTile()))
+		{
+			sentHome = poolGuide.isGoingHome() || run != null && way != null && way.travel.stream().anyMatch(h -> Scenery.isHouse(h.to));
+			myHouse = false;
+			homeTicks = 0;
+			return;
+		}
+		myHouse |= sentHome || client.getVarbitValue(VarbitID.POH_BUILDING_MODE) != 0;
+		if (!myHouse || homeTicks++ % LOOK_TICKS != 0)
+		{
+			return;
+		}
+		Set<String> before = houseTravel();
+		Set<String> seen = Scenery.findTravel(client);
+		seen.addAll(homeTicks > SETTLED_TICKS ? Set.of() : before);
+		if (!seen.equals(before))
+		{
+			configManager.setRSProfileConfiguration(NaspConfig.GROUP, HOUSE_TRAVEL, String.join(",", seen));
+		}
 	}
 
 	/** Saplings for another trip and teleports for nothing on this one, which can stay behind to make room. */
@@ -1504,6 +1576,10 @@ public class NaspPlugin extends Plugin
 		}
 		List<Slot> trees = patches.stream().filter(s -> FarmingPack.gardener(s) > 0 && readPatch(s, now).getState() != PatchReading.State.EMPTY).collect(Collectors.toList());
 		boolean boat = patches.stream().map(Teleport::areaOf).anyMatch(a -> a.equals("Brimhaven") || a.equals("Tai Bwo Wannai"));
+		int woodcutting = client.getRealSkillLevel(Skill.WOODCUTTING);
+		int axe = Arrays.stream(AXES).filter(a -> a[1] <= woodcutting && owned.getOrDefault(a[0], 0) > 0).reduce((worse, better) -> better).map(a -> a[0]).orElse(-1);
+		boolean roots = axe != -1 && trees.stream().anyMatch(this::isForRoots);
+		trees.removeIf(s -> roots && isForRoots(s));
 		int fees = trees.stream().mapToInt(FarmingPack::cuttingFee).sum() + (boat ? BOAT_FARES : 0);
 		int coins = Math.min(fees, owned.getOrDefault(ItemID.COINS, 0));
 		if (coins > 0)
@@ -1511,11 +1587,10 @@ public class NaspPlugin extends Plugin
 			extras.add(new Supply(ItemID.COINS, "Coins", coins));
 		}
 		boolean bark = trees.stream().anyMatch(s -> s.getKind().equals(FarmingPack.CELASTRUS));
-		if (coins < fees || bark)
+		if (coins < fees || bark || roots)
 		{
 			// Not enough to have every tree cut down, or one that nobody else does, so some of it is up to the player.
-			int woodcutting = client.getRealSkillLevel(Skill.WOODCUTTING);
-			int axe = Arrays.stream(AXES).filter(a -> a[1] <= woodcutting && owned.getOrDefault(a[0], 0) > 0).reduce((worse, better) -> better).map(a -> a[0]).orElse(bark ? ItemID.BRONZE_AXE : -1);
+			axe = axe == -1 && bark ? ItemID.BRONZE_AXE : axe;
 			if (axe != -1)
 			{
 				extras.add(new Supply(axe, "Axe", 1));
@@ -1573,6 +1648,11 @@ public class NaspPlugin extends Plugin
 		boolean composting = compost != null && !guide.isComposted() && configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey() + ".compost") == null;
 		// By hand, a tree can only be cut down once its fruit is off.
 		boolean picking = cuttingFee(stop) == null || config.pickFruit();
+		guide.setReviving(reading.getState() == PatchReading.State.DEAD && canRevive(stop, reading.getCrop() == null ? plant : reading.getCrop()));
+		if (stop.equals(resurrected) && reading.getState() != PatchReading.State.DEAD)
+		{
+			resurrected = null;
+		}
 		boolean weedyBefore = guide.isWeedy();
 		// Time Tracking saves what the patch looks like by number, and up to 2 is how far it's been raked.
 		String seen = configManager.getRSProfileConfiguration(TIME_TRACKING, stop.getKey());
@@ -1799,7 +1879,7 @@ public class NaspPlugin extends Plugin
 		{
 			int id = items[i].getId();
 			// A weapon the run has no use for makes way for the secateurs.
-			if (id > 0 && (i != EquipmentInventorySlot.WEAPON.getSlotIdx() || list.getItems().contains(id) || STAVES.contains(id)))
+			if (id > 0 && (i != EquipmentInventorySlot.WEAPON.getSlotIdx() || list.getItems().contains(id) || STAVES.contains(id) || Revival.EARTH_STAVES.contains(id)))
 			{
 				taken.add(i);
 			}
@@ -1863,14 +1943,72 @@ public class NaspPlugin extends Plugin
 	private Supply cuttingFee(Slot stop)
 	{
 		int fee = FarmingPack.cuttingFee(stop);
+		if (isForRoots(stop) && hasAxe())
+		{
+			return null;
+		}
 		// Nobody can cut down a redwood by themselves, so that's what to do with or without the coins.
 		return fee > 0 && (stop.getKind().equals(FarmingPack.REDWOOD) || stock.total(BAG).getOrDefault(ItemID.COINS, 0) >= fee) ? new Supply(ItemID.COINS, "Coins", fee) : null;
+	}
+
+	/** Whether Resurrect Crops can be tried on what died here, and is worth the runes. It only works once on the same crop. */
+	private boolean canRevive(Slot stop, Option crop)
+	{
+		int magic = client.getBoostedSkillLevel(Skill.MAGIC);
+		return config.saveCrops() && !stop.equals(resurrected) && !stop.equals(Hespori.SLOT) && magic >= Revival.LEVEL && client.getVarbitValue(VarbitID.SPELLBOOK) == Revival.SPELLBOOK
+			&& Revival.hasRunes(runes(), stock.total(WORN).keySet()) && isWorthReviving(crop, magic);
+	}
+
+	/** Runes that can be used now: in the inventory, and in the rune pouch if that's there. */
+	private Map<Integer, Integer> runes()
+	{
+		Map<Integer, Integer> bag = stock.total(BAG);
+		return Revival.POUCHES.stream().anyMatch(bag::containsKey) ? PouchGuide.plus(bag, pouch.contents()) : bag;
+	}
+
+	/** Whether there's anything on this run that would be brought back if it died. */
+	private boolean isReviving(View now, List<Slot> patches)
+	{
+		int magic = client.getRealSkillLevel(Skill.MAGIC);
+		return config.saveCrops() && magic >= Revival.LEVEL && client.getVarbitValue(VarbitID.SPELLBOOK) == Revival.SPELLBOOK
+			&& patches.stream().filter(s -> CropPack.isComposted(s.getKind()) && now.planting.containsKey(s.getKey())).anyMatch(s -> isWorthReviving(now.planting.get(s.getKey()), magic));
+	}
+
+	private boolean isWorthReviving(Option crop, int magic)
+	{
+		// An ironman can't just buy another seed.
+		return client.getVarbitValue(VarbitID.IRONMAN) != 0
+			|| Revival.isWorthIt(crop, magic, Revival.priced(crop).stream().distinct().collect(Collectors.toMap(id -> id, id -> (long) itemManager.getItemPrice(id))));
+	}
+
+	/** Helps with the rune pouch at the bank, once everything else is out. @return the runes to take out, or null if it isn't time for that */
+	private Packing followPouch(View now, List<Slot> patches)
+	{
+		Packing before = pouch.getFill();
+		if (!bankTab.isBankOpen() || !packingList.getToTake().isEmpty() || !isReviving(now, patches))
+		{
+			pouch.stop();
+			return null;
+		}
+		pouch.refresh(stock.total(BAG), stock.total(BAG, BANK), stock.total(WORN).keySet());
+		if (before == null && pouch.getFill() != null)
+		{
+			bankTab.offerAgain();
+		}
+		return pouch.getFill();
 	}
 
 	/** Whether the tree in Falador can't get diseased, so nobody has to be paid for it. */
 	private boolean isParkSafe()
 	{
 		return client.getVarbitValue(VarbitID.FALADOR_DIARY_ELITE_COMPLETE) == 1;
+	}
+
+	/** Whether the player wants to dig up the roots of what's here, which the gardener keeps. */
+	private boolean isForRoots(Slot slot)
+	{
+		Option crop = config.digRoots() && client.getRealSkillLevel(Skill.WOODCUTTING) >= FarmingPack.MAGIC_LEVEL ? readPatch(slot, now()).getCrop() : null;
+		return crop != null && crop.getKey().equals(FarmingPack.MAGIC);
 	}
 
 	private boolean hasAxe()
@@ -2328,6 +2466,10 @@ public class NaspPlugin extends Plugin
 			// It's all of them or none.
 			settings.put("useMagicMushtrees", false);
 		}
+		if (config.packTeleports())
+		{
+			settings.putAll(houseSettings());
+		}
 		if (!settings.isEmpty())
 		{
 			wayFinder.adjust(settings);
@@ -2512,7 +2654,7 @@ public class NaspPlugin extends Plugin
 	/** Whether there's less of something as the run goes on, apart from what goes in the patches. */
 	static boolean isUsedUp(int item)
 	{
-		return item == ItemID.RAKE || item == ItemID.COINS || GardenPie.ITEMS.contains(item) || RunePouch.ITEMS.contains(item) || Teleport.allItems().contains(item);
+		return item == ItemID.RAKE || item == ItemID.COINS || GardenPie.ITEMS.contains(item) || Revival.RUNES.contains(item) || Revival.POUCHES.contains(item) || Teleport.allItems().contains(item);
 	}
 
 	private static List<Slot> stillDue(View now, List<String> keys)
@@ -2881,7 +3023,7 @@ public class NaspPlugin extends Plugin
 		}
 
 		Stream.of(Stream.of(ItemID.SPADE, ItemID.RAKE, ItemID.DIBBER), Teleport.allItems().stream(), Stamina.allItems().stream(), CropPack.items().stream(),
-			BirdHouses.items().stream(), Stream.of(ItemID.BRONZE_AXE, ItemID.GARDEN_PIE)).flatMap(s -> s)
+			BirdHouses.items().stream(), Stream.of(ItemID.BRONZE_AXE, ItemID.GARDEN_PIE, ItemID.MAGIC_ROOTS)).flatMap(s -> s)
 			.forEach(id -> prices.put(id, (long) itemManager.getItemPrice(id)));
 
 		long now = now();
@@ -2961,6 +3103,10 @@ public class NaspPlugin extends Plugin
 		if (config.trees() && config.pickFruit())
 		{
 			on.add(Extra.FRUIT);
+		}
+		if (config.trees() && config.digRoots())
+		{
+			on.add(Extra.ROOTS);
 		}
 		if (config.gardenPie())
 		{
@@ -3052,6 +3198,9 @@ public class NaspPlugin extends Plugin
 		view.planting = new HashMap<>();
 		view.plan.getSteps().stream().filter(s -> s.getDay() == 0).forEach(s -> view.planting.put(s.getSlot().getKey(), s.getOption()));
 		extras.addTo(view, account, prices, atHand, skipped);
+		int roots = FarmingPack.magicRoots(view.level);
+		long worth = roots * prices.getOrDefault(ItemID.MAGIC_ROOTS, 0L);
+		view.notes.put(Extra.ROOTS, "Chop magic trees yourself for " + Format.count(roots, "root") + " each" + (view.ironman || worth == 0 ? "" : ", about " + Format.gp(worth)) + ". Slower, and logs take up room");
 		view.due = (int) view.patches.values().stream().filter(PatchReading::isDue).count();
 		List<Option> planting = view.patches.entrySet().stream().filter(e -> e.getValue().isDue()).map(e -> view.planting.get(e.getKey().getKey()))
 			.filter(o -> o != null).map(o -> CropPack.orCoins(o, atHand)).collect(Collectors.toList());
@@ -3178,7 +3327,7 @@ public class NaspPlugin extends Plugin
 		ids.addAll(BirdHouses.items());
 		ids.addAll(Teleport.allItems());
 		ids.addAll(Stamina.allItems());
-		ids.addAll(RunePouch.ITEMS);
+		ids.addAll(Revival.items());
 		ids.addAll(STAVES);
 		ids.addAll(SEED_BOXES);
 		return ids;

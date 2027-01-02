@@ -10,7 +10,7 @@ A guide for anyone reviewing or changing NASP-Farming (Not Another Skilling Plug
 |---|---|
 | **Reads from the game** | Levels and XP, inventory, worn gear, bank and seed vault while they're open, quests, a few diary and contract variables, and the objects and NPCs around you |
 | **Reads from RuneLite** | Item names and cached Grand Exchange prices, what Time Tracking saved about your patches, and which house teleports are ticked in Shortest Path |
-| **Saves** | Only its own settings, group `notanotherskillingplugin`, through RuneLite: your settings, and per account what's in your bank and seed vault, the run in progress, what you chose to plant or skip, and what it learned about distances. RuneLite may sync these like any other setting. |
+| **Saves** | Only its own settings, group `notanotherskillingplugin`, through RuneLite: your settings, and per account what's in your bank and seed vault, the run in progress, what you chose to plant or skip, what your house has to travel with, and what it learned about distances. RuneLite may sync these like any other setting. |
 | **Shows** | A side panel, overlays, the hint arrow, a tab in the bank through Bank Tags, notifications, and a chat line that only you see, after a run and once about Sailing |
 | **Tells other plugins** | Shortest Path: where to draw the line, and which teleports to use while a run lasts. Its saved settings aren't changed. NASP plugins for other skills: that a run has started or is done, so only one leads the way. |
 
@@ -91,7 +91,7 @@ All in `src/main/java/com/keida/nasp`.
 | `Packing`, `Stock`, `Banks` | What to take, what the player has, and which bank to go to |
 | `Errand`, `Visit` | What the tool leprechaun is needed for, and what to click there |
 | `BankClicks` | What to click for the right amount, and how many are on their way |
-| `Wardrobe`, `RunePouch` | What to put on at the bank, and what's in the rune pouch |
+| `Wardrobe`, `PouchGuide` | What to put on at the bank, and runes for the rune pouch |
 
 **The way there**
 
@@ -136,6 +136,7 @@ All in `src/main/java/com/keida/nasp`.
 | `FarmingPack`, `CropPack`, `BirdHouses`, `Hespori` | Levels, XP, times and places for trees, crops, bird houses and the boss |
 | `PatchReader`, `PatchReading` | What Time Tracking saved about a patch, brought forward to now |
 | `Teleport`, `Spells`, `House`, `Stamina`, `GardenPie` | What's worth packing |
+| `Revival` | Bringing back what died with Resurrect Crops |
 
 The `.txt` files in `src/main/resources/com/keida/nasp` are plain tables. Nothing in them is run. Where the data comes from is in the [third-party notices](../THIRD-PARTY-NOTICES.md).
 

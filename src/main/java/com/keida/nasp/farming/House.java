@@ -1,9 +1,11 @@
 package com.keida.nasp.farming;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -44,6 +46,57 @@ public final class House
 		WAYS.put("Harmony Island", List.of("HARMONY_ISLAND"));
 	}
 
+	/**
+	 * What to tell Shortest Path about the player's house for a run, on top of what they ticked there. It can be told about a
+	 * jewellery box and a spirit tree, but not about a single portal.
+	 *
+	 * @param settings as in {@link #read}
+	 * @param built what's in the house, by name
+	 */
+	public static Map<String, Object> settings(UnaryOperator<String> settings, Collection<String> built)
+	{
+		Map<String, Object> more = new HashMap<>();
+		boolean tree = built.contains("Spirit tree");
+		int box = BOXES.stream().filter(b -> built.contains(nameOf(b) + " jewellery box")).mapToInt(BOXES::indexOf).max().orElse(0);
+		if (!tree && box == 0)
+		{
+			return more;
+		}
+		if (!isOn(settings.apply("usePoh")))
+		{
+			more.put("usePoh", true);
+			// What was never ticked would count as all of them.
+			if (settings.apply("pohNexusPortals") == null)
+			{
+				more.put("useTeleportationPortalsPoh", false);
+			}
+			if (settings.apply("pohMountedItems") == null)
+			{
+				more.put("usePohMountedItems", false);
+			}
+		}
+		if (tree)
+		{
+			more.put("usePohSpiritTree", true);
+		}
+		String ticked = settings.apply("pohJewelleryBoxTier");
+		more.put("pohJewelleryBoxTier", nameOf(BOXES.get(Math.max(box, ticked == null ? 0 : BOXES.indexOf(ticked)))));
+		return more;
+	}
+
+	/** What something in a house is called in the list for {@link #settings}, or null if it goes nowhere. @param name in small letters, as the game has it */
+	public static String travelBy(String name)
+	{
+		return name.endsWith("spirit tree") || name.equals("spiritual fairy tree") ? "Spirit tree"
+			: BOXES.stream().map(b -> nameOf(b) + " jewellery box").filter(b -> b.toLowerCase(Locale.ENGLISH).equals(name)).findFirst().orElse(null);
+	}
+
+	/** "Ornate" for "ORNATE". */
+	private static String nameOf(String tier)
+	{
+		return tier.charAt(0) + tier.substring(1).toLowerCase(Locale.ENGLISH);
+	}
+
 	private final boolean used;
 	/** Whether every portal counts as built, which is what Shortest Path makes of it when none were picked. */
 	private final boolean everyPortal;
@@ -71,7 +124,7 @@ public final class House
 			ways.add(SPIRIT_TREE);
 		}
 		String tier = settings.apply("pohJewelleryBoxTier");
-		int box = tier == null ? BOXES.size() - 1 : BOXES.indexOf(tier);
+		int box = tier == null ? BOXES.size() - 1 : BOXES.indexOf(tier.toUpperCase(Locale.ENGLISH));
 		// A better box also goes everywhere the ones before it do.
 		BOXES.stream().limit(box + 1).forEach(b -> ways.add("box:" + b));
 		String mounted = settings.apply("pohMountedItems");

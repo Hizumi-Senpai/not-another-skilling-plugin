@@ -9,7 +9,8 @@ Pick a goal level, press **Start run**, and follow the line. It tells you what t
 - **Plans your runs:** trees first, with herbs, bird houses, farming contracts and Hespori if you want them.
 - **Packs for you:** a bank tab shows just what the run needs and how many to take. Too much for one inventory? It splits the run into trips.
 - **Shows the way:** the quickest patch first, with the teleport, door or boat to click outlined.
-- **Helps at each patch:** what to plant, what it costs, who to pay, and what to do with a diseased crop.
+- **Says what to do with an item:** a word on it in your inventory, like *Use*, *Drop* or *Wear*.
+- **Helps at each patch:** what to plant, what it costs, who to pay, and what to do with a diseased or dead crop.
 - **Tells you when it's time:** a message pops up when your patches are ready. Pick **Go now**, **Snooze** or **Turn off**.
 - **Works towards your goal:** how long it will take, what it will cost, and which quests and levels save you the most time.
 
@@ -24,8 +25,8 @@ You only press that button once. After that, it asks you whenever a run is ready
 
 ## On a run
 
-1. **Bank:** buy what's missing, then take out everything in the tab. What you need as notes is kept apart at the bottom.
-2. **Patches:** follow the line to each one. A sign shows what to do, and the item to use is outlined in your inventory.
+1. **Bank:** buy what's missing, then take out everything in the tab. What you still need moves to the first spot, so you can keep clicking there. What you need as notes comes last.
+2. **Patches:** follow the line to each one. A sign shows what to do, and the item to use is pointed out in your inventory.
 3. **Gardener:** pay them, then on to the next patch.
 
 Patches close to each other, like Falador and Taverley, are done together to save teleports. If you log out halfway, it goes on where you were.
@@ -39,14 +40,17 @@ Patches close to each other, like Falador and Taverley, are done together to sav
 | **Worth unlocking** | Quests and levels, sorted by how many days they save |
 | **Your patches** | Green is ready, and a bar means it's growing. Click one to go there next, or right-click to skip it |
 | **What to plant** | Too expensive? Press **-** for a cheaper tree and **+** to go back up |
-| **On your runs** | Switches for trees, herbs, bird houses and contracts. Only want herb runs? Turn the trees off |
+| **On your runs** | Switches for trees, herbs, bird houses, contracts, Hespori and magic roots. Only want herb runs? Turn the trees off |
 
 Click a heading to open or close it.
 
 ## Options worth knowing
 
 - **Left-click the next step** makes a left click do what's up next: use the right teleport, take out the right amount, pay the gardener. It's off until you turn it on. Hold shift for the usual click.
-- **Your house:** it can use your portals, jewellery box and spirit tree if you tick them in Shortest Path's settings under **Player-Owned House**. Your pool can take the place of stamina potions.
+- **How to point them out** picks what you see on items: an outline, a word or both.
+- **Your house:** your spirit tree and jewellery box are used on runs. Go into building mode once, so it can see what you have. For portals, tick them in Shortest Path's settings under **Player-Owned House**. Your pool can take the place of stamina potions.
+- **Save dead crops:** if you're on the Arceuus spellbook with 78 Magic, it packs the runes for Resurrect Crops and tells you when to cast it. Only for crops worth more than the runes.
+- **Dig up magic roots:** you chop your magic trees yourself and keep the roots, in place of paying the gardener. It's off until you turn it on.
 - **Spells:** with the runes in your rune pouch, you cast teleports on the standard spellbook and the tabs stay in the bank.
 - **Garden pie** gets you into the next part of the Farming Guild three levels early.
 - **Hespori** gets a trip of its own, since it takes combat gear.
@@ -56,7 +60,8 @@ Click a heading to open or close it.
 - A patch says "not seen yet" until you've been near it.
 - Plans assume you pay the gardeners, so your trees don't die.
 - Quests are only checked for their Farming level. Use Quest Helper for the rest.
-- **Looking for Sailing?** It was part of this plugin and is getting one of its own, **NASP-Sailing**. Your Farming settings stay as they were. With both on, only one leads the way at a time.
+- **The seed vault counts.** At the Farming Guild, seeds and saplings in there are pointed out.
+- **Looking for Sailing?** That's a plugin of its own now: **[NASP-Sailing](https://runelite.net/plugin-hub/show/nasp-sailing)**. With both on, only one leads the way at a time.
 - It never clicks or types for you, and makes no network requests of its own.
 
 ## How the code works
@@ -66,7 +71,7 @@ For reviewers, and anyone curious.
 | | |
 |---|---|
 | **Reads** | Levels, XP, quests, inventory, worn gear, the bank and seed vault while they're open, and what Time Tracking knows about your patches |
-| **Saves** | Its own settings, your bank and seed vault contents and the run in progress, through RuneLite |
+| **Saves** | Its own settings, your bank and seed vault contents, whether your house has a pool, a spirit tree or a jewellery box, and the run in progress, through RuneLite |
 | **Never** | Clicks, types, moves or trades for you, or changes another plugin's settings |
 | **Doesn't use** | Network requests, telemetry, files, reflection, native code or extra libraries |
 

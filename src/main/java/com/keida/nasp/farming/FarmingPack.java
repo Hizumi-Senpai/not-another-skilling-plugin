@@ -26,6 +26,9 @@ import net.runelite.api.gameval.VarbitID;
 public final class FarmingPack implements SkillPack
 {
 	public static final String TREE = "TREE";
+	/** The tree with roots worth digging up, by its key, and the level for planting one or cutting one down. */
+	public static final String MAGIC = "MAGIC";
+	public static final int MAGIC_LEVEL = 75;
 	public static final String FRUIT = "FRUIT_TREE";
 	public static final String HARDWOOD = "HARDWOOD";
 	public static final String CALQUAT = "CALQUAT";
@@ -167,6 +170,12 @@ public final class FarmingPack implements SkillPack
 	public static int varbit(Slot slot)
 	{
 		return Integer.parseInt(slot.getKey().substring(slot.getKey().indexOf('.') + 1));
+	}
+
+	/** How many roots a magic tree leaves for who digs it up, going by the OSRS Wiki (read 1 January 2027): one more every eight levels. */
+	public static int magicRoots(int level)
+	{
+		return Math.max(1, Math.min(4, 1 + (level - MAGIC_LEVEL) / 8));
 	}
 
 	public static boolean bearsFruit(String kind)

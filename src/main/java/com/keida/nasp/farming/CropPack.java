@@ -37,7 +37,7 @@ public final class CropPack
 	/** Level for the first contract. */
 	public static final int CONTRACT_LEVEL = 45;
 	/** What a composted herb patch gives on average, close enough to compare herbs with. */
-	private static final int HERBS_PER_PATCH = 8;
+	static final int HERBS_PER_PATCH = 8;
 	private static final int GUILD = 4922;
 	/** More than enough for whatever Amelia sells for a contract. */
 	public static final int SEED_MONEY = 30;
@@ -246,6 +246,12 @@ public final class CropPack
 		Supply seeds = crop.getPlant();
 		return !isSoldInGuild(crop) || owned.getOrDefault(seeds.getItemId(), 0) >= seeds.getQuantity() || owned.getOrDefault(ItemID.COINS, 0) < SEED_MONEY ? crop
 			: new Option(crop.getKey(), crop.getName(), crop.getKind(), crop.getLevel(), crop.getXp(), crop.getMinutes(), Supply.stacking(ItemID.COINS, "Coins", SEED_MONEY), ItemID.COINS, null);
+	}
+
+	/** The herb this gives, or null if it isn't one. */
+	public static Integer produceOf(Option crop)
+	{
+		return crop.getKind().equals(HERB) ? PRODUCE_OF.get(crop.getKey()) : null;
 	}
 
 	/** Seeds to buy and herbs to price. */
