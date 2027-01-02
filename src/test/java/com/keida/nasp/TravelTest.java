@@ -87,6 +87,18 @@ public class TravelTest
 	}
 
 	@Test
+	public void theLeftClickPutsGearOn()
+	{
+		assertTrue(TeleportClick.isPutOn("Wear", 9));
+		assertTrue(TeleportClick.isPutOn("Wield", 9));
+		assertTrue("whatever the word", TeleportClick.isPutOn("Hold", 9));
+		assertFalse(TeleportClick.isPutOn("Deposit-All", 8));
+		assertFalse(TeleportClick.isPutOn("Rub", 7));
+		assertFalse(TeleportClick.isPutOn("Examine", 10));
+		assertFalse(TeleportClick.isPutOn(null, 9));
+	}
+
+	@Test
 	public void theLeftClickTravelsAndPays()
 	{
 		assertTrue(TeleportClick.isAction("Travel", "Travel Cabin Boy Colin"));

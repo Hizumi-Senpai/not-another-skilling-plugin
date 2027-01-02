@@ -36,6 +36,9 @@ class TeleportClick
 	/** Without Examine, which should never be a left click. */
 	private static final Set<MenuAction> USING = EnumSet.of(MenuAction.GAME_OBJECT_FIRST_OPTION, MenuAction.GAME_OBJECT_SECOND_OPTION,
 		MenuAction.GAME_OBJECT_THIRD_OPTION, MenuAction.GAME_OBJECT_FOURTH_OPTION, MenuAction.GAME_OBJECT_FIFTH_OPTION);
+	private static final Set<String> PUT_ON = Set.of("Wear", "Wield", "Equip");
+	/** Where the bank puts what an item does by itself, after all the ways to deposit it. */
+	private static final int PUT_ON_PLACE = 9;
 	private final Client client;
 	private final ItemManager itemManager;
 	/** The jump this was worked out for, since the menu is sorted many times a second. */
@@ -105,6 +108,17 @@ class TeleportClick
 	void item(int window, String option, IntPredicate item)
 	{
 		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == window && option.equals(e.getOption()) && item.test(e.getWidget().getItemId()));
+	}
+
+	/** Makes a left click put something on, in the inventory next to the bank. The game has a few words for it, but it's always in the same place in the menu. */
+	void wear(IntPredicate item)
+	{
+		raise(e -> e.getWidget() != null && WidgetUtil.componentToInterface(e.getWidget().getId()) == InterfaceID.BANKSIDE && item.test(e.getWidget().getItemId()) && isPutOn(e.getOption(), e.getIdentifier()));
+	}
+
+	static boolean isPutOn(String option, int place)
+	{
+		return PUT_ON.contains(option) || place == PUT_ON_PLACE && option != null && !option.startsWith("Deposit");
 	}
 
 	/** What a left click would do now, or null. */

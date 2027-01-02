@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.2
+
+- **A left click puts on your magic secateurs** at the bank as well, like it does for jewellery.
+
 ## 0.35.1
 
 From a recording of a full run at 87 Farming.
