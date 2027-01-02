@@ -140,23 +140,30 @@ public interface NaspConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "highlightItems", name = "Outline items",
-		description = "Outline what to take or use in your bank and inventory while you're being shown the way, with a word for what to do with it", position = 204, section = GUIDE)
+	@ConfigItem(keyName = "highlightItems", name = "Point out items",
+		description = "Show what to take or use in your bank and inventory while you're being shown the way", position = 204, section = GUIDE)
 	default boolean highlightItems()
 	{
 		return true;
 	}
 
+	@ConfigItem(keyName = "itemStyle", name = "How to point them out",
+		description = "An outline, a word like Use, Drop or Wear, or both", position = 205, section = GUIDE)
+	default ItemStyle itemStyle()
+	{
+		return ItemStyle.BOTH;
+	}
+
 	@ConfigItem(keyName = "openBankTab", name = "Open the item tab in the bank",
 		description = "Switch the bank to just what you need when it's time to take it out. The button in the bank's title bar always works.",
-		position = 205, section = GUIDE)
+		position = 206, section = GUIDE)
 	default boolean openBankTab()
 	{
 		return true;
 	}
 
 	@ConfigItem(keyName = "packTeleports", name = "Use tabs and jewellery",
-		description = "Add teleports that land near your patches to the packing and shopping lists, and have Shortest Path use what you carry. With the runes in your rune pouch, spells take the place of tabs.", position = 206, section = GUIDE)
+		description = "Add teleports that land near your patches to the packing and shopping lists, and have Shortest Path use what you carry. With the runes in your rune pouch, spells take the place of tabs.", position = 207, section = GUIDE)
 	default boolean packTeleports()
 	{
 		return true;
@@ -164,14 +171,14 @@ public interface NaspConfig extends Config
 
 	@ConfigItem(keyName = "leftClickTeleports", name = "Left-click the next step",
 		description = "While you're being shown the way, a left click opens the bank or the Exchange, takes out the right amount and no more, uses the teleport to the next stop, travels with whoever has the boat, pays the gardener, resets bird houses, gets the next contract, dials fairy rings, uses herbs and fruit when it's time to have them noted, and drops empty pots, buckets, vials and weeds. Hold shift for the usual click.",
-		position = 207, section = GUIDE)
+		position = 208, section = GUIDE)
 	default boolean leftClickTeleports()
 	{
 		return false;
 	}
 
 	@ConfigItem(keyName = "minigameTeleports", name = "Allow minigame teleports",
-		description = "Let Shortest Path use minigame teleports", position = 208, section = GUIDE)
+		description = "Let Shortest Path use minigame teleports", position = 209, section = GUIDE)
 	default boolean minigameTeleports()
 	{
 		return false;

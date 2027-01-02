@@ -75,7 +75,7 @@ All in `src/main/java/com/keida/nasp`.
 | File | What it does |
 |---|---|
 | `NaspPlugin` | Start, stop and game events. Plans, and follows the run. |
-| `NaspConfig` | The settings |
+| `NaspConfig`, `ItemStyle` | The settings |
 | `Helpers` | Whether Shortest Path and Time Tracking are there |
 | `Turns` | Takes turns with the NASP plugins for other skills |
 

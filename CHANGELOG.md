@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.6
+
+- **Outline, word or both:** pick how items in your inventory are pointed out, with *How to point them out* in the settings.
+
 ## 0.35.5
 
 - **A word on what's outlined in your inventory**, like *Wear* at the bank: *Drop* on empty pots, buckets and weeds, *Use* on the sapling or the herbs for the tool leprechaun, *Break* or *Rub* on a teleport.
