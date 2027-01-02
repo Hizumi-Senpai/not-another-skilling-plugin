@@ -93,4 +93,14 @@ public class PackingTest
 		assertTrue("on its way", clicks.isEnough(PLANKS.getItemId(), 24, 11));
 		assertFalse("it never came", clicks.isEnough(PLANKS.getItemId(), 24, 20));
 	}
+
+	@Test
+	public void aWordForWhatToClick()
+	{
+		assertEquals("Break", BankLabels.action(new String[]{"Break", null, null, null, "Drop"}));
+		assertEquals("not Wear, which comes first", "Rub", BankLabels.action(new String[]{null, "Wear", null, "Rub", "Drop"}));
+		assertEquals("Teleport", BankLabels.action(new String[]{null, "Wear", "Farm Teleport", null, "Drop"}));
+		assertEquals("Repair", BankLabels.action(new String[]{"Repair", null, null, null, "Drop"}));
+		assertEquals("Use", BankLabels.action(new String[5]));
+	}
 }

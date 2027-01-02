@@ -6,7 +6,10 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import net.runelite.client.ui.FontManager;
 
 /** Writes what to do with an item in the bank, so it can be read at a glance. */
@@ -22,6 +25,7 @@ final class BankLabels
 	private static final int HEADING_WIDTH = 324;
 	private static final Color NOTED = new Color(255, 170, 60);
 	private static final Color BUY = new Color(255, 120, 100);
+	private static final List<String> ACTIONS = List.of("Break", "Rub", "Drink", "Wield", "Open", "Empty", "Teleport");
 	private static final Color BADGE = new Color(0, 0, 0, 190);
 
 	private BankLabels()
@@ -135,6 +139,19 @@ final class BankLabels
 			return;
 		}
 		strip(graphics, item, Format.number(line.getTakeNow()), TAKE);
+	}
+
+	/** The word for what to do with something that isn't used on anything: "Break", "Rub", "Drink". @param offers what the game lets the player do with it */
+	static String action(String[] offers)
+	{
+		List<String> all = Arrays.stream(offers).filter(Objects::nonNull).collect(Collectors.toList());
+		return ACTIONS.stream().filter(a -> all.stream().anyMatch(o -> o.contains(a))).findFirst().orElse(all.isEmpty() ? "Use" : all.get(0));
+	}
+
+	/** On something in the inventory, what to do with it. */
+	static void word(Graphics2D graphics, Rectangle item, String text)
+	{
+		strip(graphics, item, text, Ui.GREEN);
 	}
 
 	private static void strip(Graphics2D graphics, Rectangle item, String text, Color color)

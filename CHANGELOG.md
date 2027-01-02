@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13
+
+- **A word on what's outlined in your inventory**, like *Wear* at the bank: *Use* and then *Drink* for your tea, *Break* or *Rub* on a teleport.
+
 ## 0.1.12
 
 - **Take everything from one spot in the bank.** What you still need always moves to the first place in our bank tab, so you can keep clicking there until it's all out. A green box and a line above it show where. Too many clicks can't take too much.

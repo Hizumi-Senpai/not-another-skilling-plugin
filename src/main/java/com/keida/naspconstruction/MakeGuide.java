@@ -298,6 +298,13 @@ class MakeGuide
 		return early.startsWith("Use a bucket") ? Set.of(ItemID.BUCKET_WATER, ItemID.WATERING_CAN_0) : Tea.use(early);
 	}
 
+	/** The word to put on that, or null. Most crafts go by the station, so clicking what's in the inventory isn't the point. */
+	String getWord()
+	{
+		Recipe recipe = view.now().recipe;
+		return recipe.getCraft() != Craft.CONSTRUCTION ? null : Tea.isReady(early(recipe)) ? "Drink" : "Use";
+	}
+
 	/** What to do with it, in a few words. */
 	String getSign()
 	{
