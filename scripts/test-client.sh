@@ -5,6 +5,7 @@
 #   scripts/test-client.sh become-crab  start it with this plugin and only the named folders
 #   scripts/test-client.sh --icon       make the Crab Training Lab desktop icon start this
 #   scripts/test-client.sh --undo-icon  put the icon back how it was
+#   scripts/test-client.sh --split      make a second desktop icon, with a plugin per skill like everyone else gets them
 #   scripts/test-client.sh --share      use your normal plugins and settings, and one set of farming times for both
 #   scripts/test-client.sh --unshare    go back to settings of its own
 #
@@ -130,6 +131,41 @@ if [[ "${1:-}" == "--undo-icon" ]]; then
 		fi
 	done
 	((restored)) || stop "There was nothing to put back."
+	exit 0
+fi
+
+# --- a plugin per skill ---
+
+# Gets a branch into a folder of its own, or updates it if it's there.
+get_branch() {
+	local folder="$projects/$1" branch="$2"
+	if [[ ! -e "$folder" ]]; then
+		git clone --quiet --branch "$branch" "$(git -C "$here" remote get-url origin)" "$folder" || stop "Couldn't download $1. No icon was made."
+	else
+		git -C "$folder" remote set-branches --add origin "$branch" && git -C "$folder" fetch --quiet origin || stop "Couldn't update $folder. No icon was made."
+		git -C "$folder" switch --quiet "$branch" || stop "There are changes of your own in $folder. No icon was made."
+		git -C "$folder" merge --ff-only --quiet "origin/$branch" || stop "Couldn't update $folder. No icon was made."
+	fi
+	echo "$1: $(git -C "$folder" log -1 --format='%h %s') [$branch]"
+}
+
+if [[ "${1:-}" == "--split" ]]; then
+	get_branch nasp-farming dev/nasp-farming
+	get_branch nasp-sailing dev/nasp-sailing
+	desktop="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+	mkdir -p "$desktop"
+	icon="$desktop/NASP Split Test.desktop"
+	cat >"$icon" <<-END
+		[Desktop Entry]
+		Type=Application
+		Name=NASP Split Test
+		Comment=RuneLite with NASP-Farming and NASP-Sailing, like everyone else gets them
+		Exec="$projects/nasp-farming/scripts/test-client.sh"
+		Icon=$projects/nasp-farming/icon.png
+		Terminal=false
+	END
+	chmod +x "$icon"
+	echo "Done. There's an icon on your desktop called NASP Split Test. Your other icon still starts the version with every skill."
 	exit 0
 fi
 
