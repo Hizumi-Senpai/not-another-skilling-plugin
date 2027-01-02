@@ -116,7 +116,7 @@ class TeleportClick
 
 	static boolean isPutOn(String option, int place)
 	{
-		return PUT_ON.contains(option) || place == PUT_ON_PLACE && option != null && !option.startsWith("Deposit");
+		return option != null && (PUT_ON.contains(option) || place == PUT_ON_PLACE && !option.startsWith("Deposit"));
 	}
 
 	/** What a left click would do now, or null. */
