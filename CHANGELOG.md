@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.49
+
+From a recording of a full run at 87 Farming.
+
+- **A contract for something you don't have:** the patch no longer stays empty. You plant what you brought for it, and the contract goes in next time. If you were asked for a maple with magic saplings in your bag, you plant a magic sapling.
+- **Nothing to plant at all?** It says so and goes on by itself. You had to press *Next stop*.
+- **The seed vault counts.** At the Farming Guild, seeds and saplings in there are pointed out. It used to say you had none left.
+
 ## 0.50.48
 
 - **Your servant's pay:** his coins are on your list now when you go home to build something for your house, and not only when you go to train. If he asks for his pay and you don't have it, you're sent to get it. If you do, it tells you to pay him.

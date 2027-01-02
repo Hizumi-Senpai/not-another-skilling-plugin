@@ -187,6 +187,17 @@ final class RunView
 		return seller == null ? -1 : isBuyingSeeds() ? plant.getPlant().getItemId() : ItemID.PLANT_CURE;
 	}
 
+	/** Whether there's something to get for this patch first, from the bank or the seed vault. */
+	boolean isAway()
+	{
+		return fetching || isInVault();
+	}
+
+	boolean isInVault()
+	{
+		return errand != null && errand.vault;
+	}
+
 	/** Whether it's off to the bank first, for what goes in here. */
 	boolean isFetching()
 	{
@@ -248,7 +259,7 @@ final class RunView
 	}
 
 	/** "3 x watermelon seed", "200 coins" or "a yew sapling". */
-	private static String amount(Supply use)
+	static String amount(Supply use)
 	{
 		String name = use.getName().toLowerCase(Locale.ENGLISH);
 		if (use.getItemId() == ItemID.COINS)
