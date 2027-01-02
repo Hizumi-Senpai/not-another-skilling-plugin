@@ -6,6 +6,7 @@ import com.keida.nasp.farming.Stamina;
 import com.keida.nasp.farming.Teleport;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Shape;
 import java.awt.image.BufferedImage;
 import java.util.Collection;
 import java.util.HashMap;
@@ -47,6 +48,9 @@ class RunItemOverlay extends WidgetItemOverlay
 	private Packing.Line second;
 	/** The jump to make next when what it takes isn't one of the teleports we pack, or null. */
 	private Hop other;
+	/** Whether that, or the teleport to use, is in the inventory, or else worn. */
+	private boolean inBag;
+	private boolean inWorn;
 	/** What to wield for the fairy rings, or null. */
 	private Supply staff;
 	/** Whether herbs or fruit have to go to the tool leprechaun to be noted. */
@@ -65,7 +69,25 @@ class RunItemOverlay extends WidgetItemOverlay
 		showOnEquipment();
 	}
 
-	void refresh()
+	/** Whether the inventory has to be open for the next teleport. */
+	boolean isInBag()
+	{
+		return inBag;
+	}
+
+	/** Whether the tab with worn equipment has to be open for it. */
+	boolean isInWorn()
+	{
+		return inWorn;
+	}
+
+	private boolean isIn(Set<Integer> held, Set<Integer> teleports)
+	{
+		return other != null && held.stream().anyMatch(i -> teleports.contains(i) || isOther(i));
+	}
+
+	/** @param bag the items in the inventory @param worn the ones that are worn */
+	void refresh(Set<Integer> bag, Set<Integer> worn)
 	{
 		RunView run = plugin.getRun();
 		// On the way somewhere, point out the tab or jewellery to use, and stamina when it's needed.
@@ -73,6 +95,8 @@ class RunItemOverlay extends WidgetItemOverlay
 		Set<Integer> teleports = new HashSet<>(next == null ? Set.of() : Teleport.itemsFor(next.getWays()));
 		noting = run != null && run.isNoting();
 		other = next != null && next.id <= 0 && (run == null || run.first == null) ? next : null;
+		inBag = isIn(bag, teleports);
+		inWorn = !inBag && isIn(worn, teleports);
 		staff = plugin.getStaffToWield();
 		if (staff != null)
 		{
@@ -154,7 +178,11 @@ class RunItemOverlay extends WidgetItemOverlay
 		}
 		if (word != null && config.itemStyle() != ItemStyle.OUTLINE)
 		{
+			// A slot for worn equipment is narrower than some words, and would cut them off.
+			Shape clip = graphics.getClip();
+			graphics.setClip(WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.WORNITEMS ? null : clip);
 			BankLabels.word(graphics, spot, word.isEmpty() ? BankLabels.action(itemManager.getItemComposition(itemId).getInventoryActions()) : word);
+			graphics.setClip(clip);
 		}
 	}
 
