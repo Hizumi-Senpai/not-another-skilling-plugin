@@ -161,8 +161,8 @@ class ItemOverlay extends WidgetItemOverlay
 		Rectangle spot = item.getCanvasBounds();
 		Packing.Line line = lines.get(id);
 		boolean inBank = item.getWidget().getId() == InterfaceID.Bankmain.ITEMS;
-		// Clicking what's in the inventory would put it back in the bank.
-		boolean take = line != null && line.getTakeNow() > 0 && inBank;
+		// Clicking what's in the inventory would put it back in the bank. That's only right for notes, which can't be built with.
+		boolean take = line != null && line.getTakeNow() > 0 && line.isSwap() != inBank;
 		int window = WidgetUtil.componentToInterface(item.getWidget().getId());
 		boolean held = window == InterfaceID.WORNITEMS && STAVES.contains(id);
 		if (config.highlightItems() && !held && (take || itemId == id && (items.containsKey(id) || isOther(id))))

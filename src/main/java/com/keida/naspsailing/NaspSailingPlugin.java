@@ -69,6 +69,8 @@ public class NaspSailingPlugin extends Plugin
 	static final String BAG = "bag";
 	static final String BANK = "bank";
 	static final String WORN = "worn";
+	/** What's in the inventory as notes, which can't be built with. */
+	static final String NOTES = "notes";
 	/** Where the Sailing part of Not Another Skilling Plugin kept its things before it got a plugin of its own, and whether they've been taken over. */
 	private static final String BEFORE = "notanotherskillingplugin";
 	private static final String MOVED = "moved";
@@ -426,18 +428,23 @@ public class NaspSailingPlugin extends Plugin
 			return;
 		}
 		Map<Integer, Integer> items = new HashMap<>();
+		Map<Integer, Integer> notes = new HashMap<>();
 		for (Item item : all)
 		{
 			// What's left behind in a bank for an item that's gone counts as one of it, but it isn't. Notes are no use on a boat.
-			boolean real = item.getId() > 0 && item.getQuantity() > 0 && itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() <= 0;
-			if (real && (place.equals(BANK) || itemManager.canonicalize(item.getId()) == item.getId()))
+			if (item.getId() > 0 && item.getQuantity() > 0 && itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() <= 0)
 			{
-				items.merge(itemManager.canonicalize(item.getId()), item.getQuantity(), Integer::sum);
+				int plain = itemManager.canonicalize(item.getId());
+				(place.equals(BANK) || plain == item.getId() ? items : notes).merge(plain, item.getQuantity(), Integer::sum);
 			}
 		}
 		if (!place.equals(BANK))
 		{
 			stock.set(place, items);
+			if (place.equals(BAG))
+			{
+				stock.set(NOTES, notes);
+			}
 			return;
 		}
 		// Closing the bank can report it as empty for a moment.

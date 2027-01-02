@@ -365,6 +365,18 @@ class SailingGuide
 		asked = "";
 	}
 
+	/** What the player has on them and can use, so without notes. */
+	Map<Integer, Integer> getCarried()
+	{
+		return stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN);
+	}
+
+	/** What they have as notes. */
+	Map<Integer, Integer> getNotes()
+	{
+		return stock.total(NaspSailingPlugin.NOTES);
+	}
+
 	/** What to have in the bank tab: the tools to fetch, and materials for the next thing on the boat if it can go on now. */
 	Packing getPacking()
 	{
@@ -375,7 +387,7 @@ class SailingGuide
 			// What's still missing of it is among the tools already.
 			now.refit.getMaterials().stream().filter(m -> tools.stream().noneMatch(t -> t.getItemId() == m.getItemId())).forEach(gear::add);
 		}
-		return new Packing(gear, stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN), stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN, NaspSailingPlugin.BANK));
+		return new Packing(gear, getCarried(), stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN, NaspSailingPlugin.NOTES, NaspSailingPlugin.BANK)).withNotes(getNotes());
 	}
 
 	/** "spyglass", or whatever else has to come out of the cargo hold first, or null if nothing does. */

@@ -32,6 +32,18 @@ public class PackingTest
 	}
 
 	@Test
+	public void notesHaveToGoInTheBankFirst()
+	{
+		List<Supply> planks = List.of(new Supply(ItemID.PLANK_OAK, "Oak plank", 6));
+		Map<Integer, Integer> noted = Map.of(ItemID.PLANK_OAK, 6);
+		Packing.Line line = new Packing(planks, Map.of(), Map.of(ItemID.PLANK_OAK, 6)).withNotes(noted).getLines().get(0);
+		assertTrue(line.isSwap());
+		assertEquals(0, line.toBuy);
+		assertFalse("the bank has plenty", new Packing(planks, Map.of(), Map.of(ItemID.PLANK_OAK, 50)).withNotes(noted).getLines().get(0).isSwap());
+		assertFalse("none as notes", new Packing(planks, Map.of(), Map.of(ItemID.PLANK_OAK, 6)).withNotes(Map.of()).getLines().get(0).isSwap());
+	}
+
+	@Test
 	public void theBankTabLeavesRoomToWrite()
 	{
 		assertEquals("[-1, -1, -1, -1, -1, -1, -1, -1, 1, -1, 2, -1, 3, -1, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]",

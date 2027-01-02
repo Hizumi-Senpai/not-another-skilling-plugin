@@ -133,7 +133,7 @@ class Errands
 	{
 		SailingView view = guide.getView();
 		boolean built = !building.isEmpty() && building.equals(errand) && view.refit != null && errand.equals(view.refit.getName())
-			&& !missing(view.refit.getMaterials(), stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN)).isEmpty();
+			&& !missing(view.refit.getMaterials(), guide.getCarried()).isEmpty();
 		building = built ? "" : building;
 		return built;
 	}
@@ -195,7 +195,7 @@ class Errands
 		shopping = List.of();
 		SailingView view = guide.getView();
 		Refit refit = view == null || view.refit == null || !errand.equals(view.refit.getName()) ? null : view.refit;
-		Map<Integer, Integer> bag = stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN);
+		Map<Integer, Integer> bag = guide.getCarried();
 		boolean ready = refit != null && missing(refit.getMaterials(), bag).isEmpty();
 		if (refit == null || refit.isBoat() || !ready)
 		{
@@ -238,8 +238,9 @@ class Errands
 			stop.exchange = true;
 			return List.of(stop);
 		}
-		List<Supply> fetch = missing(needs, stock.total(NaspSailingPlugin.BAG, NaspSailingPlugin.WORN));
-		return fetch.isEmpty() ? null : guide.fetch(fetch, "Take out " + what + ".");
+		List<Supply> fetch = missing(needs, guide.getCarried());
+		boolean noted = fetch.stream().anyMatch(s -> guide.getNotes().getOrDefault(s.getItemId(), 0) > 0);
+		return fetch.isEmpty() ? null : guide.fetch(fetch, (noted ? "Put your notes in the bank first. Then take" : "Take") + " out " + what + ".");
 	}
 
 	private List<Stop> plans(Plans plans, String island, WorldPoint here)
