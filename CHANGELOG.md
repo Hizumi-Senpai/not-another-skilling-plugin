@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.5
+
+- **Two noted items next to each other** in the bank tab no longer have their words run together. They say *Deposit* now.
+
 ## 0.36.4
 
 - **Wearing the teleport you need next?** The Worn Equipment tab is outlined until you open it, and the teleport is outlined in there. The same goes for the inventory when that's closed.
