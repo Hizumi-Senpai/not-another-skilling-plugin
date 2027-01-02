@@ -165,6 +165,8 @@ if [[ "${1:-}" == "--split" ]]; then
 		Terminal=false
 	END
 	chmod +x "$icon"
+	touch "$state/split-made"
+	command -v notify-send >/dev/null && notify-send "Plugin test client" "There's a new icon on your desktop: NASP Split Test" || true
 	echo "Done. There's an icon on your desktop called NASP Split Test. Your other icon still starts the version with every skill."
 	exit 0
 fi

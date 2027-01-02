@@ -34,6 +34,14 @@ tasks.register('testClient', JavaExec) {
 	if (project.hasProperty('checkOnly')) {
 		systemProperty 'testClient.checkOnly', 'true'
 	}
+	// Once, and only among the projects on our own PC: a second desktop icon with a plugin per skill.
+	doFirst {
+		def home = System.getenv('HOME')
+		def ours = home && projectDir.path.startsWith("$home/Projects/") && !new File(home, '.local/share/plugin-test-client/split-made').exists()
+		if (ours && project.hasProperty('devHome')) {
+			['bash', "$projectDir/scripts/test-client.sh".toString(), '--split'].execute().waitForProcessOutput(System.out, System.err)
+		}
+	}
 	args '--developer-mode'
 	if (project.hasProperty('testProfile')) {
 		args '--profile', project.property('testProfile')
