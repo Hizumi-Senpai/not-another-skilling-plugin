@@ -115,7 +115,8 @@ final class WayFinder
 		settings.put("highlightSpellbookSpells", true);
 		// Free, but slow to cast, and it would go before a tab whenever it's ready.
 		settings.put("costTeleportationSpellsHome", WORTH_A_CHARGE + SPELL_PENALTY);
-		settings.put("highlightInventoryItems", true);
+		// We point those out ourselves, with a word on them, and not before it's time.
+		settings.put("highlightInventoryItems", false);
 		if (!minigames)
 		{
 			settings.put("useTeleportationMinigames", false);

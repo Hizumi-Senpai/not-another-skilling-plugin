@@ -48,6 +48,8 @@ class RunItemOverlay extends WidgetItemOverlay
 	private Packing.Line second;
 	/** The jump to make next when what it takes isn't one of the teleports we pack, or null. */
 	private Hop other;
+	/** What to wield for the fairy rings, or null. */
+	private Supply staff;
 	/** Whether herbs or fruit have to go to the tool leprechaun to be noted. */
 	private boolean noting;
 
@@ -71,8 +73,8 @@ class RunItemOverlay extends WidgetItemOverlay
 		Hop next = plugin.isBankOpen() ? null : plugin.getNextHop();
 		Set<Integer> teleports = new HashSet<>(next == null ? Set.of() : Teleport.itemsFor(next.getWays()));
 		noting = run != null && run.isNoting();
-		other = next != null && next.id <= 0 && teleports.isEmpty() && (run == null || run.first == null) ? next : null;
-		Supply staff = plugin.getStaffToWield();
+		other = next != null && next.id <= 0 && (run == null || run.first == null) ? next : null;
+		staff = plugin.getStaffToWield();
 		if (staff != null)
 		{
 			teleports.add(staff.getItemId());
@@ -124,7 +126,7 @@ class RunItemOverlay extends WidgetItemOverlay
 				return;
 			}
 			// At a patch, only point out the one thing to use, so a similar sapling can't be picked by mistake.
-			items = plugin.getDropping() != null ? say(Errand.JUNK, "Drop") : run.isClickingItem() ? Map.of(run.use.getItemId(), "Use") : Map.of();
+			items = plugin.getDropping() != null ? say(Errand.JUNK, "Drop") : run.isClickingItem() ? Map.of(run.use.getItemId(), run.getWord()) : Map.of();
 			return;
 		}
 		// Nothing's going on, so nothing to point out.
@@ -142,6 +144,18 @@ class RunItemOverlay extends WidgetItemOverlay
 	private boolean isOther(int item)
 	{
 		return other != null && Teleport.isFor(itemManager.getItemComposition(item).getName(), other.getWays());
+	}
+
+	/** What to do with something that's pointed out: put it away in the bank, or what it's for. Null for no word. @param window where it is */
+	private String wordFor(int itemId, int id, int window)
+	{
+		if (window != InterfaceID.INVENTORY && window != InterfaceID.WORNITEMS)
+		{
+			return window == InterfaceID.BANKSIDE ? "Deposit" : null;
+		}
+		String word = noting && window == InterfaceID.INVENTORY && plugin.isNotable(itemId) ? "Use" : staff != null && staff.getItemId() == id ? "Wield" : items.getOrDefault(id, isOther(id) ? "" : null);
+		// What's worn lists the places it goes to.
+		return window == InterfaceID.WORNITEMS && "".equals(word) ? "Teleport" : word;
 	}
 
 	/** @param word what to do with it, nothing for what the item does by itself, or null for only an outline */
@@ -178,7 +192,7 @@ class RunItemOverlay extends WidgetItemOverlay
 		boolean take = taking.contains(id) && plugin.isBankOpen() && swap != (item.getWidget().getId() == InterfaceID.Bankmain.ITEMS);
 		if (config.highlightItems() && (take || items.containsKey(id) || isOther(id) || (noting && plugin.isNotable(itemId))) && (!lines.isEmpty() || itemId == id || !plugin.isUselessNote(itemId)))
 		{
-			mark(graphics, itemId, item, WidgetUtil.componentToInterface(item.getWidget().getId()) == InterfaceID.INVENTORY ? noting && plugin.isNotable(itemId) ? "Use" : items.getOrDefault(id, isOther(id) ? "" : null) : null);
+			mark(graphics, itemId, item, wordFor(itemId, id, WidgetUtil.componentToInterface(item.getWidget().getId())));
 		}
 
 		if (line == null || item.getWidget().getId() != InterfaceID.Bankmain.ITEMS)
