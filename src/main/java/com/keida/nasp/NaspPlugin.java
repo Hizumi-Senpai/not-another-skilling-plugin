@@ -53,6 +53,7 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.Actor;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Experience;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -1792,7 +1793,9 @@ public class NaspPlugin extends Plugin
 		Item[] items = worn == null ? new Item[0] : worn.getItems();
 		for (int i = 0; i < items.length; i++)
 		{
-			if (items[i].getId() > 0)
+			int id = items[i].getId();
+			// A weapon the run has no use for makes way for the secateurs.
+			if (id > 0 && (i != EquipmentInventorySlot.WEAPON.getSlotIdx() || list.getItems().contains(id) || STAVES.contains(id)))
 			{
 				taken.add(i);
 			}

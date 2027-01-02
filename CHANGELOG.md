@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.3
+
+- **Wear your magic secateurs, also with a weapon on.** They now say *Wear* at the bank while you hold something the run doesn't need. Before, that only showed with your hands empty. A staff for fairy rings stays on.
+
 ## 0.35.2
 
 - **A left click puts on your magic secateurs** at the bank as well, like it does for jewellery.
