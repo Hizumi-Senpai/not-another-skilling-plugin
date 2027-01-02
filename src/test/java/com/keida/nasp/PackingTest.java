@@ -151,15 +151,16 @@ public class PackingTest
 	public void whatToTakeAsNotesIsApart()
 	{
 		int[] spots = BankTab.spread(List.of(1, 2, 3, 4, 5), List.of(6, 7));
-		assertEquals("four rows, one for the heading, then two more", 56, spots.length);
-		assertEquals(5, spots[16]);
-		assertEquals(6, spots[40]);
-		assertEquals(7, spots[42]);
-		assertEquals("only notes", 6, BankTab.spread(List.of(), List.of(6))[8]);
+		assertEquals("a heading, four rows, another heading, then two more", 64, spots.length);
+		assertEquals(5, spots[24]);
+		assertEquals(6, spots[48]);
+		assertEquals(7, spots[50]);
 
 		Packing list = packing(Map.of(), Map.of(SAPLING, 2, SPINE, 20), true, true);
-		assertEquals(List.of(SAPLING), list.getItems(false));
-		assertEquals(List.of(SPINE), list.getItems(true));
+		assertEquals("Note is off", List.of(SAPLING, SPINE), order(list, false));
+		assertEquals("Note is on", List.of(SPINE, SAPLING), order(list, true));
+		assertEquals("the saplings are out", List.of(SPINE, SAPLING), order(packing(Map.of(SAPLING, 2), Map.of(SAPLING, 2, SPINE, 20), true, true), false));
+		assertEquals("all out", List.of(SAPLING, SPINE), order(packing(Map.of(SAPLING, 2, SPINE, 20), Map.of(SAPLING, 2, SPINE, 20), true, true), true));
 		Packing.Line sapling = list.getLines().get(0);
 		Packing.Line spines = list.getLines().get(1);
 		assertTrue("noted saplings can't be planted", sapling.isWrongWay(true, false));
@@ -173,14 +174,38 @@ public class PackingTest
 		assertNull(BankLabels.hover(spines, false, false));
 	}
 
+	private static List<Integer> order(Packing list, boolean notes)
+	{
+		return list.inOrder(l -> l.isWrongWay(notes, false)).stream().map(l -> l.need.getItemId()).collect(java.util.stream.Collectors.toList());
+	}
+
+	@Test
+	public void whatToClickIsAlwaysFirst()
+	{
+		List<Supply> tools = List.of(new Supply(1, "a", 1), new Supply(2, "b", 1), new Supply(3, "c", 1), new Supply(4, "d", 1));
+		Map<Integer, Integer> owned = Map.of(1, 1, 2, 1, 4, 1);
+		assertEquals("c still has to be bought", List.of(1, 2, 4, 3), order(Packing.gear(tools, Map.of(), owned, true), false));
+		assertEquals(List.of(2, 4, 3, 1), order(Packing.gear(tools, Map.of(1, 1), owned, true), false));
+		assertEquals(List.of(3, 1, 2, 4), order(Packing.gear(tools, owned, owned, true), false));
+		Packing.Line a = Packing.gear(tools, Map.of(), owned, true).getLines().get(0);
+		assertTrue(BankLabels.heading(a, false, true, 3).startsWith("Keep clicking here"));
+		assertTrue(BankLabels.heading(a, false, true, 1).startsWith("Last one"));
+		assertEquals("Turn off Note, then take these", BankLabels.heading(a, true, true, 3));
+		assertEquals("Then turn off Note and take these", BankLabels.heading(a, true, false, 3));
+		assertEquals("Click here. If it asks, type 1,230", BankLabels.heading(new Packing.Line(Supply.stacking(ItemID.COINS, "Coins", 1230), 0, 5000, 0, false, false), false, true, 3));
+		assertFalse(BankClicks.isTyped(28));
+		assertEquals("All packed", BankLabels.heading(Packing.gear(tools, owned, owned, true).getLines().get(0), false, true, 0));
+		assertNull("nothing to take yet", BankLabels.heading(Packing.gear(tools, Map.of(), Map.of(), true).getLines().get(0), false, true, 0));
+	}
+
 	@Test
 	public void bankTabLeavesARowUnderEachItem()
 	{
 		int[] spots = BankTab.spread(List.of(1, 2, 3, 4, 5), List.of());
-		assertEquals(32, spots.length);
-		assertEquals(1, spots[0]);
-		assertEquals(4, spots[6]);
-		assertEquals(5, spots[16]);
+		assertEquals(40, spots.length);
+		assertEquals(1, spots[8]);
+		assertEquals(4, spots[14]);
+		assertEquals(5, spots[24]);
 		assertEquals(5, Arrays.stream(spots).filter(i -> i != -1).count());
 		assertEquals(0, BankTab.spread(List.of(), List.of()).length);
 	}

@@ -1190,7 +1190,7 @@ public class NaspPlugin extends Plugin
 			clearPacking();
 			packingList = bankTab.isBankOpen() && !making.isBuying() ? making.getPacking() : null;
 			itemOverlay.refresh();
-			bankTab.refresh(packingList, packingList != null && making.isFetching() && config.openBankTab());
+			bankTab.refresh(packingList, this::isWrongWay, packingList != null && making.isFetching() && config.openBankTab());
 			return;
 		}
 		if (sailing.isGuiding())
@@ -1199,7 +1199,7 @@ public class NaspPlugin extends Plugin
 			boolean open = bankTab.isBankOpen();
 			packingList = open ? sailing.getPacking() : null;
 			itemOverlay.refresh();
-			bankTab.refresh(packingList,
+			bankTab.refresh(packingList, this::isWrongWay,
 				open && sailing.isFetching() && config.openBankTab() && packingList.getStep() == Packing.Step.TAKE);
 			return;
 		}
@@ -1208,7 +1208,7 @@ public class NaspPlugin extends Plugin
 		{
 			clearPacking();
 			itemOverlay.refresh();
-			bankTab.refresh(null, false);
+			bankTab.refresh(null, this::isWrongWay, false);
 			return;
 		}
 		List<Slot> patches = guide.getLeft();
@@ -1217,7 +1217,7 @@ public class NaspPlugin extends Plugin
 		Packing fill = followPouch(now, patches);
 		packingList = fill == null ? packingList : fill;
 		itemOverlay.refresh();
-		bankTab.refresh(patches.isEmpty() ? null : packingList,
+		bankTab.refresh(patches.isEmpty() ? null : packingList, this::isWrongWay,
 			(packing || fill != null || run != null && run.fetching) && config.openBankTab() && packingList.isTakingOut());
 	}
 

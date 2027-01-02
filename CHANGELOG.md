@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.8
+
+- **Take everything from one spot in the bank.** What you still need always moves to the first place in our bank tab, so you can keep clicking there until it's all out. A green box and a line above it show where. Too many clicks can't take too much. Notes get their turn by themselves, with a line that says when to flip the Note switch.
+
 ## 0.52.7
 
 - **Wear your magic secateurs, also with a weapon on.** They now say *Wear* at the bank while you hold something the run doesn't need. Before, that only showed with your hands empty. A staff for fairy rings stays on.

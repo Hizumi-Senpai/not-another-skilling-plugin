@@ -8,6 +8,7 @@ import com.keida.nasp.farming.Stamina;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -331,10 +332,15 @@ final class Packing
 		return lines.stream().map(l -> l.need.getItemId()).collect(Collectors.toList());
 	}
 
-	/** The part to take as notes, or the rest of it. */
-	List<Integer> getItems(boolean noted)
+	/** With what a click takes out now in front, so one spot in the bank can be clicked until it's all out. What you have to type an amount for comes after the rest. @param wrong whether the Note switch has to be flipped first */
+	List<Line> inOrder(Predicate<Line> wrong)
 	{
-		return lines.stream().filter(l -> l.noted == noted).map(l -> l.need.getItemId()).collect(Collectors.toList());
+		return lines.stream().sorted(Comparator.<Line>comparingInt(l -> rank(l, wrong.test(l))).thenComparing(l -> l.noted)).collect(Collectors.toList());
+	}
+
+	private static int rank(Line line, boolean wrong)
+	{
+		return line.getTakeNow() > 0 ? line.isSwap() ? 3 : wrong ? 2 : BankClicks.isTyped(line.getTakeNow()) ? 1 : 0 : line.isTaken() ? 5 : 4;
 	}
 
 	/** What to buy or take right now, depending on the step. */
