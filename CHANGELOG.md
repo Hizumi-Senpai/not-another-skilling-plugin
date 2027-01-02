@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.6
+
+- **The box on screen gets wider for long names**, so the numbers stay on the same row.
+
 ## 0.36.5
 
 - **Two noted items next to each other** in the bank tab no longer have their words run together. They say *Deposit* now.
