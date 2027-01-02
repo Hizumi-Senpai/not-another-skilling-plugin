@@ -20,7 +20,7 @@ final class Wardrobe
 	/**
 	 * @param carried what the run needs that's in the inventory now
 	 * @param slots where an item is worn, or -1 if it can't be
-	 * @param taken where the player is wearing something already. Swapping wouldn't make any room
+	 * @param taken where the player is wearing something that stays on
 	 * @param tight whether there's too little room, so it's worth wearing teleports as well
 	 */
 	static Set<Integer> toWear(Collection<Integer> carried, IntUnaryOperator slots, Set<Integer> taken, boolean tight)

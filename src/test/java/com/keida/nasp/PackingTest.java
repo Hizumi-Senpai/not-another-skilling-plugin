@@ -341,7 +341,7 @@ public class PackingTest
 		java.util.function.IntUnaryOperator slot = id -> slots.getOrDefault(id, -1);
 		assertEquals("teleports are quicker from the inventory", java.util.Set.of(secateurs), Wardrobe.toWear(carried, slot, java.util.Set.of(), false));
 		assertEquals("one necklace at a time", java.util.Set.of(secateurs, 10, 12), Wardrobe.toWear(carried, slot, java.util.Set.of(), true));
-		assertEquals("a weapon would only swap places", java.util.Set.of(10, 12), Wardrobe.toWear(carried, slot, java.util.Set.of(3), true));
+		assertEquals("a staff for the fairy rings stays on", java.util.Set.of(10, 12), Wardrobe.toWear(carried, slot, java.util.Set.of(3), true));
 	}
 
 	@Test

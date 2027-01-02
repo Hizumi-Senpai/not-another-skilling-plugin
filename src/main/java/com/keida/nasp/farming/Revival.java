@@ -28,7 +28,7 @@ public final class Revival
 	/** Every rune the spell can take. */
 	public static final Set<Integer> RUNES = NAMES.keySet();
 	/** Worn, these give as many earth runes as it takes. */
-	private static final Set<Integer> EARTH_STAVES = Set.of(ItemID.STAFF_OF_EARTH, ItemID.EARTH_BATTLESTAFF, ItemID.MYSTIC_EARTH_STAFF, ItemID.LAVA_BATTLESTAFF,
+	public static final Set<Integer> EARTH_STAVES = Set.of(ItemID.STAFF_OF_EARTH, ItemID.EARTH_BATTLESTAFF, ItemID.MYSTIC_EARTH_STAFF, ItemID.LAVA_BATTLESTAFF,
 		ItemID.MYSTIC_LAVA_STAFF, ItemID.MUD_BATTLESTAFF, ItemID.MYSTIC_MUD_STAFF, ItemID.DUST_BATTLESTAFF, ItemID.MYSTIC_DUST_BATTLESTAFF, ItemID.TOME_OF_EARTH);
 
 	private Revival()
