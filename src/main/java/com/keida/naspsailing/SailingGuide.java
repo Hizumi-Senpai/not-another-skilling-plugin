@@ -103,6 +103,9 @@ class SailingGuide
 
 	/** Close enough to be at a stop, to be in a port, and to have left it again. */
 	private static final int AT_STOP = 15;
+	/** From how far a teleport is worth bringing, and how close a bank has to be to get one out of it. */
+	private static final int FAR_OFF = 150;
+	private static final int BY_BANK = 20;
 	private static final int IN_PORT = 40;
 	private static final int LEFT_PORT = 70;
 	private static final int NEAR_TRIAL = 60;
@@ -719,6 +722,12 @@ class SailingGuide
 			// Whatever can be done on foot first, and then to the boat.
 			List<Stop> walk = stops.stream().filter(s -> !s.sail).collect(Collectors.toList());
 			stops = walk.isEmpty() ? boarding(method, here) : walk;
+			Dock next = stops.size() == 1 && (stops.get(0).boarding || stops.get(0).shipwright) ? stops.get(0).dock : null;
+			Supply ride = next == null || !isAtBank(here) ? null : ride(next, here, false);
+			if (ride != null)
+			{
+				stops = fetch(List.of(ride), "Take out your " + ride.getName() + ". It goes near " + next.getName() + ".");
+			}
 		}
 		String question = method + "|" + isAboard() + stops.stream().map(s -> s.title + s.x + s.y).collect(Collectors.joining("|"));
 		if (!question.equals(asked))
@@ -1231,6 +1240,23 @@ class SailingGuide
 	{
 		tools = items;
 		return banks(todo);
+	}
+
+	/** A teleport to bring for a dock that's far off, or null without one or if there's no need. @param buying whether the player is buying things anyway */
+	Supply ride(Dock dock, WorldPoint here, boolean buying)
+	{
+		if (!config.packTeleports() || carrying || distance(here, dock.getX(), dock.getY()) <= FAR_OFF)
+		{
+			return null;
+		}
+		int item = Teleport.toDock(dock.getName(), getCarried().keySet(), stock.total(NaspSailingPlugin.BANK).keySet(), buying);
+		return item == -1 ? null : new Supply(item, itemManager.getItemComposition(item).getName(), 1);
+	}
+
+	/** Whether the player is by a bank, so a look in there is no detour. */
+	boolean isAtBank(WorldPoint here)
+	{
+		return Banks.forSailors(client).stream().anyMatch(b -> distance(here, b.getX(), b.getY()) <= BY_BANK);
 	}
 
 	private List<Stop> banks(String todo)

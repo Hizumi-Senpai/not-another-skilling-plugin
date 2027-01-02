@@ -1,8 +1,11 @@
 package com.keida.naspsailing;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
 
@@ -63,6 +66,28 @@ enum Teleport
 	HARMONY_TAB("Harmony Island tablet", ItemID.TELETAB_HARMONY),
 	COLOSSAL_WYRM_SCROLL("Colossal wyrm teleport scroll", ItemID.TELEPORTSCROLL_COLOSSAL_WYRM);
 
+	/** What goes near a dock, closest first, by how far it is on foot from there. */
+	private static final Map<String, List<Teleport>> DOCKS = Map.ofEntries(
+		Map.entry("Port Sarim", List.of(EXPLORERS_RING, SKILLS_NECKLACE, AMULET_OF_GLORY, FALADOR_TAB)),
+		Map.entry("Rimmington", List.of(SKILLS_NECKLACE, EXPLORERS_RING, FALADOR_TAB)),
+		Map.entry("Musa Point", List.of(AMULET_OF_GLORY)),
+		// There's a boat from Ardougne.
+		Map.entry("Brimhaven", List.of(BRIMHAVEN_TAB, ARDOUGNE_TAB, AMULET_OF_GLORY)),
+		Map.entry("Catherby", List.of(CATHERBY_TAB, CAMELOT_TAB)),
+		Map.entry("Rellekka", List.of(CAMELOT_TAB)),
+		Map.entry("Ardougne", List.of(ARDOUGNE_TAB, ARDOUGNE_CLOAK)),
+		Map.entry("Witchaven", List.of(ARDOUGNE_TAB, ARDOUGNE_CLOAK)),
+		Map.entry("Port Khazard", List.of(ARDOUGNE_CLOAK, ARDOUGNE_TAB)),
+		Map.entry("Hosidius", List.of(SKILLS_NECKLACE, XERICS_TALISMAN)),
+		Map.entry("Land's End", List.of(XERICS_TALISMAN, SKILLS_NECKLACE)),
+		Map.entry("Port Piscarilius", List.of(XERICS_TALISMAN, KOUREND_TAB)),
+		Map.entry("Civitas illa Fortis", List.of(CIVITAS_TAB)),
+		Map.entry("Sunset Coast", List.of(CIVITAS_TAB)),
+		Map.entry("Aldarin", List.of(CIVITAS_TAB)),
+		Map.entry("Prifddinas", List.of(ETERNAL_CRYSTAL, TELEPORT_CRYSTAL)));
+	/** Cheap, and anyone can use these. */
+	private static final Set<Teleport> WORTH_BUYING = Set.of(CAMELOT_TAB, FALADOR_TAB);
+
 	private final String pathName;
 	private final int[] items;
 
@@ -103,6 +128,22 @@ enum Teleport
 	private static String plain(String name)
 	{
 		return name.replaceFirst(" ?\\([^)]*\\)$", "").toLowerCase(Locale.ENGLISH);
+	}
+
+	/**
+	 * What to bring to get near a dock: something the player owns, or else a tab to buy. -1 if there's nothing, or if they have something with them.
+	 *
+	 * @param buying whether they're buying things anyway
+	 */
+	static int toDock(String dock, Set<Integer> carried, Set<Integer> banked, boolean buying)
+	{
+		List<Teleport> near = DOCKS.getOrDefault(dock, List.of());
+		if (near.stream().flatMapToInt(t -> Arrays.stream(t.items)).anyMatch(carried::contains))
+		{
+			return -1;
+		}
+		return near.stream().flatMapToInt(t -> Arrays.stream(t.items)).filter(banked::contains).findFirst()
+			.orElse(buying ? near.stream().filter(WORTH_BUYING::contains).mapToInt(t -> t.items[0]).findFirst().orElse(-1) : -1);
 	}
 
 	static Set<Integer> allItems()

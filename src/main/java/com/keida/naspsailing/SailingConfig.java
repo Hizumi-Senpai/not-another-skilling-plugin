@@ -184,7 +184,7 @@ public interface SailingConfig extends Config
 	}
 
 	@ConfigItem(keyName = "packTeleports", name = "Use tabs and jewellery",
-		description = "Have Shortest Path use the teleports you carry on the way to your boat", position = 27, section = GUIDE)
+		description = "Have Shortest Path use the teleports you carry on the way to your boat, and bring one from the bank when that's quicker", position = 27, section = GUIDE)
 	default boolean packTeleports()
 	{
 		return true;
